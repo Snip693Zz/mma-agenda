@@ -4,12 +4,12 @@
   "database_writes": false,
   "automatic_publication": false,
   "source_url": "https://www.ufc.com/event/ufc-fight-night-november-21-2026",
-  "source_sha256": "cf5665b242831158ed12cf35827134c9e3aa055bb089fbf7312a6be8c093ef53",
+  "source_sha256": "97dd4ac47bb6a28c05516bbe47aafd067e01387c858d15060556f2fa65fc34d9",
   "status": "parsed",
   "event_patch": {
     "title": "UFC Fight Night — Prochazka vs Stirling",
     "place": "ABHA Arena, Doha Qatar",
-    "date": "2026-11-21"
+    "date": "2027-11-21"
   },
   "cards": [
     {
@@ -33,6 +33,18 @@
         [
           "Jake Matthews",
           "Tahir Abdullayev"
+        ],
+        [
+          "Nikolas Motta",
+          "Dom Mar Fan"
+        ],
+        [
+          "Diyar Nurgozhay",
+          "Alik Lorenz"
+        ],
+        [
+          "Shoaib Yousaf",
+          "John Mitchell"
         ]
       ]
     },

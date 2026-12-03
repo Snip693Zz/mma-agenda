@@ -96,7 +96,7 @@
 <meta property="og:title" content="UFC Fight Night | UFC" />
 <meta property="og:description" content="Don&#039;t Miss A Moment Of UFC Fight Night: Prochazka vs Stirling, Live From ABHA Arena On November 21, 2026" />
 <meta property="article:published_time" content="2026-09-17T12:10:34-0400" />
-<meta property="article:modified_time" content="2026-11-09T17:14:12-0500" />
+<meta property="article:modified_time" content="2026-11-24T16:01:47-0500" />
 <meta name="twitter:title" content="UFC Fight Night | UFC" />
 <meta name="twitter:description" content="Don&#039;t Miss A Moment Of UFC Fight Night: Prochazka vs Stirling, Live From ABHA Arena On November 21, 2026" />
 <meta name="Generator" content="Drupal 10 (https://www.drupal.org)" />
@@ -157,15 +157,16 @@
 
 
 <link rel="icon" href="/sites/default/files/ufc_logo.png" type="image/png" />
+<link rel="alternate" hreflang="en-zxx" href="https://www.ufc.com/event/ufc-fight-night-november-21-2026" />
 <link rel="alternate" hreflang="en" href="https://www.ufc.com/event/ufc-fight-night-november-21-2026" />
 <link rel="alternate" hreflang="ja" href="https://www.ufc.com/event/ufc-fight-night-november-21-2026" />
 <link rel="alternate" hreflang="pt-br" href="https://www.ufc.com/event/ufc-fight-night-november-21-2026" />
 <link rel="alternate" hreflang="ru" href="https://www.ufc.com/event/ufc-fight-night-november-21-2026" />
-<script src="/sites/default/files/google_tag/primary/google_tag.script.js?tokpj4" defer></script>
+<script src="/sites/default/files/google_tag/primary/google_tag.script.js?tphhtu" defer></script>
 <script>window.a2a_config=window.a2a_config||{};a2a_config.callbacks=[];a2a_config.overlays=[];a2a_config.templates={};a2a_config.icon_color = "transparent,black";</script>
 
     <title>UFC Fight Night: Prochazka vs Stirling | UFC Qatar</title>
-    <link rel="stylesheet" media="all" href="/sites/default/files/css/css_CDZaL0YqbB_b8KFGiLoI8Koq9_45x309Rpd3UkT6bNY.css?delta=0&amp;language=en&amp;theme=ufc&amp;include=eJxNjwuOwzAIRC9kx0eyCJDGDTVZY-dz-3XSbrUSgseIAQFEVSGfAT4wTEVzdSPgEqv2WMM_jpWP6lALByptBRngCYejjcOWiNU9fxqXM7YUKYHoI7yLEzi11S4a6tYngmZGFbeqyN-qi72kvJiz0yq_-mVj1yYMkHHWYn6EcvcIfbSqB6xJ8y09REcQj2Z3O3PRL_gpHUxf96z7Zd6h4ux54_7vJd-nPRVdSff3UpOEy0URyEJhiiPkzMVtiXcLdx5eSk34FykmfhQ" />
+    <link rel="stylesheet" media="all" href="/sites/default/files/css/css_fmH0QFD1_9Wc60RekU-cvzl3ECwPXw2rvXEzP8Jk7cM.css?delta=0&amp;language=en&amp;theme=ufc&amp;include=eJxNjwuOwzAIRC9kx0eyCJDGDTVZY-dz-3XSbrUSgseIAQFEVSGfAT4wTEVzdSPgEqv2WMM_jpWP6lALByptBRngCYejjcOWiNU9fxqXM7YUKYHoI7yLEzi11S4a6tYngmZGFbeqyN-qi72kvJiz0yq_-mVj1yYMkHHWYn6EcvcIfbSqB6xJ8y09REcQj2Z3O3PRL_gpHUxf96z7Zd6h4ux54_7vJd-nPRVdSff3UpOEy0URyEJhiiPkzMVtiXcLdx5eSk34FykmfhQ" />
 <link rel="stylesheet" media="all" href="//unpkg.com/aos@next/dist/aos.css" />
 <link rel="stylesheet" media="all" href="/sites/default/files/css/css_0DuIzuYo3JI98UfEIlqFiw0GqiI0OhEOYdrkQlb2mcI.css?delta=2&amp;language=en&amp;theme=ufc&amp;include=eJxNjwuOwzAIRC9kx0eyCJDGDTVZY-dz-3XSbrUSgseIAQFEVSGfAT4wTEVzdSPgEqv2WMM_jpWP6lALByptBRngCYejjcOWiNU9fxqXM7YUKYHoI7yLEzi11S4a6tYngmZGFbeqyN-qi72kvJiz0yq_-mVj1yYMkHHWYn6EcvcIfbSqB6xJ8y09REcQj2Z3O3PRL_gpHUxf96z7Zd6h4ux54_7vJd-nPRVdSff3UpOEy0URyEJhiiPkzMVtiXcLdx5eSk34FykmfhQ" />
 
@@ -534,7 +535,7 @@
         <li class="c-menu-main__item--below">
           
           
-                                <a href="/watch" target="_blank" class="c-menu-main__button--level-2">How to Watch</a>
+                                <a href="/watch" target="_blank" class="c-menu-main__button--level-2" data-drupal-link-system-path="node/152817">How to Watch</a>
                               </li>
                                         
                 
@@ -661,7 +662,7 @@
         <li class="c-menu-main__item--below">
           
           
-                                <a href="/consumer-products" class="c-menu-main__button--level-2">WHAT&#039;S NEW</a>
+                                <a href="/consumer-products" class="c-menu-main__button--level-2" data-drupal-link-system-path="node/139408">WHAT&#039;S NEW</a>
                               </li>
                                         
                 
@@ -836,7 +837,7 @@
 
 <a
 
-        href="https://tickets.visitqatar.com/en/ufc-fight-night-doha-2026-766578"
+        href="https://www.ufc.com/news/ufc-qatar-results-prochazka-vs-stirling"
       
     class="e-button--white "
 
@@ -844,7 +845,7 @@
   
   ><span class="e-button__text">
     
-    Buy Tickets
+    Official Results
   </span></a>
                                                 
 
@@ -852,7 +853,7 @@
 
 <a
 
-        href="#how-to-watch"
+        href="https://ufc.ac/4v2K4zW"
       
     class="e-button--white "
 
@@ -860,7 +861,7 @@
   
   ><span class="e-button__text">
     
-    How to Watch
+    Replay On Paramount+
   </span></a>
                       
         </div>
@@ -1088,7 +1089,7 @@ Qatar
     <h3 class="hidden">Main Card</h3>
       
 
-  <div class="view view-eva view-event-fights view-id-event_fights view-display-id-entity_view_1 js-view-dom-id-405c0a822f2daa78aff22f22ee2170bceeca2c10a2a5a009cfc0ded7d280f11d">
+  <div class="view view-eva view-event-fights view-id-event_fights view-display-id-entity_view_1 js-view-dom-id-3e49ade6ee1f283166fbfc223ebaa6cfd59b67392eabd06c4b6b00bd3a55efe9">
   
     
 
@@ -1165,7 +1166,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/jiri-prochazka">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-04/PROCHAZKA_JIRI_L_04-11.png?itok=vr41IWZw" width="185" height="540" alt="Jiri Prochazka" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/PROCHAZKA_JIRI_L_11-21.png?itok=2bsSTRrB" width="185" height="520" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -1177,13 +1178,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -1208,13 +1211,16 @@ Qatar
 
         <div class="c-listing-fight__banner--live hidden">Live now</div>
         <div class="c-listing-fight__awards">
+                      <div class="c-listing-fight__banner--award">
+                                                                                          <span class="text">Performance of the Night</span>
+                <span aria-hidden="true" class="award-icon  award-icon--right"></span>                          </div>
                   </div>
 
         <div class="c-listing-fight__names-row">
 
           <div class="c-listing-fight__corner-name c-listing-fight__corner-name--red">
             <a href="https://www.ufc.com/athlete/jiri-prochazka">
-                              Jiří Procházka 
+                              Jiří Procházka
                           </a>
           </div>
 
@@ -1231,25 +1237,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">2</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13197"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13197">4:58</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">KO/TKO</div>
             </div>
           </div>
         </div>
@@ -1260,7 +1266,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/navajo-stirling">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-07/STIRLING_NAVAJO_R_08-01.png?itok=aL1Vfoli" width="185" height="607" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/STIRLING_NAVAJO_R_11-21.png?itok=Fdg5nkaq" width="185" height="584" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -1272,7 +1278,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
@@ -1286,7 +1294,7 @@ Qatar
         <div class="c-listing-fight__details-content details-content">
       <div class="details-content__header">
         <div class="details-content__name details-content__name--red">
-                      Jiří Procházka 
+                      Jiří Procházka
                   </div>
         <div class="details-content__class">
           Light Heavyweight Bout
@@ -1308,11 +1316,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">+115</span>
+          <span class="c-listing-fight__odds-amount">+180</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-135</span>
+          <span class="c-listing-fight__odds-amount">-235</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -1321,25 +1329,25 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">2</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">4:58</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">KO/TKO</div>
         </div>
       </div>
     </div>
@@ -1388,7 +1396,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/aljamain-sterling">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-04/STERLING_ALJAMAIN_L_04-25.png?itok=_fjxJkU-" width="185" height="591" alt="Fighter portrait of Aljamain Sterling" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/STERLING_ALJAMAIN_L_11-21.png?itok=3lqXw9bV" width="185" height="591" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -1400,13 +1408,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -1455,25 +1465,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">3</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13198"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13198">5:00</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
             </div>
           </div>
         </div>
@@ -1496,7 +1506,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
@@ -1533,11 +1545,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">+105</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-125</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -1546,25 +1558,25 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">3</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">5:00</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
         </div>
       </div>
     </div>
@@ -1612,7 +1624,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/dan-hooker">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-09/HOOKER_DAN_L_09-05.png?itok=qdXNbzqk" width="185" height="612" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/HOOKER_DAN_L_11-21.png?itok=1JV-5LSp" width="185" height="580" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -1624,13 +1636,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -1677,25 +1691,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">3</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13199"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13199">5:00</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
             </div>
           </div>
         </div>
@@ -1706,7 +1720,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/brian-ortega">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2025-01/5/ORTEGA_BRIAN_R_09-14.png?itok=c5IyAJv6" width="185" height="596" alt="Brian Ortega" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/ORTEGA_BRIAN_R_11-21.png?itok=j8RKebLL" width="185" height="622" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -1718,7 +1732,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
@@ -1752,11 +1768,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-190</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">+160</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -1765,25 +1781,25 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">3</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">5:00</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
         </div>
       </div>
     </div>
@@ -1832,7 +1848,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/kyoji-horiguchi">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2025-11/HORIGUCHI_KYOJI_R_11-22.png?itok=qRrP_oHZ" width="185" height="575" alt="Kyoji Horiguchi" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/HORIGUCHI_KYOJI_L_11-21.png?itok=0rTNS3As" width="185" height="595" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -1844,13 +1860,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -1898,25 +1916,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">3</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13195"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13195">5:00</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
             </div>
           </div>
         </div>
@@ -1927,7 +1945,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/asu-almabayev">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2025-11/ALMABAYEV_ASU_R_11-22.png?itok=PvfpY_3W" width="185" height="626" alt="Asu Almabayev" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/ALMABAYEV_ASU_R_11-21.png?itok=ACpcD7iX" width="185" height="622" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -1939,7 +1957,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
@@ -1975,11 +1995,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-210</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">+160</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -1988,25 +2008,25 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">3</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">5:00</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
         </div>
       </div>
     </div>
@@ -2055,7 +2075,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/jared-cannonier">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-07/CANNONIER_JARED_L_07-18.png?itok=yBmEEtM9" width="185" height="558" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/CANNONIER_JARED_L_11-21.png?itok=eXwFtVmZ" width="185" height="559" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -2067,13 +2087,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -2122,25 +2144,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">3</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13192"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13192">5:00</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
             </div>
           </div>
         </div>
@@ -2151,7 +2173,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/ikram-aliskerov">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2024-06/ALISKEROV_IKRAM_R_06-22.png?itok=BA8p0tjX" width="185" height="596" alt="Ikram Aliskerov" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/ALISKEROV_IKRAM_R_11-21.png?itok=Pl2XpAtH" width="185" height="548" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -2163,7 +2185,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
@@ -2200,11 +2224,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">+280</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-355</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -2213,25 +2237,25 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">3</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">5:00</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
         </div>
       </div>
     </div>
@@ -2262,7 +2286,7 @@ Qatar
     <h3 class="hidden">Prelims</h3>
       
 
-  <div class="view view-eva view-event-fights view-id-event_fights view-display-id-entity_view_2 js-view-dom-id-58e2ed7b5a026d5546c740cd06594b48ba46da95005f92d3c4e084cdb85ad677">
+  <div class="view view-eva view-event-fights view-id-event_fights view-display-id-entity_view_2 js-view-dom-id-b756389de2e1190dd33814ae529b9f4109c912a24c986689b45428d63c5a3059">
   
     
 
@@ -2293,7 +2317,7 @@ Qatar
   </div>
 </div>
 
-        
+              
 
 
 
@@ -2337,7 +2361,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/aleksandre-topuria">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2025-02/TOPURIA_ALEKSANDRE_R_02-08.png?itok=sMeoyjlO" width="185" height="576" alt="Aleksandre Topuria" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/TOPURIA_ALEKSANDRE_L_11-21.png?itok=uQtsTVWw" width="185" height="587" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -2349,13 +2373,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -2400,25 +2426,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">3</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13194"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13194">5:00</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">Decision - Split</div>
             </div>
           </div>
         </div>
@@ -2429,7 +2455,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/santiago-luna">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-06/LUNA_SANTIAGO_R_06-06.png?itok=7JsNf2Fo" width="185" height="651" alt="Santiago Luna" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/LUNA_SANTIAGO_R_11-21.png?itok=IEAXCf8Q" width="185" height="651" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -2441,7 +2467,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
@@ -2475,11 +2503,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-340</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">+250</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -2488,25 +2516,25 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">3</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">5:00</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">Decision - Split</div>
         </div>
       </div>
     </div>
@@ -2553,7 +2581,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/shamil-gaziev">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-04/GAZIEV_SHAMIL_L_05-02.png?itok=__SWao2O" width="185" height="619" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/GAZIEV_SHAMIL_L_11-21.png?itok=r65xYvNH" width="185" height="619" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -2565,13 +2593,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -2616,25 +2646,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">3</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13200"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13200">5:00</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
             </div>
           </div>
         </div>
@@ -2657,7 +2687,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
@@ -2691,11 +2723,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-200</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">+155</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -2704,25 +2736,25 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">3</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">5:00</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
         </div>
       </div>
     </div>
@@ -2770,7 +2802,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/amir-albazi">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-02/ALBAZI_AMIR_L_02-07.png?itok=b_68JWFE" width="185" height="564" alt="Amir Albazi" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/ALBAZI_AMIR_L_11-21.png?itok=8hEO0d8f" width="185" height="558" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -2782,13 +2814,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -2811,6 +2845,9 @@ Qatar
 
         <div class="c-listing-fight__banner--live hidden">Live now</div>
         <div class="c-listing-fight__awards">
+                      <div class="c-listing-fight__banner--award">
+                                                                          <span aria-hidden="true" class="award-icon award-icon--left"></span>                <span class="text">Performance of the Night</span>
+                                          </div>
                   </div>
 
         <div class="c-listing-fight__names-row">
@@ -2835,25 +2872,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">3</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13196"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13196">4:34</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">Submission</div>
             </div>
           </div>
         </div>
@@ -2864,7 +2901,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/alessandro-costa">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-06/COSTA_ALESSANDRO_R_06-06.png?itok=QGdlFSjx" width="185" height="605" alt="Alessandro Costa" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/COSTA_ALESSANDRO_R_11-21.png?itok=2ShTtdZj" width="185" height="610" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -2876,7 +2913,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
@@ -2910,11 +2949,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-105</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-120</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -2923,25 +2962,25 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">3</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">4:34</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">Submission</div>
         </div>
       </div>
     </div>
@@ -2988,7 +3027,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/jake-matthews">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-05/MATTHEWS_JAKE_L_05-30.png?itok=8ws1GMM2" width="185" height="621" alt="Jake Matthews" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/MATTHEWS_JAKE_L_11-21.png?itok=KhJHO1uL" width="185" height="626" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -3000,13 +3039,15 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--red">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
                           </div>
           </div>
         </div>
       </div>
       
-            <div class="c-listing-fight__details ">
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
 
 
           <div class="c-listing-fight__class c-listing-fight__class--desktop">
@@ -3050,25 +3091,25 @@ Qatar
 
         </div>
 
-        <div class="js-listing-fight__results c-listing-fight__results--desktop  hidden">
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Round</div>
-              <div class="c-listing-fight__result-text round"></div>
+              <div class="c-listing-fight__result-text round">3</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Time</div>
-              <div class="c-listing-fight__result-text time" data-time-fid="13193"></div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13193">5:00</div>
             </div>
           </div>
 
           <div class="c-listing-fight__result">
             <div>
               <div class="c-listing-fight__result-label">Method</div>
-              <div class="c-listing-fight__result-text method"></div>
+              <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
             </div>
           </div>
         </div>
@@ -3079,7 +3120,7 @@ Qatar
           <a href="https://www.ufc.com/athlete/tahir-abdullayev">
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
-          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-06/ABDULLAYEV_TAHIR_L_06-27.png?itok=pP3Pz-tL" width="185" height="575" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/ABDULLAYEV_TAHIR_R_11-21.png?itok=NxINPxMn" width="185" height="579" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
 
 
 
@@ -3091,7 +3132,9 @@ Qatar
           </a>
           <div class="c-listing-fight__corner-body--blue">
             <div class="c-listing-fight__outcome-wrapper">
-                              <div class="c-listing-fight__outcome"></div>
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
                           </div>
           </div>
         </div>
@@ -3124,11 +3167,11 @@ Qatar
       </div>
       <div class="c-listing-fight__odds-wrapper">
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">-250</span>
         </span>
         <span class="c-listing-fight__odds-text">odds</span>
         <span class="c-listing-fight__odds">
-          <span class="c-listing-fight__odds-amount">-</span>
+          <span class="c-listing-fight__odds-amount">+205</span>
         </span>
       </div>
       <div class="c-listing-fight__country c-listing-fight__country--blue">
@@ -3137,25 +3180,691 @@ Qatar
       </div>
     </div>
     
-    <div class="js-listing-fight__results c-listing-fight__results--mobile  hidden">
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Round</div>
-          <div class="c-listing-fight__result-text round"></div>
+          <div class="c-listing-fight__result-text round">3</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Time</div>
-          <div class="c-listing-fight__result-text time"></div>
+          <div class="c-listing-fight__result-text time">5:00</div>
         </div>
       </div>
 
       <div class="c-listing-fight__result">
         <div>
           <div class="c-listing-fight__result-label">Method</div>
-          <div class="c-listing-fight__result-text method"></div>
+          <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+
+                  </li><li class="l-listing__item">
+                                <div class="node node--type-fight node--view-mode-card-event ds-1col clearfix">
+
+
+
+  
+
+  
+  
+
+
+
+<div class="c-listing-fight" data-fmid="13262" data-status="">
+
+  <div class="c-listing-fight__content">
+    <button class="c-listing-fight__expand-button">
+      
+  
+    
+  <span class="e-icon--xsmall expand-state-icon"><svg class="e-icon__svg"
+                          aria-hidden="true"
+        ><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#fullscreen"></use></svg></span>
+    </button>
+
+    <div class="c-listing-fight__class c-listing-fight__class--mobile">
+      <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+              </div>
+      <div class="c-listing-fight__class-text">Lightweight Bout</div>
+      <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+              </div>
+    </div>
+        <div class="c-listing-fight__content-row">
+
+            <div class="c-listing-fight__corner--red">
+        <div class="c-listing-fight__corner-image--red">
+          <a href="https://www.ufc.com/athlete/nikolas-motta">
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/MOTTA_NIKOLAS_L_11-21.png?itok=DrCv8nTH" width="185" height="614" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+
+
+
+
+    </div>
+  </div>
+
+
+          </a>
+          <div class="c-listing-fight__corner-body--red">
+            <div class="c-listing-fight__outcome-wrapper">
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
+                          </div>
+          </div>
+        </div>
+      </div>
+      
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
+
+
+          <div class="c-listing-fight__class c-listing-fight__class--desktop">
+            <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                          </div>
+            <div class="c-listing-fight__class-text">Lightweight Bout</div>
+                        <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                          </div>
+          </div>
+
+        <div class="c-listing-fight__ranks-row">
+          <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                      </div>
+
+          <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                      </div>
+        </div>
+
+        <div class="c-listing-fight__banner--live hidden">Live now</div>
+        <div class="c-listing-fight__awards">
+                  </div>
+
+        <div class="c-listing-fight__names-row">
+
+          <div class="c-listing-fight__corner-name c-listing-fight__corner-name--red">
+            <a href="https://www.ufc.com/athlete/nikolas-motta">
+                              <span class="c-listing-fight__corner-given-name">Nikolas</span>
+                <span class="c-listing-fight__corner-family-name">Motta</span>
+                          </a>
+          </div>
+
+          <div class="c-listing-fight__vs">
+            vs
+          </div>
+
+          <div class="c-listing-fight__corner-name c-listing-fight__corner-name--blue">
+            <a href="https://www.ufc.com/athlete/dom-mar-fan">
+                              <span class="c-listing-fight__corner-given-name">Dom</span>
+                <span class="c-listing-fight__corner-family-name">Mar Fan</span>
+                          </a>
+          </div>
+
+        </div>
+
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Round</div>
+              <div class="c-listing-fight__result-text round">3</div>
+            </div>
+          </div>
+
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Time</div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13262">5:00</div>
+            </div>
+          </div>
+
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Method</div>
+              <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+            <div class="c-listing-fight__corner--blue">
+        <div class="c-listing-fight__corner-image--blue">
+          <a href="https://www.ufc.com/athlete/dom-mar-fan">
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-01/MAR_FAN_DOM_R_01-31.png?itok=q2QqhgyO" width="185" height="608" alt="Dom Mar Fan" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+
+
+
+
+    </div>
+  </div>
+
+
+          </a>
+          <div class="c-listing-fight__corner-body--blue">
+            <div class="c-listing-fight__outcome-wrapper">
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
+                          </div>
+          </div>
+        </div>
+
+              </div>
+          </div>
+    
+        <div class="c-listing-fight__details-content details-content">
+      <div class="details-content__header">
+        <div class="details-content__name details-content__name--red">
+                      <span class="details-content__corner-given-name">Nikolas</span>
+            <span class="details-content__corner-family-name">Motta</span>
+                  </div>
+        <div class="details-content__class">
+          Lightweight Bout
+        </div>
+        <div class="details-content__name details-content__name--blue">
+                      <span class="c-listing-fight__corner-given-name">Dom</span>
+            <span class="c-listing-fight__corner-family-name">Mar Fan</span>
+                  </div>
+      </div>
+      <div class="ufc-loader"></div>
+      <div class="details-content__iframe-wrapper">
+              </div>
+    </div>
+    
+        <div class="c-listing-fight__odds-row">
+      <div class="c-listing-fight__country c-listing-fight__country--red">
+                  <img alt="Brazil Flag" src="https://ufc.com/images/flags/BR.PNG" />
+                <div class="c-listing-fight__country-text">Brazil</div>
+      </div>
+      <div class="c-listing-fight__odds-wrapper">
+        <span class="c-listing-fight__odds">
+          <span class="c-listing-fight__odds-amount">+140</span>
+        </span>
+        <span class="c-listing-fight__odds-text">odds</span>
+        <span class="c-listing-fight__odds">
+          <span class="c-listing-fight__odds-amount">-180</span>
+        </span>
+      </div>
+      <div class="c-listing-fight__country c-listing-fight__country--blue">
+                  <img alt="Australia Flag" src="https://ufc.com/images/flags/AU.PNG" />
+                <div class="c-listing-fight__country-text">Australia</div>
+      </div>
+    </div>
+    
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Round</div>
+          <div class="c-listing-fight__result-text round">3</div>
+        </div>
+      </div>
+
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Time</div>
+          <div class="c-listing-fight__result-text time">5:00</div>
+        </div>
+      </div>
+
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Method</div>
+          <div class="c-listing-fight__result-text method">Decision - Unanimous</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+
+                  </li><li class="l-listing__item">
+                                <div class="node node--type-fight node--view-mode-card-event ds-1col clearfix">
+
+
+
+  
+
+  
+  
+
+
+
+<div class="c-listing-fight" data-fmid="13263" data-status="">
+
+  <div class="c-listing-fight__content">
+    <button class="c-listing-fight__expand-button">
+      
+  
+    
+  <span class="e-icon--xsmall expand-state-icon"><svg class="e-icon__svg"
+                          aria-hidden="true"
+        ><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#fullscreen"></use></svg></span>
+    </button>
+
+    <div class="c-listing-fight__class c-listing-fight__class--mobile">
+      <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+              </div>
+      <div class="c-listing-fight__class-text">Light Heavyweight Bout</div>
+      <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+              </div>
+    </div>
+        <div class="c-listing-fight__content-row">
+
+            <div class="c-listing-fight__corner--red">
+        <div class="c-listing-fight__corner-image--red">
+          <a href="https://www.ufc.com/athlete/diyar-nurgozhay">
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/NURGOZHAY_DIYAR_L_11-21.png?itok=QXM_Y4Cg" width="185" height="643" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+
+
+
+
+    </div>
+  </div>
+
+
+          </a>
+          <div class="c-listing-fight__corner-body--red">
+            <div class="c-listing-fight__outcome-wrapper">
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
+                          </div>
+          </div>
+        </div>
+      </div>
+      
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
+
+
+          <div class="c-listing-fight__class c-listing-fight__class--desktop">
+            <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                          </div>
+            <div class="c-listing-fight__class-text">Light Heavyweight Bout</div>
+                        <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                          </div>
+          </div>
+
+        <div class="c-listing-fight__ranks-row">
+          <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                      </div>
+
+          <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                      </div>
+        </div>
+
+        <div class="c-listing-fight__banner--live hidden">Live now</div>
+        <div class="c-listing-fight__awards">
+                      <div class="c-listing-fight__banner--award">
+                                                                          <span aria-hidden="true" class="award-icon award-icon--left"></span>                <span class="text">Performance of the Night</span>
+                                          </div>
+                  </div>
+
+        <div class="c-listing-fight__names-row">
+
+          <div class="c-listing-fight__corner-name c-listing-fight__corner-name--red">
+            <a href="https://www.ufc.com/athlete/diyar-nurgozhay">
+                              <span class="c-listing-fight__corner-given-name">Diyar</span>
+                <span class="c-listing-fight__corner-family-name">Nurgozhay</span>
+                          </a>
+          </div>
+
+          <div class="c-listing-fight__vs">
+            vs
+          </div>
+
+          <div class="c-listing-fight__corner-name c-listing-fight__corner-name--blue">
+            <a href="https://www.ufc.com/athlete/alik-lorenz">
+                              <span class="c-listing-fight__corner-given-name">Alik</span>
+                <span class="c-listing-fight__corner-family-name">Lorenz</span>
+                          </a>
+          </div>
+
+        </div>
+
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Round</div>
+              <div class="c-listing-fight__result-text round">2</div>
+            </div>
+          </div>
+
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Time</div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13263">0:24</div>
+            </div>
+          </div>
+
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Method</div>
+              <div class="c-listing-fight__result-text method">KO/TKO</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+            <div class="c-listing-fight__corner--blue">
+        <div class="c-listing-fight__corner-image--blue">
+          <a href="https://www.ufc.com/athlete/alik-lorenz">
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/LORENZ_ALIK_R_11-21.png?itok=boeifljZ" width="185" height="580" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+
+
+
+
+    </div>
+  </div>
+
+
+          </a>
+          <div class="c-listing-fight__corner-body--blue">
+            <div class="c-listing-fight__outcome-wrapper">
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
+                          </div>
+          </div>
+        </div>
+
+              </div>
+          </div>
+    
+        <div class="c-listing-fight__details-content details-content">
+      <div class="details-content__header">
+        <div class="details-content__name details-content__name--red">
+                      <span class="details-content__corner-given-name">Diyar</span>
+            <span class="details-content__corner-family-name">Nurgozhay</span>
+                  </div>
+        <div class="details-content__class">
+          Light Heavyweight Bout
+        </div>
+        <div class="details-content__name details-content__name--blue">
+                      <span class="c-listing-fight__corner-given-name">Alik</span>
+            <span class="c-listing-fight__corner-family-name">Lorenz</span>
+                  </div>
+      </div>
+      <div class="ufc-loader"></div>
+      <div class="details-content__iframe-wrapper">
+              </div>
+    </div>
+    
+        <div class="c-listing-fight__odds-row">
+      <div class="c-listing-fight__country c-listing-fight__country--red">
+                  <img alt="Kazakhstan Flag" src="https://ufc.com/images/flags/KZ.PNG" />
+                <div class="c-listing-fight__country-text">Kazakhstan</div>
+      </div>
+      <div class="c-listing-fight__odds-wrapper">
+        <span class="c-listing-fight__odds">
+          <span class="c-listing-fight__odds-amount">-275</span>
+        </span>
+        <span class="c-listing-fight__odds-text">odds</span>
+        <span class="c-listing-fight__odds">
+          <span class="c-listing-fight__odds-amount">+205</span>
+        </span>
+      </div>
+      <div class="c-listing-fight__country c-listing-fight__country--blue">
+                  <img alt="United States Flag" src="https://ufc.com/images/flags/US.PNG" />
+                <div class="c-listing-fight__country-text">United States</div>
+      </div>
+    </div>
+    
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Round</div>
+          <div class="c-listing-fight__result-text round">2</div>
+        </div>
+      </div>
+
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Time</div>
+          <div class="c-listing-fight__result-text time">0:24</div>
+        </div>
+      </div>
+
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Method</div>
+          <div class="c-listing-fight__result-text method">KO/TKO</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+
+                  </li><li class="l-listing__item">
+                                <div class="node node--type-fight node--view-mode-card-event ds-1col clearfix">
+
+
+
+  
+
+  
+  
+
+
+
+<div class="c-listing-fight" data-fmid="13274" data-status="">
+
+  <div class="c-listing-fight__content">
+    <button class="c-listing-fight__expand-button">
+      
+  
+    
+  <span class="e-icon--xsmall expand-state-icon"><svg class="e-icon__svg"
+                          aria-hidden="true"
+        ><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#fullscreen"></use></svg></span>
+    </button>
+
+    <div class="c-listing-fight__class c-listing-fight__class--mobile">
+      <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+              </div>
+      <div class="c-listing-fight__class-text">Lightweight Bout</div>
+      <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+              </div>
+    </div>
+        <div class="c-listing-fight__content-row">
+
+            <div class="c-listing-fight__corner--red">
+        <div class="c-listing-fight__corner-image--red">
+          <a href="https://www.ufc.com/athlete/shoaib-yousaf">
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/YOUSAF_SHOAIB_L_11-21.png?itok=E5Gw_u8N" width="185" height="625" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+
+
+
+
+    </div>
+  </div>
+
+
+          </a>
+          <div class="c-listing-fight__corner-body--red">
+            <div class="c-listing-fight__outcome-wrapper">
+                              <div class="c-listing-fight__outcome--loss">
+                                      Loss
+                                  </div>
+                          </div>
+          </div>
+        </div>
+      </div>
+      
+            <div class="c-listing-fight__details c-listing-fight__details--with-results">
+
+
+          <div class="c-listing-fight__class c-listing-fight__class--desktop">
+            <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                          </div>
+            <div class="c-listing-fight__class-text">Lightweight Bout</div>
+                        <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                          </div>
+          </div>
+
+        <div class="c-listing-fight__ranks-row">
+          <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                      </div>
+
+          <div class="js-listing-fight__corner-rank c-listing-fight__corner-rank">
+                      </div>
+        </div>
+
+        <div class="c-listing-fight__banner--live hidden">Live now</div>
+        <div class="c-listing-fight__awards">
+                      <div class="c-listing-fight__banner--award">
+                                                                                          <span class="text">Performance of the Night</span>
+                <span aria-hidden="true" class="award-icon  award-icon--right"></span>                          </div>
+                  </div>
+
+        <div class="c-listing-fight__names-row">
+
+          <div class="c-listing-fight__corner-name c-listing-fight__corner-name--red">
+            <a href="https://www.ufc.com/athlete/shoaib-yousaf">
+                              <span class="c-listing-fight__corner-given-name">Shoaib</span>
+                <span class="c-listing-fight__corner-family-name">Yousaf</span>
+                          </a>
+          </div>
+
+          <div class="c-listing-fight__vs">
+            vs
+          </div>
+
+          <div class="c-listing-fight__corner-name c-listing-fight__corner-name--blue">
+            <a href="https://www.ufc.com/athlete/john-mitchell">
+                              <span class="c-listing-fight__corner-given-name">John</span>
+                <span class="c-listing-fight__corner-family-name">Mitchell</span>
+                          </a>
+          </div>
+
+        </div>
+
+        <div class="js-listing-fight__results c-listing-fight__results--desktop ">
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Round</div>
+              <div class="c-listing-fight__result-text round">1</div>
+            </div>
+          </div>
+
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Time</div>
+              <div class="c-listing-fight__result-text time" data-time-fid="13274">3:50</div>
+            </div>
+          </div>
+
+          <div class="c-listing-fight__result">
+            <div>
+              <div class="c-listing-fight__result-label">Method</div>
+              <div class="c-listing-fight__result-text method">KO/TKO</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+            <div class="c-listing-fight__corner--blue">
+        <div class="c-listing-fight__corner-image--blue">
+          <a href="https://www.ufc.com/athlete/john-mitchell">
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+          <img src="https://ufc.com/images/styles/event_fight_card_upper_body_of_standing_athlete/s3/2026-11/MITCHELL_JOHN_R_11-21.png?itok=n39eRPif" width="185" height="573" loading="lazy" class="image-style-event-fight-card-upper-body-of-standing-athlete" />
+
+
+
+
+    </div>
+  </div>
+
+
+          </a>
+          <div class="c-listing-fight__corner-body--blue">
+            <div class="c-listing-fight__outcome-wrapper">
+                              <div class="c-listing-fight__outcome--win">
+                                      Win
+                                  </div>
+                          </div>
+          </div>
+        </div>
+
+              </div>
+          </div>
+    
+        <div class="c-listing-fight__details-content details-content">
+      <div class="details-content__header">
+        <div class="details-content__name details-content__name--red">
+                      <span class="details-content__corner-given-name">Shoaib</span>
+            <span class="details-content__corner-family-name">Yousaf</span>
+                  </div>
+        <div class="details-content__class">
+          Lightweight Bout
+        </div>
+        <div class="details-content__name details-content__name--blue">
+                      <span class="c-listing-fight__corner-given-name">John</span>
+            <span class="c-listing-fight__corner-family-name">Mitchell</span>
+                  </div>
+      </div>
+      <div class="ufc-loader"></div>
+      <div class="details-content__iframe-wrapper">
+              </div>
+    </div>
+    
+        <div class="c-listing-fight__odds-row">
+      <div class="c-listing-fight__country c-listing-fight__country--red">
+                  <img alt="England Flag" src="https://ufc.com/images/flags/EN.PNG" />
+                <div class="c-listing-fight__country-text">England</div>
+      </div>
+      <div class="c-listing-fight__odds-wrapper">
+        <span class="c-listing-fight__odds">
+          <span class="c-listing-fight__odds-amount">+122</span>
+        </span>
+        <span class="c-listing-fight__odds-text">odds</span>
+        <span class="c-listing-fight__odds">
+          <span class="c-listing-fight__odds-amount">-155</span>
+        </span>
+      </div>
+      <div class="c-listing-fight__country c-listing-fight__country--blue">
+                  <img alt="Ireland Flag" src="https://ufc.com/images/flags/IE.PNG" />
+                <div class="c-listing-fight__country-text">Ireland</div>
+      </div>
+    </div>
+    
+    <div class="js-listing-fight__results c-listing-fight__results--mobile ">
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Round</div>
+          <div class="c-listing-fight__result-text round">1</div>
+        </div>
+      </div>
+
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Time</div>
+          <div class="c-listing-fight__result-text time">3:50</div>
+        </div>
+      </div>
+
+      <div class="c-listing-fight__result">
+        <div>
+          <div class="c-listing-fight__result-label">Method</div>
+          <div class="c-listing-fight__result-text method">KO/TKO</div>
         </div>
       </div>
     </div>
@@ -3230,18 +3939,18 @@ Qatar
         <div class="c-cards-load-more c-cards-load-more--black">
           <div class="l-container__content">
                           <h2 class="e-t2 c-cards-load-more__title">
-                Get the advance word
+                Here's what went down
               </h2>
             
             <div class="c-cards-load-more__list">
               
 
-  <div class="view view-eva view-related-content-event view-id-related_content_event view-display-id-entity_view_1 js-view-dom-id-fe421f9a6fc6af90472b79c50ecfa26ebb16f4b60667e04378363c3a354043d6">
+  <div class="view view-eva view-related-content-event view-id-related_content_event view-display-id-entity_view_1 js-view-dom-id-5bb21f2554205fc11c4ba62d3c980ef60aff0add20ae619b869958f3149d5b76">
 
   
   
 
-  <div class="view view-related-content-event view-id-related_content_event view-display-id-attachment_1 js-view-dom-id-bf05657d9bbadbe6c788f0b9a7e129d1f5abc6aea0373e84e0e0e7485caae8a7">
+  <div class="view view-related-content-event view-id-related_content_event view-display-id-attachment_1 js-view-dom-id-3bd7f246c1a9c8352f50ad973ced2ff5fa7eaa5556093b2c68617a0d13fc3298">
   
     
       
@@ -3254,7 +3963,7 @@ Qatar
 
 
 
-<a href="/video/162053" class="c-card c-card--advance" data-modal-callback="/ajax/modal/node/162053"    data-video-meta-type="vod" data-video-meta-id="987947" data-locale="en">
+<a href="/index%2ephp/video/162296" class="c-card c-card--advance" data-modal-callback="/index%2ephp/ajax/modal/node/162296"    data-video-meta-type="vod" data-video-meta-id="1056989" data-locale="en">
 
     
   <div class="c-card__media">
@@ -3263,9 +3972,9 @@ Qatar
               <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
             <picture>
-                  <source srcset="/s3/files/styles/card_content_footer_desktop_x1/s3/2026-11/080126-Navajo-Stirling-Punch-GettyImages-2288626611.jpg?itok=QoNV4UVy 1x, /s3/files/styles/card_content_footer_desktop_x2/s3/2026-11/080126-Navajo-Stirling-Punch-GettyImages-2288626611.jpg?itok=vNOwHVON 2x" media="(min-width: 1024px)" type="image/jpeg" width="585" height="330"/>
-              <source srcset="/s3/files/styles/card_trending_mobile_x1/s3/2026-11/080126-Navajo-Stirling-Punch-GettyImages-2288626611.jpg?itok=AkUeJzzM 1x, /s3/files/styles/card_trending_mobile_x2/s3/2026-11/080126-Navajo-Stirling-Punch-GettyImages-2288626611.jpg?itok=P_2s2UD1 2x" type="image/jpeg" width="323" height="182"/>
-                  <img loading="eager" width="323" height="182" src="/s3/files/styles/card_trending_mobile_x1/s3/2026-11/080126-Navajo-Stirling-Punch-GettyImages-2288626611.jpg?itok=AkUeJzzM" alt="Navajo Stirling of New Zealand punches Jan Blachowicz of Poland in a light heavyweight fight during the UFC Fight Night event at Belgrade Arena" />
+                  <source srcset="https://ufc.com/images/styles/card_content_footer_desktop_x1/s3/2026-11/112526-thumbnail-navajo-stirling-ufc-journey.jpg?itok=VXqCtf84 1x, https://ufc.com/images/styles/card_content_footer_desktop_x2/s3/2026-11/112526-thumbnail-navajo-stirling-ufc-journey.jpg?itok=j0t5Rknw 2x" media="(min-width: 1024px)" type="image/jpeg" width="585" height="330"/>
+              <source srcset="https://ufc.com/images/styles/card_trending_mobile_x1/s3/2026-11/112526-thumbnail-navajo-stirling-ufc-journey.jpg?itok=FIMNAZNc 1x, https://ufc.com/images/styles/card_trending_mobile_x2/s3/2026-11/112526-thumbnail-navajo-stirling-ufc-journey.jpg?itok=RgVTMz3v 2x" type="image/jpeg" width="323" height="182"/>
+                  <img loading="eager" width="323" height="182" src="https://ufc.com/images/styles/card_trending_mobile_x1/s3/2026-11/112526-thumbnail-navajo-stirling-ufc-journey.jpg?itok=FIMNAZNc" alt="Navajo Stirling and Dan Hooker pose for a portrait" />
 
   </picture>
 
@@ -3293,7 +4002,7 @@ Qatar
       
               <div class="c-card__headline">
                     <h3 class="e-t3">
-            Full Fight | Navajo Stirling vs Jan Błachowicz
+            Jiří Procházka vs Navajo Stirling | UFC Journey: Part 2
           </h3>
         </div>
       
@@ -3307,19 +4016,17 @@ Qatar
           <li class="l-grid__item">
 
 
-
-<a href="/video/162052" class="c-card c-card--advance" data-modal-callback="/ajax/modal/node/162052"    data-video-meta-type="vod" data-video-meta-id="866790" data-locale="en">
+<a href="/index%2ephp/news/the-scorecard-ufc-qatar-prochazka-vs-stirling" class="c-card c-card--advance"    >
 
     
   <div class="c-card__media">
-          <i class="video-lock-icon"></i>
                   
-              <div class="layout layout--onecol">
+            <div class="field field--name-thumbnail field--type-entity-reference field--label-hidden field__item">  <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
             <picture>
-                  <source srcset="/s3/files/styles/card_content_footer_desktop_x1/s3/2026-11/100425-Jiri-Prochazka-Punch-GettyImages-2239284570.jpg?itok=gNpEaCwI 1x, /s3/files/styles/card_content_footer_desktop_x2/s3/2026-11/100425-Jiri-Prochazka-Punch-GettyImages-2239284570.jpg?itok=mWIX_NX9 2x" media="(min-width: 1024px)" type="image/jpeg" width="585" height="330"/>
-              <source srcset="/s3/files/styles/card_trending_mobile_x1/s3/2026-11/100425-Jiri-Prochazka-Punch-GettyImages-2239284570.jpg?itok=hJj01nf2 1x, /s3/files/styles/card_trending_mobile_x2/s3/2026-11/100425-Jiri-Prochazka-Punch-GettyImages-2239284570.jpg?itok=m_oLHfC6 2x" type="image/jpeg" width="323" height="182"/>
-                  <img loading="eager" width="323" height="182" src="/s3/files/styles/card_trending_mobile_x1/s3/2026-11/100425-Jiri-Prochazka-Punch-GettyImages-2239284570.jpg?itok=hJj01nf2" alt="Jiri Prochazka of the Czech Republic strikes Khalil Rountree Jr. in a light heavyweight fight during the UFC 320 event at T-Mobile Arena" />
+                  <source srcset="https://ufc.com/images/styles/card_content_footer_desktop_x1/s3/2026-11/112226-navajo-stirling-walkout_GettyImages-2306254351.jpg?itok=mqpQ4Z3Z 1x, https://ufc.com/images/styles/card_content_footer_desktop_x2/s3/2026-11/112226-navajo-stirling-walkout_GettyImages-2306254351.jpg?itok=e8QtPBJC 2x" media="(min-width: 1024px)" type="image/jpeg" width="585" height="330"/>
+              <source srcset="https://ufc.com/images/styles/card_trending_mobile_x1/s3/2026-11/112226-navajo-stirling-walkout_GettyImages-2306254351.jpg?itok=EOxl9zjt 1x, https://ufc.com/images/styles/card_trending_mobile_x2/s3/2026-11/112226-navajo-stirling-walkout_GettyImages-2306254351.jpg?itok=tkYgZJ1A 2x" type="image/jpeg" width="323" height="182"/>
+                  <img loading="eager" width="323" height="182" src="https://ufc.com/images/styles/card_trending_mobile_x1/s3/2026-11/112226-navajo-stirling-walkout_GettyImages-2306254351.jpg?itok=EOxl9zjt" alt="Navajo Stirling of New Zealand prepares to face Jiří Procházka of Czechia in a light heavyweight fight during the UFC Fight Night event at ABHA Arena on November 21, 2026 in Doha, Qatar. (Photo by Ed Mulholland/Zuffa LLC)" />
 
   </picture>
 
@@ -3328,16 +4035,9 @@ Qatar
     </div>
   </div>
 
-
+</div>
       
-                              <div class="c-card__icon-big">
-            <svg class="e-icon__svg"><title>Play</title><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#play-text"></use></svg>
-          </div>
-                                <div class="c-card__icon">
-                      <svg class="e-icon__svg"><title>Video</title><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#video"></use></svg>
-                    <span class="e-p--small"></span>
-        </div>
-          
+                
         
         
 
@@ -3346,8 +4046,10 @@ Qatar
 
       
               <div class="c-card__headline">
-                    <h3 class="e-t3">
-            Full Fight | Jiří Procházka vs Khalil Rountree Jr.
+                    <h3 class="e-t3" id="n-162251">
+            
+<span>The Scorecard | UFC Qatar</span>
+
           </h3>
         </div>
       
@@ -3382,7 +4084,115 @@ Qatar
           <li class="l-grid__item">
 
 
-<a href="/news/former-champion-jiri-prochazka-takes-undefeated-navajo-stirling-ufc-returns-doha-november-21" class="c-card c-card--advance c-card--small"    >
+
+<a href="/index%2ephp/video/162110" class="c-card c-card--advance c-card--small" data-modal-callback="/index%2ephp/ajax/modal/node/162110"    data-video-meta-type="vod" data-video-meta-id="1054412" data-locale="en">
+
+    
+  <div class="c-card__media">
+          <i class="video-lock-icon"></i>
+                  
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+            <picture>
+                  <source srcset="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-11/C9855.00_00_40_17.Still001.jpg?itok=XoxQ0Bgv 1x" media="(min-width: 1024px)" type="image/jpeg" width="280" height="356"/>
+              <source srcset="https://ufc.com/images/styles/card_advance_small_175x220/s3/2026-11/C9855.00_00_40_17.Still001.jpg?itok=8hggcP9f 1x" type="image/jpeg" width="175" height="220"/>
+                  <img loading="eager" width="280" height="356" src="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-11/C9855.00_00_40_17.Still001.jpg?itok=XoxQ0Bgv" alt="Kevin Vallejos backstage at UFC Qatar 2026" />
+
+  </picture>
+
+
+
+    </div>
+  </div>
+
+
+      
+                                      <div class="c-card__icon-big">
+            <svg class="e-icon__svg"><title>Play</title><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#play"></use></svg>
+          </div>
+                        <div class="c-card__icon">
+                      <svg class="e-icon__svg"><title>Video</title><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#video"></use></svg>
+                    <span class="e-p--small"></span>
+        </div>
+          
+        
+        
+
+  </div> 
+        <div class="c-card__allinfo">
+
+      
+              <div class="c-card__headline">
+                    <h3 class="e-t3">
+            Kevin Vallejos Post-Fight Interview | UFC Qatar
+          </h3>
+        </div>
+      
+    </div>
+  
+  
+  
+</a>
+
+</li>
+          <li class="l-grid__item">
+
+
+
+<a href="/index%2ephp/video/162242" class="c-card c-card--advance c-card--small" data-modal-callback="/index%2ephp/ajax/modal/node/162242"    data-video-meta-type="vod" data-video-meta-id="1054406" data-locale="en">
+
+    
+  <div class="c-card__media">
+          <i class="video-lock-icon"></i>
+                  
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+            <picture>
+                  <source srcset="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-11/112126-ufc-qatar-navajo-stirling-ko-jiri-prochazka-highlight_GettyImages-2306253508.jpg?itok=SvV8L1PM 1x" media="(min-width: 1024px)" type="image/jpeg" width="280" height="356"/>
+              <source srcset="https://ufc.com/images/styles/card_advance_small_175x220/s3/2026-11/112126-ufc-qatar-navajo-stirling-ko-jiri-prochazka-highlight_GettyImages-2306253508.jpg?itok=9qohTNmi 1x" type="image/jpeg" width="175" height="220"/>
+                  <img loading="eager" width="280" height="356" src="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-11/112126-ufc-qatar-navajo-stirling-ko-jiri-prochazka-highlight_GettyImages-2306253508.jpg?itok=SvV8L1PM" alt="DOHA, QATAR - NOVEMBER 21: Navajo Stirling of New Zealand reacts after a knockout victory against Jiří Procházka of Czechia in a light heavyweight fight during the UFC Fight Night event at ABHA Arena on November 21, 2026 in Doha, Qatar. (Photo by Ed Mulholland/Zuffa LLC)" />
+
+  </picture>
+
+
+
+    </div>
+  </div>
+
+
+      
+                                      <div class="c-card__icon-big">
+            <svg class="e-icon__svg"><title>Play</title><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#play"></use></svg>
+          </div>
+                        <div class="c-card__icon">
+                      <svg class="e-icon__svg"><title>Video</title><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#video"></use></svg>
+                    <span class="e-p--small"></span>
+        </div>
+          
+        
+        
+
+  </div> 
+        <div class="c-card__allinfo">
+
+      
+              <div class="c-card__headline">
+                    <h3 class="e-t3">
+            Navajo Stirling Stuns Jiri Prochazka in Round 2 | UFC Qatar
+          </h3>
+        </div>
+      
+    </div>
+  
+  
+  
+</a>
+
+</li>
+          <li class="l-grid__item">
+
+
+<a href="/index%2ephp/news/ufc-qatar-official-scorecards-prochazka-vs-stirling" class="c-card c-card--advance c-card--small"    >
 
     
   <div class="c-card__media">
@@ -3390,9 +4200,9 @@ Qatar
             <div class="field field--name-thumbnail field--type-entity-reference field--label-hidden field__item">  <div class="layout layout--onecol">
     <div  class="layout__region layout__region--content">
             <picture>
-                  <source srcset="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-09/_Endpage.jpg?itok=8Qr_vXi2 1x" media="(min-width: 1024px)" type="image/jpeg" width="280" height="356"/>
-              <source srcset="https://ufc.com/images/styles/card_advance_small_175x220/s3/2026-09/_Endpage.jpg?itok=e93NnmE0 1x" type="image/jpeg" width="175" height="220"/>
-                  <img loading="eager" width="280" height="356" src="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-09/_Endpage.jpg?itok=8Qr_vXi2" alt="UFC light heavyweights Jiri Prochazka and Navajo Stirling stand side by side over a red background" />
+                  <source srcset="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-11/111426-Bruce-Buffer-HERO-GettyImages-2305160652.jpg?itok=X_k8GEOH 1x" media="(min-width: 1024px)" type="image/jpeg" width="280" height="356"/>
+              <source srcset="https://ufc.com/images/styles/card_advance_small_175x220/s3/2026-11/111426-Bruce-Buffer-HERO-GettyImages-2305160652.jpg?itok=5dZbCG5S 1x" type="image/jpeg" width="175" height="220"/>
+                  <img loading="eager" width="280" height="356" src="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-11/111426-Bruce-Buffer-HERO-GettyImages-2305160652.jpg?itok=X_k8GEOH" alt="Octagon announcer Bruce Buffer introduces the main card during the UFC 334 event at Madison Square Garden" />
 
   </picture>
 
@@ -3412,10 +4222,64 @@ Qatar
 
       
               <div class="c-card__headline">
-                    <h3 class="e-t3" id="n-161015">
+                    <h3 class="e-t3" id="n-162201">
             
-<span>FORMER CHAMPION JIŘÍ PROCHÁZKA TAKES ON UNDEFEATED NAVAJO STIRLING AS UFC RETURNS TO DOHA ON NOVEMBER 21</span>
+<span>Official Scorecards | UFC Qatar</span>
 
+          </h3>
+        </div>
+      
+    </div>
+  
+  
+  
+</a>
+
+</li>
+          <li class="l-grid__item">
+
+
+
+<a href="/video/162109" class="c-card c-card--advance c-card--small" data-modal-callback="/ajax/modal/node/162109"    data-video-meta-type="vod" data-video-meta-id="1054392" data-locale="en">
+
+    
+  <div class="c-card__media">
+          <i class="video-lock-icon"></i>
+                  
+              <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+            <picture>
+                  <source srcset="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-11/Dan-Hooker-thumb-qatar.jpg?itok=zmsLQFV_ 1x" media="(min-width: 1024px)" type="image/jpeg" width="280" height="356"/>
+              <source srcset="https://ufc.com/images/styles/card_advance_small_175x220/s3/2026-11/Dan-Hooker-thumb-qatar.jpg?itok=y4g5EfCS 1x" type="image/jpeg" width="175" height="220"/>
+                  <img loading="eager" width="280" height="356" src="https://ufc.com/images/styles/card_advance_small_280x356/s3/2026-11/Dan-Hooker-thumb-qatar.jpg?itok=zmsLQFV_" alt="Dan Hooker backstage at UFC Qatar 2026" />
+
+  </picture>
+
+
+
+    </div>
+  </div>
+
+
+      
+                                      <div class="c-card__icon-big">
+            <svg class="e-icon__svg"><title>Play</title><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#play"></use></svg>
+          </div>
+                        <div class="c-card__icon">
+                      <svg class="e-icon__svg"><title>Video</title><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/themes/custom/ufc/assets/svg/sprite-ui.svg#video"></use></svg>
+                    <span class="e-p--small"></span>
+        </div>
+          
+        
+        
+
+  </div> 
+        <div class="c-card__allinfo">
+
+      
+              <div class="c-card__headline">
+                    <h3 class="e-t3">
+            Dan Hooker Post-Fight Interview | UFC Qatar
           </h3>
         </div>
       
@@ -3438,6 +4302,11 @@ Qatar
 
   
   
+<ul class="js-pager__items pager" data-drupal-views-infinite-scroll-pager>
+  <li class="pager__item">
+    <a class="e-button--black-outlined" href="?page=1" title="Load more items" rel="next">Load More</a>
+  </li>
+</ul>
 
 
   
@@ -3478,7 +4347,7 @@ Qatar
   
   
         
-        
+  
         
   
   
@@ -3490,14 +4359,12 @@ Qatar
 <section class="l-how-to-watch-event-group l-how-to-watch-event-group watch-subsection">
 
       <h2 class="l-how-to-watch-event-group__header">
-      <div class="l-how-to-watch-event-group__title">How to Watch</div>
+      <div class="l-how-to-watch-event-group__title">See the Replay</div>
     </h2>
   
       <div class="l-how-to-watch-event-group__tabs">
       <ul class="l-how-to-watch-event-group__tabs-list"><li class="l-how-to-watch-event-group__tabs-button">
               <a href="#main-card-id">Start Times</a>
-            </li><li class="l-how-to-watch-event-group__tabs-button">
-              <a href="#tickets-card-id">Tickets</a>
             </li><li class="l-how-to-watch-event-group__tabs-button">
               <a href="#download-card-id">Download</a>
             </li></ul>
@@ -3541,92 +4408,6 @@ Qatar
       </li>
       </ul>
 </div>
-
-            
-
-  
-
-
-
-  
-
-
-<div class="watch-subsection c-how-to-watch--event-tickets" id="tickets-card-id" data-how-to-watch-tab-pane>
-
-      <div class="c-how-to-watch__title--event-tickets">
-      Tickets
-    </div>
-  
-  <ul class="c-how-to-watch__list--event-tickets">
-          <li class="c-how-to-watch__item--event-tickets">
-        
-<div class="c-listing-ticket">
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__date tz-change-inner" data-locale="" data-timestamp="1791450000" data-format="D, M j">Thu, Oct 8</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__time tz-change-inner" data-locale="" data-timestamp="1791450000" data-format="g:i A T">5:00 AM EDT</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <span class="c-listing-ticket__status">Presale</span>
-    -
-    <span class="c-listing-ticket__title">UFC Fight Club</span>
-  </div>
-</div>
-
-      </li>
-              <li class="c-how-to-watch__item--event-tickets">
-        
-<div class="c-listing-ticket">
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__date tz-change-inner" data-locale="" data-timestamp="1791450000" data-format="D, M j">Thu, Oct 8</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__time tz-change-inner" data-locale="" data-timestamp="1791450000" data-format="g:i A T">5:00 AM EDT</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <span class="c-listing-ticket__status">Presale</span>
-    -
-    <span class="c-listing-ticket__title">UFC Newsletter</span>
-  </div>
-</div>
-
-      </li>
-              <li class="c-how-to-watch__item--event-tickets">
-        
-<div class="c-listing-ticket">
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__date tz-change-inner" data-locale="" data-timestamp="1791536400" data-format="D, M j">Fri, Oct 9</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__time tz-change-inner" data-locale="" data-timestamp="1791536400" data-format="g:i A T">5:00 AM EDT</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <span class="c-listing-ticket__status">On Sale</span>
-    -
-    <span class="c-listing-ticket__title">Public</span>
-  </div>
-</div>
-
-      </li>
-      </ul>
-
-      <div class="btn-container">
-      <a href="https://tickets.visitqatar.com/en/ufc-fight-night-doha-2026-766578" class="e-button--red">
-                  Available
-              </a>
-    </div>
-  
-</div>
-
-
-
-
-
-
-
-
-
 
                         
 
@@ -3703,93 +4484,6 @@ Qatar
       </li>
       </ul>
 </div>
-
-          </li>          <li class="l-flex__item">
-            
-
-  
-
-
-
-  
-
-
-<div class="watch-subsection c-how-to-watch--event-tickets" id="tickets-card-id" data-how-to-watch-tab-pane>
-
-      <div class="c-how-to-watch__title--event-tickets">
-      Tickets
-    </div>
-  
-  <ul class="c-how-to-watch__list--event-tickets">
-          <li class="c-how-to-watch__item--event-tickets">
-        
-<div class="c-listing-ticket">
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__date tz-change-inner" data-locale="" data-timestamp="1791450000" data-format="D, M j">Thu, Oct 8</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__time tz-change-inner" data-locale="" data-timestamp="1791450000" data-format="g:i A T">5:00 AM EDT</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <span class="c-listing-ticket__status">Presale</span>
-    -
-    <span class="c-listing-ticket__title">UFC Fight Club</span>
-  </div>
-</div>
-
-      </li>
-              <li class="c-how-to-watch__item--event-tickets">
-        
-<div class="c-listing-ticket">
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__date tz-change-inner" data-locale="" data-timestamp="1791450000" data-format="D, M j">Thu, Oct 8</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__time tz-change-inner" data-locale="" data-timestamp="1791450000" data-format="g:i A T">5:00 AM EDT</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <span class="c-listing-ticket__status">Presale</span>
-    -
-    <span class="c-listing-ticket__title">UFC Newsletter</span>
-  </div>
-</div>
-
-      </li>
-              <li class="c-how-to-watch__item--event-tickets">
-        
-<div class="c-listing-ticket">
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__date tz-change-inner" data-locale="" data-timestamp="1791536400" data-format="D, M j">Fri, Oct 9</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <div class="c-listing-ticket__time tz-change-inner" data-locale="" data-timestamp="1791536400" data-format="g:i A T">5:00 AM EDT</div>
-  </div>
-  <div class="c-listing-ticket__row">
-    <span class="c-listing-ticket__status">On Sale</span>
-    -
-    <span class="c-listing-ticket__title">Public</span>
-  </div>
-</div>
-
-      </li>
-      </ul>
-
-      <div class="btn-container">
-      <a href="https://tickets.visitqatar.com/en/ufc-fight-night-doha-2026-766578" class="e-button--red">
-                  Available
-              </a>
-    </div>
-  
-</div>
-
-
-
-
-
-
-
-
-
 
           </li>          <li class="l-flex__item">
                         
@@ -3942,6 +4636,21 @@ Qatar
           
       
             
+    
+          
+          
+      
+            
+    
+          
+          
+      
+            
+    
+          
+          
+      
+            
 
 <div id="c-listing-ticker" class="c-listing-ticker--footer" data-fmid="1348">
   <div class="c-listing-ticker__content" data-carousel="variable" >
@@ -3953,6 +4662,171 @@ Qatar
         </div>
               </div>
               <div class="c-listing-ticker__fightcard-wrapper">
+          
+<div class="c-listing-ticker-fightcard " data-fmid="13274">
+
+  <div class="c-listing-ticker-fightcard__content">
+    <div class="c-listing-ticker-fightcard__athletes">
+      <div class="c-listing-ticker-fightcard__red_corner_name">Shoaib Yousaf</div>
+      <div class="c-listing-ticker-fightcard__vs">
+        
+  
+
+<span class="e-divider">
+  
+  <span class="e-divider__border">
+    <span class="e-divider__border-line--start grey-light"></span>
+    <span class="e-divider__border-text">vs</span>
+    <span class="e-divider__border-line--end grey-light"></span></span>
+
+  </span>
+
+      </div>
+      <div class="c-listing-ticker-fightcard__blue_corner_name">John Mitchell</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__red_corner">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/YOUSAF_SHOAIB_L_11-21.png?itok=DnIVFE9G">
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__blue_corner">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/MITCHELL_JOHN_R_11-21.png?itok=owH-v_9q">
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
+  </div>
+
+  <div class="c-listing-ticker-fightcard__results">
+    <div>
+      <div class="c-listing-ticker-fightcard__round">
+        Round <span>1</span>
+      </div>
+      <div class="c-listing-ticker-fightcard__time">
+        Time <span>3:50</span>
+      </div>
+      <div class="c-listing-ticker-fightcard__method">
+        Method <span>KO/TKO</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+        </div>
+                      <div class="c-listing-ticker__fightcard-wrapper">
+          
+<div class="c-listing-ticker-fightcard " data-fmid="13263">
+
+  <div class="c-listing-ticker-fightcard__content">
+    <div class="c-listing-ticker-fightcard__athletes">
+      <div class="c-listing-ticker-fightcard__red_corner_name">Diyar Nurgozhay</div>
+      <div class="c-listing-ticker-fightcard__vs">
+        
+  
+
+<span class="e-divider">
+  
+  <span class="e-divider__border">
+    <span class="e-divider__border-line--start grey-light"></span>
+    <span class="e-divider__border-text">vs</span>
+    <span class="e-divider__border-line--end grey-light"></span></span>
+
+  </span>
+
+      </div>
+      <div class="c-listing-ticker-fightcard__blue_corner_name">Alik Lorenz</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__red_corner">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/NURGOZHAY_DIYAR_L_11-21.png?itok=BKbDW0Tn">
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__blue_corner">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/LORENZ_ALIK_R_11-21.png?itok=AXuZCqRT">
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
+  </div>
+
+  <div class="c-listing-ticker-fightcard__results">
+    <div>
+      <div class="c-listing-ticker-fightcard__round">
+        Round <span>2</span>
+      </div>
+      <div class="c-listing-ticker-fightcard__time">
+        Time <span>0:24</span>
+      </div>
+      <div class="c-listing-ticker-fightcard__method">
+        Method <span>KO/TKO</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+        </div>
+                      <div class="c-listing-ticker__fightcard-wrapper">
+          
+<div class="c-listing-ticker-fightcard " data-fmid="13262">
+
+  <div class="c-listing-ticker-fightcard__content">
+    <div class="c-listing-ticker-fightcard__athletes">
+      <div class="c-listing-ticker-fightcard__red_corner_name">Nikolas Motta</div>
+      <div class="c-listing-ticker-fightcard__vs">
+        
+  
+
+<span class="e-divider">
+  
+  <span class="e-divider__border">
+    <span class="e-divider__border-line--start grey-light"></span>
+    <span class="e-divider__border-text">vs</span>
+    <span class="e-divider__border-line--end grey-light"></span></span>
+
+  </span>
+
+      </div>
+      <div class="c-listing-ticker-fightcard__blue_corner_name">Dom Mar Fan</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__red_corner">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/MOTTA_NIKOLAS_L_11-21.png?itok=psKn61Gv">
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__blue_corner">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-01/MAR_FAN_DOM_R_01-31.png?itok=8Woc4mto">
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
+    </div>
+
+    <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
+  </div>
+
+  <div class="c-listing-ticker-fightcard__results">
+    <div>
+      <div class="c-listing-ticker-fightcard__round">
+        Round <span>3</span>
+      </div>
+      <div class="c-listing-ticker-fightcard__time">
+        Time <span>5:00</span>
+      </div>
+      <div class="c-listing-ticker-fightcard__method">
+        Method <span>Decision - Unanimous</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+        </div>
+                      <div class="c-listing-ticker__fightcard-wrapper">
           
 <div class="c-listing-ticker-fightcard " data-fmid="13193">
 
@@ -3977,13 +4851,13 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-05/MATTHEWS_JAKE_L_05-30.png?itok=KCAkUJnX">
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/MATTHEWS_JAKE_L_11-21.png?itok=nN5pYqP5">
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-06/ABDULLAYEV_TAHIR_L_06-27.png?itok=DJ7L2JMt">
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/ABDULLAYEV_TAHIR_R_11-21.png?itok=jEETGxb5">
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -3992,13 +4866,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>3</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>5:00</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>Decision - Unanimous</span>
       </div>
     </div>
   </div>
@@ -4032,14 +4906,14 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-02/ALBAZI_AMIR_L_02-07.png?itok=06dqBd5B">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/ALBAZI_AMIR_L_11-21.png?itok=-L2rrZ99">
               <div class="c-listing-ticker-fightcard__rank">#9</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-06/COSTA_ALESSANDRO_R_06-06.png?itok=g0_IUoON">
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/COSTA_ALESSANDRO_R_11-21.png?itok=Al9Vi7VJ">
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -4048,13 +4922,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>3</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>4:34</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>Submission</span>
       </div>
     </div>
   </div>
@@ -4088,13 +4962,13 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-04/GAZIEV_SHAMIL_L_05-02.png?itok=-s6kH3o3">
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/GAZIEV_SHAMIL_L_11-21.png?itok=sU1XeJAq">
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
       <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2025-07/TEIXEIRA_TALLISON_R_07-12.png?itok=EesuDorz">
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -4103,13 +4977,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>3</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>5:00</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>Decision - Unanimous</span>
       </div>
     </div>
   </div>
@@ -4143,13 +5017,13 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2025-02/TOPURIA_ALEKSANDRE_R_02-08.png?itok=JOitlWD8">
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/TOPURIA_ALEKSANDRE_L_11-21.png?itok=PcHn2kv1">
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-06/LUNA_SANTIAGO_R_06-06.png?itok=mUGFOFs_">
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/LUNA_SANTIAGO_R_11-21.png?itok=3oRqAgAV">
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -4158,13 +5032,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>3</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>5:00</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>Decision - Split</span>
       </div>
     </div>
   </div>
@@ -4204,15 +5078,15 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-07/CANNONIER_JARED_L_07-18.png?itok=VdLpTzrx">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/CANNONIER_JARED_L_11-21.png?itok=zllB_Stv">
               <div class="c-listing-ticker-fightcard__rank">#12</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2024-06/ALISKEROV_IKRAM_R_06-22.png?itok=oHZBsEEH">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/ALISKEROV_IKRAM_R_11-21.png?itok=bRhkhhpV">
               <div class="c-listing-ticker-fightcard__rank">#13</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -4221,13 +5095,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>3</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>5:00</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>Decision - Unanimous</span>
       </div>
     </div>
   </div>
@@ -4261,15 +5135,15 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2025-11/HORIGUCHI_KYOJI_R_11-22.png?itok=kFUO6UhA">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/HORIGUCHI_KYOJI_L_11-21.png?itok=kVRfHaBW">
               <div class="c-listing-ticker-fightcard__rank">#5</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2025-11/ALMABAYEV_ASU_R_11-22.png?itok=KxGPZToC">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/ALMABAYEV_ASU_R_11-21.png?itok=ZFX6pLV1">
               <div class="c-listing-ticker-fightcard__rank">#7</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -4278,13 +5152,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>3</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>5:00</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>Decision - Unanimous</span>
       </div>
     </div>
   </div>
@@ -4318,14 +5192,14 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-09/HOOKER_DAN_L_09-05.png?itok=hcIXWus7">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/HOOKER_DAN_L_11-21.png?itok=r61ATuMk">
               <div class="c-listing-ticker-fightcard__rank">#14</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2025-01/5/ORTEGA_BRIAN_R_09-14.png?itok=VNdAfMjF">
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/ORTEGA_BRIAN_R_11-21.png?itok=TiGCHVY6">
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -4334,13 +5208,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>3</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>5:00</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>Decision - Unanimous</span>
       </div>
     </div>
   </div>
@@ -4374,15 +5248,15 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-04/STERLING_ALJAMAIN_L_04-25.png?itok=Dfd0EQRE">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/STERLING_ALJAMAIN_L_11-21.png?itok=H_3MxvO5">
               <div class="c-listing-ticker-fightcard__rank">#4</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
       <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2025-12/VALLEJOS_KEVIN_R_12-13.png?itok=ailcTzRm">
               <div class="c-listing-ticker-fightcard__rank">#9</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -4391,13 +5265,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>3</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>5:00</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>Decision - Unanimous</span>
       </div>
     </div>
   </div>
@@ -4412,7 +5286,7 @@ Qatar
 
   <div class="c-listing-ticker-fightcard__content">
     <div class="c-listing-ticker-fightcard__athletes">
-      <div class="c-listing-ticker-fightcard__red_corner_name">Jiří Procházka </div>
+      <div class="c-listing-ticker-fightcard__red_corner_name">Jiří Procházka</div>
       <div class="c-listing-ticker-fightcard__vs">
         
   
@@ -4431,15 +5305,15 @@ Qatar
     </div>
 
     <div class="c-listing-ticker-fightcard__red_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-04/PROCHAZKA_JIRI_L_04-11.png?itok=ggl8K6KB">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/PROCHAZKA_JIRI_L_11-21.png?itok=gYE6-bEm">
               <div class="c-listing-ticker-fightcard__rank">#2</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Loss</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__blue_corner">
-      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-07/STIRLING_NAVAJO_R_08-01.png?itok=eW6zPB8D">
+      <img class="c-listing-ticker-fightcard__thumbnail" src="https://ufc.com/images/styles/athlete_detail_stance_thumbnail_full_body/s3/2026-11/STIRLING_NAVAJO_R_11-21.png?itok=LoCSb0_J">
               <div class="c-listing-ticker-fightcard__rank">#5</div>
-              <div class="c-listing-ticker-fightcard__outcome"></div>
+              <div class="c-listing-ticker-fightcard__outcome">Win</div>
     </div>
 
     <div class="c-listing-ticker-fightcard__live">LIVE NOW</div>
@@ -4448,13 +5322,13 @@ Qatar
   <div class="c-listing-ticker-fightcard__results">
     <div>
       <div class="c-listing-ticker-fightcard__round">
-        Round <span></span>
+        Round <span>2</span>
       </div>
       <div class="c-listing-ticker-fightcard__time">
-        Time <span></span>
+        Time <span>4:58</span>
       </div>
       <div class="c-listing-ticker-fightcard__method">
-        Method <span></span>
+        Method <span>KO/TKO</span>
       </div>
     </div>
   </div>
@@ -4549,6 +5423,9 @@ Qatar
                       <li class="c-menu-footer__item--level-2">
           <a href="https://imgvideoarchive.com/client/ufc?utm_source=ufc&amp;utm_medium=website&amp;utm_campaign=partner_marketing" class="c-menu-footer__link--level-2" title="License UFC Video Content">UFC Video Archive</a>
                   </li>
+                      <li class="c-menu-footer__item--level-2">
+          <a href="https://ufcignite.com/" class="c-menu-footer__link--level-2">UFC Ignite</a>
+                  </li>
             </ul>
       
                   </li>
@@ -4630,15 +5507,15 @@ Qatar
   </div>
 
     
-    <script type="application/json" data-drupal-selector="drupal-settings-json">{"path":{"baseUrl":"\/","pathPrefix":"","currentPath":"node\/160194","currentPathIsAdmin":false,"isFront":false,"currentLanguage":"en"},"pluralDelimiter":"\u0003","suppressDeprecationErrors":true,"ajaxPageState":{"libraries":"eJx1klGSgyAMhi8kcpF92wMwEaLSInFI0NrTLwXt9qUzDvz5okn-jOCcEMRDwyn6MVGUbgB7N0LlWfWHNjf-mhJ8SOc21Jt3SF2Ag7IY59nShunQFNFS6FYKQbuUVwj9S6vg4507PlhwKQUZuzxaDdHOlFgNkGo8ZBGKXLWF8pmQAiueYkNlaIyicCtne2v00yzKQnJqSATOQunQik2BBgjKMn-GtxbNmOgt1Ogf6N5TzLS_Gu8gdm69vmA1JcprTVZ_yiVaHe1t2gVjVgv4Fq0wNc_sBdVIdI1Z4xnBtdiAY53QmQFiPFHzq-v14zf8FWj2TbW_ArOGLGWV_gnXtkygssITlIrTxZmsh6Db9Un-ZX8mN48763r2C7kcsCEDN3iYCUVf4uQ-jj4WQ4Ztev0ClaqLqkb_AHzY--I","theme":"ufc","theme_token":null},"ajaxTrustedUrl":[],"back_to_top":{"back_to_top_button_trigger":100,"back_to_top_prevent_on_mobile":true,"back_to_top_prevent_in_admin":true,"back_to_top_button_type":"text","back_to_top_button_text":"Back to top"},"accountSettings":{"apiUrl":"https:\/\/ufc.api.onvesper.com","realm":"dce.ufc","app":"dice-id","apiKey":"39d5cb34-799c-4967-8038-fc240bf2984b","loginText":"Unlock MORE of your inner combat sports fan with UFC Fight Pass! Fighting is what we live for. And no one brings you MORE live fights, new shows, and events across multiple combat sports from around the world. With a never-ending supply of fighting in every discipline, there`s always something new to watch. Leave it to the world`s authority in MMA to bring you the Ultimate 24\/7 platform for MORE combat sports, UFC Fight Pass!","ctaText":"Continue watching","ctaLink":"\/account\/login","createAccount":"\/account\/signup","heartbeatApiUrl":"https:\/\/ufc.api.onvesper.com\/prod","hideAccountIcon":true,"hideAddressFields":false,"errorTextGeneral":"There was a problem while loading content. Please try again.","errorTextEntitlement":"Unlock MORE of your inner combat sports fan with UFC Fight Pass! Fighting is what we live for. And no one brings you MORE live fights, new shows, and events across multiple combat sports from around the world. With a never-ending supply of fighting in every discipline, there`s always something new to watch. Leave it to the world`s authority in MMA to bring you the Ultimate 24\/7 platform for MORE combat sports, UFC Fight Pass!","entitlementCtaText":"Upgrade licence","entitlementCtaLink":"\/account\/signup","settings":{"videoPreviewInfo":"videoPreviewInfo"}},"ufcLiveStatsApi":{"baseUrl":"https:\/\/d29dxerjsp82wz.cloudfront.net\/api\/v3"},"contentLocalization":"en","cacheableGlobalsTimestamp":1794805111,"breakpoints":{"ufc.images.mobile":"","ufc.images.tablet":"(min-width: 700px)","ufc.images.desktop":"(min-width: 1024px)","ufc.images.extra-large":"(min-width: 1440px)"},"eventLiveStats":{"event_fmid":"1348","final":false,"mode":"live","refreshOdds":true,"simulate":""},"widthBreakpoint":1,"views":{"ajax_path":"\/views\/ajax","ajaxViews":{"views_dom_id:fe421f9a6fc6af90472b79c50ecfa26ebb16f4b60667e04378363c3a354043d6":{"view_name":"related_content_event","view_display_id":"entity_view_1","view_args":"160194","view_path":"\/node\/160194","view_base_path":"\/node\/160194","view_dom_id":"fe421f9a6fc6af90472b79c50ecfa26ebb16f4b60667e04378363c3a354043d6","pager_element":0},"views_dom_id:bf05657d9bbadbe6c788f0b9a7e129d1f5abc6aea0373e84e0e0e7485caae8a7":{"view_name":"related_content_event","view_display_id":"attachment_1","view_args":"160194","view_path":"\/node\/160194","view_base_path":null,"view_dom_id":"bf05657d9bbadbe6c788f0b9a7e129d1f5abc6aea0373e84e0e0e7485caae8a7","pager_element":0}}},"viewsAjaxGet":{"related_content_event":"related_content_event"},"field_group":{"html_element":{"mode":"full","context":"view","settings":{"classes":"main-card","id":"main-card","element":"div","show_label":true,"label_element":"h3","label_element_classes":"hidden","attributes":"","effect":"none","speed":"fast","required_fields":false,"formatter":"closed","description":"","direction":"horizontal","width_breakpoint":1,"open":false,"weight":0,"show_empty_fields":false}}},"disableAnimationsUrlParam":"disableAnimations","disableAnimations":false,"user":{"uid":0,"permissionsHash":"2debcf4fc9b389060fb51611b5f94c566ef01446f01a2612e35e6a8f5af6a6f0"}}</script>
-<script src="/sites/default/files/js/js_-nmaxsvjAjAUoIn-qG3Bjl9RmdUYGJqT_Cphfds-8JI.js?scope=footer&amp;delta=0&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>
+    <script type="application/json" data-drupal-selector="drupal-settings-json">{"path":{"baseUrl":"\/","pathPrefix":"","currentPath":"node\/160194","currentPathIsAdmin":false,"isFront":false,"currentLanguage":"en"},"pluralDelimiter":"\u0003","suppressDeprecationErrors":true,"ajaxPageState":{"libraries":"eJx1klGSgyAMhi8kcpF92wMwEaLSInFI0NrTLwXt9qUzDvz5okn-jOCcEMRDwyn6MVGUbgB7N0LlWfWHNjf-mhJ8SOc21Jt3SF2Ag7IY59nShunQFNFS6FYKQbuUVwj9S6vg4507PlhwKQUZuzxaDdHOlFgNkGo8ZBGKXLWF8pmQAiueYkNlaIyicCtne2v00yzKQnJqSATOQunQik2BBgjKMn-GtxbNmOgt1Ogf6N5TzLS_Gu8gdm69vmA1JcprTVZ_yiVaHe1t2gVjVgv4Fq0wNc_sBdVIdI1Z4xnBtdiAY53QmQFiPFHzq-v14zf8FWj2TbW_ArOGLGWV_gnXtkygssITlIrTxZmsh6Db9Un-ZX8mN48763r2C7kcsCEDN3iYCUVf4uQ-jj4WQ4Ztev0ClaqLqkb_AHzY--I","theme":"ufc","theme_token":null},"ajaxTrustedUrl":[],"back_to_top":{"back_to_top_button_trigger":100,"back_to_top_prevent_on_mobile":true,"back_to_top_prevent_in_admin":true,"back_to_top_button_type":"text","back_to_top_button_text":"Back to top"},"accountSettings":{"apiUrl":"https:\/\/ufc.api.onvesper.com","realm":"dce.ufc","app":"dice-id","apiKey":"39d5cb34-799c-4967-8038-fc240bf2984b","loginText":"Unlock MORE of your inner combat sports fan with UFC Fight Pass! Fighting is what we live for. And no one brings you MORE live fights, new shows, and events across multiple combat sports from around the world. With a never-ending supply of fighting in every discipline, there`s always something new to watch. Leave it to the world`s authority in MMA to bring you the Ultimate 24\/7 platform for MORE combat sports, UFC Fight Pass!","ctaText":"Continue watching","ctaLink":"\/account\/login","createAccount":"\/account\/signup","heartbeatApiUrl":"https:\/\/ufc.api.onvesper.com\/prod","hideAccountIcon":true,"hideAddressFields":false,"errorTextGeneral":"There was a problem while loading content. Please try again.","errorTextEntitlement":"Unlock MORE of your inner combat sports fan with UFC Fight Pass! Fighting is what we live for. And no one brings you MORE live fights, new shows, and events across multiple combat sports from around the world. With a never-ending supply of fighting in every discipline, there`s always something new to watch. Leave it to the world`s authority in MMA to bring you the Ultimate 24\/7 platform for MORE combat sports, UFC Fight Pass!","entitlementCtaText":"Upgrade licence","entitlementCtaLink":"\/account\/signup","settings":{"videoPreviewInfo":"videoPreviewInfo"}},"ufcLiveStatsApi":{"baseUrl":"https:\/\/d29dxerjsp82wz.cloudfront.net\/api\/v3"},"contentLocalization":"en","cacheableGlobalsTimestamp":1796338683,"breakpoints":{"ufc.images.mobile":"","ufc.images.tablet":"(min-width: 700px)","ufc.images.desktop":"(min-width: 1024px)","ufc.images.extra-large":"(min-width: 1440px)"},"eventLiveStats":{"event_fmid":"1348","final":true,"mode":"live","refreshOdds":true,"simulate":""},"widthBreakpoint":1,"views":{"ajax_path":"\/views\/ajax","ajaxViews":{"views_dom_id:5bb21f2554205fc11c4ba62d3c980ef60aff0add20ae619b869958f3149d5b76":{"view_name":"related_content_event","view_display_id":"entity_view_1","view_args":"160194","view_path":"\/node\/160194","view_base_path":"\/node\/160194","view_dom_id":"5bb21f2554205fc11c4ba62d3c980ef60aff0add20ae619b869958f3149d5b76","pager_element":0},"views_dom_id:3bd7f246c1a9c8352f50ad973ced2ff5fa7eaa5556093b2c68617a0d13fc3298":{"view_name":"related_content_event","view_display_id":"attachment_1","view_args":"160194","view_path":"\/node\/160194","view_base_path":null,"view_dom_id":"3bd7f246c1a9c8352f50ad973ced2ff5fa7eaa5556093b2c68617a0d13fc3298","pager_element":0}}},"viewsAjaxGet":{"related_content_event":"related_content_event"},"field_group":{"html_element":{"mode":"full","context":"view","settings":{"classes":"main-card","id":"main-card","element":"div","show_label":true,"label_element":"h3","label_element_classes":"hidden","attributes":"","effect":"none","speed":"fast","required_fields":false,"formatter":"closed","description":"","direction":"horizontal","width_breakpoint":1,"open":false,"weight":0,"show_empty_fields":false}}},"disableAnimationsUrlParam":"disableAnimations","disableAnimations":false,"user":{"uid":0,"permissionsHash":"2debcf4fc9b389060fb51611b5f94c566ef01446f01a2612e35e6a8f5af6a6f0"}}</script>
+<script src="/sites/default/files/js/js_ILUMB4N10MO8xEP6AqVM1FS-SgIadcmsHqpSyY4Lyz0.js?scope=footer&amp;delta=0&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>
 <script src="https://static.addtoany.com/menu/page.js" async></script>
-<script src="/sites/default/files/js/js__3KEMqC4LOnZhLuGGXypw5V2FdVLfO-CI9eB5kCUrT0.js?scope=footer&amp;delta=2&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>
+<script src="/sites/default/files/js/js_XBpIrR4m2upYKw-BLOHkGj7Zl_bC83AhjVMaq7C3Xr4.js?scope=footer&amp;delta=2&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>
 <script src="//imasdk.googleapis.com/js/sdkloader/ima3.js" defer async></script>
 <script src="//www.youtube.com/iframe_api" defer async></script>
 <script src="/sites/default/files/js/js_3mOFEIPPa0tRqWzihqO4wLJsxBt3b-2oC1koDvbMf_0.js?scope=footer&amp;delta=5&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>
 <script src="//unpkg.com/aos@next/dist/aos.js"></script>
-<script src="/sites/default/files/js/js_7zYjZM60oHSPjD1Jt37n7VLWwYpoOOuGglosnLQ9BMc.js?scope=footer&amp;delta=7&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>
+<script src="/sites/default/files/js/js_HWFRvY7Mtj5OadD_MO36bmmda1pGDKhmpTuV4JC9Z3g.js?scope=footer&amp;delta=7&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>
 
   </body>
 </html>
