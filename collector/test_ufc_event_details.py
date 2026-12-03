@@ -1,3 +1,4 @@
+import datetime as dt
 import hashlib
 import json
 import tempfile
@@ -7,6 +8,11 @@ from unittest.mock import patch
 from collector.ufc_event_details import extract_details, main
 URL='https://www.ufc.com/event/test'
 
+class FrozenDateTime(dt.datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026,11,1,12,0,tzinfo=tz)
+
 def row(a='Alpha',b='Beta'):
     return f'<li class="c-listing-fight"><span class="c-listing-fight__corner-name">{a}</span><span class="c-listing-fight__corner-name">{b}</span></li>'
 
@@ -15,7 +21,8 @@ def page(extra='',stamp='1795284000',shown='Sat, Nov 21 / 1:00 PM',rows=None):
 
 class DetailsTests(unittest.TestCase):
     def test_card_schema_and_utc(self):
-        r=extract_details(page(),URL)
+        with patch('collector.ufc_event_details.dt.datetime',FrozenDateTime):
+            r=extract_details(page(),URL)
         self.assertEqual(r['status'],'parsed',r['issues'])
         self.assertEqual(r['cards'][0]['start'],'2026-11-21T18:00:00Z')
         self.assertEqual(set(r['cards'][0]),{'name','start','level','source','fights'})
