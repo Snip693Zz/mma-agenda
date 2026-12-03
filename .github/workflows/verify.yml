@@ -25,6 +25,11 @@ jobs:
           node --check app.js
           node --check month-nav.js
           node --check supabase-sync.js
+      - name: Cache des navigateurs Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-1.56.1-${{ runner.os }}
       - name: Tests navigateur
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.56.1
