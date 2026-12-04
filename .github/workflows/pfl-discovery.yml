@@ -38,6 +38,6 @@ jobs:
         if: always()
         with:
           name: pfl-browser-discovery
-          path: reports/pfl-browser-discovery/
+          path: reports/pfl-browser-discovery.json
           retention-days: 14
           if-no-files-found: warn
