@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Tester les protections du diagnostic et de l’extracteur
@@ -44,7 +44,7 @@ jobs:
             --output reports/ufc-details-probe/details.json
       - name: Conserver les preuves et le diagnostic
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: diagnostic-details-ufc
           path: reports/ufc-details-probe/
@@ -59,11 +59,11 @@ jobs:
       contents: write
       actions: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           name: diagnostic-details-ufc
           path: ${{ runner.temp }}/ufc-diagnostic
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           path: diagnostic-store
