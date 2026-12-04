@@ -37,7 +37,7 @@ jobs:
           path: reports/pfl-news-refresh.json
           if-no-files-found: warn
           retention-days: 30
-      - name: Alerter si un communiqué est bloqué ou à revoir
+      - name: Alerter si un communiqué est bloqué, à revoir ou non reconnu
         run: |
           python - <<'PY'
           import json, sys
@@ -48,7 +48,7 @@ jobs:
               status, reason = item['status'], item.get('reason', '')
               if status == 'blocked' and reason == 'event_match_0':
                   print('::warning::Communiqué sans événement à venir correspondant : ' + item['source_url'])
-              elif status in ('blocked', 'held_for_review'):
+              elif status in ('blocked', 'held_for_review', 'unrecognized_card_release'):
                   failures.append(item['source_url'] + ' -> ' + status + ' (' + reason + ')')
           if failures:
               print('\n'.join('::error::' + line for line in failures))
