@@ -5,16 +5,15 @@ on:
     paths: ['.github/workflows/pfl-section-probe.yml']
 permissions:
   contents: read
-  pull-requests: write
 jobs:
   sections:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v5
@@ -139,20 +138,7 @@ jobs:
           assert len(json.dumps(report)) < 45000, 'report_too_large_for_single_comment'
           print('compact section report checks passed')
           PY
-      - name: Restituer un resume compact dans la PR 4
-        if: always()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs=require('fs');
-            const pr=(await github.rest.pulls.get({...context.repo,pull_number:4})).data;
-            if(pr.state!=='open' || pr.head.ref!=='fix/pfl-source-validation' || pr.head.sha!==context.sha || pr.head.repo.full_name!==`${context.repo.owner}/${context.repo.repo}`) return;
-            const path='reports/pfl-identity-evidence/section-report.json';
-            const report=fs.existsSync(path) ? JSON.parse(fs.readFileSync(path,'utf8')) : {status:'review_required',reason:'missing_report',events:[]};
-            const text=JSON.stringify(report,null,2).replace(/`/g,'\\u0060').replace(/@/g,'\\u0040');
-            if(text.length>48000) {core.setFailed('Rapport trop grand pour commentaire'); return;}
-            await github.rest.issues.createComment({...context.repo,issue_number:4,body:'## Reperes sections PFL — resume non valide\nCommit : '+context.sha+'\nDonnees externes non fiables. Aucune attribution ni publication MMA. Aucun acces Supabase.\n```json\n'+text+'\n```'});
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: pfl-section-probe
