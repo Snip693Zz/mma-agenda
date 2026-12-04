@@ -1,11 +1,11 @@
 {
-  "source_commit": "a790c3866d94188cee4aadfebbb4e79d76613fa0",
-  "run_id": "47374292737",
+  "source_commit": "4b0a875db0c2ceaaa43ccbe65fad09c60f360ef9",
+  "run_id": "47376733642",
   "run_attempt": "1",
-  "run_url": "https://github.com/Snip693Zz/mma-agenda/actions/runs/47374292737",
+  "run_url": "https://github.com/Snip693Zz/mma-agenda/actions/runs/47376733642",
   "source_url": "https://www.ufc.com/event/ufc-fight-night-november-21-2026",
-  "collected_at": "2026-12-04T16:17:59.741672+00:00",
+  "collected_at": "2026-12-04T16:30:58.377720+00:00",
   "source_sha256": "dfa84126d9a939692f77e0c270a6d40887c7ba0c7498956e0fc6bf44125082f3",
-  "report_sha256": "4a30e42dc052a2f204aa9d6774fa133639f4ad90802988e396d8bb0f81bf2284",
+  "report_sha256": "dd43761124b242ed49458c058c2fe892f55fb0a178aed016f2d66e36684d512e",
   "details_sha256": "78889c78b4914af8915c36db768988b139cb2ee75f27f942b1cbe238b0c276d6"
 }
