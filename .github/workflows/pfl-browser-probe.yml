@@ -33,6 +33,8 @@ jobs:
           npm install --no-save --package-lock=false @playwright/test@1.56.1
           npx playwright install --with-deps chromium
       - name: Observer les cartes sans interaction
+        env:
+          PFL_EVENT_URL: ${{ inputs.event_url }}
         run: node collector/pfl_browser_probe.cjs
       - name: Afficher le rapport dans le log
         run: cat reports/pfl-browser-probe/*.json
