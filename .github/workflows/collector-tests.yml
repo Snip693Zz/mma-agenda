@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   tests:
@@ -52,24 +51,6 @@ jobs:
             echo
             echo "Code de sortie : $(cat reports/collector-tests.exit 2>/dev/null || echo inconnu)"
           } > reports/test-diagnostic.md
-      - name: Publier le diagnostic dans la PR 4
-        if: always()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const path = 'reports/test-diagnostic.md';
-            if (!fs.existsSync(path)) {
-              core.warning('Aucun rapport disponible ; consulter les étapes précédentes.');
-              return;
-            }
-            const pr = await github.rest.pulls.get({...context.repo, pull_number: 4});
-            if (pr.data.state !== 'open' || pr.data.head.ref !== 'fix/pfl-source-validation' || pr.data.head.sha !== context.sha) {
-              core.warning('PR fermée ou commit dépassé : aucun commentaire ajouté.');
-              return;
-            }
-            const body = fs.readFileSync(path, 'utf8').slice(0, 48000);
-            await github.rest.issues.createComment({...context.repo, issue_number: 4, body});
       - name: Conserver les résultats
         if: always()
         uses: actions/upload-artifact@v6
