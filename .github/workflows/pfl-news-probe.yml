@@ -1,0 +1,30 @@
+name: Sonde PFL — communiqué en HTTP simple (lecture seule)
+on:
+  pull_request:
+    paths:
+      - collector/pfl_news_probe.py
+      - .github/workflows/pfl-news-probe.yml
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Sonder le communiqué sans base de données
+        run: python collector/pfl_news_probe.py --output reports/pfl-news-probe.md
+      - name: Publier le résultat en commentaire de la PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f reports/pfl-news-probe.md ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file reports/pfl-news-probe.md
+          else
+            gh pr comment "${{ github.event.pull_request.number }}" --body "La sonde n'a produit aucun rapport."
+          fi
