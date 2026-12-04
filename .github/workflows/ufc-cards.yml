@@ -11,15 +11,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Tester les extracteurs et les cartes en attente
         run: python -m unittest discover -s collector -p 'test_*.py' -v
       - name: Lire les cartes UFC sans modifier les données
         run: python collector/ufc_cards_review.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: rapport-cartes-ufc
