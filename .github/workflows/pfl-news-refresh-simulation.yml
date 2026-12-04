@@ -1,0 +1,56 @@
+name: Simulation communiqués PFL
+
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/pfl-news-refresh-simulation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installer les dépendances
+        run: python -m pip install supabase
+      - name: Simuler le rafraîchissement (lecture seule)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python collector/pfl_news_refresh.py --output reports/pfl-news-refresh.json
+      - name: Conserver le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pfl-news-refresh-report
+          path: reports/pfl-news-refresh.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Alerter si un communiqué est bloqué ou à revoir
+        run: |
+          python - <<'PY'
+          import json, sys
+          report = json.load(open('reports/pfl-news-refresh.json', encoding='utf-8'))
+          print('Articles examinés :', report['links_examined'], '| statuts :', report['summary']['by_status'])
+          failures = []
+          for item in report['items']:
+              status, reason = item['status'], item.get('reason', '')
+              if status == 'blocked' and reason == 'event_match_0':
+                  print('::warning::Communiqué sans événement à venir correspondant : ' + item['source_url'])
+              elif status in ('blocked', 'held_for_review'):
+                  failures.append(item['source_url'] + ' -> ' + status + ' (' + reason + ')')
+          if failures:
+              print('\n'.join('::error::' + line for line in failures))
+              sys.exit(1)
+          PY
