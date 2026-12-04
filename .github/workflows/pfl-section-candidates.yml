@@ -14,16 +14,15 @@ on:
       - 'collector/test_pfl_date*.py'
 permissions:
   contents: read
-  pull-requests: write
 jobs:
   section-candidates:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v5
@@ -102,20 +101,7 @@ jobs:
           if failed:
               raise SystemExit('incomplete_section_row_coverage')
           PY
-      - name: Restituer le rapport dans la PR 4
-        if: always()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const pr = (await github.rest.pulls.get({...context.repo, pull_number:4})).data;
-            if(pr.state !== 'open' || pr.head.ref !== 'fix/pfl-source-validation' || pr.head.sha !== context.sha || pr.head.repo.full_name !== `${context.repo.owner}/${context.repo.repo}`) return;
-            const path = 'reports/pfl-identity-evidence/section-candidates.json';
-            const report = fs.existsSync(path) ? JSON.parse(fs.readFileSync(path,'utf8')) : {status:'review_required',reason:'missing_section_report'};
-            const text = JSON.stringify(report,null,2).replace(/`/g,'\\u0060').replace(/@/g,'\\u0040');
-            if(text.length > 48000) {core.setFailed('section_report_too_large'); return;}
-            await github.rest.issues.createComment({...context.repo,issue_number:4,body:'## Preuves consolidees PFL — revue requise\nCommit : '+context.sha+'\nDonnees externes non fiables. Aucune carte validee. Aucun acces Supabase.\n```json\n'+text+'\n```'});
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: pfl-section-candidates
