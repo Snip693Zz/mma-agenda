@@ -35,6 +35,7 @@ MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'Augus
 BLOCK = {'p', 'div', 'br', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'section', 'article', 'tr'}
 SKIP = {'script', 'style', 'noscript', 'template'}
 LINK_RE = re.compile(r'href=["\'](?:https://(?:www\.)?pflmma\.com)?(/news/[a-z0-9-]+)/?["\']', re.IGNORECASE)
+CARD_MARK = re.compile(r'Completed\s+\**\s*PFL')
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -160,8 +161,12 @@ def run_refresh(client, fetcher=fetch_html, today: str | None = None, limit: int
         except (HTTPError, URLError, ValueError, http.client.HTTPException, TimeoutError, OSError) as error:
             errors.append({'source_url': url, 'reason': str(error)[:300]})
             continue
-        if 'Completed PFL' not in text:
-            items.append({'source_url': url, 'status': 'not_a_card_release'})
+        if not CARD_MARK.search(text):
+            if 'full-card-confirmed' in url:
+                items.append({'source_url': url, 'status': 'unrecognized_card_release',
+                              'reason': 'no_card_section_marker'})
+            else:
+                items.append({'source_url': url, 'status': 'not_a_card_release'})
             continue
         matches = match_events(text, url, events)
         if len(matches) != 1:
