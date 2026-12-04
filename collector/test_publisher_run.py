@@ -23,6 +23,13 @@ class Client:
     def table(self,name): return Query(self.rows[name])
     def rpc(self,name,args):
         self.calls.append((name,args)); return Rpc(self.results.get(args['p_proposal_id'],{}))
+class FailingClient(Client):
+    def __init__(self,rows,results=None,failing=(),message='La soiree a change depuis le rapport'):
+        super().__init__(rows,results); self.failing = set(failing); self.message = message
+    def rpc(self,name,args):
+        self.calls.append((name,args))
+        if args['p_proposal_id'] in self.failing: raise RuntimeError(self.message)
+        return Rpc(self.results.get(args['p_proposal_id'],{}))
 
 class RunTests(unittest.TestCase):
     def test_no_eligible_proposals(self):
@@ -81,5 +88,20 @@ class RunTests(unittest.TestCase):
         client=Client({'proposals':rows},{p['id']:{'status':'disabled','agenda_writes':False,'journal_writes':False} for p in rows})
         out=run(client,report(),journal())
         self.assertEqual([name for name,args in client.calls],['publish_ufc_add_fights_v1','publish_ufc_update_event_v1','publish_ufc_create_event_v1']);self.assertFalse(out['agenda_writes'])
+    def test_failure_does_not_block_following_proposals(self):
+        rows=[proposal('a'),proposal('b','create_event')]
+        client=FailingClient({'proposals':rows},{'b':{'status':'published','event_id':'created','agenda_writes':True,'journal_writes':True,'inserted_fights':[]}},failing=['a'])
+        out=run(client,report(),journal())
+        self.assertEqual([name for name,args in client.calls],['publish_ufc_add_fights_v1','publish_ufc_create_event_v1'])
+        self.assertEqual(out['status'],'published');self.assertEqual(out['published_count'],1);self.assertEqual(out['failed_count'],1)
+        self.assertEqual(out['results'][0]['status'],'failed');self.assertEqual(out['results'][0]['proposal_id'],'a');self.assertIn('La soiree a change',out['results'][0]['error']);self.assertEqual(out['results'][1]['status'],'published')
+    def test_all_failures_reported_not_published(self):
+        client=FailingClient({'proposals':[proposal('a')]},failing=['a'])
+        out=run(client,report(),journal())
+        self.assertEqual(out['status'],'not_published');self.assertEqual(out['published_count'],0);self.assertEqual(out['failed_count'],1);self.assertFalse(out['agenda_writes']);self.assertFalse(out['journal_writes'])
+    def test_error_message_truncated(self):
+        client=FailingClient({'proposals':[proposal('a')]},failing=['a'],message='x'*1000)
+        out=run(client,report(),journal())
+        self.assertLessEqual(len(out['results'][0]['error']),300)
 
 if __name__ == '__main__': unittest.main()
