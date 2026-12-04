@@ -1089,7 +1089,7 @@ Qatar
     <h3 class="hidden">Main Card</h3>
       
 
-  <div class="view view-eva view-event-fights view-id-event_fights view-display-id-entity_view_1 js-view-dom-id-3e49ade6ee1f283166fbfc223ebaa6cfd59b67392eabd06c4b6b00bd3a55efe9">
+  <div class="view view-eva view-event-fights view-id-event_fights view-display-id-entity_view_1 js-view-dom-id-6b87b36bc665361a985464b22ef61a3ac90a79ba0ff7b38638b365c61e89393a">
   
     
 
@@ -2286,7 +2286,7 @@ Qatar
     <h3 class="hidden">Prelims</h3>
       
 
-  <div class="view view-eva view-event-fights view-id-event_fights view-display-id-entity_view_2 js-view-dom-id-b756389de2e1190dd33814ae529b9f4109c912a24c986689b45428d63c5a3059">
+  <div class="view view-eva view-event-fights view-id-event_fights view-display-id-entity_view_2 js-view-dom-id-c22dda328210cbf4165308f084d014fe079ded0d69aa5a32b32d71ff644ddf24">
   
     
 
@@ -3945,12 +3945,12 @@ Qatar
             <div class="c-cards-load-more__list">
               
 
-  <div class="view view-eva view-related-content-event view-id-related_content_event view-display-id-entity_view_1 js-view-dom-id-5bb21f2554205fc11c4ba62d3c980ef60aff0add20ae619b869958f3149d5b76">
+  <div class="view view-eva view-related-content-event view-id-related_content_event view-display-id-entity_view_1 js-view-dom-id-a08a38e732dc39333a6d17a8c37c0df9a95040237bdd28f79ce8fe8ce3f41690">
 
   
   
 
-  <div class="view view-related-content-event view-id-related_content_event view-display-id-attachment_1 js-view-dom-id-3bd7f246c1a9c8352f50ad973ced2ff5fa7eaa5556093b2c68617a0d13fc3298">
+  <div class="view view-related-content-event view-id-related_content_event view-display-id-attachment_1 js-view-dom-id-ffff25a97a4ed8d4f9100cbf1b9184e1f3a8dfd666052feeb877ced63331831a">
   
     
       
@@ -3963,7 +3963,7 @@ Qatar
 
 
 
-<a href="/index%2ephp/video/162296" class="c-card c-card--advance" data-modal-callback="/index%2ephp/ajax/modal/node/162296"    data-video-meta-type="vod" data-video-meta-id="1056989" data-locale="en">
+<a href="/video/162296" class="c-card c-card--advance" data-modal-callback="/ajax/modal/node/162296"    data-video-meta-type="vod" data-video-meta-id="1056989" data-locale="en">
 
     
   <div class="c-card__media">
@@ -4016,7 +4016,7 @@ Qatar
           <li class="l-grid__item">
 
 
-<a href="/index%2ephp/news/the-scorecard-ufc-qatar-prochazka-vs-stirling" class="c-card c-card--advance"    >
+<a href="/news/the-scorecard-ufc-qatar-prochazka-vs-stirling" class="c-card c-card--advance"    >
 
     
   <div class="c-card__media">
@@ -4085,7 +4085,7 @@ Qatar
 
 
 
-<a href="/index%2ephp/video/162110" class="c-card c-card--advance c-card--small" data-modal-callback="/index%2ephp/ajax/modal/node/162110"    data-video-meta-type="vod" data-video-meta-id="1054412" data-locale="en">
+<a href="/video/162110" class="c-card c-card--advance c-card--small" data-modal-callback="/ajax/modal/node/162110"    data-video-meta-type="vod" data-video-meta-id="1054412" data-locale="en">
 
     
   <div class="c-card__media">
@@ -5507,7 +5507,7 @@ Qatar
   </div>
 
     
-    <script type="application/json" data-drupal-selector="drupal-settings-json">{"path":{"baseUrl":"\/","pathPrefix":"","currentPath":"node\/160194","currentPathIsAdmin":false,"isFront":false,"currentLanguage":"en"},"pluralDelimiter":"\u0003","suppressDeprecationErrors":true,"ajaxPageState":{"libraries":"eJx1klGSgyAMhi8kcpF92wMwEaLSInFI0NrTLwXt9qUzDvz5okn-jOCcEMRDwyn6MVGUbgB7N0LlWfWHNjf-mhJ8SOc21Jt3SF2Ag7IY59nShunQFNFS6FYKQbuUVwj9S6vg4507PlhwKQUZuzxaDdHOlFgNkGo8ZBGKXLWF8pmQAiueYkNlaIyicCtne2v00yzKQnJqSATOQunQik2BBgjKMn-GtxbNmOgt1Ogf6N5TzLS_Gu8gdm69vmA1JcprTVZ_yiVaHe1t2gVjVgv4Fq0wNc_sBdVIdI1Z4xnBtdiAY53QmQFiPFHzq-v14zf8FWj2TbW_ArOGLGWV_gnXtkygssITlIrTxZmsh6Db9Un-ZX8mN48763r2C7kcsCEDN3iYCUVf4uQ-jj4WQ4Ztev0ClaqLqkb_AHzY--I","theme":"ufc","theme_token":null},"ajaxTrustedUrl":[],"back_to_top":{"back_to_top_button_trigger":100,"back_to_top_prevent_on_mobile":true,"back_to_top_prevent_in_admin":true,"back_to_top_button_type":"text","back_to_top_button_text":"Back to top"},"accountSettings":{"apiUrl":"https:\/\/ufc.api.onvesper.com","realm":"dce.ufc","app":"dice-id","apiKey":"39d5cb34-799c-4967-8038-fc240bf2984b","loginText":"Unlock MORE of your inner combat sports fan with UFC Fight Pass! Fighting is what we live for. And no one brings you MORE live fights, new shows, and events across multiple combat sports from around the world. With a never-ending supply of fighting in every discipline, there`s always something new to watch. Leave it to the world`s authority in MMA to bring you the Ultimate 24\/7 platform for MORE combat sports, UFC Fight Pass!","ctaText":"Continue watching","ctaLink":"\/account\/login","createAccount":"\/account\/signup","heartbeatApiUrl":"https:\/\/ufc.api.onvesper.com\/prod","hideAccountIcon":true,"hideAddressFields":false,"errorTextGeneral":"There was a problem while loading content. Please try again.","errorTextEntitlement":"Unlock MORE of your inner combat sports fan with UFC Fight Pass! Fighting is what we live for. And no one brings you MORE live fights, new shows, and events across multiple combat sports from around the world. With a never-ending supply of fighting in every discipline, there`s always something new to watch. Leave it to the world`s authority in MMA to bring you the Ultimate 24\/7 platform for MORE combat sports, UFC Fight Pass!","entitlementCtaText":"Upgrade licence","entitlementCtaLink":"\/account\/signup","settings":{"videoPreviewInfo":"videoPreviewInfo"}},"ufcLiveStatsApi":{"baseUrl":"https:\/\/d29dxerjsp82wz.cloudfront.net\/api\/v3"},"contentLocalization":"en","cacheableGlobalsTimestamp":1796338683,"breakpoints":{"ufc.images.mobile":"","ufc.images.tablet":"(min-width: 700px)","ufc.images.desktop":"(min-width: 1024px)","ufc.images.extra-large":"(min-width: 1440px)"},"eventLiveStats":{"event_fmid":"1348","final":true,"mode":"live","refreshOdds":true,"simulate":""},"widthBreakpoint":1,"views":{"ajax_path":"\/views\/ajax","ajaxViews":{"views_dom_id:5bb21f2554205fc11c4ba62d3c980ef60aff0add20ae619b869958f3149d5b76":{"view_name":"related_content_event","view_display_id":"entity_view_1","view_args":"160194","view_path":"\/node\/160194","view_base_path":"\/node\/160194","view_dom_id":"5bb21f2554205fc11c4ba62d3c980ef60aff0add20ae619b869958f3149d5b76","pager_element":0},"views_dom_id:3bd7f246c1a9c8352f50ad973ced2ff5fa7eaa5556093b2c68617a0d13fc3298":{"view_name":"related_content_event","view_display_id":"attachment_1","view_args":"160194","view_path":"\/node\/160194","view_base_path":null,"view_dom_id":"3bd7f246c1a9c8352f50ad973ced2ff5fa7eaa5556093b2c68617a0d13fc3298","pager_element":0}}},"viewsAjaxGet":{"related_content_event":"related_content_event"},"field_group":{"html_element":{"mode":"full","context":"view","settings":{"classes":"main-card","id":"main-card","element":"div","show_label":true,"label_element":"h3","label_element_classes":"hidden","attributes":"","effect":"none","speed":"fast","required_fields":false,"formatter":"closed","description":"","direction":"horizontal","width_breakpoint":1,"open":false,"weight":0,"show_empty_fields":false}}},"disableAnimationsUrlParam":"disableAnimations","disableAnimations":false,"user":{"uid":0,"permissionsHash":"2debcf4fc9b389060fb51611b5f94c566ef01446f01a2612e35e6a8f5af6a6f0"}}</script>
+    <script type="application/json" data-drupal-selector="drupal-settings-json">{"path":{"baseUrl":"\/","pathPrefix":"","currentPath":"node\/160194","currentPathIsAdmin":false,"isFront":false,"currentLanguage":"en"},"pluralDelimiter":"\u0003","suppressDeprecationErrors":true,"ajaxPageState":{"libraries":"eJx1klGSgyAMhi8kcpF92wMwEaLSInFI0NrTLwXt9qUzDvz5okn-jOCcEMRDwyn6MVGUbgB7N0LlWfWHNjf-mhJ8SOc21Jt3SF2Ag7IY59nShunQFNFS6FYKQbuUVwj9S6vg4507PlhwKQUZuzxaDdHOlFgNkGo8ZBGKXLWF8pmQAiueYkNlaIyicCtne2v00yzKQnJqSATOQunQik2BBgjKMn-GtxbNmOgt1Ogf6N5TzLS_Gu8gdm69vmA1JcprTVZ_yiVaHe1t2gVjVgv4Fq0wNc_sBdVIdI1Z4xnBtdiAY53QmQFiPFHzq-v14zf8FWj2TbW_ArOGLGWV_gnXtkygssITlIrTxZmsh6Db9Un-ZX8mN48763r2C7kcsCEDN3iYCUVf4uQ-jj4WQ4Ztev0ClaqLqkb_AHzY--I","theme":"ufc","theme_token":null},"ajaxTrustedUrl":[],"back_to_top":{"back_to_top_button_trigger":100,"back_to_top_prevent_on_mobile":true,"back_to_top_prevent_in_admin":true,"back_to_top_button_type":"text","back_to_top_button_text":"Back to top"},"accountSettings":{"apiUrl":"https:\/\/ufc.api.onvesper.com","realm":"dce.ufc","app":"dice-id","apiKey":"39d5cb34-799c-4967-8038-fc240bf2984b","loginText":"Unlock MORE of your inner combat sports fan with UFC Fight Pass! Fighting is what we live for. And no one brings you MORE live fights, new shows, and events across multiple combat sports from around the world. With a never-ending supply of fighting in every discipline, there`s always something new to watch. Leave it to the world`s authority in MMA to bring you the Ultimate 24\/7 platform for MORE combat sports, UFC Fight Pass!","ctaText":"Continue watching","ctaLink":"\/account\/login","createAccount":"\/account\/signup","heartbeatApiUrl":"https:\/\/ufc.api.onvesper.com\/prod","hideAccountIcon":true,"hideAddressFields":false,"errorTextGeneral":"There was a problem while loading content. Please try again.","errorTextEntitlement":"Unlock MORE of your inner combat sports fan with UFC Fight Pass! Fighting is what we live for. And no one brings you MORE live fights, new shows, and events across multiple combat sports from around the world. With a never-ending supply of fighting in every discipline, there`s always something new to watch. Leave it to the world`s authority in MMA to bring you the Ultimate 24\/7 platform for MORE combat sports, UFC Fight Pass!","entitlementCtaText":"Upgrade licence","entitlementCtaLink":"\/account\/signup","settings":{"videoPreviewInfo":"videoPreviewInfo"}},"ufcLiveStatsApi":{"baseUrl":"https:\/\/d29dxerjsp82wz.cloudfront.net\/api\/v3"},"contentLocalization":"en","cacheableGlobalsTimestamp":1796346038,"breakpoints":{"ufc.images.mobile":"","ufc.images.tablet":"(min-width: 700px)","ufc.images.desktop":"(min-width: 1024px)","ufc.images.extra-large":"(min-width: 1440px)"},"eventLiveStats":{"event_fmid":"1348","final":true,"mode":"live","refreshOdds":true,"simulate":""},"widthBreakpoint":1,"views":{"ajax_path":"\/views\/ajax","ajaxViews":{"views_dom_id:a08a38e732dc39333a6d17a8c37c0df9a95040237bdd28f79ce8fe8ce3f41690":{"view_name":"related_content_event","view_display_id":"entity_view_1","view_args":"160194","view_path":"\/node\/160194","view_base_path":"\/node\/160194","view_dom_id":"a08a38e732dc39333a6d17a8c37c0df9a95040237bdd28f79ce8fe8ce3f41690","pager_element":0},"views_dom_id:ffff25a97a4ed8d4f9100cbf1b9184e1f3a8dfd666052feeb877ced63331831a":{"view_name":"related_content_event","view_display_id":"attachment_1","view_args":"160194","view_path":"\/node\/160194","view_base_path":null,"view_dom_id":"ffff25a97a4ed8d4f9100cbf1b9184e1f3a8dfd666052feeb877ced63331831a","pager_element":0}}},"viewsAjaxGet":{"related_content_event":"related_content_event"},"field_group":{"html_element":{"mode":"full","context":"view","settings":{"classes":"main-card","id":"main-card","element":"div","show_label":true,"label_element":"h3","label_element_classes":"hidden","attributes":"","effect":"none","speed":"fast","required_fields":false,"formatter":"closed","description":"","direction":"horizontal","width_breakpoint":1,"open":false,"weight":0,"show_empty_fields":false}}},"disableAnimationsUrlParam":"disableAnimations","disableAnimations":false,"user":{"uid":0,"permissionsHash":"2debcf4fc9b389060fb51611b5f94c566ef01446f01a2612e35e6a8f5af6a6f0"}}</script>
 <script src="/sites/default/files/js/js_ILUMB4N10MO8xEP6AqVM1FS-SgIadcmsHqpSyY4Lyz0.js?scope=footer&amp;delta=0&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>
 <script src="https://static.addtoany.com/menu/page.js" async></script>
 <script src="/sites/default/files/js/js_XBpIrR4m2upYKw-BLOHkGj7Zl_bC83AhjVMaq7C3Xr4.js?scope=footer&amp;delta=2&amp;language=en&amp;theme=ufc&amp;include=eJxNUEFuxCAM_FBcPtJbH4AMmOAsiyNwkm1f3xSSVSUEM4M1YxtDUMHybfACH7FK0cmhf1iV86zmH7ZLm8JOZudAMm3RGyw-SW3gsHbuNlUprWOPOYMKoFeWMqTTnIoC7ec9qiLPScFjDeCqYPDYlIbZnMVhhmUUJqryBhD5ReEdm-T4SzpQfRrmMFfZ1v6ZuTwahCprkGP08aSywRN5sBVn6qCxEkSRu4HOE2EY3GJoplKwDku5pDGJ6c8n7_SlOAazfbAVWzO46bkk_sG-h53paBYXfNmZ1Nzg0rlELmesbb5KzqarcKsw1F9AHKgl"></script>

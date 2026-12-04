@@ -4,7 +4,7 @@
   "database_writes": false,
   "automatic_publication": false,
   "source_url": "https://www.ufc.com/event/ufc-fight-night-november-21-2026",
-  "source_sha256": "97dd4ac47bb6a28c05516bbe47aafd067e01387c858d15060556f2fa65fc34d9",
+  "source_sha256": "dfa84126d9a939692f77e0c270a6d40887c7ba0c7498956e0fc6bf44125082f3",
   "status": "parsed",
   "event_patch": {
     "title": "UFC Fight Night — Prochazka vs Stirling",
