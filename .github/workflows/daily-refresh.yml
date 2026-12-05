@@ -133,6 +133,24 @@ jobs:
             fi
           fi
           python collector/pfl_create_event_run.py $args
+      - name: Mettre à jour les événements PFL officiels (désactivé tant que les variables ne valent pas true)
+        id: pfl_update
+        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PFL_UPDATE_RECORD: ${{ vars.PFL_UPDATE_RECORD }}
+          PFL_UPDATE_PUBLISH: ${{ vars.PFL_UPDATE_PUBLISH }}
+        run: |
+          args=""
+          if [ "${PFL_UPDATE_RECORD,,}" = "true" ]; then
+            args="--record"
+            if [ "${PFL_UPDATE_PUBLISH,,}" = "true" ]; then
+              args="--record --publish"
+            fi
+          fi
+          python collector/pfl_update_event_run.py $args
       - name: Rapprocher les cartes PFL sans publication
         id: pfl_reconciliation
         if: ${{ !cancelled() }}
@@ -189,6 +207,7 @@ jobs:
             reports/pfl-daily-discovery.json
             reports/pfl-publication-guardrails.json
             reports/pfl-create-event-result.json
+            reports/pfl-update-event-result.json
             reports/pfl-reconciliation.json
             reports/pfl-publication-result.json
             reports/pfl-fallback-sync.json
@@ -201,6 +220,7 @@ jobs:
             pfl_discovery=${{ steps.pfl_discovery.outcome }}
             pfl_guardrails=${{ steps.pfl_guardrails.outcome }}
             pfl_create=${{ steps.pfl_create.outcome }}
+            pfl_update=${{ steps.pfl_update.outcome }}
             pfl_reconciliation=${{ steps.pfl_reconciliation.outcome }}
             pfl_publisher=${{ steps.pfl_publisher.outcome }}
             pfl_fallback=${{ steps.pfl_fallback.outcome }}
