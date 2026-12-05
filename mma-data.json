@@ -373,7 +373,7 @@
       "org": "UFC",
       "url": "https://www.ufc.com/event/ufc-fight-night-december-05-2026",
       "date": "2026-12-05",
-      "note": "Horaires vérifiés le 12/11/2026 sur https://www.ufc.com/event/ufc-fight-night-december-05-2026 : préliminaires à 16 h et carte principale à 19 h, heure de Paris, le 05/12/2026. Aucun horaire séparé de premiers préliminaires n’est confirmé. Douze combats relevés sur la fiche officielle UFC le 12/11/2026 sont affichés dans une liste générale : leur répartition entre préliminaires et carte principale n’est pas établie par ce relevé. Aucun horaire individuel n’est déduit de l’ordre de la liste. Les palmarès absents restent à vérifier.",
+      "note": "Carte et horaires vérifiés le 05/12/2026 sur la fiche officielle UFC : préliminaires à 16 h, carte principale à 19 h (Paris). Aucun horaire séparé de premiers préliminaires confirmé. Spivac–Pinto ne figure pas sur le relevé actuel ; son statut reste à confirmer.",
       "cards": [
         {
           "name": "Early Preliminaries",
@@ -386,32 +386,58 @@
           "name": "Preliminaries",
           "level": "official",
           "start": "2026-12-05T15:00:00+00:00",
-          "fights": [],
+          "fights": [
+            [
+              "Uran Satybaldiev",
+              "Ivan Gnizditskiy"
+            ],
+            [
+              "Abdul Hussein",
+              "Hecher Sosa"
+            ],
+            [
+              "Mateusz Rębecki",
+              "Elves Brener"
+            ],
+            [
+              "Modestino Rodrigues",
+              "Matthieu Duclos"
+            ],
+            [
+              "Bruno Silva",
+              "Jafel Filho"
+            ],
+            [
+              "Pavel Andrusca",
+              "Mahammadali Osmanli"
+            ],
+            [
+              "Marco Tulio",
+              "JunYong Park"
+            ],
+            [
+              "Anvarbek Daniyalbekov",
+              "Robert Bryczek"
+            ]
+          ],
           "source": "Fiche officielle UFC"
         },
         {
           "name": "Carte principale",
           "level": "official",
           "start": "2026-12-05T18:00:00+00:00",
-          "fights": [],
-          "source": "Fiche officielle UFC"
-        },
-        {
-          "name": "Combats officiels — répartition à confirmer",
-          "level": "official",
-          "start": null,
           "fights": [
             [
               "Israel Adesanya",
-              "Shara Magomedov"
+              "Roman Kopylov"
             ],
             [
               "Ian Machado Garry",
               "Yaroslav Amosov"
             ],
             [
-              "Serghei Spivac",
-              "Mario Pinto"
+              "Luke Riley",
+              "Gabriel Santos"
             ],
             [
               "Levan Chokheli",
@@ -424,40 +450,28 @@
             [
               "Magomed Tuchalov",
               "Ion Cutelaba"
-            ],
-            [
-              "Bruno Silva",
-              "Jafel Filho"
-            ],
-            [
-              "Uran Satybaldiev",
-              "Ivan Gnizditskiy"
-            ],
-            [
-              "Marco Tulio",
-              "JunYong Park"
-            ],
-            [
-              "Pavel Andrusca",
-              "Mahammadali Osmanli"
-            ],
-            [
-              "Modestino Rodrigues",
-              "Matthieu Duclos"
-            ],
-            [
-              "Abdul Hussein",
-              "Hecher Sosa"
             ]
           ],
-          "source": "UFC — fiche officielle du 12/11/2026"
+          "source": "Fiche officielle UFC"
+        },
+        {
+          "name": "Combat non confirmé sur la fiche officielle",
+          "level": "official",
+          "start": null,
+          "fights": [
+            [
+              "Serghei Spivac",
+              "Mario Pinto"
+            ]
+          ],
+          "source": "Relevé UFC du 12/11/2026 ; absent du relevé du 05/12/2026"
         }
       ],
       "place": "The Venue · Riyad",
-      "title": "UFC Fight Night — Adesanya vs Magomedov",
+      "title": "UFC Fight Night — Adesanya vs Kopylov",
       "boxUrl": "https://boxemag.ouest-france.fr/evenement/?discipline=mma",
       "official": true,
-      "verified": "2026-11-12",
+      "verified": "2026-12-05",
       "officialCardUrl": "https://www.ufc.com/event/ufc-fight-night-december-05-2026"
     },
     {
