@@ -8,6 +8,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
+LIMIT=24
+
 class Node:
  def __init__(self,tag='',attrs=()): self.tag,self.attrs,self.children=tag,dict(attrs),[]
  def nodes(self):
@@ -58,6 +60,11 @@ def compare(result,baseline):
  old={pair_key(pair):pair for card in baseline.get('cards',[]) for pair in card.get('fights',[])}
  new={pair_key(f['fighters']):f['fighters'] for f in result['fights']}
  return {'event_id':baseline['id'],'baseline_count':len(old),'observed_count':len(new),'matching_pairs':len(old.keys()&new.keys()),'observed_not_in_baseline':[new[k] for k in sorted(new.keys()-old.keys())],'baseline_not_observed':[old[k] for k in sorted(old.keys()-new.keys())],'missing_pairs_are_not_cancellations':True,'automatic_changes':False}
+def order_targets(listed,known,today):
+ new=[a for a in listed if a not in known]
+ current=[a for a in listed if a in known]
+ upcoming=sorted((a for a,e in known.items() if a not in listed and str(e.get('date') or '')>=today),key=lambda a:(str(known[a].get('date') or ''),a))
+ return new+current+upcoming,len(new)
 def collect(seed):
  try:
   from .discover import Client
@@ -69,7 +76,7 @@ def collect(seed):
   if e['org']=='UFC':
    address=event_url(e.get('officialCardUrl') or e['url'])
    if address: known[address]=e
- targets=list(known)
+ listed=[]
  try:
   client=Client('https://www.ufc.com/events')
   root=Tree(client.get('https://www.ufc.com/events')).root
@@ -79,12 +86,14 @@ def collect(seed):
    for n in section.nodes():
     if n.tag=='a':
      address=event_url(urljoin('https://www.ufc.com/events',n.attrs.get('href','')))
-     if address and address not in targets: targets.append(address)
+     if address and address not in listed: listed.append(address)
  except Exception as error:
   report['errors'].append({'source':'catalogue UFC','reason':str(error)})
   return report
- report['discovered_urls']=len(targets);report['unvisited_urls']=targets[12:]
- for address in targets[:12]:
+ today=dt.datetime.now(dt.timezone.utc).date().isoformat()
+ targets,new_count=order_targets(listed,known,today)
+ report['discovered_urls']=len(targets);report['new_urls']=new_count;report['unvisited_urls']=targets[LIMIT:]
+ for address in targets[:LIMIT]:
   try:
    result=extract(client.get(address),address)
    if address in known: result['comparison']=compare(result,known[address])
