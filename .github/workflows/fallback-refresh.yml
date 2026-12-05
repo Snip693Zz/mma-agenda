@@ -4,7 +4,7 @@ on:
     - cron: '30 4 * * *'
   workflow_dispatch:
   workflow_run:
-    workflows: ['Rafraîchir les cartes UFC - rapport et journal']
+    workflows: ['Rafraîchir les cartes UFC - rapport et journal', 'Rafraîchissement UFC — écriture contrôlée']
     types: [completed]
     branches: [main]
 permissions:
