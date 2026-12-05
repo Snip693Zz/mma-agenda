@@ -50,8 +50,16 @@ class RunTests(unittest.TestCase):
     def test_bad_journal_refused(self):
         client = Client({'proposals':[]}); j = journal(); j['status'] = 'failed'
         with self.assertRaises(ValueError): run(client,report(),j)
-    def test_bad_report_refused(self):
-        client = Client({'proposals':[]}); r = report(); r['errors'] = ['x']
+    def test_report_errors_do_not_block_publication(self):
+        client = Client({'proposals':[proposal()]},{'p':{'status':'published','agenda_writes':True,'journal_writes':True}}); r = report(); r['errors'] = ['x']
+        out = run(client,r,journal())
+        self.assertEqual(out['status'],'published'); self.assertEqual(client.calls,[('publish_ufc_add_fights_v1',{'p_proposal_id':'p'})])
+    def test_report_without_error_list_refused(self):
+        client = Client({'proposals':[proposal()]}); r = report(); del r['errors']
+        with self.assertRaises(ValueError): run(client,r,journal())
+        self.assertFalse(client.calls)
+    def test_published_report_refused(self):
+        client = Client({'proposals':[]}); r = report(); r['published'] = [{'id':'x'}]
         with self.assertRaises(ValueError): run(client,r,journal())
     def test_update_event_disabled(self):
         client = Client({'proposals':[proposal(kind='update_event')]},{'p':{'status':'disabled','agenda_writes':False,'journal_writes':False}})
@@ -62,13 +70,23 @@ class RunTests(unittest.TestCase):
         client = Client({'proposals':[proposal(kind='update_event')]},{'p':{'status':'published','agenda_writes':True,'journal_writes':True,'applied_updates':changes}})
         out = run(client,report(),journal())
         self.assertEqual(out['published_count'],1); self.assertEqual(out['results'][0]['applied_updates'],changes)
+    def test_card_update_routes_to_its_rpc_and_keeps_details(self):
+        replaced = [['A','B']]; unconfirmed = [['G','H']]; updates = [{'field':'title','from':'UFC','to':'UFC Fight Night'}]
+        client = Client({'proposals':[proposal(kind='card_update')]},{'p':{'status':'published','event_id':'e','agenda_writes':True,'journal_writes':True,'replaced':replaced,'unconfirmed':unconfirmed,'event_updates':updates}})
+        out = run(client,report(),journal())
+        self.assertEqual(client.calls,[('publish_ufc_card_update_v1',{'p_proposal_id':'p'})])
+        self.assertEqual(out['status'],'published'); self.assertEqual(out['results'][0]['replaced'],replaced); self.assertEqual(out['results'][0]['unconfirmed'],unconfirmed); self.assertEqual(out['results'][0]['event_updates'],updates)
+    def test_card_update_disabled_not_published(self):
+        client = Client({'proposals':[proposal(kind='card_update')]},{'p':{'status':'disabled','agenda_writes':False,'journal_writes':False}})
+        out = run(client,report(),journal())
+        self.assertEqual(out['status'],'not_published'); self.assertFalse(out['agenda_writes'])
     def test_other_runs_statuses_and_kinds_excluded(self):
-        rows = [proposal('a'),proposal('b','update_event'),proposal('c','watch_only'),proposal('d','create_event'),proposal('e',status='published'),proposal('f',run_id='other'),proposal('g',status='blocked'),proposal('h','review_discrepancy')]
+        rows = [proposal('a'),proposal('b','update_event'),proposal('c','watch_only'),proposal('d','create_event'),proposal('e',status='published'),proposal('f',run_id='other'),proposal('g',status='blocked'),proposal('h','review_discrepancy'),proposal('i','card_update')]
         client = Client({'proposals':rows})
-        self.assertEqual([p['id'] for p in eligible_proposals(client,'run')],['a','b','d']); self.assertFalse(client.calls)
+        self.assertEqual([p['id'] for p in eligible_proposals(client,'run')],['a','b','d','i']); self.assertFalse(client.calls)
     def test_pagination(self):
-        kinds=['add_fight','update_event','create_event']
-        rows = [proposal(str(i).zfill(4),kind=kinds[i%3]) for i in range(501)]
+        kinds=['add_fight','update_event','create_event','card_update']
+        rows = [proposal(str(i).zfill(4),kind=kinds[i%4]) for i in range(501)]
         client = Client({'proposals':rows})
         self.assertEqual(eligible_proposals(client,'run'),rows); self.assertEqual(len(client.rows['proposals']),501)
     def test_create_event_disabled(self):
@@ -84,10 +102,10 @@ class RunTests(unittest.TestCase):
         out=run(client,report(),journal())
         self.assertEqual(out['status'],'not_published');self.assertEqual(out['published_count'],0);self.assertFalse(out['agenda_writes'])
     def test_mixed_kinds_route_to_separate_rpcs(self):
-        rows=[proposal('a'),proposal('b','update_event'),proposal('c','create_event')]
+        rows=[proposal('a'),proposal('b','update_event'),proposal('c','create_event'),proposal('d','card_update')]
         client=Client({'proposals':rows},{p['id']:{'status':'disabled','agenda_writes':False,'journal_writes':False} for p in rows})
         out=run(client,report(),journal())
-        self.assertEqual([name for name,args in client.calls],['publish_ufc_add_fights_v1','publish_ufc_update_event_v1','publish_ufc_create_event_v1']);self.assertFalse(out['agenda_writes'])
+        self.assertEqual([name for name,args in client.calls],['publish_ufc_add_fights_v1','publish_ufc_update_event_v1','publish_ufc_create_event_v1','publish_ufc_card_update_v1']);self.assertFalse(out['agenda_writes'])
     def test_failure_does_not_block_following_proposals(self):
         rows=[proposal('a'),proposal('b','create_event')]
         client=FailingClient({'proposals':rows},{'b':{'status':'published','event_id':'created','agenda_writes':True,'journal_writes':True,'inserted_fights':[]}},failing=['a'])
