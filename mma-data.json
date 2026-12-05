@@ -489,6 +489,34 @@
       "officialCardUrl": "https://www.aresfighting.com/fr/events/"
     },
     {
+      "id": "pfl-auto-2c8e47fa0818",
+      "org": "PFL",
+      "url": "https://pflmma.com/event/pflmena-12",
+      "date": "2026-12-11",
+      "note": "Annonce officielle PFL ; horaires et cartes à confirmer.",
+      "cards": [],
+      "place": "Dhahran Expo, Khobar, Saudi Arabia",
+      "title": "PFL MENA 12",
+      "boxUrl": null,
+      "official": false,
+      "verified": "2026-12-05",
+      "officialCardUrl": "https://pflmma.com/event/pflmena-12"
+    },
+    {
+      "id": "pfl-auto-a432f4a152c8",
+      "org": "PFL",
+      "url": "https://pflmma.com/event/pfl-africa-kigali-2026",
+      "date": "2026-12-12",
+      "note": "Annonce officielle PFL ; horaires et cartes à confirmer.",
+      "cards": [],
+      "place": "BK Arena, Kigali, Rwanda",
+      "title": "PFL Africa: Kigali",
+      "boxUrl": null,
+      "official": false,
+      "verified": "2026-12-05",
+      "officialCardUrl": "https://pflmma.com/event/pfl-africa-kigali-2026"
+    },
+    {
       "id": "ufc335",
       "org": "UFC",
       "url": "https://www.ufc.com/event/ufc-335",
