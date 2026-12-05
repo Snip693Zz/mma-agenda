@@ -6,7 +6,9 @@ est enregistre par ``record_update_event_report_v1`` puis publie par ``publish_u
 
 Regles : la date officielle la plus recente remplace l'ancienne ; une date provisoire, passee, ou
 eloignee de plus de 60 jours de l'existante n'est jamais proposee (revue humaine). Seule la date est
-proposee ; titre et lieu restent inchanges.
+proposee ; titre et lieu restent inchanges. Un evenement futur explicitement non officiel
+(``official`` faux) dont la page officielle confirme la meme date est propose tel quel : la publication
+le passera a ``official=true`` sans toucher a la date.
 """
 from __future__ import annotations
 
@@ -71,7 +73,7 @@ def build_update_proposals(discovery: dict, existing: list[dict], org: str, toda
             skipped.append({'source_url': url, 'event_id': event['id'], 'reason': 'date_invalide'})
             continue
         current = current_day.isoformat()
-        if date == current:
+        if date == current and (event.get('official') is not False or current < today):
             continue
         reason = None
         if current < today:

@@ -48,6 +48,32 @@ class UpdateProposalTests(unittest.TestCase):
         report = build(cand('pfl-lyon', '2026-12-19'))
         self.assertEqual((report['proposals'], report['skipped']), ([], []))
 
+    def test_official_event_with_same_date_produces_nothing(self):
+        existing = [dict(EXISTING[0], official=True)]
+        report = build(cand('pfl-lyon', '2026-12-19'), existing=existing)
+        self.assertEqual((report['proposals'], report['skipped']), ([], []))
+
+    def test_unofficial_event_with_same_official_date_is_confirmed(self):
+        existing = [dict(EXISTING[0], official=False)]
+        report = build(cand('pfl-lyon', '2026-12-19'), existing=existing)
+        self.assertEqual(len(report['proposals']), 1)
+        proposal = report['proposals'][0]
+        self.assertEqual(proposal['event_id'], 'pfl-lyon')
+        self.assertEqual(proposal['updates'], [{'field': 'event_date', 'proposed_value': '2026-12-19'}])
+        self.assertEqual(proposal['expected_current'], {'event_date': '2026-12-19'})
+        self.assertEqual(proposal['date_status'], 'official')
+
+    def test_unofficial_event_with_provisional_same_date_is_skipped(self):
+        existing = [dict(EXISTING[0], official=False)]
+        report = build(cand('pfl-lyon', '2026-12-19', 'url_year', '<p>no weekday here</p>'), existing=existing)
+        self.assertEqual(report['proposals'], [])
+        self.assertEqual(reasons(report), ['date_provisoire'])
+
+    def test_unofficial_past_event_with_same_date_is_left_alone(self):
+        existing = [dict(EXISTING[1], official=False)]
+        report = build(cand('pfl-returns-to-dubai', '2026-11-14'), existing=existing)
+        self.assertEqual((report['proposals'], report['skipped']), ([], []))
+
     def test_unknown_url_is_left_to_creation(self):
         report = build(cand('pfl-new-event', '2026-12-30'))
         self.assertEqual((report['proposals'], report['skipped']), ([], []))
