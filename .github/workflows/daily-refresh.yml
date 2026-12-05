@@ -63,14 +63,14 @@ jobs:
         run: python collector/journal_ufc_report.py
       - name: Vérifier le raccordement du publieur
         id: control
-        if: ${{ !cancelled() && steps.collect.outcome == 'success' && steps.journal.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.journal.outcome == 'success' }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python collector/publisher_control.py
       - name: Exécuter le publieur sur les propositions éligibles
         id: publisher
-        if: ${{ !cancelled() && steps.collect.outcome == 'success' && steps.journal.outcome == 'success' && steps.control.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.journal.outcome == 'success' && steps.control.outcome == 'success' }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
