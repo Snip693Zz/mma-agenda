@@ -115,6 +115,24 @@ jobs:
           else
             echo "Rapport de découverte PFL absent : garde-fous ignorés."
           fi
+      - name: Créer les nouveaux événements PFL (désactivé tant que les variables ne valent pas true)
+        id: pfl_create
+        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PFL_CREATE_RECORD: ${{ vars.PFL_CREATE_RECORD }}
+          PFL_CREATE_PUBLISH: ${{ vars.PFL_CREATE_PUBLISH }}
+        run: |
+          args=""
+          if [ "${PFL_CREATE_RECORD,,}" = "true" ]; then
+            args="--record"
+            if [ "${PFL_CREATE_PUBLISH,,}" = "true" ]; then
+              args="--record --publish"
+            fi
+          fi
+          python collector/pfl_create_event_run.py $args
       - name: Rapprocher les cartes PFL sans publication
         id: pfl_reconciliation
         if: ${{ !cancelled() }}
@@ -170,6 +188,7 @@ jobs:
             reports/pfl-browser-discovery.json
             reports/pfl-daily-discovery.json
             reports/pfl-publication-guardrails.json
+            reports/pfl-create-event-result.json
             reports/pfl-reconciliation.json
             reports/pfl-publication-result.json
             reports/pfl-fallback-sync.json
