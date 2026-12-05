@@ -21,6 +21,8 @@ INFERRED_YEAR_SOURCES = {'url_year', 'visible_date+current_year_for_future'}
 WEEKDAY_RE = re.compile(r'\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+(\d{1,2})\b', re.IGNORECASE)
 WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 ORG_PREFIX = {'PFL': 'pfl'}
+SITE_SUFFIX = re.compile(r'\s*[|\u2013\u2014-]\s*(?:Professional Fighters League|PFL(?: MMA)?)\s*$', re.IGNORECASE)
+SITE_NAMES = {'professional fighters league', 'pfl', 'pfl mma'}
 
 
 def _lines(html: str) -> list[str]:
@@ -46,6 +48,16 @@ def parse_listing(html: str) -> dict[tuple[int, int, str], str]:
             continue
         places.setdefault((MONTHS[match.group(2)], int(match.group(3)), title.casefold()), place)
     return places
+
+
+def clean_title(raw: str | None) -> str:
+    """Titre d'evenement sans le nom du site ("PFL MENA 12 | Professional Fighters League" -> "PFL MENA 12")."""
+    title = re.sub(r'\s+', ' ', raw or '').strip()
+    title = SITE_SUFFIX.sub('', title).strip()
+    if ' | ' in title:
+        title = title.split(' | ')[0].strip()
+    title = title.strip('|').strip()
+    return '' if title.casefold() in SITE_NAMES else title
 
 
 def normalize_url(url: str | None) -> str:
@@ -105,7 +117,7 @@ def build_proposals(discovery: dict, listing_html: str, existing: list[dict], or
         url = (item.get('source_url') or '').rstrip('/')
         if item.get('proposal') != 'new_candidate':
             continue
-        title, date = (meta.get('title') or '').strip(), meta.get('date') or ''
+        title, date = clean_title(meta.get('title')), meta.get('date') or ''
         if not title or not date:
             skipped.append({'source_url': url, 'reason': 'titre_ou_date_manquant'})
             continue

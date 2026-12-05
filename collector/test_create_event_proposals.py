@@ -85,3 +85,35 @@ def test_most_recent_date_replaces_older_one():
     new = {'date': '2026-12-12', 'observed_at': '2026-12-05T00:00:00+00:00'}
     assert c.resolve_date_change(old, new)['date'] == '2026-12-12'
     assert c.resolve_date_change(new, old)['date'] == '2026-12-12'
+
+
+def test_clean_title_removes_site_suffix():
+    assert c.clean_title('PFL MENA 12 | Professional Fighters League') == 'PFL MENA 12'
+    assert c.clean_title('PFL Africa: Kigali | Professional Fighters League') == 'PFL Africa: Kigali'
+    assert c.clean_title('PFL Lyon - Professional Fighters League') == 'PFL Lyon'
+    assert c.clean_title('PFL Paris – PFL') == 'PFL Paris'
+    assert c.clean_title('PFL Paris | Main Event | Professional Fighters League') == 'PFL Paris'
+
+
+def test_clean_title_keeps_legitimate_titles():
+    assert c.clean_title('PFL Africa - Kigali') == 'PFL Africa - Kigali'
+    assert c.clean_title('PFL MENA 12') == 'PFL MENA 12'
+    assert c.clean_title('  PFL   Lyon ') == 'PFL Lyon'
+
+
+def test_site_name_alone_is_not_a_title():
+    for raw in ['Professional Fighters League', '| Professional Fighters League', 'PFL', None, '']:
+        assert c.clean_title(raw) == ''
+    disc = {'candidates': [cand('| Professional Fighters League', '2027-03-01', 'pfl-sans-titre')]}
+    assert run(disc)['skipped'][0]['reason'] == 'titre_ou_date_manquant'
+
+
+def test_proposed_titles_never_carry_the_site_name():
+    disc = {'candidates': [
+        cand('PFL MENA 12 | Professional Fighters League', '2026-12-11', 'pflmena-12', source='visible_date+current_year_for_future', page='<p>FRI DEC 11</p>'),
+        cand('PFL Africa: Kigali | Professional Fighters League', '2026-12-12', 'pfl-africa-kigali-2026', source='url_year', page='<p>SAT DEC 12</p>'),
+    ]}
+    proposals = run(disc)['proposals']
+    assert [p['title'] for p in proposals] == ['PFL MENA 12', 'PFL Africa: Kigali']
+    assert all('|' not in p['title'] and 'Professional Fighters League' not in p['title'] for p in proposals)
+    assert proposals[0]['place'] == 'Dhahran Expo, Khobar, Saudi Arabia'
