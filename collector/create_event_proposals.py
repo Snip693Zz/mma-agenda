@@ -17,6 +17,9 @@ DATE_LINE = re.compile(r'^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), ([A-Z][a-z]{2}) (\d{1,2
 MONTHS = {m: i for i, m in enumerate(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], 1)}
 SKIP = {'buy tickets', 'view results', 'matchups', 'where to watch', 'event highlights'}
 OFFICIAL_DATE_SOURCES = {'', 'jsonld', 'time_datetime', 'official_page'}
+INFERRED_YEAR_SOURCES = {'url_year', 'visible_date+current_year_for_future'}
+WEEKDAY_RE = re.compile(r'\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+(\d{1,2})\b', re.IGNORECASE)
+WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 ORG_PREFIX = {'PFL': 'pfl'}
 
 
@@ -45,6 +48,31 @@ def parse_listing(html: str) -> dict[tuple[int, int, str], str]:
     return places
 
 
+def normalize_url(url: str | None) -> str:
+    """URL comparable : sans slash final ni suffixe d'annee (pfl-lyon-2026 == pfl-lyon)."""
+    return re.sub(r'-20\d{2}$', '', (url or '').strip().rstrip('/').lower())
+
+
+def weekday_confirms(page_html: str, date: str) -> bool:
+    """Vrai si la page affiche un jour de semaine, un mois et un jour coherents avec la date calculee."""
+    day = dt.date.fromisoformat(date)
+    text = re.sub(r'<[^>]+>', ' ', page_html or '')
+    for weekday, month, number in WEEKDAY_RE.findall(text):
+        if (weekday.upper() == WEEKDAYS[day.weekday()] and MONTHS.get(month.title()) == day.month
+                and int(number) == day.day):
+            return True
+    return False
+
+
+def date_status(source: str, page_html: str, date: str) -> str:
+    """Date officielle, ou provisoire si l'annee est deduite sans jour de semaine concordant."""
+    if source in OFFICIAL_DATE_SOURCES:
+        return 'official'
+    if source in INFERRED_YEAR_SOURCES and weekday_confirms(page_html, date):
+        return 'official'
+    return 'provisional'
+
+
 def event_id(org: str, source_url: str) -> str:
     return f"{ORG_PREFIX[org]}-auto-{hashlib.sha256(source_url.encode('utf-8')).hexdigest()[:12]}"
 
@@ -68,7 +96,8 @@ def resolve_date_change(current: dict, observed: dict) -> dict:
 
 def build_proposals(discovery: dict, listing_html: str, existing: list[dict], org: str, today: str, observed_at: str) -> dict:
     places = parse_listing(listing_html)
-    known_urls = {(e.get('url') or '').rstrip('/') for e in existing} | {(e.get('official_card_url') or '').rstrip('/') for e in existing}
+    known_urls = {normalize_url(e.get('url')) for e in existing} | {normalize_url(e.get('official_card_url')) for e in existing}
+    known_urls.discard('')
     known_days = {e.get('event_date') for e in existing if e.get('org') == org}
     proposals, skipped = [], []
     for item in discovery.get('candidates', []):
@@ -83,17 +112,18 @@ def build_proposals(discovery: dict, listing_html: str, existing: list[dict], or
         if date < today:
             skipped.append({'source_url': url, 'reason': 'date_passee'})
             continue
-        if url in known_urls or date in known_days:
+        if normalize_url(url) in known_urls or date in known_days:
             skipped.append({'source_url': url, 'reason': 'doublon_a_revoir'})
             continue
         place = find_place(places, date, title)
-        provisional = (meta.get('date_source') or '') not in OFFICIAL_DATE_SOURCES
+        source = meta.get('date_source') or ''
+        status = date_status(source, item.get('page_html') or item.get('card_html') or '', date)
         proposals.append({
             'kind': 'create_event', 'org': org, 'event_id': event_id(org, url), 'source_url': url,
             'source_kind': 'official', 'title': title, 'date': date,
             'place': place or 'Lieu à confirmer', 'start_at': meta.get('start_at') or '',
-            'date_status': 'provisional' if provisional else 'official',
-            'evidence': {'listing_place_found': bool(place), 'date_source': meta.get('date_source') or 'official_page', 'observed_at': observed_at},
+            'date_status': status,
+            'evidence': {'listing_place_found': bool(place), 'date_source': source or 'official_page', 'observed_at': observed_at},
         })
     return {'mode': 'create_event_proposal_report', 'org': org, 'as_of': today, 'database_writes': False,
             'automatic_publication': False, 'proposals': proposals, 'skipped': skipped,
