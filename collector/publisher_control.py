@@ -21,7 +21,8 @@ def require(value, stage: str, message: str):
 
 def control(client, report, journal):
     require(isinstance(report, dict) and report.get('mode') == 'read_only', 'report', 'Mode de rapport invalide')
-    require(report.get('database_read') is True and report.get('errors') == [] and report.get('published') == [], 'report', 'Rapport non protege')
+    # Les erreurs restent dans le rapport et le journal ; elles ne bloquent plus le controle.
+    require(report.get('database_read') is True and isinstance(report.get('errors'), list) and report.get('published') == [], 'report', 'Rapport non protege')
     require(all(report.get(k) is False for k in ('database_writes','fallback_writes','automatic_publication')), 'report', 'Ecritures non desactivees')
     require(journal.get('status') in ('recorded','already_recorded') and journal.get('agenda_writes') is False, 'journal', 'Journal invalide')
     receipt = journal['receipt']

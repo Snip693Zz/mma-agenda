@@ -32,8 +32,12 @@ class ControlTests(unittest.TestCase):
         r,j,c = fixture(); j['status'] = 'failed'
         with self.assertRaises(ValueError): control(c,r,j)
         self.assertFalse(c.calls)
-    def test_error_report_refused(self):
-        r,j,c = fixture(); r['errors'] = ['error']
+    def test_report_errors_do_not_block_control(self):
+        r,j,c = fixture(); r['errors'] = ['error']; c.rows['ingest_runs'][0]['extra']['report']['errors'] = ['error']
+        out = control(c,r,j)
+        self.assertEqual(out['status'],'disabled_verified'); self.assertEqual(c.calls[-1],(RPC,{'p_proposal_id':None}))
+    def test_report_without_error_list_refused(self):
+        r,j,c = fixture(); del r['errors']
         with self.assertRaises(ValueError): control(c,r,j)
         self.assertFalse(c.calls)
     def test_mismatched_report_refused(self):

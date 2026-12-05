@@ -3,15 +3,16 @@ import json
 import os
 from pathlib import Path
 
-RPCS = {'add_fight': 'publish_ufc_add_fights_v1', 'update_event': 'publish_ufc_update_event_v1', 'create_event': 'publish_ufc_create_event_v1'}
+RPCS = {'add_fight': 'publish_ufc_add_fights_v1', 'update_event': 'publish_ufc_update_event_v1', 'create_event': 'publish_ufc_create_event_v1', 'card_update': 'publish_ufc_card_update_v1'}
 
 def require(value):
     if not value:
         raise ValueError('Execution refusee')
 
 def validate(report,journal):
+    # Les erreurs du rapport restent visibles dans le rapport et le journal ; elles ne bloquent plus les autres fiches.
     require(isinstance(report,dict) and report.get('mode') == 'read_only')
-    require(report.get('database_read') is True and report.get('errors') == [] and report.get('published') == [])
+    require(report.get('database_read') is True and isinstance(report.get('errors'),list) and report.get('published') == [])
     require(journal.get('status') in ('recorded','already_recorded') and journal.get('agenda_writes') is False)
     require(isinstance(journal.get('receipt',{}).get('run_id'),str) and journal['receipt']['run_id'])
 
@@ -30,7 +31,7 @@ def eligible_proposals(client,run_id):
 
 def failed_result(proposal,error):
     message = (type(error).__name__ + ': ' + str(error))[:300]
-    return {'proposal_id':proposal['id'],'kind':proposal['kind'],'event_id':proposal.get('event_id'),'status':'failed','error':message,'agenda_writes':False,'journal_writes':False,'card_position':None,'inserted_fights':[],'applied_updates':[]}
+    return {'proposal_id':proposal['id'],'kind':proposal['kind'],'event_id':proposal.get('event_id'),'status':'failed','error':message,'agenda_writes':False,'journal_writes':False,'card_position':None,'inserted_fights':[],'applied_updates':[],'replaced':[],'unconfirmed':[],'event_updates':[]}
 
 def run(client,report,journal):
     validate(report,journal)
@@ -44,7 +45,7 @@ def run(client,report,journal):
             results.append(failed_result(proposal,error))
             continue
         result = response.data if isinstance(response.data,dict) else {}
-        results.append({'proposal_id':proposal['id'],'kind':proposal['kind'],'event_id':result.get('event_id',proposal.get('event_id')),'status':result.get('status','unknown'),'agenda_writes':result.get('agenda_writes',False),'journal_writes':result.get('journal_writes',False),'card_position':result.get('card_position'),'inserted_fights':result.get('inserted_fights',[]),'applied_updates':result.get('applied_updates',[])})
+        results.append({'proposal_id':proposal['id'],'kind':proposal['kind'],'event_id':result.get('event_id',proposal.get('event_id')),'status':result.get('status','unknown'),'agenda_writes':result.get('agenda_writes',False),'journal_writes':result.get('journal_writes',False),'card_position':result.get('card_position'),'inserted_fights':result.get('inserted_fights',[]),'applied_updates':result.get('applied_updates',[]),'replaced':result.get('replaced',[]),'unconfirmed':result.get('unconfirmed',[]),'event_updates':result.get('event_updates',[])})
     published = [r for r in results if r['status'] == 'published']
     failed = [r for r in results if r['status'] == 'failed']
     status = 'published' if published else ('no_eligible_proposals' if not results else 'not_published')
