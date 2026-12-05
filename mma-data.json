@@ -383,7 +383,7 @@
           "source": "Fiche officielle UFC"
         },
         {
-          "name": "Preliminaries",
+          "name": "Préliminaires",
           "level": "official",
           "start": "2026-12-05T15:00:00+00:00",
           "fights": [
@@ -467,7 +467,7 @@
           "source": "Relevé UFC du 12/11/2026 ; absent du relevé du 05/12/2026"
         }
       ],
-      "place": "The Venue · Riyad",
+      "place": "The Venue, Riyadh Saudi Arabia",
       "title": "UFC Fight Night — Adesanya vs Kopylov",
       "boxUrl": "https://boxemag.ouest-france.fr/evenement/?discipline=mma",
       "official": true,
@@ -498,8 +498,17 @@
         {
           "name": "Préliminaires",
           "level": "official",
-          "start": "2026-12-12T22:00:00+00:00",
-          "fights": [],
+          "start": "2026-12-13T00:00:00+00:00",
+          "fights": [
+            [
+              "Chase Hooper",
+              "Chris Padilla"
+            ],
+            [
+              "Chris Gutierrez",
+              "Cody Haddon"
+            ]
+          ],
           "source": "Fiche officielle UFC"
         },
         {
@@ -520,18 +529,50 @@
               "Charles Johnson"
             ],
             [
+              "Damian Pinas",
+              "Chris Ewert"
+            ],
+            [
+              "Kyler Phillips",
+              "Ethyn Ewing"
+            ]
+          ],
+          "source": "Fiche officielle UFC"
+        },
+        {
+          "name": "Premiers préliminaires",
+          "level": "official",
+          "start": "2026-12-12T22:00:00+00:00",
+          "fights": [
+            [
               "Quentin Pasley",
               "Junior Tafa"
             ],
+            [
+              "Jacqueline Cavalcanti",
+              "Michelle Montague"
+            ],
+            [
+              "Roque Conceicao",
+              "Nilson Rojas"
+            ]
+          ],
+          "source": "Fiche officielle UFC"
+        },
+        {
+          "name": "Combat non confirmé sur la fiche officielle",
+          "level": "official",
+          "start": null,
+          "fights": [
             [
               "Joe Pyfer",
               "Bo Nickal"
             ]
           ],
-          "source": "Fiche officielle UFC"
+          "source": "Relevé UFC antérieur ; absent de la fiche officielle du 05/12/2026"
         }
       ],
-      "place": "T-Mobile Arena · Las Vegas",
+      "place": "T-Mobile Arena, Las Vegas United States",
       "title": "UFC 335 — Oliveira vs Lopes",
       "boxUrl": "https://boxemag.ouest-france.fr/evenement/?discipline=mma",
       "official": true,
