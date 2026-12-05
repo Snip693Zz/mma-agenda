@@ -42,6 +42,8 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, pathlib
+          def esc(value):
+              return str(value).replace('|', '\\|')
           path = pathlib.Path('reports/create-event-proposals.json')
           lines = ['## Propositions de creation PFL (simulation, aucune ecriture)']
           if not path.exists():
@@ -53,7 +55,7 @@ jobs:
               lines.append('| Titre | Date | Statut de la date | Lieu | Source |')
               lines.append('|---|---|---|---|---|')
               for p in report['proposals']:
-                  lines.append(f"| {p['title']} | {p['date']} | {p['date_status']} | {p['place']} | {p['source_url']} |")
+                  lines.append(f"| {esc(p['title'])} | {p['date']} | {p['date_status']} | {esc(p['place'])} | {p['source_url']} |")
               lines.append('')
               lines.append('Ignores :')
               for s in report['skipped']:
