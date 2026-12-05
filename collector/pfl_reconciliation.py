@@ -185,12 +185,16 @@ def load_discovery_candidates(path: str) -> dict[str, dict]:
     return candidates
 
 
+class NoActiveCard(ValueError):
+    """Événement sans carte active : pas encore de carte connue, ce n'est pas une panne."""
+
+
 def active_card_fights(event_id: str, fights: list[dict], cards: list[dict]) -> list[dict]:
     """Never compare historical or orphaned fights as current fights."""
     active_positions = {c['position'] for c in cards
                         if c.get('event_id') == event_id and c.get('is_active') is True}
     if not active_positions:
-        raise ValueError('Aucune carte active connue : rapprochement refusé')
+        raise NoActiveCard('Aucune carte active connue : rapprochement refusé')
     return [dict(f) for f in fights if f.get('event_id') == event_id
             and f.get('card_position') in active_positions]
 
@@ -262,7 +266,7 @@ def supabase_client():
 
 
 def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fetcher=fetch_page, discovery_candidates: dict[str, dict] | None = None, cards: list[dict] | None = None) -> dict:
-    reports, errors = [], []
+    reports, errors, skipped = [], [], []
     discovery_candidates = discovery_candidates or {}
     for event in events:
         try:
@@ -275,6 +279,8 @@ def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fet
             else:
                 html = fetcher(event.get('url') or '')
                 reports.append(reconcile_event(event, existing, html))
+        except NoActiveCard as error:
+            skipped.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': str(error)})
         except (HTTPError, URLError, ValueError) as error:
             errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': str(error)})
     proposals = [proposal for report in reports for proposal in report['proposals']]
@@ -285,6 +291,7 @@ def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fet
         'events_observed': len(reports),
         'fights_observed': sum(len(report['observed_fights']) for report in reports),
         'errors': errors,
+        'skipped': skipped,
         'reports': reports,
         'summary': summarize(proposals),
     }
@@ -339,7 +346,7 @@ def main() -> int:
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2))
-    print(json.dumps({'events': len(events), 'proposals': report['summary']['total'], 'errors': len(report['errors']), 'saved': report.get('saved')}, ensure_ascii=False))
+    print(json.dumps({'events': len(events), 'proposals': report['summary']['total'], 'errors': len(report['errors']), 'skipped': len(report['skipped']), 'saved': report.get('saved')}, ensure_ascii=False))
     return 0
 
 
