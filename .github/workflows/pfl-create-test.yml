@@ -37,6 +37,34 @@ jobs:
           python -c "import json, pfl_daily_discovery as d; c=d.supabase_client(); rows=c.table('events').select('org,url,official_card_url,event_date').eq('org','PFL').execute().data; open('reports/existing-pfl.json','w').write(json.dumps(rows))"
       - name: Simuler la creation (aucune ecriture)
         run: python collector/create_event_proposals.py --org PFL --discovery reports/pfl-daily-discovery.json --listing-html reports/pfl-listing.html --existing-json reports/existing-pfl.json --output reports/create-event-proposals.json
+      - name: Afficher les propositions (journal et resume du run)
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          path = pathlib.Path('reports/create-event-proposals.json')
+          lines = ['## Propositions de creation PFL (simulation, aucune ecriture)']
+          if not path.exists():
+              lines.append('Rapport absent.')
+          else:
+              report = json.loads(path.read_text(encoding='utf-8'))
+              lines.append(f"Propositions : {len(report['proposals'])} | ignores : {len(report['skipped'])}")
+              lines.append('')
+              lines.append('| Titre | Date | Statut de la date | Lieu | Source |')
+              lines.append('|---|---|---|---|---|')
+              for p in report['proposals']:
+                  lines.append(f"| {p['title']} | {p['date']} | {p['date_status']} | {p['place']} | {p['source_url']} |")
+              lines.append('')
+              lines.append('Ignores :')
+              for s in report['skipped']:
+                  lines.append(f"- {s['reason']} : {s['source_url']}")
+          text = '\n'.join(lines)
+          print(text)
+          summary = os.environ.get('GITHUB_STEP_SUMMARY')
+          if summary:
+              with open(summary, 'a', encoding='utf-8') as handle:
+                  handle.write(text + '\n')
+          PY
       - uses: actions/upload-artifact@v6
         if: always()
         with:
