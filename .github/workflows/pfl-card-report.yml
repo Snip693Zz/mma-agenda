@@ -1,0 +1,42 @@
+name: Rapport de cartes PFL (lecture seule)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pfl-card-report
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Installer les dépendances
+        run: python -m pip install --upgrade pip && pip install supabase
+      - name: Installer Chromium
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Lire les pages PFL sans écriture
+        run: node collector/pfl_browser_discovery.cjs --output reports/pfl-browser-discovery.json --limit 20
+      - name: Produire le rapport de cartes sans écriture
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python collector/pfl_card_create_report.py --discovery reports/pfl-browser-discovery.json --output reports/pfl-card-create-report.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rapport-cartes-pfl
+          path: |
+            reports/pfl-card-create-report.json
+            reports/pfl-browser-discovery.json
+          if-no-files-found: warn
+          retention-days: 14
