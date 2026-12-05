@@ -21,6 +21,7 @@ const periodCounts = events => {
 const seedPeriods = periodCounts(seed.events);
 const embeddedIds = ['ufc334','pfl-dubai','ares45','hex49','ufc-saudi','ares46','ufc335','pfl-lyon'];
 const embeddedPeriods = periodCounts(seed.events.filter(e => embeddedIds.includes(e.id)));
+const seedDecemberEvents = seed.events.filter(e => String(e.date).startsWith('2026-12')).length;
 async function expectLoadStatus(page, success) {
   const status = page.locator('#loadStatus');
   await expect(status).toHaveText(success ? 'Données synchronisées' : 'Affichage des données de secours');
@@ -60,7 +61,7 @@ for (const mode of ['absent', 'invalide', 'valide']) {
     await page.locator('#monthBtn').click();
     await page.locator('#next').click();
     await expect(page.locator('#monthTitle')).toContainText('décembre');
-    await expect(page.locator('#calendar button[data-open]')).toHaveCount(4);
+    await expect(page.locator('#calendar button[data-open]')).toHaveCount(mode === 'valide' ? seedDecemberEvents : 4);
     expect(errors).toEqual([]);
   });
 }
