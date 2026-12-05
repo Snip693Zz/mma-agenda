@@ -194,6 +194,34 @@ jobs:
             reports/pfl-fallback-sync.json
           if-no-files-found: warn
           retention-days: 14
+      - name: Contrôler les étapes PFL
+        if: ${{ always() }}
+        env:
+          PFL_STEPS: >-
+            pfl_discovery=${{ steps.pfl_discovery.outcome }}
+            pfl_guardrails=${{ steps.pfl_guardrails.outcome }}
+            pfl_create=${{ steps.pfl_create.outcome }}
+            pfl_reconciliation=${{ steps.pfl_reconciliation.outcome }}
+            pfl_publisher=${{ steps.pfl_publisher.outcome }}
+            pfl_fallback=${{ steps.pfl_fallback.outcome }}
+        run: |
+          failed=0
+          {
+            echo "## Étapes PFL"
+            echo
+            echo "| Étape | Résultat |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for item in $PFL_STEPS; do
+            name="${item%%=*}"
+            outcome="${item#*=}"
+            echo "| $name | $outcome |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$outcome" = "failure" ]; then
+              echo "::error::Étape PFL en échec : $name"
+              failed=1
+            fi
+          done
+          exit $failed
       - name: Conserver le statut d’échec de la collecte
         if: ${{ always() && steps.collect.outcome == 'failure' }}
         run: exit 1
