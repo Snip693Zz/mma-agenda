@@ -89,7 +89,8 @@ def log_lines(report: dict) -> list[str]:
                          f"{' heure_probable' if section.get('start_probable') else ''}")
             for fight in section['fights']:
                 lines.append(f"    {fight['position'] + 1}. {fight['fighter_a']} ({_record(fight['record_a'], fight['nc_a'])}) vs "
-                             f"{fight['fighter_b']} ({_record(fight['record_b'], fight['nc_b'])}) | {fight['weight_class'] or '?'}")
+                             f"{fight['fighter_b']} ({_record(fight['record_b'], fight['nc_b'])}) | {fight['weight_class'] or '?'}"
+                             f" | {fight.get('fighter_a_url') or '?'} | {fight.get('fighter_b_url') or '?'}")
     return lines
 
 
