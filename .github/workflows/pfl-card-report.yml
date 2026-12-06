@@ -1,4 +1,4 @@
-name: Rapport de cartes PFL (lecture seule)
+name: 'Cartes PFL : rapport et enregistrement'
 on:
   workflow_dispatch:
 permissions:
@@ -31,12 +31,24 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python collector/pfl_card_create_report.py --discovery reports/pfl-browser-discovery.json --output reports/pfl-card-create-report.json
+      - name: Enregistrer les cartes (si activé)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PFL_CARD_RECORD: ${{ vars.PFL_CARD_RECORD }}
+          PFL_CARD_PUBLISH: ${{ vars.PFL_CARD_PUBLISH }}
+        run: |
+          args=""
+          if [ "$PFL_CARD_RECORD" = "true" ]; then args="$args --record"; fi
+          if [ "$PFL_CARD_PUBLISH" = "true" ]; then args="$args --publish"; fi
+          python collector/pfl_card_create_run.py --report reports/pfl-card-create-report.json --output reports/pfl-card-create-result.json $args
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: rapport-cartes-pfl
           path: |
             reports/pfl-card-create-report.json
+            reports/pfl-card-create-result.json
             reports/pfl-browser-discovery.json
           if-no-files-found: warn
           retention-days: 14
