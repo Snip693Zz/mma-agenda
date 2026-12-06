@@ -45,6 +45,21 @@ class CardRunTests(unittest.TestCase):
         with self.assertRaises(StopRun):
             r.run(FakeClient({}), {'status': 'stopped'}, record=True, publish=True)
 
+    def test_summary_lines_without_any_write(self):
+        lines = r.summary_lines(r.run(None, REPORT, record=False, publish=False))
+        self.assertEqual(lines[0], 'drapeaux : enregistrement=non publication=non')
+        self.assertIn('rapport : cartes_candidates=1 bloquees=1 sans_candidat=0', lines)
+        self.assertIn('enregistrement : aucun appel', lines)
+
+    def test_summary_lines_describe_each_publication_and_kept_fighters(self):
+        outcome = {'status': 'published', 'cards': 2, 'fights': 5, 'fighters_created': ['A', 'B'],
+                   'fighters_updated': ['C'], 'fighters_kept': [{'name': 'D', 'reason': 'fiche_manuelle_ou_autre_source'}]}
+        result = r.run(FakeClient({'proposal_ids': ['p1'], 'proposals_recorded': 1}, outcome), REPORT, record=True, publish=True)
+        text = '\n'.join(r.summary_lines(result))
+        self.assertIn('enregistrement : propositions=1 ignorees=0 deja_enregistre=False', text)
+        self.assertIn('publication p1 : published cartes=2 combats=5 fiches_creees=2 fiches_mises_a_jour=1 fiches_conservees=1', text)
+        self.assertIn('  conservee D : fiche_manuelle_ou_autre_source', text)
+
 
 if __name__ == '__main__':
     unittest.main()
