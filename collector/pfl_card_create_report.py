@@ -50,7 +50,7 @@ def build_report(discovery: dict, events: list[dict], active_event_ids, today: s
         if known is not None:
             known['warnings'].append('duplicate_candidate')
             continue
-        card = parse_card_sections(item.get('card_html') or '', url, event['event_date'])
+        card = parse_card_sections(item.get('card_html') or '', url, event['event_date'], item.get('page_html') or '')
         entries[event['id']] = {
             'event_id': event['id'], 'event_date': event['event_date'], 'source_url': url,
             'status': card['status'], 'reason': card['reason'], 'warnings': list(card['warnings']),
@@ -85,7 +85,8 @@ def log_lines(report: dict) -> list[str]:
             lines.append(f'  TITRE {heading}')
         for section in entry['sections']:
             lines.append(f"  SECTION {section['name']} position={section['position']} {section['start_local']} {section['tz']} "
-                         f"-> {section['start_at']} combats={len(section['fights'])}")
+                         f"-> {section['start_at']} combats={len(section['fights'])}"
+                         f"{' heure_probable' if section.get('start_probable') else ''}")
             for fight in section['fights']:
                 lines.append(f"    {fight['position'] + 1}. {fight['fighter_a']} ({_record(fight['record_a'], fight['nc_a'])}) vs "
                              f"{fight['fighter_b']} ({_record(fight['record_b'], fight['nc_b'])}) | {fight['weight_class'] or '?'}")

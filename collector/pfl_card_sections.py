@@ -8,7 +8,7 @@ combattants. Rien n'est devine : au moindre doute la carte est bloquee avec une 
 Cas particulier : quand le composant ne contient qu'une seule section dont le titre n'a pas d'heure etiquetee
 (il n'affiche alors qu'une horloge), les combats forment une carte unique dont l'heure est celle de l'en-tete
 de la page, marquee ``start_probable`` (c'est le seul cas ou « AST » est lu comme l'heure d'Arabie, UTC+3).
-L'en-tete doit donner une seule heure distincte, sinon la carte reste bloquee.
+Sans heure d'en-tete, la carte reste bloquee ; avec plusieurs, la premiere est retenue (toujours marquee probable).
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def _text(node) -> str:
 
 
 def _page_header_time(page_html: str):
-    """Heure unique de l'en-tete de la page, hors composant de carte (qui contient une horloge)."""
+    """Premiere heure de l'en-tete de la page, hors composant de carte (qui contient une horloge)."""
     if not page_html:
         return None
     parts: list[str] = []
@@ -66,8 +66,8 @@ def _page_header_time(page_html: str):
                 visit(value)
 
     visit(Tree(page_html).root)
-    found = {(h, m, ap.upper(), z.upper()) for h, m, ap, z in HEADER_TIME.findall(' '.join(' '.join(parts).split()))}
-    return next(iter(found)) if len(found) == 1 else None
+    found = HEADER_TIME.findall(' '.join(' '.join(parts).split()))
+    return found[0] if found else None
 
 
 def _record(value):
