@@ -73,6 +73,8 @@ def build(cards,baseline,catalog):
    entry['reason']='URL invalide ou rapprochement ambigu';continue
   previous=known.get(address,[None])[0]
   if previous: entry['existing_id']=previous['id'];entry['existing_sha256']=digest(previous)
+  if previous and (previous.get('date') or '9999-12-31')<dt.datetime.now(dt.timezone.utc).date().isoformat():
+   entry['type']='unchanged';entry['reason']='Soirée passée : aucune modification proposée';continue
   pending=observed.get('status')=='pending_card'
   if pending:
    if previous and any(c.get('fights') for c in previous.get('cards',[])): entry['reason']='Combats existants absents du relevé';continue
