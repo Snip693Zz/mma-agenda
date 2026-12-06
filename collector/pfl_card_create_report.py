@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 from pathlib import Path
 
 try:
@@ -69,6 +70,28 @@ def build_report(discovery: dict, events: list[dict], active_event_ids, today: s
                         'blocked': count('blocked'), 'no_candidate': count('no_candidate')}}
 
 
+def _record(record, nc) -> str:
+    if not record:
+        return '?'
+    return f'{record}, {nc} NC' if nc else record
+
+
+def log_lines(report: dict) -> list[str]:
+    lines: list[str] = []
+    for entry in report['events']:
+        lines.append(f"EVENT {entry['event_id']} {entry['event_date']} status={entry['status']} reason={entry['reason'] or '-'} "
+                     f"rows={entry['row_count']} warnings={','.join(entry['warnings']) or '-'}")
+        for heading in entry['headings']:
+            lines.append(f'  TITRE {heading}')
+        for section in entry['sections']:
+            lines.append(f"  SECTION {section['name']} position={section['position']} {section['start_local']} {section['tz']} "
+                         f"-> {section['start_at']} combats={len(section['fights'])}")
+            for fight in section['fights']:
+                lines.append(f"    {fight['position'] + 1}. {fight['fighter_a']} ({_record(fight['record_a'], fight['nc_a'])}) vs "
+                             f"{fight['fighter_b']} ({_record(fight['record_b'], fight['nc_b'])}) | {fight['weight_class'] or '?'}")
+    return lines
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description='Rapport de creation de cartes PFL (lecture seule)')
     parser.add_argument('--discovery', default='reports/pfl-browser-discovery.json')
@@ -89,6 +112,12 @@ def main() -> int:
         return 1
     report = build_report(discovery, events, [c['event_id'] for c in cards], now.date().isoformat(), now.isoformat())
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    lines = log_lines(report)
+    print('\n'.join(lines))
+    summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+    if summary_path and lines:
+        with open(summary_path, 'a', encoding='utf-8') as handle:
+            handle.write('## Rapport de cartes PFL\n\n```\n' + '\n'.join(lines) + '\n```\n')
     print(json.dumps(report['summary'], ensure_ascii=False))
     return 0
 
