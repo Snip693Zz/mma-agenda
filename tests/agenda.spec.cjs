@@ -41,7 +41,7 @@ for (const mode of ['absent', 'invalide', 'valide']) {
     const expected = mode === 'valide' ? seedCounts : embeddedCounts;
     const periods = mode === 'valide' ? seedPeriods : embeddedPeriods;
     await page.goto(base);
-    await expect(page.locator('#calendar button[data-open]').first()).toBeVisible();
+    await expect(page.locator('#monthTitle')).toBeVisible();
     await expect(page.locator('#nEvents')).toHaveText(expected.events);
     await expect(page.locator('#nFights')).toHaveText(expected.fights);
     await expect(page.locator('#nFighters')).toHaveText(expected.fighters);
@@ -59,9 +59,11 @@ for (const mode of ['absent', 'invalide', 'valide']) {
     await expect(page.locator('#eventBody')).toContainText('Jared Gordon');
     await page.keyboard.press('Escape');
     await page.locator('#monthBtn').click();
-    await page.locator('#next').click();
-    await expect(page.locator('#monthTitle')).toContainText('décembre');
-    await expect(page.locator('#calendar button[data-open]')).toHaveCount(mode === 'valide' ? seedDecemberEvents : 4);
+    const currentMonth = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', month: 'long', year: 'numeric' }).format(new Date());
+    await expect(page.locator('#monthTitle')).toHaveText(new RegExp('^' + currentMonth + '$', 'i'));
+    const monthPrefix = todayParis().slice(0, 7);
+    const monthEvents = (mode === 'valide' ? seed.events : seed.events.filter(e => embeddedIds.includes(e.id))).filter(e => String(e.date).startsWith(monthPrefix)).length;
+    await expect(page.locator('#calendar button[data-open]')).toHaveCount(monthEvents);
     expect(errors).toEqual([]);
   });
 }
