@@ -21,5 +21,6 @@ const setUpcoming=()=>{listTab='upcoming';document.getElementById('upcomingTab')
 const setHistory=()=>{listTab='history';document.getElementById('upcomingTab').setAttribute('aria-pressed','false');document.getElementById('historyTab').setAttribute('aria-pressed','true');render();};
 document.getElementById('upcomingTab').addEventListener('click',setUpcoming);
 document.getElementById('historyTab').addEventListener('click',setHistory);
+const parisToday=todayParis().split('-');year=Number(parisToday[0]);month=Number(parisToday[1])-1;
 render();
 })();
