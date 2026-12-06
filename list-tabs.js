@@ -8,6 +8,7 @@ const originalRenderList=renderList;
 renderList=function(list){
 const today=todayParis();
 const filtered=list.filter(e=>listTab==='upcoming'?e.date>=today:e.date<today);
+if(listTab==='history')filtered.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 if(!filtered.length){
 $('#eventList').innerHTML=listTab==='upcoming'
 ?'<div class="empty"><h3>Aucune soirée à venir dans cette sélection.</h3><p class="small">Les soirées passées restent accessibles dans l’onglet Historique.</p></div>'
