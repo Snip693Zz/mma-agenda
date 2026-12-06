@@ -42,4 +42,8 @@ class ProposalTests(unittest.TestCase):
  def test_reports_and_profiles_are_not_mutated(self):
   b=baseline([['A','B']]);b['fighterRecords']={'A':{'record':'unknown'}};r=report(observed([['A','B']]));m=metadata();before=copy.deepcopy((r,b,m));out=build(r,b,m)
   self.assertEqual((r,b,m),before);self.assertFalse(out['database_writes']);self.assertFalse(out['database_read']);self.assertFalse(out['fallback_writes'])
+ def test_past_event_is_skipped(self):
+  b=baseline([['A','B']]);b['events'][0]['date']='2020-01-01'
+  e=build(report(observed([['A','B'],['C','D']])),b,metadata())['entries'][0]
+  self.assertEqual(e['type'],'unchanged');self.assertNotIn('new_pairs',e);self.assertEqual(e['reason'],'Soirée passée : aucune modification proposée')
 if __name__=='__main__': unittest.main()
