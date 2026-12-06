@@ -151,6 +151,32 @@ jobs:
             fi
           fi
           python collector/pfl_update_event_run.py $args
+      - name: Produire le rapport de cartes PFL sans écriture
+        id: pfl_card_report
+        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python collector/pfl_card_create_report.py --discovery reports/pfl-browser-discovery.json --output reports/pfl-card-create-report.json
+      - name: Enregistrer et publier les cartes PFL (désactivé tant que les variables ne valent pas true)
+        id: pfl_card_create
+        if: ${{ !cancelled() && steps.pfl_card_report.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PFL_CARD_RECORD: ${{ vars.PFL_CARD_RECORD }}
+          PFL_CARD_PUBLISH: ${{ vars.PFL_CARD_PUBLISH }}
+        run: |
+          args=""
+          if [ "${PFL_CARD_RECORD,,}" = "true" ]; then
+            args="--record"
+            if [ "${PFL_CARD_PUBLISH,,}" = "true" ]; then
+              args="--record --publish"
+            fi
+          fi
+          python collector/pfl_card_create_run.py --report reports/pfl-card-create-report.json --output reports/pfl-card-create-result.json $args
       - name: Rapprocher les cartes PFL sans publication
         id: pfl_reconciliation
         if: ${{ !cancelled() }}
@@ -221,6 +247,8 @@ jobs:
             pfl_guardrails=${{ steps.pfl_guardrails.outcome }}
             pfl_create=${{ steps.pfl_create.outcome }}
             pfl_update=${{ steps.pfl_update.outcome }}
+            pfl_card_report=${{ steps.pfl_card_report.outcome }}
+            pfl_card_create=${{ steps.pfl_card_create.outcome }}
             pfl_reconciliation=${{ steps.pfl_reconciliation.outcome }}
             pfl_publisher=${{ steps.pfl_publisher.outcome }}
             pfl_fallback=${{ steps.pfl_fallback.outcome }}
