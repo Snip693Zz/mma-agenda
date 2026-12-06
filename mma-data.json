@@ -494,7 +494,52 @@
       "url": "https://pflmma.com/event/pflmena-12",
       "date": "2026-12-11",
       "note": "Annonce officielle PFL ; horaires et cartes à confirmer.",
-      "cards": [],
+      "cards": [
+        {
+          "name": "Carte complète",
+          "level": "official",
+          "start": "2026-12-11T14:00:00+00:00",
+          "fights": [
+            [
+              "Badreddine Diani",
+              "Abdelkrim Zouad"
+            ],
+            [
+              "Ylies Djiroun",
+              "Mohammad Fahmi"
+            ],
+            [
+              "Elias Boudegzdame",
+              "Mehdi Saadi"
+            ],
+            [
+              "Ahmed Albrahim",
+              "Hassan Ahmed Moustafa"
+            ],
+            [
+              "Malik Basahel",
+              "Ahmed Taha"
+            ],
+            [
+              "Talal Alqallaf",
+              "Moaaz Altadmori"
+            ],
+            [
+              "Fatima Al Ammari",
+              "Anna Wakim"
+            ],
+            [
+              "Hamad Marhoon",
+              "Ayoub Grimes"
+            ],
+            [
+              "Zamzam Al-Hammadi",
+              "Lilia Osmani"
+            ]
+          ],
+          "source": "https://pflmma.com/event/pflmena-12"
+        }
+      ],
       "place": "Dhahran Expo, Khobar, Saudi Arabia",
       "title": "PFL MENA 12",
       "boxUrl": null,
@@ -508,7 +553,44 @@
       "url": "https://pflmma.com/event/pfl-africa-kigali-2026",
       "date": "2026-12-12",
       "note": "Annonce officielle PFL ; horaires et cartes à confirmer.",
-      "cards": [],
+      "cards": [
+        {
+          "name": "Early Card",
+          "level": "official",
+          "start": "2026-12-12T16:00:00+00:00",
+          "fights": [
+            [
+              "Felista Mugo",
+              "Sephora Kiala"
+            ],
+            [
+              "Boule Godogo",
+              "Ridouan Errami"
+            ]
+          ],
+          "source": "https://pflmma.com/event/pfl-africa-kigali-2026"
+        },
+        {
+          "name": "Carte principale",
+          "level": "official",
+          "start": "2026-12-12T16:00:00+00:00",
+          "fights": [
+            [
+              "Shido Boris Esperança",
+              "David Samuel"
+            ],
+            [
+              "Dwight Joseph",
+              "Raphael Uchegbu"
+            ],
+            [
+              "Juliet Ukah",
+              "Benita Van Rooij"
+            ]
+          ],
+          "source": "https://pflmma.com/event/pfl-africa-kigali-2026"
+        }
+      ],
       "place": "BK Arena, Kigali, Rwanda",
       "title": "PFL Africa: Kigali",
       "boxUrl": null,
@@ -1526,6 +1608,258 @@
       "url": "https://pflmma.com/all-fighter/bryan-battle",
       "note": "Palmarès professionnel confirmé par la fiche PFL.",
       "record": "13-3-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Badreddine Diani": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/badreddine-diani",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "12-4-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Abdelkrim Zouad": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/abdelkrim-zouad",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "9-2-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Ylies Djiroun": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/ylies-djiroun",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "26-9-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Mohammad Fahmi": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/mohammad-fahmi",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "6-1-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Elias Boudegzdame": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/elias-boudegzdame",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "21-9-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Mehdi Saadi": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/mehdi-saadi-2",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "8-2-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Ahmed Albrahim": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/ahmed-albrahim",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "1-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Hassan Ahmed Moustafa": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/hassan-ahmedmoustafa",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "4-1-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Malik Basahel": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/malik-basahel",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "4-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Ahmed Taha": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/ahmed-taha",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "3-1-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Talal Alqallaf": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/talal-alqallaf1",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "0-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Moaaz Altadmori": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/moaaz-altadmori1",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "0-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Fatima Al Ammari": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/fatima-alammari",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "1-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Anna Wakim": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/anna-wakim",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "0-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Hamad Marhoon": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/hamad-marhoon",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "1-1-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Ayoub Grimes": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/ayoub-grimes1",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "1-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Zamzam Al-Hammadi": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/zamzam-al-hammadi",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "3-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Lilia Osmani": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/lilia-osmani-2",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "0-1-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Shido Boris Esperança": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/shido-boris-esperana",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "13-2-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "David Samuel": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/david-samuel",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "7-0-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Dwight Joseph": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/dwight-joseph",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "17-3-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Raphael Uchegbu": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/raphael-uchegbu",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "11-2-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Juliet Ukah": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/juliet-ukah",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "9-1-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Benita Van Rooij": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/benita-vanrooij",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "7-2-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Felista Mugo": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/felista-mugo",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "6-2-1",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Sephora Kiala": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/sephora-kiala",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "4-0-1",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Boule Godogo": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/boule-godogo",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "5-3-0",
+      "source": "PFL officiel",
+      "compare": null,
+      "ncSource": null
+    },
+    "Ridouan Errami": {
+      "nc": null,
+      "url": "https://pflmma.com/fighter/ridouan-errami",
+      "note": "Palmarès lu sur la page de l'événement PFL le 6 décembre 2026 ; la fiche PFL peut afficher un total différent.",
+      "record": "5-0-0",
       "source": "PFL officiel",
       "compare": null,
       "ncSource": null
