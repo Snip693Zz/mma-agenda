@@ -4,6 +4,11 @@ Le composant ``#fight_card_component`` contient un titre par section (``h2#main-
 avec « Main Card: 3:00 PM ET »), puis une ligne ``.matchupRow`` par combat. La vue developpee de chaque
 ligne donne le nom complet (``<h4>Prenom<br>Nom</h4>``) et la ligne « CAREER RECORD » le palmares des deux
 combattants. Rien n'est devine : au moindre doute la carte est bloquee avec une raison.
+
+Cas particulier : quand le composant ne contient qu'une seule section dont le titre n'a pas d'heure etiquetee
+(il n'affiche alors qu'une horloge), les combats forment une carte unique dont l'heure est celle de l'en-tete
+de la page, marquee ``start_probable`` (c'est le seul cas ou « AST » est lu comme l'heure d'Arabie, UTC+3).
+Sans heure d'en-tete, la carte reste bloquee ; avec plusieurs, la premiere est retenue (toujours marquee probable).
 """
 from __future__ import annotations
 
@@ -20,11 +25,14 @@ TIMEZONES = {
     'ET': 'America/New_York', 'CT': 'America/Chicago', 'MT': 'America/Denver', 'PT': 'America/Los_Angeles',
     'CET': 'Europe/Paris', 'CEST': 'Europe/Paris', 'CAT': 'Africa/Kigali', 'GST': 'Asia/Dubai',
 }
+PROBABLE_TIMEZONES = {'AST': 'Asia/Riyadh'}
 SECTIONS = {
     'main-tab': ('main', 1, 'Carte principale', r'main'),
     'prelim-tab': ('preliminary', 0, 'Early Card', r'(?:early|prelim\w*)'),
 }
+SINGLE_CARD_NAME = 'Carte complète'
 TIME_TEMPLATE = r'\b{label}\s+card\s*:\s*(\d{{1,2}}):(\d{{2}})\s*(AM|PM)\s*([A-Za-z]{{2,4}})\b'
+HEADER_TIME = re.compile(r'\b(\d{1,2}):(\d{2})\s*(AM|PM)\s*([A-Za-z]{2,4})\b', re.IGNORECASE)
 RECORD = re.compile(r'^(\d{1,3})-(\d{1,3})-(\d{1,3})(?:\s*,\s*(\d{1,3})\s*NC)?$', re.IGNORECASE)
 
 
@@ -42,6 +50,26 @@ def _text(node) -> str:
     return ' '.join(' '.join(parts).split())
 
 
+def _page_header_time(page_html: str):
+    """Premiere heure de l'en-tete de la page, hors composant de carte (qui contient une horloge)."""
+    if not page_html:
+        return None
+    parts: list[str] = []
+
+    def visit(current):
+        for kind, value in current.content:
+            if kind == 'text':
+                parts.append(value)
+            elif value.attrs.get('id') == 'fight_card_component' or value.tag in ('script', 'style'):
+                continue
+            else:
+                visit(value)
+
+    visit(Tree(page_html).root)
+    found = HEADER_TIME.findall(' '.join(' '.join(parts).split()))
+    return found[0] if found else None
+
+
 def _record(value):
     match = RECORD.match(' '.join(str(value or '').split()))
     if not match:
@@ -49,8 +77,8 @@ def _record(value):
     return {'record': '-'.join(match.group(1, 2, 3)), 'nc': int(match.group(4)) if match.group(4) else None}
 
 
-def _start(day: dt.date, hour: str, minute: str, meridiem: str, zone: str) -> tuple[str, str, str]:
-    name = TIMEZONES.get(zone.upper())
+def _start(day: dt.date, hour: str, minute: str, meridiem: str, zone: str, zones=TIMEZONES) -> tuple[str, str, str]:
+    name = zones.get(zone.upper())
     if name is None:
         raise ValueError('section_timezone_unknown')
     h, m = int(hour), int(minute)
@@ -106,7 +134,7 @@ def _blocked(result: dict, reason: str) -> dict:
     return result
 
 
-def parse_card_sections(html: str, source_url: str, event_date: str) -> dict:
+def parse_card_sections(html: str, source_url: str, event_date: str, page_html: str = '') -> dict:
     result = {'status': 'blocked', 'reason': '', 'sections': [], 'warnings': [], 'headings': [], 'row_count': 0,
               'source_url': source_url, 'automatic_publication': False, 'database_writes': False}
     try:
@@ -121,6 +149,7 @@ def parse_card_sections(html: str, source_url: str, event_date: str) -> dict:
         return _blocked(result, 'component_missing_or_ambiguous')
     component = components[0]
     parent = {child: node for node in component.walk() for child in node.children}
+    heading_count = sum(1 for n in component.walk() if n.tag == 'h2' and n.attrs.get('id') in SECTIONS)
     current = None
     seen_pairs: set = set()
     for node in component.walk():
@@ -132,14 +161,26 @@ def parse_card_sections(html: str, source_url: str, event_date: str) -> dict:
             if any(s['kind'] == kind for s in result['sections']):
                 return _blocked(result, 'duplicate_section')
             match = re.search(TIME_TEMPLATE.format(label=label), heading, re.IGNORECASE)
-            if not match:
+            probable = False
+            if match:
+                groups = match.groups()
+            elif kind == 'main' and heading_count == 1:
+                groups = _page_header_time(page_html)
+                if groups is None:
+                    return _blocked(result, 'section_time_missing')
+                name, probable = SINGLE_CARD_NAME, True
+            else:
                 return _blocked(result, 'section_time_missing')
             try:
-                start_local, tz, start_at = _start(day, *match.groups())
+                zones = {**TIMEZONES, **PROBABLE_TIMEZONES} if probable else TIMEZONES
+                start_local, tz, start_at = _start(day, *groups, zones=zones)
             except ValueError as error:
                 return _blocked(result, str(error))
             current = {'kind': kind, 'position': position, 'name': name, 'start_local': start_local,
                        'tz': tz, 'start_at': start_at, 'fights': []}
+            if probable:
+                current['start_probable'] = True
+                result['warnings'].append('start_time_probable')
             result['sections'].append(current)
         elif 'matchupRow' in (node.attrs.get('class') or '').split():
             result['row_count'] += 1
