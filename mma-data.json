@@ -663,6 +663,10 @@
               "Michelle Montague"
             ],
             [
+              "Malcolm Wellmaker",
+              "John Yannis"
+            ],
+            [
               "Roque Conceicao",
               "Nilson Rojas"
             ]
@@ -1060,6 +1064,20 @@
       "official": false,
       "verified": "2026-12-03",
       "officialCardUrl": "https://www.ufc.com/event/ufc-337"
+    },
+    {
+      "id": "ufc-auto-59bd38e1f716",
+      "org": "UFC",
+      "url": "https://www.ufc.com/event/ufc-fight-night-february-27-2027",
+      "date": "2027-02-27",
+      "note": "Annonce officielle UFC ; répartition et horaires des cartes à confirmer.",
+      "cards": [],
+      "place": "Lieu à confirmer",
+      "title": "UFC Fight Night",
+      "boxUrl": null,
+      "official": false,
+      "verified": "2026-12-07",
+      "officialCardUrl": "https://www.ufc.com/event/ufc-fight-night-february-27-2027"
     }
   ],
   "fighterRecords": {
