@@ -26,3 +26,5 @@ Agenda MMA personnel issu de la V4.7. L’interface statique propose un calendri
 - [Supabase](docs/SUPABASE.md)
 - [Automatisations et 28 workflows](docs/AUTOMATION.md)
 - [Feuille de route](docs/ROADMAP.md)
+- [Contexte et règles permanentes pour l’IA](docs/AI_CONTEXT.md)
+- [État du projet et point de reprise](docs/PROJECT_STATUS.md)
