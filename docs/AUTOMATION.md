@@ -45,4 +45,4 @@ Les couples `PFL_CREATE_RECORD`/`PFL_CREATE_PUBLISH`, `PFL_UPDATE_RECORD`/`PFL_U
 | `pfl-section-probe.yml` | Push `fix/pfl-source-validation` touchant son YAML | Examine les repères sans attribuer de section |
 | `pfl-source-capture.yml` | Push `fix/pfl-source-validation` filtré | Capture trois pages officielles PFL en lecture seule |
 
-L’existence actuelle des branches historiques `fix/...` n’a pas été vérifiée. Le succès global d’un run n’implique pas que chaque proposition a été publiée.
+Les branches `fix/pfl-source-validation`, `fix/pfl-safe-extraction` et `fix/pfl-order-scoped-selectors` apparaissent dans la liste des branches GitHub consultée le 10 décembre 2026. Les workflows concernés déclarent des déclencheurs sur ces branches, avec les filtres indiqués dans leurs YAML. L’existence d’une branche ne confirme pas qu’un run s’y est déclenché. Le succès global d’un run n’implique pas que chaque proposition a été publiée.

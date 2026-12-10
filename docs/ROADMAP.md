@@ -2,6 +2,8 @@
 
 État documentaire au 10 décembre 2026. Le code décrit ce qui est implémenté ; les politiques et les déclencheurs décrivent ce qui est configuré. Ni l’un ni l’autre ne suffit à confirmer le résultat en production.
 
+Le suivi de l’état courant et le point de reprise sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Cette feuille de route décrit les travaux à valider ou à développer.
+
 ## Implémenté dans le dépôt
 
 - Interface statique : calendrier, listes à venir et historique, fiches, états de chargement, intégration Supabase et deux niveaux de secours.
@@ -12,8 +14,8 @@
 
 - Le relevé Supabase montre quatre politiques UFC actives, les deux politiques PFL de publication et de création d’événements actives, et `card_refresh_v1` désactivée. Les chiffres et l’historique des migrations sont dans [Supabase](SUPABASE.md).
 - Selon le résumé rapporté du run #169, le workflow quotidien lancé manuellement a réussi. Le volet cartes PFL avait les deux drapeaux actifs, mais aucun candidat et aucun appel SQL d’enregistrement. Cela ne confirme pas une publication de nouvelle carte de bout en bout.
-- Le même run signalait un refus UFC `Soiree non admissible` (`P0001`) pour `0712d0e5-cc43-4a15-be31-d1695aa6f29e`. Cause non analysée ; le succès global n’invalide pas cet avertissement.
-- URL publique, configuration GitHub Pages, valeurs actuelles des variables Actions et résultats des checks de la PR : non vérifiés dans cet audit.
+- Le run #169 signalait un refus UFC `Soiree non admissible` (`P0001`). La fonction de publication contrôle notamment que la date de la soirée n’est pas passée en UTC. La proposition visait la soirée Saudi du 5 décembre 2026, déjà passée lors de sa création le 6 décembre ; le refus est donc cohérent avec ce contrôle. La proposition était toujours en attente lors du relevé. La fréquence de répétition de cet avertissement n’a pas été vérifiée.
+- L’URL publique, la configuration GitHub Pages et les valeurs actuelles des variables Actions restent non vérifiées. Le job `browser` de `verify.yml` a terminé avec succès sur le commit `7987fe6` de la PR #93 le 10 décembre 2026. Ce résultat valide le check de la PR, pas le déploiement public.
 
 ## À valider ou à développer
 
