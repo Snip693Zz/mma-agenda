@@ -77,7 +77,7 @@ Après chaque tâche concernant MMA Agenda, qu’il s’agisse de développement
 
 1. Vérifier si `PROJECT_STATUS.md` doit être mis à jour. L’actualiser si l’état, le point de reprise, un résultat ou les prochaines étapes ont changé.
 2. Actualiser `AI_CONTEXT.md` si une décision validée, une règle durable ou une contrainte nouvelle doit être conservée.
-3. Inclure les mises à jour nécessaires dans la même proposition de modification que le travail concerné, avec les mêmes règles de validation. Ne pas les reporter à la fin d’un chantier plus vaste.
+3. À la fin de chaque mission importante, proposer au propriétaire les mises à jour documentaires nécessaires. Elles peuvent être intégrées dans la même PR que le travail concerné ou dans une PR documentaire séparée. N’appliquer aucune modification documentaire sans l’autorisation explicite du propriétaire. Maintenir la cohérence entre `AI_CONTEXT.md` et `PROJECT_STATUS.md`.
 4. Vérifier que le texte correspond aux actions réellement effectuées. Si une confirmation, un check ou une fusion n’est pas encore obtenu, le signaler au lieu de l’annoncer comme acquis.
 5. Si aucune mise à jour n’est nécessaire, le dire explicitement. Si elle est nécessaire mais impossible, indiquer ce qui manque et pourquoi.
 

@@ -1,68 +1,92 @@
 # État du projet MMA Agenda
 
-Dernier état de référence : 10 décembre 2026. `main` a été observée au commit `9fee907`, fusion par squash de la PR #94 qui a intégré la mémoire technique. Les autres PR ouvertes n’ont pas été examinées lors de cette mise à jour.
+Ce fichier est la référence de l'avancement et du point de reprise. Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md). Les travaux de fond sont détaillés dans la [feuille de route](ROADMAP.md).
 
-Ce fichier est la référence de l’avancement et du point de reprise. Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md). Les travaux de fond sont détaillés dans la [feuille de route](ROADMAP.md).
+## Comment lire ce fichier
 
-## Contrôle périodique
+Chaque information appartient à l'une de ces trois catégories.
 
-- Compteur initial depuis la mise en place de ce suivi : 0 tâche terminée.
-- Le compteur est indicatif si le suivi n’a pas pu être assuré. Une interruption ou un changement de conversation ne remet pas automatiquement ce compteur à zéro.
-- Point de départ documentaire : vérifications du 10 décembre 2026. Prévoir le prochain contrôle global après 5 à 10 tâches terminées ; si le compte est incertain, signaler l’écart et vérifier la cohérence plutôt que d’attendre un chiffre exact.
+- **Vérifié** : constaté directement sur GitHub à la date indiquée. Il reste à re-contrôler au début de chaque nouvelle conversation.
+- **Historique** : constaté à une date passée. Cela décrit un moment précis, pas l'état actuel.
+- **À vérifier** : non établi, ou non revérifié depuis le relevé indiqué. Ne pas le présenter comme acquis.
 
-## Implémenté et intégré sur `main`
+Ce fichier ne peut pas contenir le commit de sa propre mise à jour. Le commit indiqué ci-dessous est celui de `main` observé avant cette mise à jour. Le commit courant se lit toujours sur GitHub.
 
-- Site statique : calendrier, listes, fiches, lecture Supabase et deux niveaux de secours. Le déploiement et le rendu public ne sont pas confirmés par ce seul constat.
-- UFC : collecte, journalisation et publication contrôlée implémentées. L’historique Supabase contient des publications UFC ; cela ne confirme pas le succès de chaque type de proposition ni le déclenchement de chaque cron.
-- PFL : découverte, création et mise à jour d’événements, rapprochement et voies de publication implémentés. La création de cartes est raccordée aux workflows manuel et quotidien (PR #87 et #88). Le run #169 rapporté n’a trouvé aucun candidat et n’a effectué aucun appel SQL d’enregistrement de cartes ; il ne valide pas cette voie de bout en bout.
+## 1. Vérifié — état de GitHub le 10 décembre 2026
+
+Heure de référence : environ 05h00, heure de Paris. Il s'agit d'une estimation : l'heure exacte du relevé n'a pas été enregistrée. Seule l'heure du commit `2dfaa13` (03:31 UTC) est établie par GitHub.
+
+- `main` était au commit `2dfaa13` (PR #95, « docs: actualiser le statut après la fusion de la PR #94 »), créé le 10 décembre à 03:31 UTC.
+- Aucune PR ouverte n'a été retournée par GitHub lors de ce contrôle.
+- La PR #95 n'a modifié que `docs/PROJECT_STATUS.md`. Son check `browser` (`verify.yml`) a réussi sur la tête de la PR. Ce résultat ne valide ni le commit de fusion ni le site public.
+- Le contenu de `docs/AI_CONTEXT.md` et de `docs/PROJECT_STATUS.md` sur `main` à `2dfaa13` est identique à celui des copies importées dans le projet Computer, d'après une lecture directe du texte.
+- Branches existantes notables : `docs/ai-memory` (tête `ae02cd8`, celle de la PR #94 fusionnée), `docs/update-documentation` (tête `7987fe6`), `docs/status-after-pr94`, `diagnostics/ufc-details`, ainsi que de nombreuses branches `feat/`, `fix/` et `chore/` créées pour des PR passées. La présence d'une branche ne prouve pas qu'un chantier est actif. Aucun nettoyage n'a été décidé.
+
+## 2. Historique — travaux intégrés sur `main`
+
+Ces éléments ont été constatés dans l'historique GitHub consulté lors de précédentes vérifications.
+
+- Site statique : calendrier, listes, fiches, lecture Supabase et deux niveaux de secours (JSON de secours validé, puis données intégrées). Le déploiement et le rendu public ne sont pas confirmés.
+- UFC : collecte, journalisation et publication contrôlée implémentées. L'historique Supabase contient des publications UFC. Cela ne confirme pas le succès de chaque type de proposition ni le déclenchement de chaque cron.
+- PFL : découverte, création et mise à jour d'événements, rapprochement et voies de publication implémentés. La création de cartes est raccordée aux workflows manuel et quotidien (PR #87 et #88). Le run #169 rapporté n'a trouvé aucun candidat et n'a effectué aucun appel SQL d'enregistrement de cartes. Il ne valide donc pas cette voie de bout en bout.
 - Calendrier ouvert sur le mois courant (PR #92), historique du plus récent au plus ancien (PR #89) et exclusion des soirées UFC passées dans les propositions (PR #90, tests associés PR #91).
-- Documentation technique intégrée via la PR #93. Le job `browser` de `verify.yml` a terminé avec succès sur le commit de tête `7987fe6` de cette PR ; ce résultat n’est pas une attestation du site déployé.
-- Mémoire technique (`AI_CONTEXT.md`, `PROJECT_STATUS.md` et liens associés) intégrée via la PR #94, au commit `9fee907`.
+- Documentation technique intégrée via la PR #93. Le job `browser` de `verify.yml` a réussi sur son commit de tête `7987fe6`.
+- Mémoire technique (`AI_CONTEXT.md`, `PROJECT_STATUS.md` et liens associés) intégrée via la PR #94, fusionnée par squash au commit `9fee907`.
+- Mise à jour du statut après la PR #94 intégrée via la PR #95, au commit `2dfaa13`.
 
-## Relevé Supabase daté — 10 décembre 2026
+### Contrôle après fusion de la PR #94 (terminé)
 
-Ces statistiques constituent un relevé daté du 10 décembre 2026. Elles doivent être vérifiées de nouveau avant d’être présentées comme actuelles. Elles décrivent la base, pas les compteurs visibles sur le site ni le contenu de `mma-data.json`.
+- L'empreinte Git de `PROJECT_STATUS.md` sur `main` à `9fee907` était identique à celle de la version validée sur `ae02cd8`.
+- Pour les quatre autres fichiers de la PR, la concordance a été déduite des noms de fichiers, des nombres de lignes modifiées et de la fusion de la tête `ae02cd8`. Leurs contenus n'ont pas été comparés octet par octet.
+- Les commits `cd31fcf` et `ae02cd8` appartenaient à la branche de la PR et ne sont pas des commits de `main`. Ne pas les utiliser comme référence sur `main`.
+
+## 3. Historique — relevé Supabase du 10 décembre 2026
+
+Ce relevé date du matin du 10 décembre 2026. Il n'a pas été refait depuis. Il décrit la base, pas les compteurs visibles sur le site ni le contenu de `mma-data.json`.
 
 - 12 tables dans `public` ; 18 événements (11 UFC, 4 PFL, 2 ARES et 1 Hexagone).
 - 32 cartes, dont 28 actives ; 172 combats ; 89 fiches de palmarès.
-- 318 propositions, dont 188 en attente et 98 bloquées ; 165 propositions en attente avaient dépassé leur date d’expiration.
-- 299 journaux de collecte. Sur les 33 migrations enregistrées, 10 avaient un fichier GitHub de même version et de même nom sur le `main` examiné. Le contenu de ces 10 migrations n’a pas été comparé.
+- 318 propositions, dont 188 en attente et 98 bloquées. 165 propositions en attente avaient dépassé leur date d'expiration.
+- 299 journaux de collecte.
+- 33 migrations enregistrées, dont 10 avec un fichier GitHub de même version et de même nom sur le `main` examiné alors. Le contenu de ces 10 migrations n'a pas été comparé.
+- Le projet Supabase `mma-agenda` apparaissait avec le statut `ACTIVE_HEALTHY` lors du diagnostic de connexion du 10 décembre. Aucune donnée n'a été relue à cette occasion.
 
-## Travaux en cours ou interrompus
+## 4. À vérifier
 
-- Mémoire technique : intégrée à `main` par la PR #94, fusionnée par squash au commit `9fee907`. Contrôle après fusion : l’empreinte Git de `PROJECT_STATUS.md` sur `main` à `9fee907` est identique à celle de la version validée sur `ae02cd8`. Pour les quatre autres fichiers, la concordance est déduite des noms et des nombres de lignes ajoutées ou supprimées affichés par GitHub, ainsi que de la fusion de la tête `ae02cd8` ; leurs contenus n’ont pas été comparés octet par octet. Les commits `cd31fcf` et `ae02cd8` appartenaient à la branche de la PR et ne sont pas des commits de `main` ; ne pas les utiliser comme référence sur `main`.
-- Aucun autre chantier interrompu n’a été identifié dans les sources consultées. Une branche existante ne suffit pas à prouver qu’un chantier est actif.
+Aucun de ces points n'est établi. Ils sont à traiter en lecture seule avant toute proposition d'écriture.
 
-## Problèmes connus et points à vérifier
-
-- Examiner les droits d’exécution et le cloisonnement des opérations Supabase. Les détails sensibles ne sont pas consignés dans ce dépôt public.
-- Vérifier l’historique et le type de déclenchement des runs planifiés. Les journaux réels observés du 7 au 9 décembre ne suffisent pas à confirmer les créneaux déclarés ni à conclure qu’un cron était désactivé.
-- Vérifier la fraîcheur de `mma-data.json`. Le commit du bot observé le 9 décembre à 18:13 UTC précède une publication de combats journalisée à 19:19 UTC ; ces horaires ne prouvent pas à eux seuls le contenu de l’export.
-- Vérifier les interactions entre le rapprochement PFL planifié et celui du workflow quotidien, ainsi que l’écriture pouvant suivre un push sur `main` touchant le collecteur. Le premier rapprochement utilise `--apply` ; le second dépend de sa configuration.
-- Définir le traitement des propositions expirées et distinguer celles qui exigent une décision de celles qui servent à la veille. Le refus UFC du run #169 est compatible avec le contrôle sur la date UTC : la soirée Saudi était déjà passée à la création de la proposition, toujours relevée en attente. La fréquence de répétition de l’avertissement n’est pas établie.
+- Droits d'exécution et cloisonnement des opérations Supabase. Les détails sensibles ne sont pas consignés dans ce dépôt public.
+- Historique et type de déclenchement des runs planifiés. Les journaux observés du 7 au 9 décembre ne suffisent pas à confirmer les créneaux déclarés, ni à conclure qu'un cron était désactivé.
+- Fraîcheur de `mma-data.json`. Le commit du bot observé le 9 décembre à 18:13 UTC (`c11d7d0`) précède une publication de combats journalisée à 19:19 UTC. Ces horaires ne prouvent pas à eux seuls le contenu de l'export.
+- Interactions entre le rapprochement PFL planifié et celui du workflow quotidien, et écriture pouvant suivre un push sur `main` touchant le collecteur. Le premier rapprochement utilise `--apply` ; le second dépend de sa configuration.
+- Traitement des propositions expirées : distinguer celles qui exigent une décision de celles qui servent à la veille. Le refus UFC du run #169 est compatible avec un contrôle sur la date UTC : la soirée Saudi était déjà passée à la création de la proposition, toujours relevée en attente. La fréquence de répétition de l'avertissement n'est pas établie.
 - ARES et Hexagone ont des mécanismes de découverte de listing, sans chaîne quotidienne de publication dédiée identifiée. ARES 46 était sans carte dans le relevé du 10 décembre.
-- Revoir le traitement des palmarès non vérifiés et des valeurs `0-0-0`. Le relevé inclut aussi trois événements sans carte, huit cartes actives sans heure et une carte active sans combat. Ces absences ne prouvent pas que la source officielle avait déjà publié les informations.
-- Vérifier la couverture des tests sur les écritures SQL et sur la chaîne réelle. Le job de tests du workflow quotidien n’est pas bloquant ; les tests navigateur ne constituent pas une vérification de la production.
-- URL publique, configuration GitHub Pages, rendu sur smartphone, valeurs actuelles des variables Actions et historique complet des runs : non vérifiés. Ne jamais demander ni enregistrer les valeurs des secrets.
+- Palmarès non vérifiés et valeurs `0-0-0`. Le relevé du 10 décembre inclut aussi trois événements sans carte, huit cartes actives sans heure et une carte active sans combat. Ces absences ne prouvent pas que la source officielle avait déjà publié les informations.
+- Couverture des tests sur les écritures SQL et sur la chaîne réelle. Le job de tests du workflow quotidien n'est pas bloquant, et les tests navigateur ne vérifient pas la production.
+- URL publique, configuration GitHub Pages, rendu sur smartphone, valeurs actuelles des variables Actions et historique complet des runs. Ne jamais demander ni enregistrer les valeurs des secrets.
+- Alignement des migrations Supabase et des fichiers GitHub.
 
-## Derniers changements et références GitHub
+## 5. Décisions en vigueur
 
-- 10 décembre 2026 : PR #94 fusionnée par squash ; `main` observée à `9fee907`. Le job `browser` de `verify.yml` avait réussi sur le commit de tête `ae02cd8` de la PR ; ce résultat n’est pas une attestation du site déployé.
-- 10 décembre 2026 : PR #93 fusionnée ; `main` était alors à `eed8a15`.
-- 9 décembre 2026 : dernier commit du bot sur le secours dans l’historique consulté (`c11d7d0`).
-- 6 décembre 2026 : PR #87 à #92 intégrées dans l’historique consulté.
-- `docs/update-documentation` existe encore ; la PR correspondante est fusionnée.
-- `docs/ai-memory` existe encore, à `ae02cd8`, tête de la PR #94 fusionnée. Aucune décision de la conserver ou de la supprimer n’a été prise.
+- À la fin de chaque mission importante, proposer au propriétaire les mises à jour documentaires nécessaires. Elles peuvent être intégrées dans la même PR que le travail concerné ou dans une PR documentaire séparée. N’appliquer aucune modification documentaire sans l’autorisation explicite du propriétaire. Maintenir la cohérence entre `AI_CONTEXT.md` et `PROJECT_STATUS.md`, conformément à la section 9 d’[AI_CONTEXT.md](AI_CONTEXT.md).
+- Aucun nettoyage de branche n'a été décidé.
 - `diagnostics/ufc-details` est une branche de diagnostic distincte, pas une branche de livraison à fusionner dans `main`.
-- Décision récente : proposer les mises à jour de la mémoire dans la même modification que chaque tâche, sous les validations habituelles. Aucun nettoyage de branche n’a été décidé.
 
-## Prochaines tâches proposées — non engagées
+## 6. Compteur de missions (indicateur facultatif)
+
+- Compteur depuis la mise en place de ce suivi : 0 mission terminée.
+- Ce compteur est un indicateur facultatif. Il n'y a aucune obligation de le maintenir. Si son suivi devient incertain, il peut être ignoré sans conséquence.
+- Un contrôle global de cohérence reste conseillé après 5 à 10 missions terminées, sans attendre un chiffre exact.
+
+## 7. Prochaines tâches proposées — non engagées
 
 1. Revoir en priorité les permissions Supabase, en lecture seule avant de soumettre toute correction à validation.
-2. Vérifier les exécutions planifiées, la fraîcheur du secours et les interactions entre workflows d’écriture.
+2. Vérifier les exécutions planifiées, la fraîcheur du secours et les interactions entre workflows d'écriture.
 3. Définir le cycle de vie des propositions en attente, expirées et bloquées.
-4. Compléter la couverture des sources et la qualité des données ; préparer l’alignement des migrations et des tests selon [ROADMAP.md](ROADMAP.md).
+4. Compléter la couverture des sources et la qualité des données ; préparer l'alignement des migrations et des tests selon [ROADMAP.md](ROADMAP.md).
 
-## Point de reprise
+## 8. Point de reprise
 
-La mémoire technique est sur `main` depuis le commit `9fee907`. Dans une nouvelle conversation, appliquer la procédure de reprise d’`AI_CONTEXT.md` : relire `AI_CONTEXT.md` et ce fichier sur `main`, puis vérifier le commit courant de `main`, les PR et les branches avant toute écriture. Les tâches ci-dessus restent proposées et non engagées ; aucune écriture n’est autorisée sans l’accord du propriétaire.
+La mémoire technique est sur `main` depuis le commit `9fee907`. La dernière mise à jour du statut avant ce fichier est la PR #95, au commit `2dfaa13`.
+
+Dans une nouvelle conversation, appliquer la procédure de reprise d'`AI_CONTEXT.md`. Relire `AI_CONTEXT.md` et ce fichier sur `main`, puis vérifier le commit courant de `main`, les PR et les branches avant toute écriture. Les tâches ci-dessus restent proposées et non engagées. Aucune écriture n'est autorisée sans l'accord du propriétaire.
