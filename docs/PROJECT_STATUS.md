@@ -30,7 +30,7 @@ Ces statistiques constituent un relevé daté du 10 décembre 2026. Elles doiven
 
 ## Travaux en cours ou interrompus
 
-- Mémoire technique : intégrée à `main` par la PR #94, fusionnée par squash au commit `9fee907`. Contrôle après fusion : les cinq fichiers, leurs volumes et l’empreinte de `PROJECT_STATUS.md` correspondent à la version validée avant fusion. Les commits `cd31fcf` et `ae02cd8` appartenaient à la branche de la PR et ne sont pas des commits de `main` ; ne pas les utiliser comme référence sur `main`.
+- Mémoire technique : intégrée à `main` par la PR #94, fusionnée par squash au commit `9fee907`. Contrôle après fusion : l’empreinte Git de `PROJECT_STATUS.md` sur `main` à `9fee907` est identique à celle de la version validée sur `ae02cd8`. Pour les quatre autres fichiers, la concordance est déduite des noms et des nombres de lignes ajoutées ou supprimées affichés par GitHub, ainsi que de la fusion de la tête `ae02cd8` ; leurs contenus n’ont pas été comparés octet par octet. Les commits `cd31fcf` et `ae02cd8` appartenaient à la branche de la PR et ne sont pas des commits de `main` ; ne pas les utiliser comme référence sur `main`.
 - Aucun autre chantier interrompu n’a été identifié dans les sources consultées. Une branche existante ne suffit pas à prouver qu’un chantier est actif.
 
 ## Problèmes connus et points à vérifier
