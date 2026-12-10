@@ -1,6 +1,6 @@
 # État du projet MMA Agenda
 
-Dernier état de référence : 10 décembre 2026. `main` a été observée au commit `eed8a15` (fusion de la PR #93). Aucune PR ouverte n’a été retournée lors de cette vérification.
+Dernier état de référence : 10 décembre 2026. `main` a été observée au commit `eed8a15` (fusion de la PR #93). La [PR #94](https://github.com/Snip693Zz/mma-agenda/pull/94), de `docs/ai-memory` vers `main`, est ouverte et non fusionnée lors de cette vérification.
 
 Ce fichier est la référence de l’avancement et du point de reprise. Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md). Les travaux de fond sont détaillés dans la [feuille de route](ROADMAP.md).
 
@@ -29,7 +29,7 @@ Ces statistiques constituent un relevé daté du 10 décembre 2026. Elles doiven
 
 ## Travaux en cours ou interrompus
 
-- Mémoire technique : Contenu préparé, en attente de validation du propriétaire. La branche de travail n'a pas encore été créée.
+- Mémoire technique : les cinq fichiers convenus ont été enregistrés dans le commit initial `cd31fcf` sur la branche `docs/ai-memory`. La PR #94 est ouverte et non fusionnée ; la relecture et la décision de fusion restent à la charge du propriétaire.
 - Aucun autre chantier interrompu n’a été identifié dans les sources consultées. Une branche existante ne suffit pas à prouver qu’un chantier est actif.
 
 ## Problèmes connus et points à vérifier
@@ -51,7 +51,7 @@ Ces statistiques constituent un relevé daté du 10 décembre 2026. Elles doiven
 - 6 décembre 2026 : PR #87 à #92 intégrées dans l’historique consulté.
 - `docs/update-documentation` existe encore ; la PR correspondante est fusionnée.
 - `diagnostics/ufc-details` est une branche de diagnostic distincte, pas une branche de livraison à fusionner dans `main`.
-- `docs/ai-memory` est le nom proposé pour le travail documentaire, pas une branche créée. Aucun nettoyage de branche n’a été décidé.
+- 10 décembre 2026 : création de la branche `docs/ai-memory`, enregistrement du commit initial `cd31fcf` et ouverture de la PR #94 vers `main`. Le job `browser` de `verify.yml` a réussi sur `cd31fcf` ; ce résultat ne vaut pas pour un commit ultérieur. Aucun nettoyage de branche n’a été décidé.
 - Décision récente : proposer les mises à jour de la mémoire dans la même modification que chaque tâche, sous les validations habituelles.
 
 ## Prochaines tâches proposées — non engagées
@@ -63,4 +63,4 @@ Ces statistiques constituent un relevé daté du 10 décembre 2026. Elles doiven
 
 ## Point de reprise
 
-À la date de préparation : relire et valider le contenu final de la proposition mémoire. Après autorisation, créer la branche, enregistrer le contenu approuvé et ouvrir la PR sans la fusionner. Dans une conversation ultérieure, vérifier GitHub avant de reprendre cette liste : l’état de préparation décrit ici est daté et ne prouve pas l’état courant de la branche ou de la PR.
+Relire la PR #94 et vérifier les checks du commit de tête au moment de la décision. Le propriétaire décide ensuite s’il souhaite fusionner la PR. Tant que la fusion n’est pas confirmée dans GitHub, la mémoire technique reste proposée dans la PR et n’est pas intégrée à `main`.
