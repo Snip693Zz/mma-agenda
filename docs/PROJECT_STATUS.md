@@ -1,6 +1,6 @@
 # État du projet MMA Agenda
 
-Dernier état de référence : 10 décembre 2026. `main` a été observée au commit `eed8a15` (fusion de la PR #93). La [PR #94](https://github.com/Snip693Zz/mma-agenda/pull/94), de `docs/ai-memory` vers `main`, est ouverte et non fusionnée lors de cette vérification.
+Dernier état de référence : 10 décembre 2026. `main` a été observée au commit `9fee907`, fusion par squash de la PR #94 qui a intégré la mémoire technique. Les autres PR ouvertes n’ont pas été examinées lors de cette mise à jour.
 
 Ce fichier est la référence de l’avancement et du point de reprise. Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md). Les travaux de fond sont détaillés dans la [feuille de route](ROADMAP.md).
 
@@ -17,6 +17,7 @@ Ce fichier est la référence de l’avancement et du point de reprise. Les règ
 - PFL : découverte, création et mise à jour d’événements, rapprochement et voies de publication implémentés. La création de cartes est raccordée aux workflows manuel et quotidien (PR #87 et #88). Le run #169 rapporté n’a trouvé aucun candidat et n’a effectué aucun appel SQL d’enregistrement de cartes ; il ne valide pas cette voie de bout en bout.
 - Calendrier ouvert sur le mois courant (PR #92), historique du plus récent au plus ancien (PR #89) et exclusion des soirées UFC passées dans les propositions (PR #90, tests associés PR #91).
 - Documentation technique intégrée via la PR #93. Le job `browser` de `verify.yml` a terminé avec succès sur le commit de tête `7987fe6` de cette PR ; ce résultat n’est pas une attestation du site déployé.
+- Mémoire technique (`AI_CONTEXT.md`, `PROJECT_STATUS.md` et liens associés) intégrée via la PR #94, au commit `9fee907`.
 
 ## Relevé Supabase daté — 10 décembre 2026
 
@@ -29,7 +30,7 @@ Ces statistiques constituent un relevé daté du 10 décembre 2026. Elles doiven
 
 ## Travaux en cours ou interrompus
 
-- Mémoire technique : les cinq fichiers convenus ont été enregistrés dans le commit initial `cd31fcf` sur la branche `docs/ai-memory`. La PR #94 est ouverte et non fusionnée ; la relecture et la décision de fusion restent à la charge du propriétaire.
+- Mémoire technique : intégrée à `main` par la PR #94, fusionnée par squash au commit `9fee907`. Contrôle après fusion : les cinq fichiers, leurs volumes et l’empreinte de `PROJECT_STATUS.md` correspondent à la version validée avant fusion. Les commits `cd31fcf` et `ae02cd8` appartenaient à la branche de la PR et ne sont pas des commits de `main` ; ne pas les utiliser comme référence sur `main`.
 - Aucun autre chantier interrompu n’a été identifié dans les sources consultées. Une branche existante ne suffit pas à prouver qu’un chantier est actif.
 
 ## Problèmes connus et points à vérifier
@@ -46,13 +47,14 @@ Ces statistiques constituent un relevé daté du 10 décembre 2026. Elles doiven
 
 ## Derniers changements et références GitHub
 
-- 10 décembre 2026 : PR #93 fusionnée ; `main` observée à `eed8a15`.
+- 10 décembre 2026 : PR #94 fusionnée par squash ; `main` observée à `9fee907`. Le job `browser` de `verify.yml` avait réussi sur le commit de tête `ae02cd8` de la PR ; ce résultat n’est pas une attestation du site déployé.
+- 10 décembre 2026 : PR #93 fusionnée ; `main` était alors à `eed8a15`.
 - 9 décembre 2026 : dernier commit du bot sur le secours dans l’historique consulté (`c11d7d0`).
 - 6 décembre 2026 : PR #87 à #92 intégrées dans l’historique consulté.
 - `docs/update-documentation` existe encore ; la PR correspondante est fusionnée.
+- `docs/ai-memory` existe encore, à `ae02cd8`, tête de la PR #94 fusionnée. Aucune décision de la conserver ou de la supprimer n’a été prise.
 - `diagnostics/ufc-details` est une branche de diagnostic distincte, pas une branche de livraison à fusionner dans `main`.
-- 10 décembre 2026 : création de la branche `docs/ai-memory`, enregistrement du commit initial `cd31fcf` et ouverture de la PR #94 vers `main`. Le job `browser` de `verify.yml` a réussi sur `cd31fcf` ; ce résultat ne vaut pas pour un commit ultérieur. Aucun nettoyage de branche n’a été décidé.
-- Décision récente : proposer les mises à jour de la mémoire dans la même modification que chaque tâche, sous les validations habituelles.
+- Décision récente : proposer les mises à jour de la mémoire dans la même modification que chaque tâche, sous les validations habituelles. Aucun nettoyage de branche n’a été décidé.
 
 ## Prochaines tâches proposées — non engagées
 
@@ -63,4 +65,4 @@ Ces statistiques constituent un relevé daté du 10 décembre 2026. Elles doiven
 
 ## Point de reprise
 
-Relire la PR #94 et vérifier les checks du commit de tête au moment de la décision. Le propriétaire décide ensuite s’il souhaite fusionner la PR. Tant que la fusion n’est pas confirmée dans GitHub, la mémoire technique reste proposée dans la PR et n’est pas intégrée à `main`.
+La mémoire technique est sur `main` depuis le commit `9fee907`. Dans une nouvelle conversation, appliquer la procédure de reprise d’`AI_CONTEXT.md` : relire `AI_CONTEXT.md` et ce fichier sur `main`, puis vérifier le commit courant de `main`, les PR et les branches avant toute écriture. Les tâches ci-dessus restent proposées et non engagées ; aucune écriture n’est autorisée sans l’accord du propriétaire.
