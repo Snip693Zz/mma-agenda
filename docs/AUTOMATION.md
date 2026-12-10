@@ -1,81 +1,48 @@
 # Automatisations
 
-Vérifié le 10 décembre 2026 par lecture du code des 28 workflows de `.github/workflows/` sur `main`.
+Inventaire des 28 fichiers YAML sur `main` au 10 décembre 2026. Les déclencheurs sont ceux du code, pas une preuve d’exécution. Les heures de cron sont en UTC (Paris : UTC+1 en hiver, UTC+2 en été).
 
-## Chaîne de collecte et de publication
+## Chaîne principale
 
-1. Collecte : lecture des pages officielles (UFC : `collector/ufc_*.py`, `daily_refresh_readonly.py` ; PFL : navigateur Playwright via `pfl_browser_discovery.cjs` puis `pfl_daily_discovery.py`).
-2. Comparaison : création de propositions (`proposals`) avec preuve et type (création, ajout de combat, mise à jour, carte, écart à revoir, à surveiller).
-3. Journalisation : `journal_ufc_report.py` et les fonctions `record_*` écrivent dans `ingest_runs` et `proposals`.
-4. Contrôle : `publisher_control.py`, `pfl_publication_guardrails.py`, politiques SQL activées ou non.
-5. Publication : `publisher_run.py` (UFC) et `pfl_publisher.py` (PFL) appellent les fonctions `publish_*`, qui écrivent dans les tables publiques et dans `publication_log`.
-6. Synchronisation : `fallback_sync.py`, `pfl_fallback_sync.py` et `fallback-refresh.yml` régénèrent `mma-data.json`.
-7. Affichage : le site relit Supabase (voir docs/ARCHITECTURE.md).
+`daily-refresh.yml` déclare deux jobs indépendants, `tests` et `refresh`, sans dépendance `needs`. Le premier exécute les tests du collecteur et est non bloquant. Dans `refresh`, `daily_refresh_readonly.py` collecte et compare, `journal_ufc_report.py` journalise, puis `publisher_control.py` et `publisher_run.py` contrôlent et publient les propositions éligibles. `fallback_sync.py` intervient si le rapport de publication est présent.
 
-## Planification (UTC)
+Le volet PFL enchaîne découverte Chromium (`pfl_browser_discovery.cjs`), rapprochement des métadonnées (`pfl_daily_discovery.py`), garde-fous, création et mise à jour d’événements, rapport et création de cartes, réconciliation, publication et synchronisation de secours. Les étapes PFL sont tolérantes aux erreurs pour laisser la suite s’exécuter ; le contrôle final signale les étapes en échec. Les fichiers de résultat du rapport et de la création de cartes PFL ne figurent pas dans la liste des artefacts du workflow principal ; consulter le résumé et les logs du run.
 
-| Heure | Workflow |
-|---|---|
-| 04:30 | `fallback-refresh.yml` (aussi après chaque `daily-refresh` réussi) |
-| 05:00 | `pfl-reconciliation.yml`, `ufc-reconciliation.yml` |
-| 05:30 | `daily-refresh.yml`, `pfl-news-refresh-simulation.yml` |
+Les couples `PFL_CREATE_RECORD`/`PFL_CREATE_PUBLISH`, `PFL_UPDATE_RECORD`/`PFL_UPDATE_PUBLISH` et `PFL_CARD_RECORD`/`PFL_CARD_PUBLISH` pilotent les trois voies d’écriture. Dans le workflow principal, `--publish` n’est passé que si le drapeau d’enregistrement correspondant est activé. Le workflow manuel de cartes teste les deux variables séparément. `PFL_APPLY`, `PFL_PUBLISH` et `PFL_FALLBACK` contrôlent respectivement la journalisation du rapprochement, le publieur PFL et sa synchronisation de secours dans le workflow principal. Le rapprochement PFL planifié à 05:00 passe, lui, `--apply` explicitement. Les valeurs actuelles des variables et la configuration des secrets n’ont pas été vérifiées. Les drapeaux de cartes ont été rapportés comme actifs sur le run #169 ; ce run n’a pas eu de candidat ni d’appel SQL d’enregistrement de cartes.
 
-Paris : UTC+1 en hiver, UTC+2 en été.
+## Inventaire
 
-## `daily-refresh.yml` (workflow principal)
+« Écriture » signifie écriture possible dans Supabase ou dans le dépôt, hors artefacts et journaux Actions. « Filtres » renvoie aux chemins détaillés dans le YAML correspondant.
 
-Tâche `tests` (non bloquante) puis tâche `refresh` : collecte UFC, journal, contrôle du publieur, publication, synchronisation du secours, puis étapes PFL. Les étapes PFL sont `continue-on-error`, et une étape finale signale en erreur toute étape PFL en échec.
+| Workflow | Déclencheur déclaré | Rôle et écriture |
+|---|---|---|
+| `daily-refresh.yml` | 05:30, manuel, push `main` sur `collector/**`, `tests/test_ufc_update_proposals.py` ou le YAML | Chaîne UFC et PFL ; écriture Supabase selon étape et admissibilité |
+| `daily-refresh-write.yml` | Manuel | Collecte, journal, contrôle et publication UFC ; écriture Supabase |
+| `fallback-refresh.yml` | 04:30, manuel ou fin réussie de l’un des deux workflows précédents sur `main` depuis le même dépôt | Teste puis exporte `mma-data.json` ; push `main` seulement si changement |
+| `pfl-reconciliation.yml` | 05:00 ou manuel | Rapprochement PFL `--apply` et contrôle anti-régression ; écrit le journal |
+| `ufc-reconciliation.yml` | 05:00 ou manuel | Tests et rapport de rapprochement UFC ; lecture seule |
+| `pfl-news-refresh-simulation.yml` | 05:30, manuel ou PR touchant son YAML | Simulation en lecture seule ; `blocked/event_match_0` avertit, les autres `blocked`, `held_for_review` et `unrecognized_card_release` font échouer le contrôle |
+| `verify.yml` | Manuel, PR vers `main` sans filtre de chemins, push filtré sur HTML/JS/CSS, JSON de secours, tests ou YAML | Syntaxe et tests Playwright ; pas d’écriture métier |
+| `collector-tests.yml` | Manuel ou push filtré sur `main` / `fix/pfl-source-validation` | Tests Python sans secrets de production |
+| `discovery-dry-run.yml` | Manuel ou push sur `collector/**` ou son YAML | Tests et découverte `v2.py` sans écriture |
+| `ufc-cards.yml` | Manuel ou push `main` filtré | Extraction et rapport de cartes UFC |
+| `ufc-proposals.yml` | Manuel ou push `main` filtré | Préparation de propositions UFC sans écriture |
+| `ufc-details-probe.yml` | Manuel ou push `main` filtré | Capture et extraction ; depuis `main`, enregistre les preuves validées sur `diagnostics/ufc-details`, pas dans Supabase |
+| `publication-preview.yml` | Manuel ou push `main` filtré | Simule les ajouts UFC sans écriture |
+| `fighter-records.yml` | Manuel (`limit`, `apply`) | Vérifie des palmarès PFL ; `apply` autorise la création de propositions |
+| `pfl-card-report.yml` | Manuel | Découvre et prépare les cartes ; appels d’écriture conditionnés par les variables et les candidats |
+| `pfl-create-test.yml` | Manuel | Simule la création d’événements PFL à partir du listing et de la base sans écrire |
+| `pfl-discovery.yml` | Manuel (`listing_url`, `limit`) | Découverte PFL par navigateur et rapport |
+| `pfl-discovery-loop.yml` | Manuel (`limit`) | Découverte PFL en lecture seule et contrôles d’intégrité |
+| `pfl-event-capture.yml` | Manuel (`event_url`) | Capture d’une fiche PFL |
+| `pfl-browser-probe.yml` | Manuel ou push `fix/pfl-source-validation` filtré | Sonde du navigateur PFL sans publication |
+| `pfl-pipeline-diagnostic.yml` | Manuel | Diagnostic de l’identité et de la structure (Lyon, Dubaï), sans base |
+| `pfl-safety-tests.yml` | Push `fix/pfl-safe-extraction` ou PR vers `main`, filtrés | Tests PFL isolés sans secrets |
+| `pfl-selector-regressions.yml` | Push `fix/pfl-order-scoped-selectors` ou PR vers `main` filtrée | Tests du collecteur et régressions PFL |
+| `pfl-capture-review.yml` | Push `fix/pfl-source-validation` filtré | Rejoue l’extraction sur des captures PFL, revue requise |
+| `pfl-identity-evidence.yml` | Push `fix/pfl-source-validation` filtré | Capture et vérifie les preuves d’identité PFL sans publication |
+| `pfl-section-candidates.yml` | Push `fix/pfl-source-validation` filtré | Analyse les sections candidates et la couverture des lignes, sans validation finale |
+| `pfl-section-probe.yml` | Push `fix/pfl-source-validation` touchant son YAML | Examine les repères sans attribuer de section |
+| `pfl-source-capture.yml` | Push `fix/pfl-source-validation` filtré | Capture trois pages officielles PFL en lecture seule |
 
-Étapes PFL pilotées par des variables GitHub Actions (`vars`) : `PFL_CREATE_RECORD` / `PFL_CREATE_PUBLISH` (création d'événements), `PFL_UPDATE_RECORD` / `PFL_UPDATE_PUBLISH` (mise à jour), `PFL_CARD_RECORD` / `PFL_CARD_PUBLISH` (cartes), `PFL_APPLY` (journal de rapprochement), `PFL_PUBLISH`, `PFL_FALLBACK`. Sans `true`, l'étape tourne en lecture seule. Les valeurs ne sont pas lisibles par le dépôt : seules `PFL_CARD_RECORD=true` et `PFL_CARD_PUBLISH=true` sont déclarées par le propriétaire, les autres sont non vérifiées. Secrets utilisés : `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (existence non vérifiée).
-
-Dernier run connu (#169, lancé manuellement, succès) : aucune carte PFL candidate ; une proposition UFC `0712d0e5-cc43-4a15-be31-d1695aa6f29e` non publiée avec l'erreur `Soiree non admissible` (code P0001), cause non analysée.
-
-## Les 28 workflows
-
-Écrit = peut écrire dans Supabase ou dans le dépôt.
-
-| Fichier | Déclencheur | Rôle | Écrit |
-|---|---|---|---|
-| `daily-refresh.yml` | cron 05:30, manuel, push main sur `collector/**` | Chaîne quotidienne UFC + PFL | Oui (Supabase) |
-| `daily-refresh-write.yml` | manuel | Chaîne UFC à écriture contrôlée | Oui (Supabase) |
-| `fallback-refresh.yml` | cron 04:30, manuel, après daily-refresh | Exporte Supabase vers `mma-data.json` et commite sur main | Oui (dépôt) |
-| `pfl-reconciliation.yml` | cron 05:00, manuel | Rapport PFL quotidien avec `--apply` + garde anti-régression | Oui (journal) |
-| `ufc-reconciliation.yml` | cron 05:00, manuel | Rapprochement des cartes UFC, lecture seule | Non |
-| `pfl-news-refresh-simulation.yml` | cron 05:30, manuel, PR | Simule les communiqués PFL, échoue si bloqués ou non reconnus | Non |
-| `verify.yml` | push (fichiers du site, tests), PR main, manuel | Syntaxe JS et tests Playwright | Non |
-| `collector-tests.yml` | manuel, push main ou fix/pfl-source-validation sur `collector/**` | Tests Python du collecteur | Non |
-| `discovery-dry-run.yml` | manuel, push sur `collector/**` | Tests et découverte `v2.py` sans écriture | Non |
-| `ufc-cards.yml` | manuel, push main | Extraction des cartes UFC, rapport | Non |
-| `ufc-proposals.yml` | manuel, push main | Propositions UFC sans publication | Non |
-| `ufc-details-probe.yml` | manuel, push main | Capture et extraction des détails UFC ; copie validée sur la branche `diagnostics/ufc-details` | Oui (branche diagnostics) |
-| `publication-preview.yml` | manuel, push main | Simulation des ajouts UFC | Non |
-| `fighter-records.yml` | manuel (limit, apply) | Palmarès PFL ; `apply=true` crée des propositions | Option |
-| `pfl-card-report.yml` | manuel | Découverte, rapport de cartes, enregistrement et publication selon `PFL_CARD_*` | Oui (si variables) |
-| `pfl-create-test.yml` | manuel | Simulation de création d'événements PFL | Non |
-| `pfl-discovery.yml` | manuel | Découverte PFL par navigateur | Non |
-| `pfl-discovery-loop.yml` | manuel | Découverte PFL lecture seule avec contrôles d'intégrité | Non |
-| `pfl-event-capture.yml` | manuel | Capture d'une fiche PFL | Non |
-| `pfl-browser-probe.yml` | manuel, push fix/pfl-source-validation | Diagnostic navigateur d'une fiche PFL | Non |
-| `pfl-pipeline-diagnostic.yml` | manuel | Diagnostic identité et structure (Lyon, Dubaï) | Non |
-| `pfl-safety-tests.yml` | push fix/pfl-safe-extraction, PR main | Tests PFL sans secrets | Non |
-| `pfl-selector-regressions.yml` | push fix/pfl-order-scoped-selectors, PR main | Régressions de sélecteurs PFL | Non |
-| `pfl-capture-review.yml` | push fix/pfl-source-validation | Revue de captures PFL | Non |
-| `pfl-identity-evidence.yml` | push fix/pfl-source-validation | Preuves d'identité PFL | Non |
-| `pfl-section-candidates.yml` | push fix/pfl-source-validation | Sections candidates (early, principale) | Non |
-| `pfl-section-probe.yml` | push fix/pfl-source-validation | Repères de sections PFL | Non |
-| `pfl-source-capture.yml` | push fix/pfl-source-validation | Capture de trois pages PFL officielles | Non |
-
-Plusieurs workflows PFL de diagnostic ne se déclenchent que sur des branches `fix/...` : l'existence actuelle de ces branches n'a pas été vérifiée.
-
-## Garde-fous documentés dans le code
-
-- Les rapports portent `automatic_publication: false` et `database_writes: false` pour les diagnostics.
-- Les captures PFL n'autorisent qu'une liste d'hôtes et des requêtes contrôlées.
-- L'automatisation PFL ne remplace ni ne désactive les cartes existantes (règle du propriétaire).
-- Les cartes à heure probable sont publiables avec leur marqueur.
-
-## Modules du collecteur (`collector/`)
-
-- UFC : `ufc_cards.py`, `ufc_cards_review.py`, `ufc_proposals.py`, `ufc_event_details.py`, `ufc_details_probe.py`, `ufc_daily_reconciliation.py`, `ufc_reconciliation_run.py`, `ufc_reallocation_plan.py`, `update_event_proposals.py`, `update_reconciliation.py`.
-- PFL : `pfl_browser_discovery.cjs`, `pfl_daily_discovery.py`, `pfl_card_structure.py`, `pfl_card_sections.py`, `pfl_card_create_report.py`, `pfl_card_create_run.py`, `pfl_card_refresh.py`, `pfl_create_event_run.py`, `pfl_update_event_run.py`, `pfl_reconciliation.py`, `pfl_publisher.py`, `pfl_publication_guardrails.py`, `pfl_news_refresh.py`, `pfl_press_release.py`, `pfl_event_identity.py`, `pfl_regression_guard.py`.
-- Communs : `daily_refresh.py`, `daily_refresh_readonly.py`, `journal_ufc_report.py`, `publisher_control.py`, `publisher_run.py`, `publication_preview.py`, `create_event_proposals.py`, `fallback_sync.py`, `export_fallback.py`, `fighter_records.py`, `source_validation.py`, `v2.py`, `discover.py`.
+L’existence actuelle des branches historiques `fix/...` n’a pas été vérifiée. Le succès global d’un run n’implique pas que chaque proposition a été publiée.

@@ -1,49 +1,25 @@
 # Architecture
 
-Vérifié le 10 décembre 2026 sur `main`.
+Constats fondés sur le dépôt et le relevé Supabase du 10 décembre 2026, pas sur un test du déploiement public.
 
-## Vue d'ensemble
-
-```
-sources officielles (ufc.com, pflmma.com, ...)
-        |  GitHub Actions + collecteur Python/Node (collector/)
-        v
-Supabase (Postgres) : propositions -> décisions -> publication -> tables publiques
-        |  lecture REST (clé publique)           |  export quotidien
-        v                                        v
-site statique (supabase-sync.js)          mma-data.json (secours, commité sur main)
-```
-
-## Dépôt GitHub
-
-| Chemin | Rôle |
+| Composant | Rôle |
 |---|---|
-| `index.html`, `app.js`, `month-nav.js`, `list-tabs.js`, `supabase-sync.js` | Interface du site |
-| `mma-data.json` | Données de secours, régénérées depuis Supabase |
-| `collector/` | Collecte, comparaison, publication et tests Python/Node |
-| `supabase/migrations/` | 10 migrations SQL (voir docs/SUPABASE.md) |
-| `maintenance/` | Scripts ponctuels (repli UFC, heures nulles, Saudi) |
-| `tests/` | Tests Playwright (`agenda.spec.cjs`, `timing-null.spec.cjs`) et tests Python PFL/UFC |
-| `.github/workflows/` | 28 workflows (voir docs/AUTOMATION.md) |
+| `index.html`, `app.js`, `month-nav.js`, `list-tabs.js` | Interface statique, calendrier, navigation et listes |
+| `supabase-sync.js` | Lecture REST et reconstruction des données de l’agenda |
+| `mma-data.json` | Export de secours versionné |
+| `collector/` | Collecte, comparaison, journalisation, publication et tests Python/Node |
+| `.github/workflows/` | [Automatisations, diagnostics et tests](AUTOMATION.md) |
+| `supabase/migrations/` | [Sous-ensemble versionné des migrations](SUPABASE.md) |
+| `maintenance/`, `tests/` | Scripts ponctuels et tests, notamment Playwright |
 
-## Interface
+## Flux de données
 
-Site statique sans compilation. Le chargement se fait en deux temps :
+Les collecteurs lisent les sources UFC et PFL et les rapprochent des données en base. Les traitements d’écriture peuvent journaliser des propositions, puis publier celles que les contrôles jugent admissibles. L’interface lit les tables de l’agenda ; elle n’exécute pas la chaîne de publication.
 
-1. Données de secours : données intégrées à `app.js`, puis `mma-data.json` si valide. Un JSON absent ou invalide ne supprime pas les données intégrées.
-2. `supabase-sync.js` lit les tables `events`, `event_cards`, `fights` et `fighters` par pages de 500 lignes, avec une limite de 12 secondes. Il refuse les données incohérentes (doublons, base vide, carte ou combat orphelin, lien non http/https). Si tout est valide, il remplace les données et affiche « Données synchronisées » ; sinon « Affichage des données de secours ».
+Le navigateur commence avec les données intégrées à `app.js` et applique `mma-data.json` si le fichier est valide. `supabase-sync.js` attend le chargement du secours, puis lit `events`, `event_cards`, `fights` et `fighters` par pages de 500 lignes avec un délai de 12 secondes pour les lectures. Il vérifie notamment les doublons, les liens, les volumes et les relations entre lignes. En cas d’échec, l’interface conserve le secours. Le statut distingue « Données synchronisées » et « Affichage des données de secours ».
 
-Les cartes avec `is_active = false` ne sont pas affichées. L'interface lit aussi le dernier rapport PFL via la fonction `pfl_reconciliation_reports_v1`.
+Les cartes inactives et leurs combats sont ignorés par la synchronisation navigateur. Les compteurs de l’interface dépendent des données chargées et ne sont pas un inventaire SQL. Les valeurs 8 événements, 61 combats et 59 fiches sont les attentes du test pour le secours intégré, pas un relevé de `mma-data.json` ni de la base. Le navigateur lit aussi le dernier rapport PFL et son historique via `pfl_reconciliation_reports_v1` ; en cas d’échec, la section est masquée.
 
-Le site utilise uniquement une clé publique Supabase en lecture ; aucune clé secrète n'est dans le dépôt.
+## Export et déploiement
 
-Le calendrier s'ouvre sur le mois en cours ; les tests de `tests/agenda.spec.cjs` suivent ce comportement.
-
-## Données de secours
-
-`fallback-refresh.yml` exporte Supabase vers `mma-data.json` chaque jour et commite sur `main` si le fichier change. Les données intégrées à `app.js` sont une seconde couche de secours : les tests attendent 8 événements, 61 combats et 59 fiches (valeurs de `tests/agenda.spec.cjs`, non recomptées dans `app.js`).
-
-## Non vérifié
-
-- Adresse publique et configuration GitHub Pages.
-- Valeurs des variables GitHub Actions et existence des secrets.
+`fallback-refresh.yml` exporte la base vers `mma-data.json` selon les déclencheurs décrits dans [Automatisations](AUTOMATION.md). Il ne pousse sur `main` que si le fichier change. Un déclencheur configuré ne prouve ni l’exécution ni le redéploiement du site. L’URL publique et la configuration GitHub Pages restent non vérifiées.
