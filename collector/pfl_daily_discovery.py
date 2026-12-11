@@ -104,7 +104,7 @@ def run_browser_discovery(client, browser_report_path: str, today: str, limit: i
     browser_report = json.loads(Path(browser_report_path).read_text(encoding='utf-8'))
     if browser_report.get('mode') != 'pfl_browser_discovery' or not isinstance(browser_report.get('candidates'), list):
         raise ValueError('Rapport de découverte navigateur invalide')
-    if not browser_report.get('candidates') or not browser_report.get('summary', {}).get('event_links'):
+    if not browser_report.get('candidates'):
         raise ValueError('Découverte navigateur vide : aucun lien événement exploitable')
     existing_events = load_pfl_events(client)
     existing_urls = set()
