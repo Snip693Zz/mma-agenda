@@ -86,10 +86,31 @@ Aucun de ces points n'est établi. Ils sont à traiter en lecture seule avant to
 
 ## 7. Prochaines tâches proposées — non engagées
 
-1. Préparer l’application contrôlée de S0 : la proposition SQL est fusionnée dans `docs/proposals/s0_restrict_publish_update_functions.sql`, mais elle n’est pas appliquée. Les droits `EXECUTE` des deux fonctions ont été revérifiés le 11 décembre. Toute application sur Supabase exige une autorisation distincte et une vérification finale des appelants légitimes.
+1. Vérifier périodiquement les droits effectifs des fonctions sensibles et maintenir l’alignement entre les migrations enregistrées dans Supabase et les fichiers versionnés dans GitHub. La migration S0 a été appliquée en production ; son fichier de migration est présent dans la PR #102, en attente de fusion (voir section 12).
 2. Vérifier les exécutions planifiées, la fraîcheur du secours et les interactions entre workflows d'écriture.
 3. Définir le cycle de vie des propositions en attente, expirées et bloquées.
 4. Compléter la couverture des sources et la qualité des données ; préparer l'alignement des migrations et des tests selon [ROADMAP.md](ROADMAP.md).
+
+## 12. Vérifié — application de la migration S0 et versionnement GitHub proposé par la PR #102 (11 décembre 2026)
+
+La migration S0 a été appliquée au projet Supabase de production `mma-agenda`, après autorisation explicite du propriétaire. Le résultat de l’outil d’application était `success=true`.
+
+### Supabase
+
+- Migration enregistrée : version `20261211155934`, nom `s0_restrict_publish_update_functions`.
+- Le bloc appliqué porte uniquement sur `public.publish_ufc_update_event_v1(uuid)` et `public.publish_update_event_v1(uuid)`.
+- Pour les deux fonctions, `anon`, `authenticated` et `PUBLIC` n’ont plus le droit `EXECUTE`; `service_role` conserve ce droit.
+- Les ACL relues sont `{postgres=X/postgres,service_role=X/postgres}`.
+- Le propriétaire reste `postgres`, le marqueur `SECURITY DEFINER` reste actif et les empreintes MD5 des corps sont identiques aux relevés faits juste avant l’application : `d04050995ab13828c9901c839e00e76b` pour la fonction UFC et `e77b2fd0729bb4adcc499bd1de9e4b53` pour la fonction PFL.
+- Le texte enregistré dans `supabase_migrations.schema_migrations` a été relu. Il correspond au bloc SQL appliqué.
+- Aucune fonction métier n’a été appelée pendant cette intervention ; aucune donnée d’événement, de combat ou de journal métier n’a été volontairement modifiée.
+
+### GitHub — versionnement proposé dans la PR #102
+
+- Le fichier `supabase/migrations/20261211155934_s0_restrict_publish_update_functions.sql` est présent dans la PR #102, avec le même bloc SQL que celui enregistré dans Supabase.
+- Une comparaison directe du contenu du fichier avec le texte enregistré dans `supabase_migrations.schema_migrations` a confirmé leur identité exacte.
+- Après fusion de la PR #102, ce fichier sera présent sur `main` et l'historique GitHub sera aligné avec la migration déjà enregistrée dans Supabase.
+- La restriction S0 ne couvre pas `record_update_event_report_v1(jsonb)`, qui reste un sujet distinct à analyser séparément.
 
 ## 8. Point de reprise
 
@@ -103,11 +124,11 @@ la PR #98, fusionnée le 11 décembre 2026 à 07:03 UTC (commit de fusion
 `0e7ad0a`).
 
 La PR #97 a été fusionnée le 11 décembre 2026 au commit
-`c4024838fb8f259664d930e4c122dc84a2b16b6b`. Elle ajoute uniquement
+`c4024838fb8f259664d930e4c122dc84a2b16b6b`. Elle ajoutait uniquement
 la proposition SQL `docs/proposals/s0_restrict_publish_update_functions.sql`.
-Cette proposition est documentaire : elle n’a pas été exécutée sur Supabase.
-Les permissions en production restent donc à corriger, après validation
-distincte du propriétaire.
+Cette PR n’a pas exécuté la proposition sur Supabase. L’application a été
+effectuée séparément, après autorisation explicite du propriétaire ; voir
+la section 12 pour la migration et les vérifications en production.
 
 Dans une nouvelle conversation, appliquer la procédure de reprise
 d'AI_CONTEXT.md. Relire `AI_CONTEXT.md`, `PROJECT_STATUS.md` et
@@ -178,4 +199,3 @@ Relevé effectué après la fusion de la PR #97 et avant la présente mise à jo
 ### Conséquence pour la reprise
 
 La prochaine étape S0 reste la préparation d’une application contrôlée, pas son exécution automatique. Avant toute application, il faudra revérifier les appelants légitimes, le contenu SQL exact et les permissions actuelles, puis obtenir une autorisation explicite et distincte du propriétaire. La fonction `record_update_event_report_v1(jsonb)` constitue un sujet séparé, non couvert par la PR #97.
-
