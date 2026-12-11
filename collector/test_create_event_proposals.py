@@ -74,6 +74,13 @@ def test_url_year_alias_is_recognised_as_existing_even_on_another_date():
     assert report['proposals'] == [] and report['skipped'][0]['reason'] == 'doublon_a_revoir'
 
 
+def test_same_slug_from_previous_year_is_not_treated_as_same_edition():
+    previous_year = [{'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-lyon', 'event_date': '2025-12-19'}]
+    disc = {'candidates': [cand('PFL Lyon', '2026-12-19', 'pfl-lyon-2026', source='url_year')]}
+    report = run(disc, previous_year)
+    assert [proposal['title'] for proposal in report['proposals']] == ['PFL Lyon']
+
+
 def test_event_id_is_stable():
     url = 'https://pflmma.com/event/pflmena-12'
     assert c.event_id('PFL', url) == c.event_id('PFL', url)

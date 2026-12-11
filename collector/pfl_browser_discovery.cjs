@@ -3,12 +3,13 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 
 function parseArgs(argv) {
-  const args = {listingUrl: 'https://pflmma.com/events', output: 'reports/pfl-browser-discovery.json', limit: 20};
+  const args = {listingUrl: 'https://pflmma.com/events', output: 'reports/pfl-browser-discovery.json', limit: 50};
   for (let index = 2; index < argv.length; index += 1) {
     if (argv[index] === '--listing-url') args.listingUrl = argv[index + 1];
     else if (argv[index] === '--output') args.output = argv[index + 1];
     else if (argv[index] === '--limit') args.limit = Number(argv[index + 1]) || 20;
   }
+  if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > 50) throw new Error('La limite de fiches doit être comprise entre 1 et 50');
   return args;
 }
 
@@ -314,8 +315,11 @@ async function main() {
     database_writes: false,
     summary: {
       event_links: eventLinks.length,
-      pages_fetched: candidates.length,
+      pages_fetched: candidates.filter(item => !item.error).length,
+      fetch_errors: candidates.filter(item => item.error).length,
       metadata_found: metadataFound,
+      not_inspected: Math.max(0, eventLinks.length - candidates.length),
+      truncated: candidates.length < eventLinks.length,
     },
     candidates,
   };

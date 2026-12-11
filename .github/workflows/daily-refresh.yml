@@ -100,24 +100,21 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          node collector/pfl_browser_discovery.cjs --output reports/pfl-browser-discovery.json --limit 20
-          python collector/pfl_daily_discovery.py --browser-report reports/pfl-browser-discovery.json --output reports/pfl-daily-discovery.json --limit 20
+          node collector/pfl_browser_discovery.cjs --output reports/pfl-browser-discovery.json --limit 50
+          python collector/pfl_daily_discovery.py --browser-report reports/pfl-browser-discovery.json --output reports/pfl-daily-discovery.json --limit 50
       - name: Appliquer les garde-fous de publication PFL
         id: pfl_guardrails
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' }}
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          if [ -f reports/pfl-daily-discovery.json ]; then
-            python collector/pfl_publication_guardrails.py --discovery reports/pfl-daily-discovery.json --baseline reports/pfl-daily-discovery.json --output reports/pfl-publication-guardrails.json
-          else
-            echo "Rapport de découverte PFL absent : garde-fous ignorés."
-          fi
+          test -s reports/pfl-daily-discovery.json
+          python collector/pfl_publication_guardrails.py --discovery reports/pfl-daily-discovery.json --baseline reports/pfl-daily-discovery.json --output reports/pfl-publication-guardrails.json
       - name: Créer les nouveaux événements PFL (désactivé tant que les variables ne valent pas true)
         id: pfl_create
-        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' && steps.pfl_guardrails.outcome == 'success' }}
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -135,7 +132,7 @@ jobs:
           python collector/pfl_create_event_run.py $args
       - name: Mettre à jour les événements PFL officiels (désactivé tant que les variables ne valent pas true)
         id: pfl_update
-        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' && steps.pfl_guardrails.outcome == 'success' }}
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -153,7 +150,7 @@ jobs:
           python collector/pfl_update_event_run.py $args
       - name: Produire le rapport de cartes PFL sans écriture
         id: pfl_card_report
-        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' && steps.pfl_guardrails.outcome == 'success' }}
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -161,7 +158,7 @@ jobs:
         run: python collector/pfl_card_create_report.py --discovery reports/pfl-browser-discovery.json --output reports/pfl-card-create-report.json
       - name: Enregistrer et publier les cartes PFL (désactivé tant que les variables ne valent pas true)
         id: pfl_card_create
-        if: ${{ !cancelled() && steps.pfl_card_report.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.pfl_card_report.outcome == 'success' && steps.pfl_guardrails.outcome == 'success' }}
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -179,7 +176,7 @@ jobs:
           python collector/pfl_card_create_run.py --report reports/pfl-card-create-report.json --output reports/pfl-card-create-result.json $args
       - name: Rapprocher les cartes PFL sans publication
         id: pfl_reconciliation
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.pfl_discovery.outcome == 'success' && steps.pfl_guardrails.outcome == 'success' }}
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

@@ -49,6 +49,14 @@ class PublicationGuardrailsTests(unittest.TestCase):
         proposal = report['proposals'][0]
         self.assertEqual(proposal['proposal'], 'review_required')
 
+    def test_annual_alias_matches_same_year_but_not_previous_year(self):
+        same_year = [{'id': 'pfl-lyon', 'url': 'https://pflmma.com/event/pfl-lyon', 'event_date': '2026-12-19'}]
+        report = build_proposals(discovery(url='https://pflmma.com/event/pfl-lyon-2026'), same_year, today=TODAY)
+        self.assertEqual(report['proposals'][0]['proposal'], 'review_required')
+        previous_year = [{'id': 'pfl-lyon', 'url': 'https://pflmma.com/event/pfl-lyon', 'event_date': '2025-12-19'}]
+        report = build_proposals(discovery(url='https://pflmma.com/event/pfl-lyon-2026'), previous_year, today=TODAY)
+        self.assertEqual(report['proposals'][0]['proposal'], 'create_event')
+
     def test_summary_counts_are_consistent(self):
         report = build_proposals(discovery(), [], today=TODAY)
         self.assertEqual(report['summary']['candidates'], 1)

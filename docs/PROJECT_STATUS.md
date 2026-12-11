@@ -221,3 +221,18 @@ Ce relevé complète les sections historiques précédentes. Les contrôles Supa
 - S0 est appliqué en production, vérifié sur les permissions effectives et versionné dans GitHub.
 - `record_update_event_report_v1(jsonb)` reste un sujet de sécurité distinct, non couvert par S0 et non réexaminé pendant ce contrôle ciblé.
 - Les autres écarts historiques de l'inventaire des migrations et les sujets de la feuille de route restent à traiter séparément, en lecture seule avant toute proposition d'écriture.
+
+
+## 14. Mission PFL-01 — préparation sur branche dédiée (11 décembre 2026)
+
+Mission en cours de revue, sans fusion ni intervention sur Supabase.
+
+- Branche dédiée : `fix/pfl-01-pipeline-coherence-20261211`, créée depuis `main` au commit `598f006ccac4551f4b9353182be465c51a81291e`.
+- Objectif : unifier la découverte et le rapprochement PFL, corriger la baseline des garde-fous, rendre les identités d'URL annuelles cohérentes et bloquer l'enregistrement d'un rapport lorsque la collecte ou la couverture des événements à rapprocher est incomplète.
+- Le plafond de découverte passe de 20 à 50 fiches, avec indicateurs explicites de fiches non inspectées et de troncature. Ce plafond ne signifie pas que les 145 liens observés sont tous parcourus.
+- Le workflow PFL isolé doit utiliser la découverte navigateur et la validation des métadonnées avant rapprochement ; aucune collecte HTTP directe implicite n'est autorisée par son chemin `--apply`.
+- La baseline de garde-fous est conservée dans `baseline.events`, issue d'une lecture des événements PFL existants. L'identité d'une URL tient compte de l'année d'édition.
+- Les scripts `pfl_publisher.py` et `pfl_fallback_sync.py` restent neutralisés. Aucune option ni variable de publication n'a été activée par cette mission.
+- Les tests ajoutés couvrent notamment les alias annuels et le refus du repli HTTP lorsque la découverte ne fournit pas de fiche.
+- Les workflows de tests automatiques déclenchés par une PR n'ont pas encore été lancés. Leur périmètre doit être validé avant ouverture de la PR.
+- Aucun changement Supabase, aucune migration, aucune publication, aucun lancement manuel de workflow et aucune modification de `AI_CONTEXT.md` ne sont inclus dans cette mission.

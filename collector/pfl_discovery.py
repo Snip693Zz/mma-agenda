@@ -28,6 +28,36 @@ def canonical_url(value: str) -> str:
     return urlunsplit(('https', host, parsed.path.rstrip('/'), '', ''))
 
 
+def event_identity_key(value: str, event_date: str | None = None) -> tuple[str, int | None] | None:
+    """Identité d'une fiche PFL : slug commun + année de l'édition."""
+    canonical = canonical_url(value)
+    if not canonical:
+        return None
+    slug = urlsplit(canonical).path.rstrip('/').split('/')[-1].lower()
+    if not slug:
+        return None
+    year = None
+    if event_date:
+        try:
+            year = dt.date.fromisoformat(str(event_date)[:10]).year
+        except ValueError:
+            year = None
+    suffix = re.search(r'-(20\d{2})$', slug)
+    if suffix and year is not None and int(suffix.group(1)) != year:
+        return None
+    if year is None and suffix:
+        year = int(suffix.group(1))
+    slug = re.sub(r'-20\d{2}$', '', slug)
+    return (slug, year)
+
+
+def same_event_identity(left: tuple[str, int | None] | None, right: tuple[str, int | None] | None) -> bool:
+    """Une année inconnue impose une déduplication prudente."""
+    if not left or not right or left[0] != right[0]:
+        return False
+    return left[1] is None or right[1] is None or left[1] == right[1]
+
+
 def validate_official_url(value: str) -> str:
     parsed = urlsplit(value or '')
     if (parsed.scheme != 'https' or parsed.hostname not in PFL_HOSTS
@@ -175,22 +205,19 @@ def extract_event_metadata(event_html: str, event_url: str) -> dict:
     return extract_scoped_metadata(event_html, expected)
 
 
-def classify_candidate(metadata: dict, existing_urls: set[str], today: str) -> dict:
+def classify_candidate(metadata: dict, existing_urls: set[tuple[str, int | None]], today: str) -> dict:
     url = metadata.get('url') or ''
-    if url in existing_urls:
+    identity = event_identity_key(url, metadata.get('date'))
+    if identity is None:
+        proposal = 'review_required'
+    elif any(same_event_identity(identity, existing) for existing in existing_urls):
         proposal = 'existing_event'
     elif metadata.get('status') == 'metadata_found':
         proposal = 'new_candidate'
     else:
         proposal = 'review_required'
     upcoming = bool(metadata.get('date') and metadata['date'] >= today)
-    return {
-        'source_url': url,
-        'proposal': proposal,
-        'upcoming': upcoming,
-        'automatic_publication': False,
-        'database_writes': False,
-    }
+    return {'source_url': url, 'proposal': proposal, 'upcoming': upcoming, 'automatic_publication': False, 'database_writes': False}
 
 
 def build_discovery_report(
@@ -213,11 +240,11 @@ def build_discovery_report(
             raise ValueError(f'Contenu HTML invalide : {url}')
         pages[url] = html
     existing_urls = {
-        canonical_url(event.get(key) or '')
+        event_identity_key(event.get(key) or '', event.get('event_date') or event.get('date'))
         for event in existing_events
         for key in ('url', 'official_card_url')
     }
-    existing_urls.discard('')
+    existing_urls.discard(None)
     candidates = []
     for url in links:
         if url not in pages:
