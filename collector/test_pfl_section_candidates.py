@@ -69,6 +69,17 @@ class GlobalSectionAssignmentTests(unittest.TestCase):
         self.assertEqual([r['section'] for r in report['rows']],
                          ['main_card', 'unassigned', 'early_card'])
 
+    def test_nested_heading_does_not_leak_to_outer_sibling_container(self):
+        html = (
+            '<div id="fight_card_component">'
+            '<section><h3>Main Card</h3><div>' + row(0) + '</div></section>'
+            '<div>' + row(1) + '</div>'
+            '</div>'
+        )
+        report = extract_section_assignments(html, URL)
+        self.assertEqual([r['section'] for r in report['rows']],
+                         ['main_card', 'unassigned'])
+
     def test_duplicate_rows_prevent_automatic_section_mapping(self):
         duplicate = row(0)
         html = '<div id="fight_card_component"><h2>Main Card</h2>' + duplicate + duplicate + '</div>'
