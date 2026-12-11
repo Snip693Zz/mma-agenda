@@ -87,6 +87,35 @@ Aucun de ces points n'est établi. Ils sont à traiter en lecture seule avant to
 
 ## 8. Point de reprise
 
-La mémoire technique est sur `main` depuis le commit `9fee907`. La dernière mise à jour du statut avant ce fichier est la PR #95, au commit `2dfaa13`.
+La mémoire technique est sur `main` depuis le commit `9fee907`.
+La dernière mise à jour du statut intégrée à `main` est la PR #95,
+au commit `2dfaa13`.
 
-Dans une nouvelle conversation, appliquer la procédure de reprise d'`AI_CONTEXT.md`. Relire `AI_CONTEXT.md` et ce fichier sur `main`, puis vérifier le commit courant de `main`, les PR et les branches avant toute écriture. Les tâches ci-dessus restent proposées et non engagées. Aucune écriture n'est autorisée sans l'accord du propriétaire.
+La PR #97 constitue une proposition documentaire de sécurisation
+des permissions de publication. Elle reste ouverte, en brouillon
+et non fusionnée. Son état vérifié est décrit dans la section 9.
+
+Dans une nouvelle conversation, appliquer la procédure de reprise
+d'AI_CONTEXT.md. Relire les deux documents sur `main`, puis vérifier
+le commit courant, les PR et les branches avant toute écriture.
+
+Aucune application SQL ni modification Supabase n'est autorisée
+par cette PR.
+
+## 9. Vérifié — état de GitHub le 11 décembre 2026
+
+Contrôle effectué après la correction documentaire de la PR #97.
+
+- `main` est au commit `e4bd2cc94d8a68b4e45e8a9dffdeec9d36894a36`.
+- La PR #97 est ouverte, en brouillon et non fusionnée.
+- Sa branche est `security/s0-restrict-publish-execute`.
+- Son dernier commit est `18f7b3dc7bc3a8bb0d1b20f52f98d67d6b8cd434`.
+- La PR contient trois commits et ne modifie qu'un seul fichier :
+  `docs/proposals/s0_restrict_publish_update_functions.sql`.
+- Le dernier commit corrige le commentaire relatif aux limites de l'atomicité transactionnelle.
+- Le bloc SQL S0 est strictement identique à sa version précédente.
+- Le contrôle automatique `browser` a réussi sur ce dernier commit.
+- Ce résultat ne valide ni l'exécution du SQL ni son comportement en production.
+- La proposition S0 n'a pas été appliquée à Supabase selon le compte rendu de la mission. Aucune fusion de la PR n'a été effectuée.
+
+La PR reste une proposition de relecture. Toute application sur Supabase nécessitera une autorisation distincte.
