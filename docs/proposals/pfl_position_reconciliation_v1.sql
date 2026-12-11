@@ -237,6 +237,26 @@ BEGIN
 
   v_plan_sha := encode(sha256(convert_to(v_plan::text, 'UTF8')), 'hex');
 
+  -- Idempotence avant les contrôles de fraîcheur du snapshot : une relance après publication
+  -- doit être reconnue comme telle, même si la publication a actualisé events.updated_at.
+  IF p_apply THEN
+    v_journal_key := 'pfl-position-v1:' || p_event_id || ':' || p_run_id::text;
+    SELECT id, status, payload->>'plan_sha256'
+      INTO v_parent_id, v_parent_status, v_name
+    FROM public.proposals
+    WHERE event_id = p_event_id AND kind = 'card_update' AND journal_key = v_journal_key
+    FOR UPDATE;
+    IF FOUND THEN
+      IF v_parent_status = 'published' AND v_name = v_plan_sha THEN
+        RETURN jsonb_build_object('status', 'already_published', 'event_id', p_event_id,
+                                  'agenda_writes', false, 'journal_writes', false);
+      END IF;
+      RETURN jsonb_build_object('status', 'review_required',
+                                'reason', 'publication_parent_in_unexpected_state',
+                                'agenda_writes', false);
+    END IF;
+  END IF;
+
   -- Vérifier que les cartes actives n'ont ni changé de nom, ni changé de position depuis le rapport.
   IF jsonb_typeof(v_plan->'card_snapshot') IS DISTINCT FROM 'array' THEN
     RETURN jsonb_build_object('status', 'review_required', 'reason', 'active_card_snapshot_missing',
@@ -416,21 +436,6 @@ BEGIN
       'repositioned_fights', v_move_count, 'final_positions_unique', true,
       'policy_enabled', v_policy.enabled, 'agenda_writes', false
     );
-  END IF;
-
-  -- Idempotence : un seul enregistrement de publication par événement et rapport.
-  v_journal_key := 'pfl-position-v1:' || p_event_id || ':' || p_run_id::text;
-  SELECT id, status INTO v_parent_id, v_parent_status
-  FROM public.proposals
-  WHERE event_id = p_event_id AND kind = 'card_update' AND journal_key = v_journal_key
-  FOR UPDATE;
-  IF FOUND THEN
-    IF v_parent_status = 'published' THEN
-      RETURN jsonb_build_object('status', 'already_published', 'event_id', p_event_id,
-                                'agenda_writes', false, 'journal_writes', false);
-    END IF;
-    RETURN jsonb_build_object('status', 'review_required', 'reason', 'publication_parent_in_unexpected_state',
-                              'agenda_writes', false);
   END IF;
 
   INSERT INTO public.proposals(
