@@ -6,6 +6,8 @@ on:
     branches: [main, fix/pfl-source-validation, feat/pfl-atomic-position-publisher-20261211]
     paths:
       - 'collector/**'
+      - 'tests/postgres/**'
+      - 'docs/proposals/**'
       - '.github/workflows/collector-tests.yml'
   pull_request:
     branches: [main, fix/pfl-global-card-section-allocation-20261211]
