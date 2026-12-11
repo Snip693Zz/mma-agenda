@@ -1,6 +1,8 @@
 # Supabase
 
-Relevé en lecture seule du 10 décembre 2026. Le schéma `public` comptait 12 tables avec RLS (sécurité au niveau des lignes) activée. Les quantités ci-dessous sont des lignes en base, pas les compteurs de l’interface ni ceux du secours.
+## Relevé historique du 10 décembre 2026
+
+Les constats et quantités de cette première section sont un instantané en lecture seule du 10 décembre 2026. Ils ne doivent pas être interprétés comme l'état actuel lorsqu'un contrôle plus récent est présenté ci-dessous. Le schéma `public` comptait alors 12 tables avec RLS (sécurité au niveau des lignes) activée. Les quantités ci-dessous sont des lignes en base, pas les compteurs de l’interface ni ceux du secours.
 
 | Table | Lignes | Clé primaire | Rôle |
 |---|---:|---|---|
@@ -50,3 +52,38 @@ Les 23 versions suivantes figurent dans Supabase mais pas dans `supabase/migrati
 - `20261206013200` (`pfl_card_create_v1`).
 
 Le dossier versionné ne constitue pas un historique de reconstruction complet ; il manque notamment la migration initiale. Aucune migration n’a été lancée lors de cet audit.
+
+## Vérification ciblée du 11 décembre 2026 — migration S0
+
+Contrôle en lecture seule réalisé après la fusion de la PR #102. Cette section complète l'instantané historique du 10 décembre ; elle ne constitue pas un nouvel audit exhaustif du projet Supabase.
+
+### Projet et historique des migrations
+
+- Projet : `mma-agenda`, statut `ACTIVE_HEALTHY`, PostgreSQL 17.11, région `eu-central-1`.
+- L'historique Supabase contient 34 migrations.
+- La migration `20261211155934_s0_restrict_publish_update_functions` est enregistrée dans Supabase.
+- Le fichier `supabase/migrations/20261211155934_s0_restrict_publish_update_functions.sql` est versionné sur GitHub `main` depuis la fusion squash de la PR #102.
+- Le bloc SQL du fichier versionné a été comparé au texte de la migration enregistré dans `supabase_migrations.schema_migrations` : ils correspondent exactement.
+
+### Permissions des deux fonctions ciblées
+
+Le catalogue PostgreSQL a été interrogé en lecture seule pour :
+
+- `public.publish_ufc_update_event_v1(uuid)` ;
+- `public.publish_update_event_v1(uuid)`.
+
+Pour chacune :
+
+- propriétaire : `postgres` ;
+- `SECURITY DEFINER` : actif ;
+- ACL : `{postgres=X/postgres,service_role=X/postgres}` ;
+- `PUBLIC`, `anon` et `authenticated` : aucun droit `EXECUTE` ;
+- `service_role` : droit `EXECUTE` conservé.
+
+Ces résultats confirment l'application de S0 sur les deux fonctions visées. Ils ne prouvent pas le fonctionnement complet des workflows appelants : aucun appel métier ni test applicatif de bout en bout n'a été exécuté pendant ce contrôle.
+
+### Limites et sujets distincts
+
+- Ce relevé ne réaudite pas l'ensemble des tables, politiques RLS, fonctions, rôles, clés, workflows ou paramètres d'intégration.
+- `public.record_update_event_report_v1(jsonb)` n'est pas couverte par la migration S0. Son examen et toute éventuelle restriction constituent une mission distincte.
+- L'historique des migrations n'est pas encore un historique de reconstruction complet ; les écarts historiques décrits dans le relevé du 10 décembre doivent faire l'objet d'un inventaire séparé avant toute tentative de reconstitution ou de réapplication.
