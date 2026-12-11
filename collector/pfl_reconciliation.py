@@ -287,7 +287,8 @@ def allocate_observed_sections(observed: list[dict], html: str, source_url: str,
 
 def build_position_reconciliation(existing_fights: list[dict], observed_fights: list[dict],
                                   section_report: dict, source_validation: dict,
-                                  event_id: str | None) -> dict:
+                                  event_id: str | None,
+                                  cards: list[dict] | None = None) -> dict:
     """Build a complete, collision-checked desired lineup without writing to Supabase.
 
     A plan is emitted only when the official source is validated, every observed
@@ -302,6 +303,12 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
         'observed_fights': len(observed_fights),
         'existing_fights': len(existing_fights),
         'desired_fights': [],
+        'card_snapshot': [
+            {'position': card['position'], 'name': card.get('name'), 'is_active': True}
+            for card in sorted(cards or [], key=lambda item: item.get('position', -1))
+            if card.get('event_id') == event_id and card.get('is_active') is True
+            and type(card.get('position')) is int
+        ],
         'position_updates': [],
         'new_fights': [],
         'occupied_target_collisions': [],
@@ -372,7 +379,12 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
             'fighter_b': observed.get('fighter_b'),
             'card_position': observed['card_position'],
             'position': observed['position'],
+            'allocation': observed.get('allocation'),
             'existing': current is not None,
+            'current': ({
+                'card_position': current.get('card_position'),
+                'position': current.get('position'),
+            } if current is not None else None),
         }
         plan['desired_fights'].append(item)
         if current is None:
@@ -448,7 +460,7 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
                     proposal['payload']['card_section_evidence'] = fight['card_section_evidence']
         guard_unknown_allocation(proposals)
     position_reconciliation = build_position_reconciliation(
-        existing_fights, observed, section_report, validation, event.get('id')
+        existing_fights, observed, section_report, validation, event.get('id'), cards
     )
     return {
         'event_id': event.get('id'),
