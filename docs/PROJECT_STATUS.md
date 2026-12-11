@@ -86,12 +86,12 @@ Aucun de ces points n'est établi. Ils sont à traiter en lecture seule avant to
 
 ## 7. Prochaines tâches proposées — non engagées
 
-1. Vérifier périodiquement les droits effectifs des fonctions sensibles et maintenir l’alignement entre les migrations enregistrées dans Supabase et les fichiers versionnés dans GitHub. La migration S0 a été appliquée en production ; son fichier de migration est présent dans la PR #102, en attente de fusion (voir section 12).
+1. Vérifier périodiquement les droits effectifs des fonctions sensibles et poursuivre l’inventaire des migrations historiques manquantes ou non comparées. La migration S0 a été appliquée en production et son fichier est maintenant versionné sur `main` depuis la fusion de la PR #102 (voir sections 12 et 13).
 2. Vérifier les exécutions planifiées, la fraîcheur du secours et les interactions entre workflows d'écriture.
 3. Définir le cycle de vie des propositions en attente, expirées et bloquées.
 4. Compléter la couverture des sources et la qualité des données ; préparer l'alignement des migrations et des tests selon [ROADMAP.md](ROADMAP.md).
 
-## 12. Vérifié — application de la migration S0 et versionnement GitHub proposé par la PR #102 (11 décembre 2026)
+## 12. Vérifié — application de la migration S0 et versionnement GitHub intégré par la PR #102 (11 décembre 2026)
 
 La migration S0 a été appliquée au projet Supabase de production `mma-agenda`, après autorisation explicite du propriétaire. Le résultat de l’outil d’application était `success=true`.
 
@@ -105,11 +105,11 @@ La migration S0 a été appliquée au projet Supabase de production `mma-agenda`
 - Le texte enregistré dans `supabase_migrations.schema_migrations` a été relu. Il correspond au bloc SQL appliqué.
 - Aucune fonction métier n’a été appelée pendant cette intervention ; aucune donnée d’événement, de combat ou de journal métier n’a été volontairement modifiée.
 
-### GitHub — versionnement proposé dans la PR #102
+### GitHub — versionnement intégré sur `main` par la PR #102
 
-- Le fichier `supabase/migrations/20261211155934_s0_restrict_publish_update_functions.sql` est présent dans la PR #102, avec le même bloc SQL que celui enregistré dans Supabase.
-- Une comparaison directe du contenu du fichier avec le texte enregistré dans `supabase_migrations.schema_migrations` a confirmé leur identité exacte.
-- Après fusion de la PR #102, ce fichier sera présent sur `main` et l'historique GitHub sera aligné avec la migration déjà enregistrée dans Supabase.
+- Le fichier `supabase/migrations/20261211155934_s0_restrict_publish_update_functions.sql` est présent sur `main` depuis la fusion squash de la PR #102.
+- La PR #102 a été fusionnée le 11 décembre 2026 à 16:10:44 UTC. Son commit de fusion est `331d4ffdafdb25141d12d652cb02c1e538143d78`.
+- Une comparaison directe du fichier versionné avec le texte enregistré dans `supabase_migrations.schema_migrations` a confirmé leur identité exacte.
 - La restriction S0 ne couvre pas `record_update_event_report_v1(jsonb)`, qui reste un sujet distinct à analyser séparément.
 
 ## 8. Point de reprise
@@ -119,9 +119,7 @@ Elle a ensuite été harmonisée via la PR #96 (commit `583c419`).
 Le référentiel `AI_COLLABORATION.md` a été ajouté par la PR #99
 (commit de fusion `9619627`).
 
-La dernière mise à jour du statut intégrée à `main` avant celle-ci est
-la PR #98, fusionnée le 11 décembre 2026 à 07:03 UTC (commit de fusion
-`0e7ad0a`).
+La dernière mise à jour du statut intégrée à `main` avant la présente PR documentaire est la PR #102, fusionnée en squash le 11 décembre 2026 à 16:10:44 UTC (commit `331d4ffdafdb25141d12d652cb02c1e538143d78`).
 
 La PR #97 a été fusionnée le 11 décembre 2026 au commit
 `c4024838fb8f259664d930e4c122dc84a2b16b6b`. Elle ajoutait uniquement
@@ -135,8 +133,7 @@ d'AI_CONTEXT.md. Relire `AI_CONTEXT.md`, `PROJECT_STATUS.md` et
 `AI_COLLABORATION.md` sur `main`, puis vérifier le commit courant,
 les PR et les branches avant toute écriture.
 
-Aucune application SQL ni modification Supabase n'est autorisée
-par la PR #97.
+La PR #97 était documentaire : elle n'a ni autorisé ni exécuté l'application SQL. L'application S0 a été réalisée séparément, après autorisation explicite, puis versionnée sur `main` par la PR #102.
 
 ## 9. Historique — état de GitHub le 11 décembre 2026 (avant les PR #98 et #99)
 
@@ -168,9 +165,9 @@ Relevé vers 08h20, heure de Paris. Le commit indiqué est celui de `main` obser
 - Les branches `docs/ai-collaboration-20261211` et `docs/status-s0-pr97` existent encore. Aucun nettoyage n'a été décidé.
 - Ce relevé ne valide ni le site public, ni l'état de Supabase, ni l'application de la PR #97, qui n'a pas été appliquée.
 
-## 11. Vérifié — état de GitHub, Supabase et des automatisations le 11 décembre 2026
+## 11. Historique — état de GitHub, Supabase et des automatisations le 11 décembre 2026 avant l'application de S0
 
-Relevé effectué après la fusion de la PR #97 et avant la présente mise à jour documentaire. Le commit de référence de `main` est `c4024838fb8f259664d930e4c122dc84a2b16b6b` (15:41:55 UTC). Les éléments ci-dessous décrivent les contrôles réalisés pendant cette mission ; ils devront être revérifiés lors d’une reprise ultérieure.
+Relevé effectué après la fusion de la PR #97, mais avant l'application de la migration S0 en production et avant la PR #102. Le commit de référence de `main` était `c4024838fb8f259664d930e4c122dc84a2b16b6b` (15:41:55 UTC). Les constats Supabase ci-dessous décrivent cet état antérieur ; ils ne représentent plus les permissions actuelles des deux fonctions de publication visées par S0.
 
 ### GitHub
 
@@ -198,4 +195,29 @@ Relevé effectué après la fusion de la PR #97 et avant la présente mise à jo
 
 ### Conséquence pour la reprise
 
-La prochaine étape S0 reste la préparation d’une application contrôlée, pas son exécution automatique. Avant toute application, il faudra revérifier les appelants légitimes, le contenu SQL exact et les permissions actuelles, puis obtenir une autorisation explicite et distincte du propriétaire. La fonction `record_update_event_report_v1(jsonb)` constitue un sujet séparé, non couvert par la PR #97.
+À la date de ce relevé, l'application S0 restait à préparer. Elle a depuis été réalisée séparément, après autorisation explicite, puis vérifiée et versionnée par la PR #102 (voir sections 12 et 13). La fonction `record_update_event_report_v1(jsonb)` constitue un sujet séparé, non couvert par S0.
+
+## 13. Vérifié — état après application de S0 et fusion de la PR #102 (11 décembre 2026)
+
+Ce relevé complète les sections historiques précédentes. Les contrôles Supabase ont été refaits en lecture seule pendant la préparation de la présente mise à jour documentaire.
+
+### GitHub
+
+- `main` était au commit `331d4ffdafdb25141d12d652cb02c1e538143d78` au début de cette mission.
+- La PR #102 est fusionnée en squash ; le fichier de migration S0 est présent sur `main`.
+- Le contenu du fichier de migration a été comparé au texte enregistré dans `supabase_migrations.schema_migrations` pour la version `20261211155934` : les contenus correspondent exactement.
+
+### Supabase — contrôle ciblé en lecture seule
+
+- Le projet `mma-agenda` est `ACTIVE_HEALTHY` ; PostgreSQL est en version 17.11.
+- L'historique contient 34 migrations, dont `20261211155934_s0_restrict_publish_update_functions`.
+- Pour `public.publish_ufc_update_event_v1(uuid)` et `public.publish_update_event_v1(uuid)`, le propriétaire est `postgres` et `SECURITY DEFINER` reste actif.
+- Pour les deux fonctions, les ACL relues sont `{postgres=X/postgres,service_role=X/postgres}` : `PUBLIC`, `anon` et `authenticated` n'ont pas le droit `EXECUTE`, tandis que `service_role` le conserve.
+- Ce contrôle confirme les permissions ciblées par S0. Il ne constitue pas un nouvel audit exhaustif de Supabase.
+- Aucune fonction métier n'a été appelée et aucun workflow d'écriture n'a été déclenché pendant cette vérification. Aucun test applicatif de bout en bout n'est revendiqué.
+
+### Point de reprise
+
+- S0 est appliqué en production, vérifié sur les permissions effectives et versionné dans GitHub.
+- `record_update_event_report_v1(jsonb)` reste un sujet de sécurité distinct, non couvert par S0 et non réexaminé pendant ce contrôle ciblé.
+- Les autres écarts historiques de l'inventaire des migrations et les sujets de la feuille de route restent à traiter séparément, en lecture seule avant toute proposition d'écriture.

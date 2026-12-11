@@ -1,6 +1,6 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
-Dernière révision proposée : 10 décembre 2026.
+Dernière révision : 11 décembre 2026 (après la fusion de la PR #102).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. Le [README](../README.md) et les guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
