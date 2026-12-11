@@ -19,7 +19,21 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mma_agenda_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mma_agenda_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,6 +52,17 @@ jobs:
           status=$?
           printf '%s' "$status" > ../reports/collector-tests.exit
           exit "$status"
+      - name: Exécuter les tests d'intégration PostgreSQL du publieur PFL
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: mma_agenda_test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -f tests/postgres/pfl_position_publisher.sql
       - name: Préparer le rapport de diagnostic
         if: always()
         run: |
