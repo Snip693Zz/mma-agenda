@@ -290,3 +290,34 @@ L'échec du workflow est donc un refus de validation attendu par les nouveaux ga
 - Aucune migration ni modification de schéma, fonction ou permission Supabase n'a été réalisée dans le cadre de PFL-01. Aucun nouveau mécanisme de publication automatique PFL n'a été activé.
 - PFL-01 peut être considérée comme terminée sur le plan du code et de son intégration. Les sujets Kigali, couverture du listing et validation humaine des divergences restent des suites ouvertes, à traiter dans des missions distinctes et après vérification en lecture seule.
 - `AI_CONTEXT.md` n'a pas été modifié : cette mission n'introduit pas de nouvelle règle durable de collaboration ou de reprise.
+
+
+## 15. Vérifié — fusion de la PR #106 et lancement des workflows (11 décembre 2026)
+
+### GitHub
+
+- La PR #106, « fix(pfl): normalize punctuation in event identity », a été fusionnée en squash le 11 décembre 2026 à 20:47:17 UTC.
+- Commit de fusion sur `main` : `8d4a699e2d4650b75cdf6d734f2aec4113889519` ; parent : `76cc02b76ce02b8924249e7934f8b1c6dd1d803b`.
+- Deux fichiers modifiés : `collector/pfl_primary_identity.py` et `collector/test_pfl_primary_identity.py`. La normalisation de ponctuation corrige le faux négatif d’identité PFL Africa: Kigali. Aucun workflow, fichier de migration ou code Supabase n’a été modifié par cette PR.
+
+### Workflows déclenchés par le push sur `main`
+
+Contrôle de l’API GitHub effectué après la fusion ; les états ci-dessous sont ceux observés à 20:49 UTC environ.
+
+- Run `48872455298` — tests des modules Python : terminé avec succès.
+- Run `48872454315` — GitHub Pages build and deployment : terminé avec succès. Ce résultat ne remplace pas un contrôle visuel du site public.
+- Run `48872455396` — découverte MMA sans écriture : encore en cours au dernier contrôle.
+- Run `48872455362` — rafraîchissement quotidien UFC/PFL : encore en cours au dernier contrôle. Aucun résultat final ni bilan complet des écritures de ce run n’est encore établi.
+
+Liens : [run quotidien](https://github.com/Snip693Zz/mma-agenda/actions/runs/48872455362), [découverte sans écriture](https://github.com/Snip693Zz/mma-agenda/actions/runs/48872455396), [tests Python](https://github.com/Snip693Zz/mma-agenda/actions/runs/48872455298), [déploiement Pages](https://github.com/Snip693Zz/mma-agenda/actions/runs/48872454315).
+
+### Portée réelle de la correction
+
+- La PR #106 corrige la reconnaissance de l’identité Kigali ; elle ne transforme pas, à elle seule, les voies de création, de rapprochement ou de publication PFL en chaîne entièrement automatique.
+- Le run quotidien précédent #48846908994 avait bloqué la réconciliation sur `event_identity_unverified` pour Kigali. Le run déclenché après la fusion doit être contrôlé avant de conclure que ce cas est résolu en exécution.
+- Les mécanismes de création d’événements et de cartes PFL, ainsi que leurs conditions de publication, restent à évaluer séparément. La présence d’un workflow ou d’une variable active ne prouve pas une publication réelle.
+- Aucune vérification du site public ni de la publication effective de nouvelles données n’est revendiquée dans cette mise à jour.
+
+### Décision durable
+
+La règle d’or d’automatisation totale et la politique de publication des trois niveaux de fiabilité sont désormais formalisées dans `AI_CONTEXT.md`. Cette section ne prétend pas que la cible est déjà atteinte : les écarts de couverture et les voies encore bloquées ou manuelles restent à inventorier et à traiter dans les prochaines missions.
