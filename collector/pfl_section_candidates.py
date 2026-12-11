@@ -109,9 +109,9 @@ def extract_section_assignments(html, source_url):
             return 'unassigned', None
         text = ' '.join(heading_text(node).split())
         normalized = text.casefold()
-        main = bool(re.search(r'\\bmain\\s+card\\b|\\bcarte\\s+principale\\b', normalized))
+        main = bool(re.search(r'\bmain\s+card\b|\bcarte\s+principale\b', normalized))
         early = bool(re.search(
-            r'\\b(?:early\\s+card|prelims?|preliminary\\s+card)\\b|\\bcarte\\s+préliminaire\\b|\\bcarte\\s+preliminaire\\b',
+            r'\b(?:early\s+card|prelims?|preliminary\s+card)\b|\bcarte\s+préliminaire\b|\bcarte\s+preliminaire\b',
             normalized,
         ))
         explicit = 'main_card' if main and not early else 'early_card' if early and not main else None
