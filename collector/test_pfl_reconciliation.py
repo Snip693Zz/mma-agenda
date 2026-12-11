@@ -215,3 +215,16 @@ def test_known_section_is_not_mapped_to_a_different_card_name():
     assert report['section_detection']['allocation'] == 'unassigned'
     assert all(p['payload']['card_position'] is None for p in report['proposals'])
     assert all(p['payload']['allocation'] == 'unassigned' for p in report['proposals'])
+
+
+
+def test_single_full_card_can_receive_one_explicit_source_section():
+    html = HTML.replace(
+        '<div id="fight_card_component">',
+        '<div id="fight_card_component"><h2>Main Card</h2>',
+    )
+    cards = [{'event_id': EVENT['id'], 'position': 7, 'is_active': True, 'name': 'Carte complète'}]
+    report = reconcile_event(EVENT, [], html, cards=cards)
+    assert report['section_detection']['allocation'] == 'complete'
+    assert all(p['payload']['card_position'] == 7 for p in report['proposals'])
+    assert all(p['payload']['allocation'] == 'main_card' for p in report['proposals'])

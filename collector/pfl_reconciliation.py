@@ -245,7 +245,9 @@ def _card_section_positions(cards: list[dict], section_rows: list[dict]) -> dict
         if len(matches) == 1:
             positions[section] = matches[0]['position']
     observed_sections = {row.get('section') for row in section_rows if row.get('section') != 'unassigned'}
-    if len(active) == 1 and len(observed_sections) == 1 and not positions:
+    if (len(active) == 1 and len(observed_sections) == 1 and not positions
+            and ' '.join(str(active[0].get('name') or '').casefold().split())
+            in {'carte complète', 'carte complete', 'full card', 'complete card'}):
         positions[next(iter(observed_sections))] = active[0]['position']
     return positions
 
