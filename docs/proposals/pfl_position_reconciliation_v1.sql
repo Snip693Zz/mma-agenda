@@ -166,8 +166,7 @@ BEGIN
   END;
   IF v_generated_at IS NULL
      OR v_generated_at < v_now - make_interval(secs => v_policy.max_age_seconds)
-     OR v_generated_at > v_now + interval '5 minutes'
-     OR v_event.updated_at > v_generated_at THEN
+     OR v_generated_at > v_now + interval '5 minutes' THEN
     RETURN jsonb_build_object('status', 'review_required', 'reason', 'report_stale_or_event_changed',
                               'agenda_writes', false);
   END IF;
@@ -255,6 +254,12 @@ BEGIN
                                 'reason', 'publication_parent_in_unexpected_state',
                                 'agenda_writes', false);
     END IF;
+  END IF;
+
+  -- Hors relance idempotente, toute modification de l'événement après le rapport bloque.
+  IF v_event.updated_at > v_generated_at THEN
+    RETURN jsonb_build_object('status', 'review_required', 'reason', 'report_stale_or_event_changed',
+                              'agenda_writes', false);
   END IF;
 
   -- Vérifier que les cartes actives n'ont ni changé de nom, ni changé de position depuis le rapport.
