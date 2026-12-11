@@ -86,12 +86,12 @@ Aucun de ces points n'est établi. Ils sont à traiter en lecture seule avant to
 
 ## 7. Prochaines tâches proposées — non engagées
 
-1. Vérifier périodiquement les droits effectifs des fonctions sensibles et maintenir l’alignement entre les migrations enregistrées dans Supabase et les fichiers versionnés dans GitHub. La migration S0 a été appliquée et versionnée (voir section 12).
+1. Vérifier périodiquement les droits effectifs des fonctions sensibles et maintenir l’alignement entre les migrations enregistrées dans Supabase et les fichiers versionnés dans GitHub. La migration S0 a été appliquée en production ; son fichier de migration est présent dans la PR #102, en attente de fusion (voir section 12).
 2. Vérifier les exécutions planifiées, la fraîcheur du secours et les interactions entre workflows d'écriture.
 3. Définir le cycle de vie des propositions en attente, expirées et bloquées.
 4. Compléter la couverture des sources et la qualité des données ; préparer l'alignement des migrations et des tests selon [ROADMAP.md](ROADMAP.md).
 
-## 12. Vérifié — application de la migration S0 et alignement documentaire (11 décembre 2026)
+## 12. Vérifié — application de la migration S0 et versionnement GitHub proposé par la PR #102 (11 décembre 2026)
 
 La migration S0 a été appliquée au projet Supabase de production `mma-agenda`, après autorisation explicite du propriétaire. Le résultat de l’outil d’application était `success=true`.
 
@@ -105,10 +105,11 @@ La migration S0 a été appliquée au projet Supabase de production `mma-agenda`
 - Le texte enregistré dans `supabase_migrations.schema_migrations` a été relu. Il correspond au bloc SQL appliqué.
 - Aucune fonction métier n’a été appelée pendant cette intervention ; aucune donnée d’événement, de combat ou de journal métier n’a été volontairement modifiée.
 
-### GitHub — versionnement à finaliser par la PR documentaire
+### GitHub — versionnement proposé dans la PR #102
 
-- La migration est proposée au versionnement sous le chemin `supabase/migrations/20261211155934_s0_restrict_publish_update_functions.sql`, avec le même bloc SQL que celui enregistré dans Supabase.
-- La présente section consigne les vérifications de production effectuées le 11 décembre. La PR documentaire en cours doit permettre de comparer le fichier versionné au texte de la migration enregistrée.
+- Le fichier `supabase/migrations/20261211155934_s0_restrict_publish_update_functions.sql` est présent dans la PR #102, avec le même bloc SQL que celui enregistré dans Supabase.
+- Une comparaison directe du contenu du fichier avec le texte enregistré dans `supabase_migrations.schema_migrations` a confirmé leur identité exacte.
+- Après fusion de la PR #102, ce fichier sera présent sur `main` et l'historique GitHub sera aligné avec la migration déjà enregistrée dans Supabase.
 - La restriction S0 ne couvre pas `record_update_event_report_v1(jsonb)`, qui reste un sujet distinct à analyser séparément.
 
 ## 8. Point de reprise
@@ -198,4 +199,3 @@ Relevé effectué après la fusion de la PR #97 et avant la présente mise à jo
 ### Conséquence pour la reprise
 
 La prochaine étape S0 reste la préparation d’une application contrôlée, pas son exécution automatique. Avant toute application, il faudra revérifier les appelants légitimes, le contenu SQL exact et les permissions actuelles, puis obtenir une autorisation explicite et distincte du propriétaire. La fonction `record_update_event_report_v1(jsonb)` constitue un sujet séparé, non couvert par la PR #97.
-
