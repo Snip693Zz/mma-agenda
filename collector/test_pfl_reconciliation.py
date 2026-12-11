@@ -228,3 +228,122 @@ def test_single_full_card_can_receive_one_explicit_source_section():
     assert report['section_detection']['allocation'] == 'complete'
     assert all(p['payload']['card_position'] == 7 for p in report['proposals'])
     assert all(p['payload']['allocation'] == 'main_card' for p in report['proposals'])
+
+
+def _kigali_position_fixture():
+    main = [
+        ('Shido Boris Esperança', 'David Samuel'),
+        ('Patrick Ocheme', 'Hussain Al Kurdi'),
+        ('Dwight Joseph', 'Raphael Uchegbu'),
+        ('Juliet Ukah', 'Benita Van Rooij'),
+        ('Justin Clarke', 'Kevin Odongo Ochieno'),
+    ]
+    early = [
+        ('Jordan Fongno', 'Emmanuel Lamptey'),
+        ('Rivaldo Pereira', 'Mouhamed Tafsir Ba'),
+        ('Felista Mugo', 'Sephora Kiala'),
+        ('Dona Salim Zigui', 'Berci Noel Moufouha'),
+        ('Boule Godogo', 'Ridouan Errami'),
+        ('Yahaya Yahuza', 'Eslam Abdelbaset'),
+        ('Cornel Thompson', 'Dieye Mor'),
+        ('Bilal Lamkhanat', 'Isaac Omeda'),
+    ]
+
+    def markup(pair, index):
+        a, b = pair
+        slug_a = a.casefold().replace(' ', '-')
+        slug_b = b.casefold().replace(' ', '-')
+        return (
+            f'<div class="matchupRow" id="fight-{index}">'
+            f'<a href="/fighter/{slug_a}">{a}</a>'
+            f'<a href="/fighter/{slug_b}">{b}</a></div>'
+        )
+
+    html = (
+        '<html><body><h1>PFL Kigali</h1><p>12 décembre 2026</p>'
+        '<div id="fight_card_component">'
+        '<h2 id="main-tab">Main Card</h2>'
+        + ''.join(markup(pair, i) for i, pair in enumerate(main))
+        + '<h2 id="prelim-tab">Early Card</h2>'
+        + ''.join(markup(pair, i + len(main)) for i, pair in enumerate(early))
+        + '</div></body></html>'
+    )
+    event = {
+        'id': 'pfl-auto-a432f4a152c8',
+        'title': 'PFL Africa: Kigali',
+        'date': '2026-12-12',
+        'url': 'https://pflmma.com/event/pfl-africa-kigali-2026',
+        'official': True,
+    }
+    cards = [
+        {'event_id': event['id'], 'position': 0, 'is_active': True, 'name': 'Early Card'},
+        {'event_id': event['id'], 'position': 1, 'is_active': True, 'name': 'Carte principale'},
+    ]
+    existing = [
+        {'fighter_a': 'Felista Mugo', 'fighter_b': 'Sephora Kiala', 'card_position': 0, 'position': 0},
+        {'fighter_a': 'Boule Godogo', 'fighter_b': 'Ridouan Errami', 'card_position': 0, 'position': 1},
+        {'fighter_a': 'Shido Boris Esperança', 'fighter_b': 'David Samuel', 'card_position': 1, 'position': 0},
+        {'fighter_a': 'Dwight Joseph', 'fighter_b': 'Raphael Uchegbu', 'card_position': 1, 'position': 1},
+        {'fighter_a': 'Juliet Ukah', 'fighter_b': 'Benita Van Rooij', 'card_position': 1, 'position': 2},
+    ]
+    return event, cards, existing, html
+
+
+def test_kigali_plan_reindexes_existing_fights_and_detects_insert_collisions():
+    event, cards, existing, html = _kigali_position_fixture()
+    report = reconcile_event(event, existing, html, cards=cards)
+    plan = report['position_reconciliation']
+
+    assert report['section_detection']['counts'] == {'main_card': 5, 'early_card': 8}
+    assert report['summary']['add_fight'] == 8
+    assert plan['status'] == 'ready'
+    assert plan['write_plan_valid'] is True
+    assert plan['write_implemented'] is False
+    assert plan['requires_atomic_transaction'] is True
+    assert plan['final_positions_unique'] is True
+    assert len(plan['desired_fights']) == 13
+    assert len(plan['position_updates']) == 4
+    assert len(plan['new_fights']) == 8
+    assert len(plan['occupied_target_collisions']) == 3
+
+    updates = {
+        (item['fighter_a'], item['fighter_b']): (item['from'], item['to'])
+        for item in plan['position_updates']
+    }
+    assert updates[('Dwight Joseph', 'Raphael Uchegbu')] == (
+        {'card_position': 1, 'position': 1},
+        {'card_position': 1, 'position': 2},
+    )
+    assert updates[('Juliet Ukah', 'Benita Van Rooij')] == (
+        {'card_position': 1, 'position': 2},
+        {'card_position': 1, 'position': 3},
+    )
+    assert updates[('Felista Mugo', 'Sephora Kiala')] == (
+        {'card_position': 0, 'position': 0},
+        {'card_position': 0, 'position': 2},
+    )
+    assert updates[('Boule Godogo', 'Ridouan Errami')] == (
+        {'card_position': 0, 'position': 1},
+        {'card_position': 0, 'position': 4},
+    )
+    final_slots = {
+        (item['card_position'], item['position'])
+        for item in plan['desired_fights']
+    }
+    assert len(final_slots) == 13
+
+
+def test_incomplete_section_detection_blocks_all_position_reconciliation():
+    event, cards, existing, html = _kigali_position_fixture()
+    html = html.replace(
+        '<h2 id="prelim-tab">Early Card</h2>',
+        '<h2 id="unknown-tab">Other fights</h2>',
+    )
+    report = reconcile_event(event, existing, html, cards=cards)
+    plan = report['position_reconciliation']
+
+    assert report['section_detection']['allocation'] == 'partial'
+    assert plan['status'] == 'blocked'
+    assert plan['write_plan_valid'] is False
+    assert plan['position_updates'] == []
+    assert plan['new_fights'] == []
