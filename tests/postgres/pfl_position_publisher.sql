@@ -16,31 +16,51 @@ CREATE TABLE public.events (
 );
 CREATE TABLE public.event_cards (
   event_id text NOT NULL, position integer NOT NULL, is_active boolean NOT NULL,
-  name text NOT NULL, PRIMARY KEY(event_id, position)
+  name text NOT NULL, level text NOT NULL DEFAULT 'secondary'
+    CHECK (level = ANY (ARRAY['official','confirmed','secondary'])),
+  source text NOT NULL DEFAULT '', extra jsonb NOT NULL DEFAULT '{}'::jsonb,
+  PRIMARY KEY(event_id, position), CHECK(position >= 0),
+  FOREIGN KEY(event_id) REFERENCES public.events(id)
 );
 CREATE TABLE public.fights (
   event_id text NOT NULL, card_position integer NOT NULL, position integer NOT NULL,
-  fighter_a text NOT NULL, fighter_b text NOT NULL,
-  PRIMARY KEY(event_id, card_position, position)
+  fighter_a text NOT NULL CHECK (length(btrim(fighter_a)) > 0),
+  fighter_b text NOT NULL CHECK (length(btrim(fighter_b)) > 0),
+  PRIMARY KEY(event_id, card_position, position), CHECK(position >= 0),
+  FOREIGN KEY(event_id, card_position) REFERENCES public.event_cards(event_id, position)
 );
 CREATE TABLE public.ingest_runs (
-  id uuid PRIMARY KEY, status text NOT NULL, source_report text NOT NULL,
-  extra jsonb NOT NULL, source_sha256 text NOT NULL, started_at timestamptz NOT NULL
+  id uuid PRIMARY KEY, status text NOT NULL CHECK (status = ANY (ARRAY['running','success','failed'])),
+  source_report text NOT NULL, extra jsonb NOT NULL,
+  source_sha256 text NOT NULL, started_at timestamptz NOT NULL,
+  finished_at timestamptz, events_observed integer NOT NULL DEFAULT 0,
+  fights_observed integer NOT NULL DEFAULT 0, errors integer NOT NULL DEFAULT 0
 );
 CREATE TABLE public.proposals (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ingest_run_id uuid, kind text NOT NULL,
   status text NOT NULL, source_url text, source_kind text, event_id text NOT NULL,
-  payload jsonb NOT NULL, evidence jsonb NOT NULL DEFAULT '{}'::jsonb,
-  reason text, auto_publishable boolean NOT NULL DEFAULT false,
-  expires_at timestamptz, journal_key text, updated_at timestamptz NOT NULL DEFAULT now()
+  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
+  evidence jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(evidence) = 'object'),
+  reason text NOT NULL DEFAULT '', auto_publishable boolean NOT NULL DEFAULT false,
+  expires_at timestamptz, journal_key text, updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (kind = ANY (ARRAY['create_event','add_fight','update_event','review_discrepancy','watch_only','card_update'])),
+  CHECK (status = ANY (ARRAY['pending','auto_publishable','published','rejected','blocked'])),
+  CHECK (source_kind = ANY (ARRAY['official','secondary'])),
+  FOREIGN KEY(ingest_run_id) REFERENCES public.ingest_runs(id)
 );
+CREATE UNIQUE INDEX proposals_event_kind_journal_key_uq
+  ON public.proposals(event_id, kind, journal_key) WHERE journal_key IS NOT NULL;
 CREATE TABLE public.proposal_decisions (
   proposal_id uuid NOT NULL, decision text NOT NULL, decided_by text NOT NULL,
-  reason text, evidence jsonb NOT NULL
+  reason text NOT NULL DEFAULT '', evidence jsonb NOT NULL DEFAULT '{}'::jsonb,
+  CHECK (decision = ANY (ARRAY['accepted','rejected','blocked','published'])),
+  FOREIGN KEY(proposal_id) REFERENCES public.proposals(id)
 );
 CREATE TABLE public.publication_log (
   proposal_id uuid NOT NULL, target_table text NOT NULL, target_key text NOT NULL,
-  operation text NOT NULL, payload jsonb NOT NULL, source_sha256 text NOT NULL
+  operation text NOT NULL CHECK (operation = ANY (ARRAY['insert','update'])),
+  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
+  source_sha256 text NOT NULL, FOREIGN KEY(proposal_id) REFERENCES public.proposals(id)
 );
 
 CREATE FUNCTION public.publication_url_v1(p_url text, p_keep_query boolean)
