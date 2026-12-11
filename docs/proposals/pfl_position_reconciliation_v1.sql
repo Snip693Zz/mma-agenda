@@ -101,6 +101,7 @@ DECLARE
   v_card integer;
   v_position integer;
   v_name text;
+  v_parent_plan_sha text;
 BEGIN
   IF p_run_id IS NULL OR p_event_id IS NULL OR btrim(p_event_id) = '' OR p_apply IS NULL THEN
     RAISE EXCEPTION 'Missing or invalid arguments';
@@ -241,12 +242,12 @@ BEGIN
   IF p_apply THEN
     v_journal_key := 'pfl-position-v1:' || p_event_id || ':' || p_run_id::text;
     SELECT id, status, payload->>'plan_sha256'
-      INTO v_parent_id, v_parent_status, v_name
+      INTO v_parent_id, v_parent_status, v_parent_plan_sha
     FROM public.proposals
     WHERE event_id = p_event_id AND kind = 'card_update' AND journal_key = v_journal_key
     FOR UPDATE;
     IF FOUND THEN
-      IF v_parent_status = 'published' AND v_name = v_plan_sha THEN
+      IF v_parent_status = 'published' AND v_parent_plan_sha = v_plan_sha THEN
         RETURN jsonb_build_object('status', 'already_published', 'event_id', p_event_id,
                                   'agenda_writes', false, 'journal_writes', false);
       END IF;
