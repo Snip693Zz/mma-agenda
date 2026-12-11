@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Environnement PostgreSQL jetable : aucune connexion ni donnée Supabase.
 CREATE SCHEMA extensions;
@@ -49,7 +49,7 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $$
     ELSE regexp_replace(lower(btrim(p_url)), '/+$', '') END
 $$;
 
-\\ir ../../docs/proposals/pfl_position_reconciliation_v1.sql
+\ir ../../docs/proposals/pfl_position_reconciliation_v1.sql
 
 -- Construit un rapport réaliste avec deux combats à permuter et un nouveau combat.
 CREATE FUNCTION public.test_seed_event(p_event_id text, p_run_id uuid)
