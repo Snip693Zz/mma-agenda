@@ -125,22 +125,23 @@ def extract_section_assignments(html, source_url):
             return 'unassigned', None
         return section, {'id': identifier, 'text': text, 'method': 'official_heading_or_tab_id'}
 
-    current, evidence = 'unassigned', None
-
-    def visit(node):
-        nonlocal current, evidence
-        if node is not component and 'matchupRow' in (node.attrs.get('class') or '').split():
-            result['rows'].append({
-                'row_index': len(result['rows']),
-                'row_id': node.attrs.get('id'),
-                'section': current,
-                'evidence': evidence,
-            })
-            return
-        if re.fullmatch(r'h[1-6]', node.tag):
-            current, evidence = classify_heading(node)
-        for child in node.children:
-            visit(child)
+    def visit(parent, inherited_section='unassigned', inherited_evidence=None):
+        # A heading governs subsequent rows inside its own container, but must
+        # not leak into sibling containers outside that scope.
+        current, evidence = inherited_section, inherited_evidence
+        for node in parent.children:
+            if 'matchupRow' in (node.attrs.get('class') or '').split():
+                result['rows'].append({
+                    'row_index': len(result['rows']),
+                    'row_id': node.attrs.get('id'),
+                    'section': current,
+                    'evidence': evidence,
+                })
+                continue
+            if re.fullmatch(r'h[1-6]', node.tag):
+                current, evidence = classify_heading(node)
+            else:
+                visit(node, current, evidence)
 
     visit(component)
     result['counts'] = dict(Counter(row['section'] for row in result['rows']))
