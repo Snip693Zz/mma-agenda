@@ -31,15 +31,15 @@ except ImportError:
 
 try:
     from .pfl_primary_identity import primary_identity_matches
-    from .pfl_section_candidates import TextTree
+    from .pfl_section_candidates import TextTree, extract_section_assignments
 except ImportError:
     from pfl_primary_identity import primary_identity_matches
-    from pfl_section_candidates import TextTree
+    from pfl_section_candidates import TextTree, extract_section_assignments
 
 try:
-    from .update_reconciliation import compare_event, summarize
+    from .update_reconciliation import compare_event, summarize, pair_key
 except ImportError:
-    from update_reconciliation import compare_event, summarize
+    from update_reconciliation import compare_event, summarize, pair_key
 PFL_HOSTS = {'pflmma.com', 'www.pflmma.com'}
 TAG_RE = re.compile(r'<[^>]+>')
 NOISE = ('pfl record', 'career record', 'professional record', 'winner', 'method', 'round', 'time', 'faceoff', 'face-off')
@@ -207,21 +207,83 @@ def active_card_fights(event_id: str, fights: list[dict], cards: list[dict]) -> 
 
 
 def guard_unknown_allocation(proposals: list[dict]) -> None:
-    """The structured extractor supplies order, not a validated card allocation."""
+    """Keep only section allocations backed by an explicit official heading."""
     for proposal in proposals:
         proposal['auto_publishable'] = False
         if proposal['kind'] != 'add_fight':
             continue
         payload = proposal['payload']
-        payload['card_position'] = None
-        payload['allocation'] = 'unassigned'
-        proposal['evidence']['allocation'] = 'unassigned'
-        proposal['evidence']['source_position'] = payload.get('position')
-        proposal['evidence']['publication_requires_card_assignment'] = True
-        proposal['reason'] += ' ; répartition de carte non validée, affectation requise avant publication'
+        allocation = payload.get('allocation')
+        card_position = payload.get('card_position')
+        if allocation in ('main_card', 'early_card') and type(card_position) is int:
+            proposal['evidence']['allocation'] = allocation
+            proposal['evidence']['card_section'] = payload.get('card_section_evidence')
+            proposal['evidence']['source_position'] = payload.get('position')
+            proposal['evidence']['publication_requires_card_assignment'] = False
+            proposal['reason'] += ' ; section identifiée dans la fiche officielle'
+        else:
+            payload['card_position'] = None
+            payload['allocation'] = 'unassigned'
+            proposal['evidence']['allocation'] = 'unassigned'
+            proposal['evidence']['source_position'] = payload.get('position')
+            proposal['evidence']['publication_requires_card_assignment'] = True
+            proposal['reason'] += ' ; répartition de carte non validée, affectation requise avant publication'
 
 
-def reconcile_event(event: dict, existing_fights: list[dict], html: str, discovery: dict | None = None) -> dict:
+def _card_section_positions(cards: list[dict], section_rows: list[dict]) -> dict[str, int]:
+    """Map source section labels to existing active event_cards positions."""
+    active = [card for card in cards if card.get('is_active') is True
+              and type(card.get('position')) is int]
+    aliases = {
+        'main_card': {'main card', 'carte principale'},
+        'early_card': {'early card', 'preliminary card', 'prelims', 'prelim', 'carte preliminaire', 'carte préliminaire'},
+    }
+    positions: dict[str, int] = {}
+    for section, names in aliases.items():
+        matches = [card for card in active
+                   if ' '.join(str(card.get('name') or '').casefold().split()) in names]
+        if len(matches) == 1:
+            positions[section] = matches[0]['position']
+    observed_sections = {row.get('section') for row in section_rows if row.get('section') != 'unassigned'}
+    if len(active) == 1 and len(observed_sections) == 1 and not positions:
+        positions[next(iter(observed_sections))] = active[0]['position']
+    return positions
+
+
+def allocate_observed_sections(observed: list[dict], html: str, source_url: str,
+                               cards: list[dict] | None = None) -> dict:
+    """Apply a section only when every structural row maps one-to-one to an extracted fight."""
+    report = extract_section_assignments(html, source_url)
+    if len(report.get('rows', [])) != len(observed):
+        for index, fight in enumerate(observed):
+            fight.update(card_position=None, allocation='unassigned', position=index)
+        report['allocation'] = 'unassigned'
+        if not report.get('reason'):
+            report['reason'] = 'section_rows_do_not_match_extracted_fights'
+        return report
+
+    positions = _card_section_positions(cards or [], report['rows'])
+    counters: dict[str, int] = {}
+    assigned = 0
+    for index, (fight, row) in enumerate(zip(observed, report['rows'])):
+        section = row.get('section')
+        card_position = positions.get(section)
+        if type(card_position) is int:
+            fight['card_position'] = card_position
+            fight['allocation'] = section
+            fight['position'] = counters.get(section, 0)
+            fight['card_section_evidence'] = row.get('evidence')
+            counters[section] = fight['position'] + 1
+            assigned += 1
+        else:
+            fight.update(card_position=None, allocation='unassigned', position=index)
+    report['allocation'] = 'complete' if assigned == len(observed) and observed else 'partial' if assigned else 'unassigned'
+    report['mapped_card_positions'] = positions
+    return report
+
+
+def reconcile_event(event: dict, existing_fights: list[dict], html: str, discovery: dict | None = None,
+                    cards: list[dict] | None = None) -> dict:
     source_url = str(event.get('url') or '')
     page_html = ''
     if discovery:
@@ -229,9 +291,7 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
         html = str(discovery.get('card_html') or html)
         page_html = str(discovery.get('page_html') or '')
     observed = extract_structured_fights(html, source_url, allow_fragment=True)
-    for fight in observed:
-        fight['card_position'] = None
-        fight['allocation'] = 'unassigned'
+    section_report = allocate_observed_sections(observed, html, source_url, cards)
     source_kind = 'official' if event.get('official') else 'secondary'
     if discovery:
         observed_date = str(discovery.get('date') or '')
@@ -250,6 +310,15 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
     proposals = []
     if validation['can_reconcile'] and observed:
         proposals = compare_event(payload_event, existing_fights, observed)
+        observed_by_key = {pair_key(fight): fight for fight in observed}
+        for proposal in proposals:
+            if proposal.get('kind') != 'add_fight':
+                continue
+            fight = observed_by_key.get(pair_key(proposal.get('payload') or {}))
+            if fight:
+                proposal['payload']['allocation'] = fight.get('allocation', 'unassigned')
+                if fight.get('card_section_evidence'):
+                    proposal['payload']['card_section_evidence'] = fight['card_section_evidence']
         guard_unknown_allocation(proposals)
     return {
         'event_id': event.get('id'),
@@ -257,6 +326,7 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
         'source_url': source_url,
         'source_validation': validation,
         'observed_fights': observed,
+        'section_detection': section_report,
         'proposals': proposals,
         'summary': summarize(proposals),
     }
@@ -291,10 +361,12 @@ def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fet
                 if not discovery.get('date') or not discovery.get('card_html') or not discovery.get('page_html'):
                     errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_candidate_incomplete'})
                     continue
-                result = reconcile_event(event, existing, '', discovery)
+                event_cards = [card for card in cards if card.get('event_id') == event['id'] and card.get('is_active') is True]
+                result = reconcile_event(event, existing, '', discovery, cards=event_cards)
             else:
+                event_cards = [card for card in cards if card.get('event_id') == event['id'] and card.get('is_active') is True]
                 html = fetcher(event.get('url') or '')
-                result = reconcile_event(event, existing, html)
+                result = reconcile_event(event, existing, html, cards=event_cards)
             reports.append(result)
             matched_events += 1
             if not result['source_validation'].get('can_reconcile'):
@@ -355,7 +427,7 @@ def main() -> int:
     cards = []
     if events:
         event_ids = [event['id'] for event in events]
-        cards = client.table('event_cards').select('event_id,position,is_active').in_('event_id', event_ids).execute().data or []
+        cards = client.table('event_cards').select('event_id,position,is_active,name').in_('event_id', event_ids).execute().data or []
         fights = client.table('fights').select('event_id,card_position,position,fighter_a,fighter_b').in_('event_id', event_ids).execute().data or []
         for fight in fights:
             fights_by_event.setdefault(fight['event_id'], []).append(fight)
