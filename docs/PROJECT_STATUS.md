@@ -86,7 +86,7 @@ Aucun de ces points n'est établi. Ils sont à traiter en lecture seule avant to
 
 ## 7. Prochaines tâches proposées — non engagées
 
-1. Revoir en priorité les permissions Supabase, en lecture seule avant de soumettre toute correction à validation.
+1. Préparer l’application contrôlée de S0 : la proposition SQL est fusionnée dans `docs/proposals/s0_restrict_publish_update_functions.sql`, mais elle n’est pas appliquée. Les droits `EXECUTE` des deux fonctions ont été revérifiés le 11 décembre. Toute application sur Supabase exige une autorisation distincte et une vérification finale des appelants légitimes.
 2. Vérifier les exécutions planifiées, la fraîcheur du secours et les interactions entre workflows d'écriture.
 3. Définir le cycle de vie des propositions en attente, expirées et bloquées.
 4. Compléter la couverture des sources et la qualité des données ; préparer l'alignement des migrations et des tests selon [ROADMAP.md](ROADMAP.md).
@@ -102,10 +102,12 @@ La dernière mise à jour du statut intégrée à `main` avant celle-ci est
 la PR #98, fusionnée le 11 décembre 2026 à 07:03 UTC (commit de fusion
 `0e7ad0a`).
 
-La PR #97 constitue une proposition documentaire de sécurisation
-des permissions de publication. Elle reste ouverte, en brouillon
-et non fusionnée. L'historique de son état figure en section 9 ;
-le dernier relevé figure en section 10.
+La PR #97 a été fusionnée le 11 décembre 2026 au commit
+`c4024838fb8f259664d930e4c122dc84a2b16b6b`. Elle ajoute uniquement
+la proposition SQL `docs/proposals/s0_restrict_publish_update_functions.sql`.
+Cette proposition est documentaire : elle n’a pas été exécutée sur Supabase.
+Les permissions en production restent donc à corriger, après validation
+distincte du propriétaire.
 
 Dans une nouvelle conversation, appliquer la procédure de reprise
 d'AI_CONTEXT.md. Relire `AI_CONTEXT.md`, `PROJECT_STATUS.md` et
@@ -144,3 +146,36 @@ Relevé vers 08h20, heure de Paris. Le commit indiqué est celui de `main` obser
 - La PR #97 reste ouverte, en brouillon et non fusionnée. Sa tête est toujours `18f7b3dc7bc3a8bb0d1b20f52f98d67d6b8cd434` et elle ne modifie que `docs/proposals/s0_restrict_publish_update_functions.sql`. C'est la seule PR ouverte.
 - Les branches `docs/ai-collaboration-20261211` et `docs/status-s0-pr97` existent encore. Aucun nettoyage n'a été décidé.
 - Ce relevé ne valide ni le site public, ni l'état de Supabase, ni l'application de la PR #97, qui n'a pas été appliquée.
+
+## 11. Vérifié — état de GitHub, Supabase et des automatisations le 11 décembre 2026
+
+Relevé effectué après la fusion de la PR #97 et avant la présente mise à jour documentaire. Le commit de référence de `main` est `c4024838fb8f259664d930e4c122dc84a2b16b6b` (15:41:55 UTC). Les éléments ci-dessous décrivent les contrôles réalisés pendant cette mission ; ils devront être revérifiés lors d’une reprise ultérieure.
+
+### GitHub
+
+- `main` pointe sur le commit `c4024838fb8f259664d930e4c122dc84a2b16b6b`, qui correspond à la fusion squash de la PR #97.
+- La PR #97 est fermée et fusionnée. Elle ne modifie que `docs/proposals/s0_restrict_publish_update_functions.sql` ; le fichier contient une proposition de restriction des droits `EXECUTE` aux fonctions de publication.
+- La proposition SQL est présente sur `main`, mais sa fusion dans GitHub ne signifie pas qu’elle a été appliquée à Supabase.
+- Aucun workflow n’a été relancé pendant cette mission. Aucun résultat de check `verify.yml` n’est revendiqué pour le commit de fusion de la PR #97.
+
+### Supabase — vérification en lecture seule
+
+- Le projet `mma-agenda` apparaît avec le statut `ACTIVE_HEALTHY`.
+- Le catalogue indique 33 migrations enregistrées. Aucune migration S0 correspondant à la proposition de la PR #97 n’est enregistrée.
+- Les fonctions `public.publish_ufc_update_event_v1(uuid)` et `public.publish_update_event_v1(uuid)` existent toujours, appartiennent à `postgres`, sont déclarées `SECURITY DEFINER` et ont `proacl = NULL`.
+- Les rôles `anon` et `authenticated` disposent toujours du droit `EXECUTE` sur ces deux fonctions, tout comme `service_role`. La restriction proposée n’est donc pas en vigueur en production.
+- Ces contrôles confirment l’état des permissions au moment du relevé ; ils ne constituent pas une preuve d’exploitation effective. Aucune fonction n’a été appelée et aucun SQL n’a été exécuté pendant cette vérification.
+
+### Automatisations — runs examinés
+
+- Le run quotidien #48648144351 (`daily-refresh.yml`), exécuté le 10 décembre vers 21:09 UTC, s’est terminé avec succès. Son artefact montre un mode de lecture pour les données métier de l’agenda : aucune écriture d’événement ou de combat, aucune publication UFC et aucune publication ou synchronisation de secours PFL n’ont été effectuées.
+- Ce run a néanmoins enregistré des écritures de journal et de propositions dans Supabase : le reçu indique `status=recorded`, `proposals_recorded=3` et `agenda_writes=false`. Le rapprochement PFL a également enregistré une proposition. Il ne faut donc pas décrire ce run comme dépourvu de toute écriture Supabase.
+- La publication PFL et la synchronisation de secours demandées dans ce run ont été bloquées par les garde-fous : `blocked_by_guardrails`, avec zéro publication et zéro synchronisation. Le contrôle du publisher UFC indiquait `disabled_verified`.
+- Le run de rapprochement PFL #48642673757, exécuté le 10 décembre vers 20:40 UTC, a échoué au contrôle final. Le rapport a été produit et enregistré, sans écriture métier de l’agenda. Pour trois événements (`pfl-lyon`, `pfl-auto-2c8e47fa0818` et `pfl-auto-a432f4a152c8`), des combats étaient présents en base mais aucun combat n’a été retourné par la source observée lors de ce contrôle.
+- Cette divergence indique un problème de récupération de source ou de rapprochement à examiner. Elle ne prouve ni perte ni suppression de combats en base.
+- Les runs examinés ne justifient pas de relancer les workflows d’écriture pour la mission S0. Aucun nouveau workflow n’a été déclenché pendant cette mission.
+
+### Conséquence pour la reprise
+
+La prochaine étape S0 reste la préparation d’une application contrôlée, pas son exécution automatique. Avant toute application, il faudra revérifier les appelants légitimes, le contenu SQL exact et les permissions actuelles, puis obtenir une autorisation explicite et distincte du propriétaire. La fonction `record_update_event_report_v1(jsonb)` constitue un sujet séparé, non couvert par la PR #97.
+
