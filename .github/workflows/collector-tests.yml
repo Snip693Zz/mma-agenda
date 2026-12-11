@@ -7,6 +7,11 @@ on:
     paths:
       - 'collector/**'
       - '.github/workflows/collector-tests.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'collector/**'
+      - '.github/workflows/collector-tests.yml'
 
 permissions:
   contents: read
