@@ -19,6 +19,9 @@ def _normalize(value):
     value = unescape(value or '')
     value = re.sub(r'\s*\|\s*Professional Fighters League\s*$', '', value, flags=re.IGNORECASE)
     value = ''.join(c for c in unicodedata.normalize('NFD', value) if not unicodedata.combining(c))
+    # Treat punctuation as word separators on both sides of the comparison.
+    # Replacing it with spaces avoids joining distinct words (e.g. "Africa:Kigali").
+    value = ''.join(' ' if unicodedata.category(c).startswith('P') else c for c in value)
     return ' '.join(value.split()).casefold()
 
 
