@@ -20,7 +20,9 @@
 -- Corps, paramètres, type de retour et propriétaire ne sont pas modifiés.
 -- Une fonction absente n'entraîne aucune action (simple notice).
 -- Prérequis : rôles anon, authenticated et service_role présents (plateforme Supabase).
--- Pas de BEGIN/COMMIT : le lanceur de migrations gère la transaction.
+-- Le bloc DO est une instruction PostgreSQL unique : ses modifications de droits sont atomiques.
+-- Il n'est pas établi qu'apply_migration exécute ce bloc et enregistre la migration
+-- dans supabase_migrations.schema_migrations au sein d'une même transaction.
 --
 -- Contrôles à exécuter APRÈS une éventuelle application (non exécutés ici) :
 --   select p.oid::regprocedure, p.proacl::text, pg_get_userbyid(p.proowner), md5(p.prosrc),
