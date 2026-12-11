@@ -65,6 +65,9 @@ class DailyDiscoveryTests(unittest.TestCase):
         self.assertFalse(report['database_writes'])
         self.assertEqual(report['summary']['new_candidates'], 1)
         self.assertEqual(report['summary']['pages_fetched'], 1)
+        self.assertEqual(report['baseline']['events'], [])
+        self.assertEqual(report['summary']['not_inspected'], 0)
+        self.assertFalse(report['summary']['truncated'])
         self.assertEqual(fetcher.calls, [LISTING_URL, EVENT_URL])
 
     def test_existing_event_is_not_proposed_for_creation(self):

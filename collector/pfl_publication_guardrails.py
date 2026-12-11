@@ -12,44 +12,40 @@ import hashlib
 import json
 from pathlib import Path
 
-
-def _canonical(value: str) -> str:
-    from urllib.parse import urlsplit, urlunsplit
-
-    parsed = urlsplit(value or '')
-    if parsed.scheme != 'https' or not parsed.hostname:
-        return ''
-    host = parsed.hostname.removeprefix('www.')
-    return urlunsplit(('https', host, parsed.path.rstrip('/'), '', ''))
+try:
+    from .pfl_discovery import event_identity_key, same_event_identity, validate_official_url
+except ImportError:
+    from pfl_discovery import event_identity_key, same_event_identity, validate_official_url
 
 
 def build_proposals(discovery_report: dict, existing_events: list[dict], today: str | None = None) -> dict:
     """Produit des propositions de création contrôlées, sans écriture."""
     today = today or dt.date.today().isoformat()
     existing_urls = {
-        _canonical(event.get('url') or '')
+        event_identity_key(event.get(key) or '', event.get('event_date') or event.get('date'))
         for event in existing_events
-        if event.get('url')
+        for key in ('url', 'official_card_url')
     }
-    existing_urls |= {
-        _canonical(event.get('official_card_url') or '')
-        for event in existing_events
-        if event.get('official_card_url')
-    }
-    existing_urls.discard('')
+    existing_urls.discard(None)
     proposals = []
     for candidate in discovery_report.get('candidates', []):
         metadata = candidate.get('metadata') or {}
-        url = _canonical(candidate.get('source_url') or '')
+        raw_url = candidate.get('source_url') or ''
+        try:
+            url = validate_official_url(raw_url).rstrip('/')
+        except ValueError:
+            url = ''
         title = str(metadata.get('title') or '').strip()
         date = str(metadata.get('date') or '').strip()
+        identity = event_identity_key(url, date)
         try:
             upcoming = bool(date) and dt.date.fromisoformat(date) >= dt.date.fromisoformat(today)
         except ValueError:
             upcoming = False
         eligible = (
             bool(url)
-            and url not in existing_urls
+            and identity is not None
+            and not any(same_event_identity(identity, existing) for existing in existing_urls)
             and bool(title)
             and upcoming
             and metadata.get('status') == 'metadata_found'
@@ -108,7 +104,14 @@ def main() -> int:
     args = parser.parse_args()
     discovery = json.loads(Path(args.discovery).read_text(encoding='utf-8'))
     baseline = json.loads(Path(args.baseline).read_text(encoding='utf-8'))
-    report = build_proposals(discovery, baseline.get('events', []), args.as_of)
+    if discovery.get('mode') != 'pfl_browser_discovery_report' or discovery.get('errors') or discovery.get('summary', {}).get('pages_fetched', 0) < 1:
+        raise ValueError('Rapport de découverte PFL invalide ou incomplet')
+    if baseline.get('mode') != 'pfl_browser_discovery_report':
+        raise ValueError('Rapport de référence PFL invalide')
+    existing_events = (baseline.get('baseline') or {}).get('events')
+    if not isinstance(existing_events, list):
+        raise ValueError('Liste des événements existants absente ou invalide')
+    report = build_proposals(discovery, existing_events, args.as_of)
     destination = Path(args.output)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

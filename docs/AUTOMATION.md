@@ -46,3 +46,18 @@ Les couples `PFL_CREATE_RECORD`/`PFL_CREATE_PUBLISH`, `PFL_UPDATE_RECORD`/`PFL_U
 | `pfl-source-capture.yml` | Push `fix/pfl-source-validation` filtré | Capture trois pages officielles PFL en lecture seule |
 
 Les branches `fix/pfl-source-validation`, `fix/pfl-safe-extraction` et `fix/pfl-order-scoped-selectors` apparaissent dans la liste des branches GitHub consultée le 10 décembre 2026. Les workflows concernés déclarent des déclencheurs sur ces branches, avec les filtres indiqués dans leurs YAML. L’existence d’une branche ne confirme pas qu’un run s’y est déclenché. Le succès global d’un run n’implique pas que chaque proposition a été publiée.
+
+## PFL — garde-fous de collecte et de publication
+
+Les limites de découverte sont des plafonds de charge, pas une preuve de couverture complète. Le collecteur navigateur rapporte le nombre de liens du listing, le nombre de fiches récupérées, le nombre non inspecté et l'indicateur `truncated`. Le plafond configuré par défaut est de 50 fiches ; si le listing contient davantage de liens, le rapport le signale explicitement. Les événements PFL déjà présents en base doivent être couverts par la découverte avant qu'un rapprochement avec `--apply` puisse enregistrer son rapport.
+
+Le rapport de découverte conserve une photographie en lecture seule des événements PFL existants sous `baseline.events`. Les garde-fous utilisent cette liste réelle ; ils ne doivent pas recevoir le rapport de découverte comme une baseline vide ni lire un champ `events` inexistant à la racine. L'identité d'une URL annuelle est comparée avec son année d'édition : un alias `pfl-lyon` / `pfl-lyon-2026` correspond à la même édition 2026, mais pas automatiquement à l'édition 2025.
+
+Le workflow isolé `pfl-reconciliation.yml` suit maintenant la même séquence de découverte navigateur et de validation des métadonnées que le pipeline quotidien. Il n'appelle plus le rapprochement avec collecte HTTP directe implicite. Une découverte en erreur, incomplète ou ne couvrant pas les événements à rapprocher bloque l'enregistrement du rapport. Les erreurs et événements sans carte active restent distingués.
+
+Les états de publication PFL doivent être interprétés selon le code réellement exécuté :
+- `pfl_create_event_run.py`, `pfl_update_event_run.py` et `pfl_card_create_run.py` possèdent des chemins d'enregistrement/publication conditionnés par leurs options et variables de workflow. Leur présence ne signifie pas que chaque run a écrit ou publié.
+- `pfl_publisher.py` est neutralisé : même avec `--publish`, il ne contacte pas Supabase et retourne `blocked_by_guardrails`, zéro publication.
+- `pfl_fallback_sync.py` est neutralisé : même avec `--sync`, il ne synchronise rien et retourne `blocked_by_guardrails`, zéro synchronisation.
+- Les variables `PFL_PUBLISH` et `PFL_FALLBACK` peuvent donc indiquer une demande, mais ne réactivent pas ces deux scripts neutralisés.
+- `PFL_APPLY` concerne l'enregistrement du rapport de rapprochement, pas la publication des combats.

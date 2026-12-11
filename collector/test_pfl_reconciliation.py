@@ -1,5 +1,5 @@
 """Tests du collecteur PFL de rapprochement."""
-from pfl_reconciliation import extract_event_date, extract_fights, reconcile_event
+from pfl_reconciliation import build_report, extract_event_date, extract_fights, normalized_slug, reconcile_event
 
 
 HTML = """
@@ -140,3 +140,20 @@ def test_date_without_event_context_blocks_proposals():
     report = reconcile_event(EVENT, [], html)
     assert report['source_validation']['reason'] == 'missing_or_invalid_date'
     assert report['proposals'] == []
+
+
+
+def test_annual_url_identity_keeps_editions_separate():
+    assert normalized_slug('https://pflmma.com/event/pfl-lyon', '2025-12-19') != normalized_slug('https://pflmma.com/event/pfl-lyon-2026', '2026-12-19')
+    assert normalized_slug('https://pflmma.com/event/pfl-lyon', '2026-12-19') == normalized_slug('https://pflmma.com/event/pfl-lyon-2026', '2026-12-19')
+
+
+def test_missing_discovery_candidate_is_an_error_and_never_fetches_directly():
+    def forbidden_fetch(_url):
+        raise AssertionError('La collecte HTTP implicite ne doit pas être appelée')
+
+    event = {'id': 'pfl-lyon-2026', 'title': 'PFL Lyon', 'date': '2026-12-19', 'url': 'https://pflmma.com/event/pfl-lyon-2026', 'official': True}
+    cards = [{'event_id': event['id'], 'position': 0, 'is_active': True}]
+    report = build_report([event], {}, fetcher=forbidden_fetch, discovery_candidates={}, cards=cards)
+    assert report['errors'][0]['reason'] == 'discovery_candidate_missing'
+    assert report['coverage']['complete'] is False

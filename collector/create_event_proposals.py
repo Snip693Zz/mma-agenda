@@ -13,6 +13,11 @@ import json
 import re
 from pathlib import Path
 
+try:
+    from .pfl_discovery import event_identity_key, same_event_identity
+except ImportError:
+    from pfl_discovery import event_identity_key, same_event_identity
+
 DATE_LINE = re.compile(r'^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), ([A-Z][a-z]{2}) (\d{1,2})$')
 MONTHS = {m: i for i, m in enumerate(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], 1)}
 SKIP = {'buy tickets', 'view results', 'matchups', 'where to watch', 'event highlights'}
@@ -108,8 +113,12 @@ def resolve_date_change(current: dict, observed: dict) -> dict:
 
 def build_proposals(discovery: dict, listing_html: str, existing: list[dict], org: str, today: str, observed_at: str) -> dict:
     places = parse_listing(listing_html)
-    known_urls = {normalize_url(e.get('url')) for e in existing} | {normalize_url(e.get('official_card_url')) for e in existing}
-    known_urls.discard('')
+    known_urls = {
+        event_identity_key(e.get(key) or '', e.get('event_date') or e.get('date'))
+        for e in existing
+        for key in ('url', 'official_card_url')
+    }
+    known_urls.discard(None)
     known_days = {e.get('event_date') for e in existing if e.get('org') == org}
     proposals, skipped = [], []
     for item in discovery.get('candidates', []):
@@ -124,7 +133,12 @@ def build_proposals(discovery: dict, listing_html: str, existing: list[dict], or
         if date < today:
             skipped.append({'source_url': url, 'reason': 'date_passee'})
             continue
-        if normalize_url(url) in known_urls or date in known_days:
+        candidate_identity = event_identity_key(url, date)
+        if candidate_identity is None:
+            skipped.append({'source_url': url, 'reason': 'identite_url_date_incoherente'})
+            continue
+        same_url_identity = any(same_event_identity(candidate_identity, known) for known in known_urls)
+        if same_url_identity or date in known_days:
             skipped.append({'source_url': url, 'reason': 'doublon_a_revoir'})
             continue
         place = find_place(places, date, title)

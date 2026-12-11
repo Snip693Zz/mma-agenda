@@ -98,6 +98,14 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(report['summary']['existing_events'], 1)
         self.assertEqual(report['summary']['new_candidates'], 0)
 
+    def test_annual_url_alias_matches_only_the_same_event_year(self):
+        same_edition = [{'id': 'pfl-lyon-2026', 'url': 'https://pflmma.com/event/pfl-lyon', 'event_date': '2026-12-19'}]
+        same_report = build_discovery_report(listing('pfl-lyon-2026'), LISTING_URL, {'https://pflmma.com/event/pfl-lyon-2026': event_page('https://pflmma.com/event/pfl-lyon-2026')}, same_edition, TODAY)
+        self.assertEqual(same_report['candidates'][0]['proposal'], 'existing_event')
+        previous_edition = [{'id': 'pfl-lyon', 'url': 'https://pflmma.com/event/pfl-lyon', 'event_date': '2025-12-19'}]
+        next_year_report = build_discovery_report(listing('pfl-lyon-2026'), LISTING_URL, {'https://pflmma.com/event/pfl-lyon-2026': event_page('https://pflmma.com/event/pfl-lyon-2026')}, previous_edition, TODAY)
+        self.assertEqual(next_year_report['candidates'][0]['proposal'], 'new_candidate')
+
     def test_past_event_is_not_marked_upcoming(self):
         report = build_discovery_report(
             listing('pfl-lyon'),

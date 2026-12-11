@@ -19,8 +19,10 @@ from urllib.request import Request, urlopen
 
 try:
     from .source_validation import assess_source
+    from .pfl_discovery import event_identity_key
 except ImportError:
     from source_validation import assess_source
+    from pfl_discovery import event_identity_key
 
 try:
     from .pfl_card_structure import extract_structured_fights
@@ -151,31 +153,36 @@ def fetch_page(url: str) -> str:
         return response.read().decode('utf-8')
 
 
-def normalized_slug(url: str) -> str:
-    try:
-        slug = urlsplit(url or '').path.rstrip('/').split('/')[-1].lower()
-    except ValueError:
+def normalized_slug(url: str, event_date: str | None = None) -> str:
+    identity = event_identity_key(url, event_date)
+    if not identity:
         return ''
-    return re.sub(r'-20\d{2}$', '', slug)
+    slug, year = identity
+    return f'{slug}@{year or "unknown"}'
 
 
 def load_discovery_candidates(path: str) -> dict[str, dict]:
     report = json.loads(Path(path).read_text(encoding='utf-8'))
-    if report.get('mode') != 'pfl_browser_discovery_report':
+    if report.get('mode') != 'pfl_browser_discovery_report' or not isinstance(report.get('candidates'), list):
         raise ValueError('Rapport de découverte PFL invalide')
+    if report.get('errors'):
+        raise ValueError('Collecte PFL incomplète : erreurs de découverte présentes')
+    if report.get('summary', {}).get('pages_fetched', 0) < 1:
+        raise ValueError('Collecte PFL vide : aucune fiche événement récupérée')
     candidates = {}
     for item in report.get('candidates', []):
         metadata = item.get('metadata') or {}
         date = str(metadata.get('date') or '').strip()
         card_html = item.get('card_html') or ''
-        if not date or not card_html:
-            continue
         try:
-            dt.date.fromisoformat(date)
+            if date:
+                dt.date.fromisoformat(date)
         except ValueError:
-            continue
-        slug = normalized_slug(item.get('source_url') or '')
-        if slug and slug not in candidates:
+            date = ''
+        slug = normalized_slug(item.get('source_url') or '', date)
+        if slug:
+            if slug in candidates:
+                raise ValueError('Identité PFL ambiguë dans le rapport de découverte')
             candidates[slug] = {
                 'source_url': item.get('source_url') or '',
                 'date': date,
@@ -231,7 +238,7 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
     else:
         observed_date = extract_event_date(html, source_url) or ''
     validation = assess_source(
-        str(event.get('date') or observed_date),
+        str(event.get('date') or event.get('event_date') or observed_date),
         observed_date,
         identity_verified=extract_event_identity(page_html or html, event),
         structured_card=bool(observed),
@@ -267,29 +274,44 @@ def supabase_client():
 
 def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fetcher=fetch_page, discovery_candidates: dict[str, dict] | None = None, cards: list[dict] | None = None) -> dict:
     reports, errors, skipped = [], [], []
+    discovery_required = discovery_candidates is not None
     discovery_candidates = discovery_candidates or {}
+    matched_events = 0
     for event in events:
         try:
             if cards is None:
                 raise ValueError('Métadonnées de cartes requises pour exclure les cartes inactives')
             existing = active_card_fights(event['id'], fights_by_event.get(event['id'], []), cards)
-            discovery = discovery_candidates.get(normalized_slug(event.get('url') or ''))
+            event_key = normalized_slug(event.get('url') or '', event.get('event_date') or event.get('date'))
+            discovery = discovery_candidates.get(event_key)
+            if discovery_required and not discovery:
+                errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_candidate_missing'})
+                continue
             if discovery:
-                reports.append(reconcile_event(event, existing, '', discovery))
+                if not discovery.get('date') or not discovery.get('card_html') or not discovery.get('page_html'):
+                    errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_candidate_incomplete'})
+                    continue
+                result = reconcile_event(event, existing, '', discovery)
             else:
                 html = fetcher(event.get('url') or '')
-                reports.append(reconcile_event(event, existing, html))
+                result = reconcile_event(event, existing, html)
+            reports.append(result)
+            matched_events += 1
+            if not result['source_validation'].get('can_reconcile'):
+                errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': result['source_validation'].get('reason') or 'source_validation_failed'})
         except NoActiveCard as error:
             skipped.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': str(error)})
         except (HTTPError, URLError, ValueError) as error:
             errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': str(error)})
     proposals = [proposal for report in reports for proposal in report['proposals']]
+    missing_events = len(events) - matched_events - len(skipped)
     return {
         'mode': 'pfl_reconciliation_report',
         'automatic_publication': False,
         'generated_at': dt.datetime.now(dt.timezone.utc).isoformat(),
         'events_observed': len(reports),
         'fights_observed': sum(len(report['observed_fights']) for report in reports),
+        'coverage': {'events_in_database': len(events), 'events_matched': matched_events, 'events_without_active_card': len(skipped), 'events_missing_or_invalid': max(0, missing_events), 'complete': missing_events == 0},
         'errors': errors,
         'skipped': skipped,
         'reports': reports,
@@ -321,7 +343,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description='Rapprochement PFL en mode rapport')
     parser.add_argument('--limit', type=int, default=0)
     parser.add_argument('--output', default='reports/pfl-reconciliation.json')
-    parser.add_argument('--discovery', default='')
+    parser.add_argument('--discovery', required=True, help='Rapport PFL issu de la découverte navigateur et du rapprochement des métadonnées')
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
 
@@ -338,16 +360,18 @@ def main() -> int:
         for fight in fights:
             fights_by_event.setdefault(fight['event_id'], []).append(fight)
 
-    discovery_candidates = load_discovery_candidates(args.discovery) if args.discovery else {}
+    discovery_candidates = load_discovery_candidates(args.discovery)
     report = build_report(events, fights_by_event, discovery_candidates=discovery_candidates, cards=cards)
-    if args.apply:
+    if args.apply and not report['errors'] and report['coverage']['complete']:
         report['saved'] = save_report(client, report)
+    elif args.apply:
+        report['save_blocked'] = 'collecte_incomplete_or_source_validation_failed'
 
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2))
-    print(json.dumps({'events': len(events), 'proposals': report['summary']['total'], 'errors': len(report['errors']), 'skipped': len(report['skipped']), 'saved': report.get('saved')}, ensure_ascii=False))
-    return 0
+    print(json.dumps({'events': len(events), 'proposals': report['summary']['total'], 'errors': len(report['errors']), 'skipped': len(report['skipped']), 'coverage_complete': report['coverage']['complete'], 'saved': report.get('saved'), 'save_blocked': report.get('save_blocked')}, ensure_ascii=False))
+    return 2 if report['errors'] or not report['coverage']['complete'] else 0
 
 
 if __name__ == '__main__':

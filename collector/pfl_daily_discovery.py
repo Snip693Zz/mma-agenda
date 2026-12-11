@@ -12,9 +12,9 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener
 
 try:
-    from .pfl_discovery import build_discovery_report, classify_candidate, validate_official_url
+    from .pfl_discovery import build_discovery_report, classify_candidate, event_identity_key, validate_official_url
 except ImportError:
-    from pfl_discovery import build_discovery_report, classify_candidate, validate_official_url
+    from pfl_discovery import build_discovery_report, classify_candidate, event_identity_key, validate_official_url
 
 LISTING_URL = 'https://pflmma.com/events'
 MAX_BYTES = 5_000_000
@@ -64,7 +64,7 @@ def run_daily_discovery(
     client,
     fetcher=fetch_page,
     today: str | None = None,
-    limit: int = 20,
+    limit: int = 50,
     pause=time.sleep,
 ) -> dict:
     """Produit un rapport quotidien de découverte PFL, sans écriture."""
@@ -76,6 +76,8 @@ def run_daily_discovery(
     from pfl_discovery import extract_event_links
 
     links = extract_event_links(listing_html, LISTING_URL)[:limit]
+    if not links:
+        raise ValueError('Aucune fiche événement trouvée dans le listing PFL')
     event_pages: dict[str, str] = {}
     errors: list[dict] = []
     for index, url in enumerate(links):
@@ -89,6 +91,9 @@ def run_daily_discovery(
     report['errors'] = errors
     report['summary']['fetch_errors'] = len(errors)
     report['summary']['pages_fetched'] = len(event_pages)
+    report['summary']['not_inspected'] = max(0, report['summary'].get('event_links', 0) - len(links))
+    report['summary']['truncated'] = report['summary']['not_inspected'] > 0
+    report['baseline'] = {'events': existing_events}
     return report
 
 
@@ -97,8 +102,10 @@ def run_browser_discovery(client, browser_report_path: str, today: str, limit: i
     if not 1 <= limit <= 50:
         raise ValueError('Limite de fiches invalide')
     browser_report = json.loads(Path(browser_report_path).read_text(encoding='utf-8'))
-    if browser_report.get('mode') != 'pfl_browser_discovery':
+    if browser_report.get('mode') != 'pfl_browser_discovery' or not isinstance(browser_report.get('candidates'), list):
         raise ValueError('Rapport de découverte navigateur invalide')
+    if not browser_report.get('candidates') or not browser_report.get('summary', {}).get('event_links'):
+        raise ValueError('Découverte navigateur vide : aucun lien événement exploitable')
     existing_events = load_pfl_events(client)
     existing_urls = set()
     for event in existing_events:
@@ -109,7 +116,8 @@ def run_browser_discovery(client, browser_report_path: str, today: str, limit: i
             except ValueError:
                 canonical = ''
             if canonical:
-                existing_urls.add(canonical.rstrip('/'))
+                existing_urls.add(event_identity_key(canonical, event.get('event_date') or event.get('date')))
+    existing_urls.discard(None)
     candidates = []
     errors = []
     for item in browser_report.get('candidates', [])[:limit]:
@@ -160,7 +168,9 @@ def run_browser_discovery(client, browser_report_path: str, today: str, limit: i
         'review_required': sum(item['proposal'] == 'review_required' for item in candidates),
         'upcoming': sum(item['upcoming'] for item in candidates),
         'fetch_errors': len(errors),
-        'pages_fetched': len(candidates),
+        'pages_fetched': sum(not item.get('error') for item in browser_report['candidates'][:limit]),
+        'not_inspected': browser_report.get('summary', {}).get('not_inspected', max(0, browser_report.get('summary', {}).get('event_links', 0) - len(browser_report['candidates'][:limit]))),
+        'truncated': browser_report.get('summary', {}).get('truncated', len(browser_report['candidates'][:limit]) < browser_report.get('summary', {}).get('event_links', 0)),
     }
     return {
         'schema_version': 1,
@@ -171,13 +181,14 @@ def run_browser_discovery(client, browser_report_path: str, today: str, limit: i
         'as_of': today,
         'candidates': candidates,
         'errors': errors,
+        'baseline': {'events': existing_events},
         'summary': summary,
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description='Découverte quotidienne PFL en mode rapport')
-    parser.add_argument('--limit', type=int, default=20)
+    parser.add_argument('--limit', type=int, default=50)
     parser.add_argument('--output', default='reports/pfl-daily-discovery.json')
     parser.add_argument('--as-of', default=dt.date.today().isoformat())
     parser.add_argument('--browser-report', default='')
