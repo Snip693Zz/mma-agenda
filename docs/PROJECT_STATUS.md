@@ -119,7 +119,7 @@ Elle a ensuite été harmonisée via la PR #96 (commit `583c419`).
 Le référentiel `AI_COLLABORATION.md` a été ajouté par la PR #99
 (commit de fusion `9619627`).
 
-La dernière mise à jour du statut intégrée à `main` avant la présente PR documentaire est la PR #102, fusionnée en squash le 11 décembre 2026 à 16:10:44 UTC (commit `331d4ffdafdb25141d12d652cb02c1e538143d78`).
+La dernière mise à jour du statut intégrée à `main` avant la présente PR documentaire est la PR #104, fusionnée en squash le 11 décembre 2026 (commit `6c095a1db11ed60e57cfde50e72c87a1bd1f2584`). La présente PR documentaire consigne le premier contrôle après cette fusion.
 
 La PR #97 a été fusionnée le 11 décembre 2026 au commit
 `c4024838fb8f259664d930e4c122dc84a2b16b6b`. Elle ajoutait uniquement
@@ -223,16 +223,70 @@ Ce relevé complète les sections historiques précédentes. Les contrôles Supa
 - Les autres écarts historiques de l'inventaire des migrations et les sujets de la feuille de route restent à traiter séparément, en lecture seule avant toute proposition d'écriture.
 
 
-## 14. Mission PFL-01 — préparation sur branche dédiée (11 décembre 2026)
+## 14. Mission PFL-01 — intégrée et contrôlée après la première exécution (11 décembre 2026)
 
-Mission en cours de revue, sans fusion ni intervention sur Supabase.
+La mission PFL-01 est intégrée à `main`. Cette section consigne la fusion et le premier run opérationnel déclenché automatiquement par le push sur `main`. Elle distingue les contrôles réussis, l'échec contrôlé du rapprochement PFL et les écritures de journal effectivement réalisées.
 
-- Branche dédiée : `fix/pfl-01-pipeline-coherence-20261211`, créée depuis `main` au commit `598f006ccac4551f4b9353182be465c51a81291e`.
-- Objectif : unifier la découverte et le rapprochement PFL, corriger la baseline des garde-fous, rendre les identités d'URL annuelles cohérentes et bloquer l'enregistrement d'un rapport lorsque la collecte ou la couverture des événements à rapprocher est incomplète.
-- Le plafond de découverte passe de 20 à 50 fiches, avec indicateurs explicites de fiches non inspectées et de troncature. Ce plafond ne signifie pas que les 145 liens observés sont tous parcourus.
-- Le workflow PFL isolé doit utiliser la découverte navigateur et la validation des métadonnées avant rapprochement ; aucune collecte HTTP directe implicite n'est autorisée par son chemin `--apply`.
-- La baseline de garde-fous est conservée dans `baseline.events`, issue d'une lecture des événements PFL existants. L'identité d'une URL tient compte de l'année d'édition.
-- Les scripts `pfl_publisher.py` et `pfl_fallback_sync.py` restent neutralisés. Aucune option ni variable de publication n'a été activée par cette mission.
-- Les tests ajoutés couvrent notamment les alias annuels et le refus du repli HTTP lorsque la découverte ne fournit pas de fiche.
-- Les workflows de tests automatiques déclenchés par une PR n'ont pas encore été lancés. Leur périmètre doit être validé avant ouverture de la PR.
-- Aucun changement Supabase, aucune migration, aucune publication, aucun lancement manuel de workflow et aucune modification de `AI_CONTEXT.md` ne sont inclus dans cette mission.
+### GitHub — PR #104
+
+- PR : #104, « fix(pfl): unifier découverte et garde-fous du pipeline ».
+- Branche : `fix/pfl-01-pipeline-coherence-20261211`.
+- Fusion squash le 11 décembre 2026 ; commit de fusion : `6c095a1db11ed60e57cfde50e72c87a1bd1f2584`.
+- `main` a été vérifié sur ce commit avant la présente mise à jour documentaire.
+- La PR modifiait 15 fichiers (251 ajouts, 79 suppressions), dans le périmètre PFL-01 convenu.
+- Les quatre contrôles de la PR (`browser`, `tests`, `regressions`, `discovery`) ont réussi avant la fusion.
+- La fusion a déclenché automatiquement trois workflows :
+  - run #48846908677 — vérification des modules Python : réussi ;
+  - run #48846908762 — découverte MMA sans écriture : réussi ;
+  - run #48846908994 — rafraîchissement UFC/PFL : échec final contrôlé à l'étape `pfl_reconciliation`. Les autres étapes du job se sont terminées ; le résumé final a marqué le workflow en échec à cause de cette étape PFL.
+
+### Premier run après fusion — découverte PFL
+
+L'artefact `rafraichissement-ufc` du run #48846908994 a été téléchargé et examiné.
+
+- Listing officiel : 145 liens d'événements détectés.
+- Fiches effectivement récupérées : 50.
+- Fiches non inspectées : 95.
+- Erreurs de récupération : 0.
+- Métadonnées trouvées : 23.
+- Le rapport indique explicitement `truncated=true` : le plafond configuré de 50 fiches a été atteint. La collecte est donc techniquement réussie sur les fiches traitées, mais ne couvre pas tout le listing.
+- Le rapport de découverte quotidien compte 19 nouveaux candidats, 5 événements existants, 26 candidats à revoir et 3 événements à venir. La baseline lue en base contient 4 événements PFL.
+- Le garde-fou de publication classe 50 candidats en `review_required`, 0 en `create_event` et 0 comme publiables automatiquement.
+
+### Rapprochement PFL — échec de validation qui bloque l'enregistrement
+
+- 4 événements en base ont été rapprochés ; 48 combats ont été observés.
+- La couverture des événements en base est complète : 4 sur 4, aucun événement manquant et aucun événement ignoré faute de carte active.
+- 5 propositions ont été calculées : 2 divergences nécessitant une revue et 3 propositions bloquées ; aucune n'est publiable automatiquement.
+- Une erreur de validation concerne PFL Africa: Kigali : `event_identity_unverified`. L'identité de la source n'a pas été suffisamment confirmée.
+- Le rapport indique `saved=null` et `save_blocked=collecte_incomplete_or_source_validation_failed`. Le rapprochement n'a donc pas enregistré son rapport dans Supabase.
+- Les divergences Lyon et Dubaï sont des éléments à examiner humainement, pas des changements appliqués. À Dubaï, le rapport signale notamment un changement d'adversaire et deux combats existants absents du relevé observé ; aucune suppression n'a été exécutée.
+
+L'échec du workflow est donc un refus de validation attendu par les nouveaux garde-fous, et non un échec des tests Python ni la preuve d'une modification incorrecte de l'agenda.
+
+### Autres opérations PFL observées
+
+- Création d'événements : 0 proposition, 19 candidats écartés car leur date était passée ; `recorded=false`, 0 publication.
+- Mise à jour d'événements : 0 proposition, 1 candidat ignoré pour date manquante ; `recorded=false`, 0 publication.
+- Création de cartes : 0 événement sans carte, 0 candidat, 0 blocage ; aucun appel d'enregistrement.
+- Publieur PFL : publication demandée par la configuration, mais résultat `blocked_by_guardrails`, `database_writes=false`, 0 publication et approbation manuelle requise.
+- Synchronisation de secours PFL : demande également bloquée, `database_writes=false`, 0 synchronisation et validation explicite requise.
+- Les variables de création et de publication de cartes étaient configurées à `true`, mais aucun candidat de carte n'a déclenché d'enregistrement. Les variables de création d'événements étaient également à `true`, sans proposition éligible. Ces valeurs ne doivent pas être interprétées comme la preuve qu'une publication a eu lieu.
+
+### UFC et écritures réellement constatées
+
+- Le reçu de journalisation UFC indique `status=recorded`, `proposals_recorded=3` et `agenda_writes=false`.
+- Le publieur UFC indique `disabled_verified`, puis `not_published`, avec 0 publication.
+- Il y a donc bien eu une écriture de journal/propositions dans Supabase pendant ce run. En revanche, les reçus et résultats examinés indiquent aucune écriture des événements ou combats de l'agenda UFC.
+- Aucun rapport de rapprochement PFL n'a été enregistré ; les étapes de création/mise à jour PFL n'ont rien enregistré ; la création de cartes n'a appelé aucun enregistrement ; le publieur et le secours PFL ont explicitement bloqué leurs opérations.
+- Cette conclusion porte sur les opérations et reçus présents dans l'artefact de ce run. Elle ne signifie pas que le workflow n'a effectué aucune écriture Supabase : la journalisation UFC a bien été enregistrée.
+
+### Bilan et suites distinctes
+
+- Le périmètre de développement PFL-01 est livré sur `main` : découverte navigateur partagée, baseline réelle, identité annuelle cohérente, garde-fous raccordés et refus d'enregistrer un rapprochement incomplet ou non validé.
+- Le premier run confirme que le refus d'enregistrement en cas d'identité incertaine fonctionne. Le cas Kigali reste à examiner avant de pouvoir rapprocher cet événement.
+- La couverture de découverte reste limitée à 50 fiches sur 145 liens. Le plafond est explicite et signalé par le rapport ; décider ultérieurement s'il faut paginer ou relever la limite constitue un chantier séparé.
+- Les divergences Lyon et Dubaï nécessitent une revue métier séparée. Aucune correction de ces données n'est incluse dans PFL-01.
+- Aucune migration ni modification de schéma, fonction ou permission Supabase n'a été réalisée dans le cadre de PFL-01. Aucun nouveau mécanisme de publication automatique PFL n'a été activé.
+- PFL-01 peut être considérée comme terminée sur le plan du code et de son intégration. Les sujets Kigali, couverture du listing et validation humaine des divergences restent des suites ouvertes, à traiter dans des missions distinctes et après vérification en lecture seule.
+- `AI_CONTEXT.md` n'a pas été modifié : cette mission n'introduit pas de nouvelle règle durable de collaboration ou de reprise.
