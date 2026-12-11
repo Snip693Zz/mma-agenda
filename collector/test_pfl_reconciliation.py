@@ -270,7 +270,7 @@ def _kigali_position_fixture():
     )
     event = {
         'id': 'pfl-auto-a432f4a152c8',
-        'title': 'PFL Africa: Kigali',
+        'title': 'PFL Kigali',
         'date': '2026-12-12',
         'url': 'https://pflmma.com/event/pfl-africa-kigali-2026',
         'official': True,
