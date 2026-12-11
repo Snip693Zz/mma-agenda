@@ -304,7 +304,7 @@ def test_kigali_plan_reindexes_existing_fights_and_detects_insert_collisions():
     assert len(plan['desired_fights']) == 13
     assert len(plan['position_updates']) == 4
     assert len(plan['new_fights']) == 8
-    assert len(plan['occupied_target_collisions']) == 3
+    assert len(plan['occupied_target_collisions']) == 4
 
     updates = {
         (item['fighter_a'], item['fighter_b']): (item['from'], item['to'])
