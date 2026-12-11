@@ -1,6 +1,6 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
-Dernière révision : 11 décembre 2026 (après la fusion de la PR #102).
+Dernière révision : 11 décembre 2026 (après la fusion de la PR #106 ; doctrine d’automatisation totale précisée).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. Le [README](../README.md) et les guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -20,28 +20,45 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 - Suivre le périmètre GitHub convenu pour chaque tâche. Lorsqu’une branche dédiée et une PR de relecture sont demandées, ne pas écrire directement sur `main` et laisser la PR ouverte et non fusionnée sauf instruction ultérieure explicite. Respecter le nombre de commits convenu pour la tâche.
 - Une mission documentaire n’autorise pas à modifier le code, les workflows, les données Supabase, les migrations ou les secrets.
 
-## 3. Automatisations déjà autorisées
+## 3. Règle d’or — automatisation totale
 
-Les automatisations existantes, dans le périmètre déjà autorisé et validé par le propriétaire, continuent à publier les informations officielles admissibles selon leurs contrôles et politiques en vigueur. Elles n’ont pas à demander une nouvelle validation humaine pour chaque publication de routine.
+L’objectif produit prioritaire de MMA Agenda est une automatisation de bout en bout, sans validation humaine de routine : collecte, identification, recoupement, qualification de fiabilité, publication sur le site public, actualisation, suivi des changements et export de secours.
 
-Cette autorisation s’applique aux exécutions normales déjà prévues. Elle n’autorise pas l’IA à intervenir manuellement sur Supabase, à déclencher une écriture hors de ce périmètre, à contourner les contrôles ni à modifier les données, fonctions SQL, politiques ou automatisations. Toute extension du périmètre, nouvelle voie d’écriture ou activation d’une politique désactivée exige l’accord préalable du propriétaire.
+Le propriétaire consulte principalement le site public. S’il repère une erreur, elle déclenche une analyse de sa cause et une correction durable du système. Il ne doit pas être sollicité pour approuver chaque événement, combat, horaire ou mise à jour.
 
-L’objectif durable est une collecte quotidienne de bout en bout pour chaque organisation couverte — UFC, PFL, ARES et Hexagone — afin que les nouvelles informations officielles admissibles soient publiées automatiquement. Le propriétaire accepte qu’une erreur résiduelle puisse être visible si elle est corrigée dès qu’elle est repérée. C’est un objectif de couverture, pas une preuve que chaque organisation dispose déjà d’une chaîne complète.
+Cette règle décrit la cible fonctionnelle. Elle ne prouve pas que toutes les organisations ou toutes les voies de publication sont déjà automatisées. Les rapports, propositions en attente, écritures de journal et publications effectivement visibles sont des états distincts. Une chaîne n’est considérée comme opérationnelle de bout en bout qu’après preuve de publication dans les données servies par le site et contrôle du rendu public.
 
-## 4. Qualité et provenance des données
+Les garde-fous doivent être automatisés eux aussi : ils qualifient les données, contrôlent les identités, les dates, les doublons, les sources et les contradictions. Ils ne doivent pas transformer la revue humaine en étape normale du processus. En cas d’incertitude non résolue, le système conserve la dernière donnée publique fiable, journalise le problème, réessaie lors des collectes suivantes et n’invente ni ne remplace une valeur sans preuve suffisante. Une intervention humaine reste possible pour une exception réelle ou une correction du système, pas comme approbation quotidienne.
 
-- Conserver les trois niveaux de fiabilité : **officiel**, publié par l’organisateur ; **confirmé**, concordant entre au moins deux sources fiables ; **secondaire à confirmer**, provenant par exemple de Sherdog ou Tapology sans confirmation suffisante.
-- Une information explicitement publiée par l’organisateur peut être publiée par une automatisation autorisée si elle satisfait aux contrôles. Une information secondaire, incertaine ou ambiguë reste une proposition à valider.
+Les automatisations existantes continuent uniquement dans leur périmètre déjà autorisé. Cette règle d’objectif ne donne pas à l’IA le droit d’activer une nouvelle voie d’écriture, d’élargir des permissions, de changer une politique, un déclencheur, une variable ou un workflow, ni de contourner un garde-fou. Toute modification de cette nature exige l’accord préalable du propriétaire. Une mission documentaire autorisée ne vaut pas autorisation de modifier le code, les workflows ou Supabase.
+
+La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et Hexagone — et doit s’étendre aux sources supplémentaires retenues par le projet. Les écarts de couverture doivent être explicitement suivis dans `PROJECT_STATUS.md` et la feuille de route.
+
+## 4. Qualité, provenance et publication des données
+
+Chaque information publiée conserve sa provenance : source(s), URL(s), date de collecte, date de mise à jour et niveau de fiabilité. Les trois niveaux du projet sont :
+
+- **Officiel** : information publiée par l’organisateur ou la promotion concernée.
+- **Confirmé** : information concordante entre au moins deux sources indépendantes jugées fiables.
+- **Secondaire à confirmer** : information issue d’une source secondaire reconnue (par exemple Sherdog ou Tapology), sans confirmation suffisante à ce stade.
+
+La fiabilité détermine la présentation, la priorité et le degré de confiance affiché ; elle ne doit pas, à elle seule, imposer une validation humaine préalable. Sous réserve des contrôles automatiques d’identité, de cohérence et de sécurité, les trois niveaux ont vocation à être publiés automatiquement. Une information « secondaire à confirmer » doit être clairement signalée comme telle sur le site : elle ne doit jamais être présentée comme officielle ou confirmée. Lorsque la confirmation arrive, le niveau et l’affichage sont actualisés automatiquement.
+
+Ordre de priorité des sources pour un même champ : source officielle pertinente et actuelle, puis concordance de sources fiables indépendantes, puis source secondaire reconnue. La résolution se fait champ par champ : une source officielle pour la date ne confirme pas automatiquement les adversaires, la carte ou les horaires. Une source plus fiable et plus récente remplace automatiquement la valeur moins fiable correspondante, avec conservation de la provenance et de l’historique.
+
+En cas de contradiction matérielle que les règles ne permettent pas de résoudre automatiquement, ne pas choisir arbitrairement et ne pas écraser la dernière valeur publique fiable. Enregistrer la divergence, afficher si nécessaire le statut de fiabilité approprié, puis réessayer automatiquement lors des collectes suivantes. Le blocage doit être limité au champ ou à l’opération incertaine autant que possible, et ne pas immobiliser sans raison les informations indépendantes déjà vérifiées.
+
 - Ne jamais inventer un événement, un combat, un palmarès ou un horaire. Ne jamais déduire d’horaire individuel de l’ordre des combats. Afficher les heures à l’heure de Paris ; distinguer un horaire confirmé, probable ou inconnu.
 - Conserver le nom d’un combattant même sans fiche. Ne pas traiter une valeur de substitution comme un palmarès vérifié.
-- Ne pas supprimer un événement ou un combat sans validation. Une absence dans un relevé n’est pas une preuve suffisante pour supprimer une donnée existante.
+- Une absence dans un relevé n’est pas une preuve suffisante pour supprimer une donnée existante. Les annulations, suppressions et clôtures doivent reposer sur un signal fiable et une règle métier explicite ; leur traitement doit lui aussi être automatisé et journalisé.
 - La création automatisée de cartes PFL préserve les cartes existantes : elle ne les remplace ni ne les désactive. Une heure probable peut être publiée avec son marqueur. Ne pas confondre création de cartes et rafraîchissement de cartes existantes.
 - Vérifier qu’un lien présenté comme la source officielle d’une soirée ouvre bien la bonne fiche. Un lien de listing générique ne prouve pas le contenu d’une carte.
+- La publication automatique ne doit jamais être confondue avec la simple création d’une proposition, son enregistrement dans Supabase, ou la journalisation d’une opération. La preuve attendue est la donnée effectivement publiée et servie sur le site public.
 
 ## 5. Architecture et contraintes utiles à la reprise
 
 - Le site statique lit Supabase avec une clé publiable. Si les données distantes ne peuvent pas être utilisées, il conserve le JSON de secours validé ou les données intégrées. Voir [Architecture](ARCHITECTURE.md).
-- GitHub Actions exécute collecte, contrôles, journalisation, publication et export selon les workflows. Distinguer une proposition calculée, une proposition enregistrée, une publication journalisée et une publication effectivement visible sur le site. Voir [Automatisations](AUTOMATION.md).
+- GitHub Actions exécute collecte, contrôles, journalisation, publication et export selon les workflows. Distinguer une proposition calculée, une proposition enregistrée, une publication journalisée et une publication effectivement visible sur le site. L’objectif produit est la publication automatique des informations officielles, confirmées et secondaires reconnues, avec un niveau de fiabilité explicite ; les propositions en attente de validation humaine ne constituent pas une livraison finale. Voir [Automatisations](AUTOMATION.md).
 - Un push sur `main` touchant certains fichiers du collecteur peut lancer la chaîne d’écriture. L’export de secours peut pousser `mma-data.json` sur `main` si son contenu change. Vérifier les déclencheurs réels avant de proposer une fusion ou un lancement.
 - Distinguer l’historique des migrations enregistré dans Supabase des fichiers versionnés dans GitHub. Ne pas présumer que des noms et versions identiques garantissent un contenu identique ; ne pas réappliquer une migration déjà enregistrée. Voir [Supabase](SUPABASE.md).
 - Vérifier les capacités des connecteurs dans la session en cours. Ne pas présumer ni l’accès aux journaux complets, ni la visibilité des variables, ni la possibilité d’exécuter des tests. Un fichier lu, un YAML configuré et un test exécuté sont trois preuves différentes.
@@ -87,7 +104,7 @@ Le compte rendu final indique le travail réalisé, les fichiers concernés, les
 
 ## 10. Contrôle périodique
 
-Toutes les 5 à 10 tâches terminées, comparer la documentation et la mémoire au dépôt et, si nécessaire, à Supabase. Rechercher les décisions manquantes, corriger la distinction entre travaux terminés et en cours, et vérifier que les règles permanentes restent présentes. Présenter les corrections avant de les appliquer. Le compteur de `PROJECT_STATUS.md` est indicatif si son suivi n’a pas pu être assuré.
+Toutes les 5 à 10 tâches terminées, comparer la documentation et la mémoire au dépôt et, si nécessaire, à Supabase. Vérifier également que les règles de publication automatique et les trois niveaux de fiabilité restent cohérents entre les documents, les politiques et le code. Rechercher les décisions manquantes, corriger la distinction entre travaux terminés et en cours, et vérifier que les règles permanentes restent présentes. Présenter les corrections avant de les appliquer. Le compteur de `PROJECT_STATUS.md` est indicatif si son suivi n’a pas pu être assuré.
 
 ## 11. Obligations historiques non retrouvées
 
