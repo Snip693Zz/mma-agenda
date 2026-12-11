@@ -3,12 +3,12 @@ name: Vérifier les modules Python du collecteur
 on:
   workflow_dispatch:
   push:
-    branches: [main, fix/pfl-source-validation]
+    branches: [main, fix/pfl-source-validation, feat/pfl-atomic-position-publisher-20261211]
     paths:
       - 'collector/**'
       - '.github/workflows/collector-tests.yml'
   pull_request:
-    branches: [main]
+    branches: [main, fix/pfl-global-card-section-allocation-20261211]
     paths:
       - 'collector/**'
       - '.github/workflows/collector-tests.yml'
