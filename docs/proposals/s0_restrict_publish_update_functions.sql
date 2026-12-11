@@ -6,6 +6,8 @@
 -- Aucune application en production n'est autorisée par la PR qui le contient.
 --
 -- Procédure prévue, après accord explicite et distinct du propriétaire :
+--   0. Relever, le jour de l'application et avant elle, l'état des deux fonctions
+--      (propriétaire, liste de droits, empreinte md5 du corps) pour comparaison ultérieure.
 --   1. Appliquer UNIQUEMENT le bloc SQL ci-dessous (entre les repères BEGIN SQL et
 --      END SQL) avec l'outil apply_migration, nom : s0_restrict_publish_update_functions.
 --      Supabase attribue alors la version ; elle ne peut pas être choisie à l'avance.
@@ -28,9 +30,8 @@
 --     from pg_proc p
 --    where p.oid in (to_regprocedure('public.publish_ufc_update_event_v1(uuid)'),
 --                    to_regprocedure('public.publish_update_event_v1(uuid)'));
---   Attendu : proacl sans entrée pour PUBLIC (grantee 0), anon_x et auth_x faux, svc_x vrai,
---   propriétaire postgres, md5 des corps inchangés (d04050995ab13828c9901c839e00e76b et
---   e77b2fd0729bb4adcc499bd1de9e4b53 au relevé du 11 décembre 2026).
+--   Attendu : anon_x et auth_x faux, svc_x vrai, aucune entrée PUBLIC dans proacl,
+--   propriétaire et md5 du corps identiques au relevé d'avant application.
 -- =====================================================================
 
 -- BEGIN SQL
