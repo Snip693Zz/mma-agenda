@@ -284,6 +284,131 @@ def allocate_observed_sections(observed: list[dict], html: str, source_url: str,
     return report
 
 
+
+def build_position_reconciliation(existing_fights: list[dict], observed_fights: list[dict],
+                                  section_report: dict, source_validation: dict,
+                                  event_id: str | None) -> dict:
+    """Build a complete, collision-checked desired lineup without writing to Supabase.
+
+    A plan is emitted only when the official source is validated, every observed
+    fight has an explicit card section, and every currently active fight is
+    accounted for. The eventual writer must re-check the snapshot and apply
+    moves plus additions atomically.
+    """
+    plan = {
+        'status': 'blocked',
+        'event_id': event_id,
+        'reason': '',
+        'observed_fights': len(observed_fights),
+        'existing_fights': len(existing_fights),
+        'desired_fights': [],
+        'position_updates': [],
+        'new_fights': [],
+        'occupied_target_collisions': [],
+        'final_positions_unique': False,
+        'write_plan_valid': False,
+        'write_implemented': False,
+        'requires_atomic_transaction': True,
+        'atomic_strategy': 'temporary_position_offset_then_final_positions_in_one_transaction',
+    }
+    if source_validation.get('can_reconcile') is not True:
+        plan['reason'] = 'source_validation_failed'
+        return plan
+    if section_report.get('complete') is not True or section_report.get('allocation') != 'complete':
+        plan['reason'] = 'source_sections_incomplete_or_ambiguous'
+        return plan
+    if not observed_fights:
+        plan['reason'] = 'no_observed_fights'
+        return plan
+
+    existing_by_pair = {}
+    current_slots = {}
+    try:
+        for fight in existing_fights:
+            key = pair_key(fight)
+            if key in existing_by_pair:
+                plan['reason'] = 'duplicate_existing_fight_identity'
+                return plan
+            existing_by_pair[key] = fight
+            slot = (fight.get('card_position'), fight.get('position'))
+            if slot in current_slots:
+                plan['reason'] = 'duplicate_existing_position'
+                return plan
+            current_slots[slot] = key
+
+        observed_by_pair = {}
+        for fight in observed_fights:
+            key = pair_key(fight)
+            if key in observed_by_pair:
+                plan['reason'] = 'duplicate_observed_fight_identity'
+                return plan
+            if type(fight.get('card_position')) is not int or fight['card_position'] < 0:
+                plan['reason'] = 'observed_fight_has_no_valid_card_position'
+                return plan
+            if type(fight.get('position')) is not int or fight['position'] < 0:
+                plan['reason'] = 'observed_fight_has_no_valid_position'
+                return plan
+            observed_by_pair[key] = fight
+    except (TypeError, ValueError):
+        plan['reason'] = 'fight_identity_invalid'
+        return plan
+
+    missing_existing = set(existing_by_pair) - set(observed_by_pair)
+    if missing_existing:
+        plan['reason'] = 'existing_fights_missing_from_complete_source'
+        plan['missing_existing_fights'] = len(missing_existing)
+        return plan
+
+    target_slots = set()
+    for key, observed in observed_by_pair.items():
+        slot = (observed['card_position'], observed['position'])
+        if slot in target_slots:
+            plan['reason'] = 'duplicate_target_position'
+            return plan
+        target_slots.add(slot)
+        current = existing_by_pair.get(key)
+        item = {
+            'fighter_a': observed.get('fighter_a'),
+            'fighter_b': observed.get('fighter_b'),
+            'card_position': observed['card_position'],
+            'position': observed['position'],
+            'existing': current is not None,
+        }
+        plan['desired_fights'].append(item)
+        if current is None:
+            plan['new_fights'].append(item)
+        elif (current.get('card_position'), current.get('position')) != slot:
+            plan['position_updates'].append({
+                'fighter_a': current.get('fighter_a'),
+                'fighter_b': current.get('fighter_b'),
+                'from': {
+                    'card_position': current.get('card_position'),
+                    'position': current.get('position'),
+                },
+                'to': {
+                    'card_position': observed['card_position'],
+                    'position': observed['position'],
+                },
+            })
+        occupant = current_slots.get(slot)
+        if occupant is not None and occupant != key:
+            plan['occupied_target_collisions'].append({
+                'card_position': slot[0],
+                'position': slot[1],
+                'target_fighter_a': observed.get('fighter_a'),
+                'target_fighter_b': observed.get('fighter_b'),
+            })
+
+    plan['final_positions_unique'] = len(target_slots) == len(observed_by_pair)
+    if not plan['final_positions_unique']:
+        plan['reason'] = 'final_positions_not_unique'
+        return plan
+    plan['status'] = 'ready' if plan['position_updates'] or plan['new_fights'] else 'no_changes'
+    plan['reason'] = ''
+    plan['write_plan_valid'] = True
+    return plan
+
+
 def reconcile_event(event: dict, existing_fights: list[dict], html: str, discovery: dict | None = None,
                     cards: list[dict] | None = None) -> dict:
     source_url = str(event.get('url') or '')
@@ -322,6 +447,9 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
                 if fight.get('card_section_evidence'):
                     proposal['payload']['card_section_evidence'] = fight['card_section_evidence']
         guard_unknown_allocation(proposals)
+    position_reconciliation = build_position_reconciliation(
+        existing_fights, observed, section_report, validation, event.get('id')
+    )
     return {
         'event_id': event.get('id'),
         'event': event.get('title'),
@@ -329,6 +457,7 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
         'source_validation': validation,
         'observed_fights': observed,
         'section_detection': section_report,
+        'position_reconciliation': position_reconciliation,
         'proposals': proposals,
         'summary': summarize(proposals),
     }
