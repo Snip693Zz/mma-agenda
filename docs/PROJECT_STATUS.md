@@ -33,6 +33,10 @@ Ces éléments ont été constatés dans l'historique GitHub consulté lors de p
 - Documentation technique intégrée via la PR #93. Le job `browser` de `verify.yml` a réussi sur son commit de tête `7987fe6`.
 - Mémoire technique (`AI_CONTEXT.md`, `PROJECT_STATUS.md` et liens associés) intégrée via la PR #94, fusionnée par squash au commit `9fee907`.
 - Mise à jour du statut après la PR #94 intégrée via la PR #95, au commit `2dfaa13`.
+- Harmonisation de la mémoire technique via la PR #96 (commit `583c419`, 10 décembre, 04:39 UTC).
+- Commit `e4bd2cc` : synchronisation automatique du fichier de secours par le bot GitHub Actions (10 décembre, 20:00 UTC).
+- Référentiel `AI_COLLABORATION.md` et nouveau point 1 de la section 8 de `AI_CONTEXT.md` intégrés via la PR #99 (11 décembre, 07:02 UTC).
+- Consignation de l'état vérifié de la PR #97 intégrée via la PR #98 (11 décembre, 07:03 UTC).
 
 ### Contrôle après fusion de la PR #94 (terminé)
 
@@ -65,12 +69,14 @@ Aucun de ces points n'est établi. Ils sont à traiter en lecture seule avant to
 - Couverture des tests sur les écritures SQL et sur la chaîne réelle. Le job de tests du workflow quotidien n'est pas bloquant, et les tests navigateur ne vérifient pas la production.
 - URL publique, configuration GitHub Pages, rendu sur smartphone, valeurs actuelles des variables Actions et historique complet des runs. Ne jamais demander ni enregistrer les valeurs des secrets.
 - Alignement des migrations Supabase et des fichiers GitHub.
+- Réglages « Automatic branching » et « Deploy to production » de l'intégration GitHub/Supabase : non vérifiés. Ne pas présumer qu'ils sont désactivés.
 
 ## 5. Décisions en vigueur
 
 - À la fin de chaque mission importante, proposer au propriétaire les mises à jour documentaires nécessaires. Elles peuvent être intégrées dans la même PR que le travail concerné ou dans une PR documentaire séparée. N’appliquer aucune modification documentaire sans l’autorisation explicite du propriétaire. Maintenir la cohérence entre `AI_CONTEXT.md` et `PROJECT_STATUS.md`, conformément à la section 9 d’[AI_CONTEXT.md](AI_CONTEXT.md).
 - Aucun nettoyage de branche n'a été décidé.
 - `diagnostics/ufc-details` est une branche de diagnostic distincte, pas une branche de livraison à fusionner dans `main`.
+- `AI_COLLABORATION.md` définit la répartition des rôles entre le propriétaire, ChatGPT, Perplexity, GitHub Actions et Supabase, ainsi que le classement des capacités des connecteurs. Ces capacités sont à revérifier à chaque session.
 
 ## 6. Compteur de missions (indicateur facultatif)
 
@@ -87,26 +93,34 @@ Aucun de ces points n'est établi. Ils sont à traiter en lecture seule avant to
 
 ## 8. Point de reprise
 
-La mémoire technique est sur `main` depuis le commit `9fee907`.
-La dernière mise à jour du statut intégrée à `main` est la PR #95,
-au commit `2dfaa13`.
+La mémoire technique initiale a été intégrée à `main` via la PR #94, au commit `9fee907`.
+Elle a ensuite été harmonisée via la PR #96 (commit `583c419`).
+Le référentiel `AI_COLLABORATION.md` a été ajouté par la PR #99
+(commit de fusion `9619627`).
+
+La dernière mise à jour du statut intégrée à `main` avant celle-ci est
+la PR #98, fusionnée le 11 décembre 2026 à 07:03 UTC (commit de fusion
+`0e7ad0a`).
 
 La PR #97 constitue une proposition documentaire de sécurisation
 des permissions de publication. Elle reste ouverte, en brouillon
-et non fusionnée. Son état vérifié est décrit dans la section 9.
+et non fusionnée. L'historique de son état figure en section 9 ;
+le dernier relevé figure en section 10.
 
 Dans une nouvelle conversation, appliquer la procédure de reprise
-d'AI_CONTEXT.md. Relire les deux documents sur `main`, puis vérifier
-le commit courant, les PR et les branches avant toute écriture.
+d'AI_CONTEXT.md. Relire `AI_CONTEXT.md`, `PROJECT_STATUS.md` et
+`AI_COLLABORATION.md` sur `main`, puis vérifier le commit courant,
+les PR et les branches avant toute écriture.
 
 Aucune application SQL ni modification Supabase n'est autorisée
-par cette PR.
+par la PR #97.
 
-## 9. Vérifié — état de GitHub le 11 décembre 2026
+## 9. Historique — état de GitHub le 11 décembre 2026 (avant les PR #98 et #99)
 
-Contrôle effectué après la correction documentaire de la PR #97.
+Contrôle effectué après la correction documentaire de la PR #97 et avant
+les fusions des PR #98 et #99. `main` a changé depuis (voir section 10).
 
-- `main` est au commit `e4bd2cc94d8a68b4e45e8a9dffdeec9d36894a36`.
+- `main` était au commit `e4bd2cc94d8a68b4e45e8a9dffdeec9d36894a36`.
 - La PR #97 est ouverte, en brouillon et non fusionnée.
 - Sa branche est `security/s0-restrict-publish-execute`.
 - Son dernier commit est `18f7b3dc7bc3a8bb0d1b20f52f98d67d6b8cd434`.
@@ -119,3 +133,14 @@ Contrôle effectué après la correction documentaire de la PR #97.
 - La proposition S0 n'a pas été appliquée à Supabase selon le compte rendu de la mission. Aucune fusion de la PR n'a été effectuée.
 
 La PR reste une proposition de relecture. Toute application sur Supabase nécessitera une autorisation distincte.
+
+## 10. Vérifié — état de GitHub le 11 décembre 2026 après les PR #98 et #99
+
+Relevé vers 08h20, heure de Paris. Le commit indiqué est celui de `main` observé avant cette mise à jour.
+
+- `main` est au commit `0e7ad0a5ad2113e44b3141d3789688f895b5153f` (fusion de la PR #98, 07:03:25 UTC), qui suit le commit de fusion `9619627` de la PR #99 (07:02 UTC).
+- Les PR #98 et #99 sont fusionnées. La PR #99 a ajouté `docs/AI_COLLABORATION.md` et modifié uniquement le point 1 de la section 8 de `docs/AI_CONTEXT.md`. Son check `browser` avait réussi avant la fusion.
+- `docs/AI_COLLABORATION.md` et le nouveau point 1 de la section 8 de `docs/AI_CONTEXT.md` sont présents sur `main`.
+- La PR #97 reste ouverte, en brouillon et non fusionnée. Sa tête est toujours `18f7b3dc7bc3a8bb0d1b20f52f98d67d6b8cd434` et elle ne modifie que `docs/proposals/s0_restrict_publish_update_functions.sql`. C'est la seule PR ouverte.
+- Les branches `docs/ai-collaboration-20261211` et `docs/status-s0-pr97` existent encore. Aucun nettoyage n'a été décidé.
+- Ce relevé ne valide ni le site public, ni l'état de Supabase, ni l'application de la PR #97, qui n'a pas été appliquée.
