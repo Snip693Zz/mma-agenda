@@ -66,7 +66,7 @@ L’objectif durable est une collecte quotidienne de bout en bout pour chaque or
 
 Au début d’une nouvelle conversation concernant MMA Agenda :
 
-1. Lire ce fichier et `PROJECT_STATUS.md` sur `main`, puis les guides utiles à la tâche.
+1. Lire AI_CONTEXT.md, PROJECT_STATUS.md et AI_COLLABORATION.md sur main, puis les guides utiles à la tâche. AI_COLLABORATION.md définit la répartition des rôles et les capacités des connecteurs ; revérifier ces capacités dans la session en cours.
 2. Vérifier le commit courant de `main`, les PR et les branches pertinentes. Si un travail est en cours sur une autre branche, en vérifier le dernier état réel.
 3. Consulter Supabase lorsque la tâche le nécessite, en lecture seule tant qu’aucune écriture n’a été approuvée.
 4. Comparer les constats avec la mémoire. Signaler les informations manquantes ou contradictoires avant de poursuivre. Si une source est inaccessible, identifier ce qui reste non vérifié.
