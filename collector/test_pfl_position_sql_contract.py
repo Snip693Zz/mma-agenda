@@ -7,8 +7,9 @@ def test_pfl_position_sql_proposal_keeps_publication_disabled_by_default():
     sql = (ROOT / "docs/proposals/pfl_position_reconciliation_v1.sql").read_text(encoding="utf-8")
     assert "VALUES ('position_reconciliation_v1', false)" in sql
     assert "SET search_path = ''" in sql
-    assert "CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA extensions" in sql
     assert "normalize(btrim(p->>'fighter_a'), NFKD)" in sql
+    assert "'[^[:ascii:]]'" in sql
+    assert "extensions.unaccent" not in sql
     assert "public.pfl_position_pair_v1" in sql
     assert "encode(sha256(convert_to('pfl-position-v1:' || p_event_id || ':' || p_run_id::text, 'UTF8')), 'hex')" in sql
     assert "REVOKE ALL ON FUNCTION public.publish_pfl_position_reconciliation_v1" in sql
