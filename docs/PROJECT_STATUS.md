@@ -119,7 +119,7 @@ Elle a ensuite été harmonisée via la PR #96 (commit `583c419`).
 Le référentiel `AI_COLLABORATION.md` a été ajouté par la PR #99
 (commit de fusion `9619627`).
 
-La dernière mise à jour du statut intégrée à `main` avant la présente PR documentaire est la PR #104, fusionnée en squash le 11 décembre 2026 (commit `6c095a1db11ed60e57cfde50e72c87a1bd1f2584`). La présente PR documentaire consigne le premier contrôle après cette fusion.
+La dernière mise à jour du statut intégrée à `main` avant la présente actualisation reste la PR #104, fusionnée en squash le 11 décembre 2026 (commit `6c095a1db11ed60e57cfde50e72c87a1bd1f2584`). La PR #109 est un travail distinct, toujours ouvert sur sa branche dédiée ; la présente mise à jour documentaire consigne son état au commit 4 sans valider sa fusion ni sa mise en production.
 
 La PR #97 a été fusionnée le 11 décembre 2026 au commit
 `c4024838fb8f259664d930e4c122dc84a2b16b6b`. Elle ajoutait uniquement
@@ -321,3 +321,69 @@ Liens : [run quotidien](https://github.com/Snip693Zz/mma-agenda/actions/runs/488
 ### Décision durable
 
 La règle d’or d’automatisation totale et la politique de publication des trois niveaux de fiabilité sont désormais formalisées dans `AI_CONTEXT.md`. Cette section ne prétend pas que la cible est déjà atteinte : les écarts de couverture et les voies encore bloquées ou manuelles restent à inventorier et à traiter dans les prochaines missions.
+
+
+## 16. Vérifié — évolution de la PR #109 jusqu'au commit 4 (12 décembre 2026)
+
+### GitHub
+
+Contrôle effectué directement sur GitHub.
+
+- `main` est au commit `dc33e225c684ffaa2c80f1ba1b75e6a624f696d1`, utilisé comme base de la PR.
+- La PR #109, « feat(pfl): publish complete card positions atomically », est ouverte, en brouillon et non fusionnée.
+- Branche : `feat/pfl-atomic-position-publisher-20261211`.
+- Dernier commit contrôlé : `e8cf553f8784a0e8f2bb958743d5e3e12627e0c5`.
+- La branche comporte 38 commits d'avance sur `main`, sans commit de retard.
+- Le diff de la PR porte sur 17 fichiers.
+- La description de la PR a été actualisée séparément pour refléter le périmètre et les vérifications disponibles.
+
+### Dernier commit — contrôle des preuves avant publication
+
+Le commit 4, `e8cf553f8784a0e8f2bb958743d5e3e12627e0c5`, modifie exactement cinq fichiers :
+
+- `collector/pfl_position_publisher.py`
+- `collector/test_pfl_position_publisher.py`
+- `collector/test_pfl_position_sql_contract.py`
+- `docs/proposals/pfl_position_reconciliation_v1.sql`
+- `tests/postgres/pfl_position_publisher.sql`
+
+Il renforce les contrôles à la frontière de publication :
+
+- Le mode `--publish` refuse les événements dont la preuve de collecte n'est pas vérifiée.
+- La fonction SQL proposée vérifie le statut, l'algorithme, le statut HTTP et la fraîcheur de la date de collecte.
+- Les cas de refus sont couverts par des tests qui vérifient l'absence d'écriture.
+- Le mode prévisualisation conserve son fonctionnement sans bloquer sur ces preuves.
+
+### Vérifications GitHub Actions
+
+Sept exécutions associées au commit ont été retrouvées : quatre déclenchées par `pull_request` et trois par `push`. Toutes sont terminées avec succès.
+
+Résultats détaillés contrôlés :
+
+- 596 tests et 447 sous-tests réussis sur une exécution Python.
+- 530 tests réussis sur l'exécution de découverte sans écriture.
+- 32 tests de régression réussis.
+- Tests d'intégration PostgreSQL 17 réussis.
+- 8 tests Playwright réussis sur chacune des deux exécutions navigateur.
+
+Ces tests ont été exécutés dans les environnements CI prévus. PostgreSQL est un environnement jetable et synthétique ; il ne constitue pas une copie complète de Supabase de production. Les tests Playwright ne vérifient pas la collecte réelle sur le site PFL.
+
+### Limites et état de production
+
+- La proposition SQL est présente dans la branche de la PR, mais son application sur Supabase n'est pas établie par les vérifications de cette actualisation.
+- Aucune migration Supabase ni activation de la politique de publication n'est revendiquée dans le cadre de cette PR.
+- Aucune publication de positions de combats PFL en production n'est établie par les tests CI.
+- La valeur actuelle de la variable `PFL_POSITION_PUBLISH` n'a pas été vérifiée lors de ce contrôle.
+- La normalisation d'identité utilisée par le module Python dédié et celle de la proposition SQL ne sont pas totalement unifiées.
+- Le plafond de découverte de 50 fiches observé lors du précédent run reste un sujet distinct.
+
+### Point de reprise
+
+La PR #109 reste ouverte et en brouillon sur sa branche dédiée. Aucun merge n'a été effectué.
+
+Prochaines étapes proposées :
+
+1. Poursuivre la revue des limites techniques du publieur PFL et de son contrat SQL.
+2. Maintenir séparées la revue du code, l'application éventuelle de la proposition SQL et toute activation de publication en production.
+
+`AI_CONTEXT.md` et `AI_COLLABORATION.md` ne nécessitent pas de modification à ce stade : aucune nouvelle règle durable de collaboration ou de sécurité n'est introduite par cette actualisation.
