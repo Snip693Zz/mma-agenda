@@ -8,6 +8,11 @@ Ce module ne publie rien et n'accède à aucune base. Il définit trois niveaux 
 - ``recall_keys_v1`` : famille déterministe de clés de détection élargie. Une égalité de
   clés signale seulement une ressemblance possible. Elle ne prouve jamais une identité et
   ne doit jamais autoriser un déplacement, une mise à jour ou une insertion.
+- ``n1_key`` / ``n2_key`` / ``classify_name_pair`` : niveaux de ressemblance (typographique N1,
+  diacritiques N2 avec table limitée à ł ø đ ß æ œ). Ils classent une ressemblance ; ils ne prouvent
+  jamais une identité. Un N2 sensible (marques vietnamiennes, i turcs, lettres islandaises, écritures
+  mixtes, accents divergents des deux côtés) exige en plus une preuve officielle d'URL, qui relève
+  de l'étape 2 : tant qu'elle n'est pas comparée, toute ressemblance reste une revue.
 
 Le corpus ``tests/fixtures/pfl_identity_vectors.json`` est la référence commune.
 La proposition SQL de publication des positions utilise encore la clé ASCII historique.
@@ -115,20 +120,155 @@ def names_linked(first: object, second: object) -> bool:
     return bool(set(recall_keys_v1(first)) & set(recall_keys_v1(second)))
 
 
+N2_VERSION = 'n2_v1'
+RESEMBLANCE_LEVELS = ('identical', 'n1', 'n2', 'n2_sensitive', 'detection', 'distinct')
+
+# N2 : table limitée à six lettres (ł ø đ ß æ œ) ; ẞ est ramené à ß par la mise en minuscules.
+_N2_SINGLE_LETTERS = str.maketrans({'\u0142': 'l', '\u00f8': 'o', '\u0111': 'd'})
+_N2_EXPANSIONS = (('\u00df', 'ss'), ('\u1e9e', 'ss'), ('\u00e6', 'ae'), ('\u0153', 'oe'))
+_TYPOGRAPHIC_APOSTROPHES = "\u2019\u2018\u02bc\u201b\u00b4`"
+_TYPOGRAPHIC_DASHES = '\u2010\u2011\u2012\u2013\u2014\u2015\u2212'
+_SPACES_RE = re.compile(r'\s+')
+# Cyrillique : seul l'accent de stress U+0301 est neutralisé ; й, ё, ї (U+0306, U+0308) restent distincts.
+_CYRILLIC_STRESS_RE = re.compile('([\u0400-\u052f])\u0301')
+_MARKS_AFTER_NON_CYRILLIC_RE = re.compile('([^\u0400-\u052f\u0300-\u036f])[\u0300-\u036f]+')
+_VIETNAMESE_MARKS = ('\u0309', '\u0323', '\u031b')  # crochet, point sous la lettre, cornet
+_ICELANDIC_LETTERS = '\u00fe\u00f0\u00de\u00d0'  # þ ð Þ Ð
+_N2_TABLE_LETTERS = '\u0142\u00f8\u0111\u00df\u00e6\u0153\u1e9e'  # ł ø đ ß æ œ ẞ
+_TURKISH_LETTERS = '\u0131\u0130'  # ı İ
+_LETTER_CATEGORIES = ('Lu', 'Ll', 'Lt', 'Lo')
+
+
+def _typographic(text: str) -> str:
+    for char in _TYPOGRAPHIC_APOSTROPHES:
+        text = text.replace(char, "'")
+    for char in _TYPOGRAPHIC_DASHES:
+        text = text.replace(char, '-')
+    return _SPACES_RE.sub(' ', text).strip(' ')
+
+
+def n1_key(value: object) -> str:
+    """Niveau N1 : différences typographiques seulement (NFC, casse, espaces, apostrophes, tirets, sigma final)."""
+    if not isinstance(value, str):
+        return ''
+    text = _typographic(unicodedata.normalize('NFC', value))
+    return text.lower().replace('\u03c2', '\u03c3')
+
+
+def n2_key(value: object) -> str:
+    """Niveau N2 : NFKD, signes diacritiques retirés, table limitée à ł ø đ ß æ œ, puis N1.
+
+    Les marques combinantes sont retirées sauf après une lettre cyrillique, où seul U+0301 (stress)
+    est neutralisé. Une clé N2 égale signale une ressemblance ; elle ne prouve jamais une identité.
+    """
+    if not isinstance(value, str):
+        return ''
+    text = unicodedata.normalize('NFKD', value)
+    text = _CYRILLIC_STRESS_RE.sub(r'\1', text)
+    text = _MARKS_AFTER_NON_CYRILLIC_RE.sub(r'\1', text)
+    text = unicodedata.normalize('NFC', text).lower()
+    for source, target in _N2_EXPANSIONS:
+        text = text.replace(source, target)
+    text = text.translate(_N2_SINGLE_LETTERS).replace('\u03c2', '\u03c3')
+    return _typographic(text)
+
+
+def name_has_usable_key(value: object) -> bool:
+    """Faux pour un nom absent ou dont la clé N2 ne contient aucune lettre ni chiffre (clé vide refusée)."""
+    return any(char.isalnum() for char in n2_key(value))
+
+
+def _letter_scripts(value: str) -> set[str]:
+    scripts = set()
+    for char in unicodedata.normalize('NFKD', value):
+        if unicodedata.category(char) in _LETTER_CATEGORIES:
+            scripts.add(unicodedata.name(char, 'UNKNOWN').split(' ', 1)[0])
+    return scripts
+
+
+def has_non_latin_letters(value: object) -> bool:
+    """Vrai si le nom contient une lettre d'une écriture autre que latine (grec, cyrillique, arabe, CJK, etc.)."""
+    return isinstance(value, str) and bool(_letter_scripts(value) - {'LATIN'})
+
+
+def n2_sensitive_reasons(value: object) -> tuple[str, ...]:
+    """Motifs pour lesquels un nom perdrait une distinction linguistique importante au niveau N2."""
+    if not isinstance(value, str):
+        return ()
+    composed = unicodedata.normalize('NFC', value)
+    decomposed = unicodedata.normalize('NFD', value)
+    reasons = []
+    if any('\u1e00' <= char <= '\u1eff' for char in composed):
+        reasons.append('latin_extended_additional')
+    if any(mark in decomposed for mark in _VIETNAMESE_MARKS):
+        reasons.append('vietnamese_marks')
+    if re.search('[^\u0300-\u036f][\u0300-\u036f]{2,}', decomposed):
+        reasons.append('stacked_marks')
+    if any(char in composed for char in _TURKISH_LETTERS) or '\u0307' in decomposed:
+        reasons.append('turkish_dotted_or_dotless_i')
+    if any(char in composed for char in _ICELANDIC_LETTERS):
+        reasons.append('icelandic_letters')
+    if len(_letter_scripts(value)) > 1:
+        reasons.append('mixed_scripts')
+    return tuple(reasons)
+
+
+def _is_plain(value: str) -> bool:
+    """Nom sans signe diacritique ni lettre de la table N2 : sa forme N2 est le nom lui-même (casse près)."""
+    decomposed = unicodedata.normalize('NFKD', value)
+    if any(0x0300 <= ord(char) <= 0x036F for char in decomposed):
+        return False
+    return not any(char in _N2_TABLE_LETTERS for char in value.lower())
+
+
+def _n2_pair_sensitive(first: str, second: str) -> bool:
+    if n2_sensitive_reasons(first) or n2_sensitive_reasons(second):
+        return True
+    # Deux graphies accentuées différentes (Hà / Há) : aucune n'est la forme simple, donc ambiguïté.
+    return not (_is_plain(first) or _is_plain(second))
+
+
+def classify_name_pair(first: object, second: object) -> str:
+    """Classe la ressemblance de deux noms (voir ``RESEMBLANCE_LEVELS``) ; jamais une preuve d'identité.
+
+    ``identical`` est la seule classe qui établit une identité (égalité conservatrice).
+    """
+    if not isinstance(first, str) or not isinstance(second, str):
+        return 'distinct'
+    if conservative_name(first) and conservative_name(first) == conservative_name(second):
+        return 'identical'
+    if n1_key(first) and n1_key(first) == n1_key(second):
+        return 'n1'
+    if n2_key(first) and n2_key(first) == n2_key(second):
+        return 'n2_sensitive' if _n2_pair_sensitive(first, second) else 'n2'
+    key = ascii_key(first)
+    if (key and key == ascii_key(second)) or names_linked(first, second):
+        return 'detection'
+    return 'distinct'
+
+
 def names_possibly_same(first: object, second: object) -> bool:
     """Vrai si deux noms se ressemblent assez pour exiger une revue (détection seulement).
 
-    Couvre l'égalité conservatrice, l'égalité de la clé historique ASCII et le lien entre clés
-    de détection. Ce n'est jamais une preuve d'identité.
+    Couvre l'égalité conservatrice, les niveaux N1 et N2, l'égalité de la clé historique ASCII et le lien
+    entre clés de détection. Ce n'est jamais une preuve d'identité.
     """
-    if not isinstance(first, str) or not isinstance(second, str):
-        return False
-    if conservative_name(first) and conservative_name(first) == conservative_name(second):
-        return True
-    key = ascii_key(first)
-    if key and key == ascii_key(second):
-        return True
-    return names_linked(first, second)
+    return classify_name_pair(first, second) != 'distinct'
+
+
+def fighters_share_key(first: object, second: object) -> bool:
+    """Vrai si les deux combattants d'un même combat produisent la même clé (jusqu'à N2) : combat refusé."""
+    return classify_name_pair(first, second) in ('identical', 'n1', 'n2', 'n2_sensitive')
+
+
+def fight_resemblance(first: dict, second: dict) -> str:
+    """Niveau de ressemblance de deux combats, quel que soit l'ordre des combattants (le plus proche)."""
+    rank = {level: index for index, level in enumerate(RESEMBLANCE_LEVELS)}
+    a1, b1 = first.get('fighter_a'), first.get('fighter_b')
+    a2, b2 = second.get('fighter_a'), second.get('fighter_b')
+    straight = max(rank[classify_name_pair(a1, a2)], rank[classify_name_pair(b1, b2)])
+    crossed = max(rank[classify_name_pair(a1, b2)], rank[classify_name_pair(b1, a2)])
+    return RESEMBLANCE_LEVELS[min(straight, crossed)]
 
 
 def fights_possibly_same(first: dict, second: dict) -> bool:
