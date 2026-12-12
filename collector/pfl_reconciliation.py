@@ -37,14 +37,16 @@ except ImportError:
     from pfl_section_candidates import TextTree, extract_section_assignments
 
 try:
-    from .update_reconciliation import compare_event, summarize, pair_key
+    from .update_reconciliation import compare_event, summarize, pair_key, normalize_name
 except ImportError:
-    from update_reconciliation import compare_event, summarize, pair_key
+    from update_reconciliation import compare_event, summarize, pair_key, normalize_name
 
 try:
-    from .pfl_identity import conservative_pair, fights_possibly_same
+    from .pfl_identity import (conservative_name, conservative_pair, fight_resemblance, fighters_share_key,
+                               fights_possibly_same, has_non_latin_letters, name_has_usable_key)
 except ImportError:
-    from pfl_identity import conservative_pair, fights_possibly_same
+    from pfl_identity import (conservative_name, conservative_pair, fight_resemblance, fighters_share_key,
+                              fights_possibly_same, has_non_latin_letters, name_has_usable_key)
 PFL_HOSTS = {'pflmma.com', 'www.pflmma.com'}
 TAG_RE = re.compile(r'<[^>]+>')
 NOISE = ('pfl record', 'career record', 'professional record', 'winner', 'method', 'round', 'time', 'faceoff', 'face-off')
@@ -397,6 +399,10 @@ def _fight_identity(fight: dict) -> tuple[str, str]:
     pair = conservative_pair(fight.get('fighter_a'), fight.get('fighter_b'))
     if pair[0] == pair[1]:
         raise ValueError('Combat incomplet : deux identités distinctes sont requises')
+    if not (name_has_usable_key(fight.get('fighter_a')) and name_has_usable_key(fight.get('fighter_b'))):
+        raise ValueError('Combat invalide : clé d\'identité vide')
+    if fighters_share_key(fight.get('fighter_a'), fight.get('fighter_b')):
+        raise ValueError('Combat invalide : les deux combattants produisent la même clé')
     return pair
 
 
@@ -417,14 +423,16 @@ def identity_review_items(existing_by_pair: dict, observed_by_pair: dict) -> lis
         for index, (_, first) in enumerate(group):
             for _, second in group[index + 1:]:
                 if fights_possibly_same(first, second):
-                    items.append({'scope': scope, 'first': _brief_fight(first), 'second': _brief_fight(second)})
+                    items.append({'scope': scope, 'first': _brief_fight(first), 'second': _brief_fight(second),
+                                  'resemblance': fight_resemblance(first, second)})
     for observed_key, observed_fight in observed:
         for existing_key, existing_fight in existing:
             if observed_key == existing_key:
                 continue
             if fights_possibly_same(observed_fight, existing_fight):
                 items.append({'scope': 'observed_vs_existing', 'observed': _brief_fight(observed_fight),
-                              'existing': _brief_fight(existing_fight)})
+                              'existing': _brief_fight(existing_fight),
+                              'resemblance': fight_resemblance(observed_fight, existing_fight)})
     return items
 
 
@@ -568,7 +576,219 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
     plan['status'] = 'ready' if plan['position_updates'] or plan['new_fights'] else 'no_changes'
     plan['reason'] = ''
     plan['write_plan_valid'] = True
+    unfaithful = _legacy_unfaithful_names(existing_fights, observed_fights)
+    blocked_reason = ''
+    if plan['status'] == 'ready':
+        if not all(_legacy_key_available(fight, unfaithful)
+                   for fight in list(existing_fights) + list(observed_fights)):
+            # La clé de publication SQL actuelle (ASCII) est vide, tronquée (nom non latin ou mixte), en collision avec
+            # un autre nom de l'événement ou éclatée (même identité, deux clés : O'Brien / O’Brien) : la fonction SQL
+            # refuserait la carte (active_fight_not_in_plan). Aucun plan d'écriture n'est émis pour la carte entière
+            # tant que cette parité n'est pas établie (étape 2).
+            blocked_reason = 'publication_key_unavailable'
+        elif _legacy_repeated_names(observed_fights):
+            # La fonction SQL refuse une carte dont un combattant (même clé ASCII) figure dans deux combats observés.
+            # Aucun appel RPC ne doit être tenté pour un plan que SQL refusera.
+            blocked_reason = 'fighter_appears_in_multiple_fights'
+    if blocked_reason:
+        for field in ('desired_fights', 'position_updates', 'new_fights', 'occupied_target_collisions'):
+            plan[field] = []
+        plan.update(status='blocked', reason=blocked_reason, write_plan_valid=False,
+                    final_positions_unique=False)
     return plan
+
+
+def _name_is_present(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _legacy_unfaithful_names(existing_fights: list[dict], observed_fights: list[dict]) -> frozenset:
+    """Identités conservatrices que la clé ASCII historique ne représente pas fidèlement dans cet événement.
+
+    La clé ASCII n'est fidèle que si elle est une bijection avec l'identité conservatrice sur l'ensemble des noms
+    de l'événement (combats enregistrés et observés) :
+
+    - collision : deux identités conservatrices différentes partagent une clé ASCII (Þór / Or, Weiß / Wei,
+      José / Jose, Hà / Há). Le chemin historique les prendrait pour le même combattant ;
+    - éclatement : une même identité conservatrice a deux clés ASCII (O'Brien / O’Brien). Le chemin historique
+      y verrait deux combattants.
+
+    Le même ensemble sert au chemin de comparaison (``reconcile_event``) et au garde du plan de positions : la clé de
+    publication SQL est la même clé ASCII, donc un nom infidèle ne peut pas être publié (étape 2).
+    """
+    keys_by_name: dict[str, set] = {}
+    names_by_key: dict[str, set] = {}
+    for fight in list(existing_fights) + list(observed_fights):
+        for field in ('fighter_a', 'fighter_b'):
+            name = fight.get(field)
+            if not isinstance(name, str):
+                continue
+            identity, key = conservative_name(name), normalize_name(name)
+            keys_by_name.setdefault(identity, set()).add(key)
+            names_by_key.setdefault(key, set()).add(identity)
+    return frozenset(identity for identity, keys in keys_by_name.items()
+                     if len(keys) > 1 or any(len(names_by_key[key]) > 1 for key in keys))
+
+
+def _legacy_key_available(fight: dict, unfaithful: frozenset = frozenset()) -> bool:
+    """Vrai si la clé ASCII historique représente fidèlement les deux noms du combat.
+
+    Refus : nom sans clé ASCII, lettre non latine, deux combattants de même clé ASCII, ou nom présent dans
+    ``unfaithful`` (collision ou éclatement de clé dans l'événement, voir ``_legacy_unfaithful_names``).
+    """
+    first, second = fight.get('fighter_a'), fight.get('fighter_b')
+    key_first, key_second = normalize_name(first), normalize_name(second)
+    return bool(key_first and key_second and key_first != key_second
+                and not has_non_latin_letters(first) and not has_non_latin_letters(second)
+                and conservative_name(first) not in unfaithful and conservative_name(second) not in unfaithful)
+
+
+def _legacy_repeated_names(observed_fights: list[dict]) -> frozenset:
+    """Clés ASCII (``normalize_name``) présentes dans plus d'un combat observé.
+
+    Reproduit le contrôle ``fighter_appears_in_multiple_fights`` de ``publish_pfl_position_reconciliation_v1`` : la
+    fonction SQL parcourt les combats observés, calcule pour chacun les deux clés de ``pfl_position_pair_v1`` (même
+    normalisation que ``normalize_name``) et refuse la carte dès qu'une clé a déjà été vue dans un autre combat.
+    Les noms vides ou identiques dans un même combat sont déjà écartés par ``_legacy_key_available``.
+    """
+    seen: set = set()
+    repeated: set = set()
+    for fight in observed_fights:
+        keys = {normalize_name(fight.get(field)) for field in ('fighter_a', 'fighter_b')} - {''}
+        repeated |= keys & seen
+        seen |= keys
+    return frozenset(repeated)
+
+
+def _legacy_key_unavailable_fights(existing_fights: list[dict], observed_fights: list[dict]) -> int:
+    """Nombre de combats dont un nom ne peut pas être comparé fidèlement par la clé ASCII historique.
+
+    C'est le cas d'un nom sans clé ASCII (entièrement non latin), contenant une lettre d'une écriture non latine
+    (nom mixte), ou dont la clé ASCII entre en collision avec un autre nom de l'événement ou éclate une même
+    identité en deux clés : la clé ASCII supprimerait des lettres ou confondrait des personnes.
+
+    Retourne 0 dès qu'un combat est réellement incomplet : le chemin partagé lève alors son erreur
+    technique habituelle, qui n'est jamais confondue avec une identité non résolue.
+    """
+    unfaithful = _legacy_unfaithful_names(existing_fights, observed_fights)
+    unavailable = 0
+    for fight in list(existing_fights) + list(observed_fights):
+        first, second = fight.get('fighter_a'), fight.get('fighter_b')
+        if not (_name_is_present(first) and _name_is_present(second)):
+            return 0
+        if not _legacy_key_available(fight, unfaithful):
+            unavailable += 1
+    return unavailable
+
+
+def _legacy_key_unavailable_summary(existing_fights: list[dict], observed_fights: list[dict]) -> dict:
+    """Combats dont la clé ASCII historique n'est pas fidèle, comptés par liste puis sans doublon.
+
+    ``existing`` et ``observed`` comptent les occurrences dans chaque liste ; ``distinct`` compte les combats
+    uniques selon l'identité conservatrice (un combat exactement présent des deux côtés compte une seule fois).
+    """
+    counts = {'existing': 0, 'observed': 0}
+    distinct = set()
+    unfaithful = _legacy_unfaithful_names(existing_fights, observed_fights)
+    for scope, fights in (('existing', existing_fights), ('observed', observed_fights)):
+        for fight in fights:
+            if _legacy_key_available(fight, unfaithful):
+                continue
+            counts[scope] += 1
+            try:
+                distinct.add(conservative_pair(fight.get('fighter_a'), fight.get('fighter_b')))
+            except ValueError:
+                distinct.add((scope, counts[scope]))
+    return {**counts, 'distinct': len(distinct)}
+
+
+def _identity_review(event_id: str, source_url: str, source_kind: str, payload: dict, reason: str) -> dict:
+    return {
+        'kind': 'review_discrepancy',
+        'status': 'pending',
+        'event_id': event_id,
+        'source_url': source_url,
+        'source_kind': source_kind,
+        'payload': payload,
+        'evidence': {
+            'source_url': source_url,
+            'checked_at': dt.datetime.now(dt.timezone.utc).isoformat(),
+        },
+        'reason': reason,
+        'auto_publishable': False,
+    }
+
+
+def _resolved_proposals(event: dict, existing: list[dict], observed: list[dict]) -> list[dict]:
+    """Propositions du chemin partagé pour les seuls combats représentables par la clé ASCII historique."""
+    proposals = compare_event(event, existing, observed)
+    observed_by_key = {pair_key(fight): fight for fight in observed}
+    for proposal in proposals:
+        if proposal.get('kind') != 'add_fight':
+            continue
+        fight = observed_by_key.get(pair_key(proposal.get('payload') or {}))
+        if fight:
+            proposal['payload']['allocation'] = fight.get('allocation', 'unassigned')
+            if fight.get('card_section_evidence'):
+                proposal['payload']['card_section_evidence'] = fight['card_section_evidence']
+    return proposals
+
+
+def pfl_identity_proposals(event: dict, existing_fights: list[dict], observed_fights: list[dict]) -> list[dict]:
+    """Propositions d'un événement dont au moins un nom n'est pas représentable par la clé ASCII historique.
+
+    Les combats dont les deux noms sont représentables gardent exactement les propositions du chemin partagé.
+    Seule l'identité conservatrice établit qu'un combat est déjà enregistré ; tout combat non représentable,
+    ou ressemblant à un combat non représentable, devient un élément de revue. Rien n'est publié ici :
+    le plan de positions bloque la carte entière tant qu'une identité reste non résolue.
+    """
+    event_id = str(event.get('id') or '')
+    source_url = str(event.get('source_url') or event.get('url') or '')
+    source_kind = str(event.get('source_kind') or 'official')
+    existing: dict = {}
+    for fight in existing_fights:
+        existing.setdefault(conservative_pair(fight.get('fighter_a'), fight.get('fighter_b')), fight)
+    observed: dict = {}
+    for fight in observed_fights:
+        observed.setdefault(conservative_pair(fight.get('fighter_a'), fight.get('fighter_b')), fight)
+    matched = {key for key in observed if key in existing}
+    unfaithful = _legacy_unfaithful_names(existing_fights, observed_fights)
+    reason = 'Identité non résolue : revue requise avant tout ajout, déplacement ou suppression'
+
+    def review(scope: str, fight: dict, similar: list) -> dict:
+        payload = {'scope': scope, 'identity_status': 'unresolved', 'candidates': len(similar),
+                   'resemblance': fight_resemblance(fight, similar[0]) if similar else 'none'}
+        own, other = ('observed', 'current') if scope == 'observed' else ('current', 'observed')
+        payload[f'{own}_fighter_a'], payload[f'{own}_fighter_b'] = fight.get('fighter_a'), fight.get('fighter_b')
+        if similar:
+            payload[f'{other}_fighter_a'] = similar[0].get('fighter_a')
+            payload[f'{other}_fighter_b'] = similar[0].get('fighter_b')
+        return _identity_review(event_id, source_url, source_kind, payload, reason)
+
+    reviews, reviewed_observed, reviewed_existing = [], set(), set()
+    for key, fight in observed.items():
+        if key in matched:
+            continue
+        unresolved = not _legacy_key_available(fight, unfaithful)
+        similar = [(other_key, other) for other_key, other in existing.items()
+                   if other_key not in matched and (unresolved or not _legacy_key_available(other, unfaithful))
+                   and fights_possibly_same(fight, other)]
+        if unresolved or similar:
+            reviewed_observed.add(key)
+            reviewed_existing.update(other_key for other_key, _ in similar)
+            reviews.append(review('observed', fight, [other for _, other in similar]))
+    for key, fight in existing.items():
+        if key not in reviewed_existing and key not in matched and not _legacy_key_available(fight, unfaithful):
+            reviewed_existing.add(key)
+            reviews.append(review('existing', fight, []))
+    shared = _resolved_proposals(
+        {**event, 'id': event_id, 'source_url': source_url, 'source_kind': source_kind},
+        [fight for key, fight in existing.items() if key not in reviewed_existing and _legacy_key_available(fight, unfaithful)],
+        [fight for key, fight in observed.items() if key not in reviewed_observed and _legacy_key_available(fight, unfaithful)],
+    )
+    for proposal in shared:
+        proposal['evidence']['identity_context'] = 'event_has_unrepresentable_legacy_key'
+    return shared + reviews
 
 
 def reconcile_event(event: dict, existing_fights: list[dict], html: str, discovery: dict | None = None,
@@ -597,17 +817,39 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
     payload_event['source_kind'] = source_kind
     payload_event['source_url'] = source_url
     proposals = []
+    identity_resolution = None
     if validation['can_reconcile'] and observed:
-        proposals = compare_event(payload_event, existing_fights, observed)
-        observed_by_key = {pair_key(fight): fight for fight in observed}
-        for proposal in proposals:
-            if proposal.get('kind') != 'add_fight':
-                continue
-            fight = observed_by_key.get(pair_key(proposal.get('payload') or {}))
-            if fight:
-                proposal['payload']['allocation'] = fight.get('allocation', 'unassigned')
-                if fight.get('card_section_evidence'):
-                    proposal['payload']['card_section_evidence'] = fight['card_section_evidence']
+        unavailable = _legacy_key_unavailable_fights(existing_fights, observed)
+        if unavailable:
+            # Clé ASCII indisponible ou infidèle (nom non latin, collision, éclatement) : le chemin partagé ne peut pas
+            # comparer fidèlement cette carte, l'identité conservatrice prend le relais.
+            proposals = pfl_identity_proposals(payload_event, existing_fights, observed)
+            reviews = [p for p in proposals if p.get('kind') == 'review_discrepancy']
+            identity_reviews = [p for p in reviews if (p.get('payload') or {}).get('identity_status') == 'unresolved']
+            # L'indisponibilité de la clé ASCII (legacy_key_status) n'est pas une incertitude d'identité :
+            # seul un élément de revue d'identité réellement en attente rend le statut « unresolved ».
+            without_key = _legacy_key_unavailable_summary(existing_fights, observed)
+            identity_resolution = {'status': 'unresolved' if identity_reviews else 'exact_identity',
+                                   'comparator': 'pfl_identity',
+                                   'legacy_key_status': 'unavailable',
+                                   # Combats uniques sans clé ASCII fidèle ; les deux compteurs suivants donnent les occurrences par liste.
+                                   'fights_without_ascii_key': without_key['distinct'],
+                                   'existing_fights_without_ascii_key': without_key['existing'],
+                                   'observed_fights_without_ascii_key': without_key['observed'],
+                                   'review_items': len(reviews),
+                                   'identity_reviews': len(identity_reviews),
+                                   'other_proposals': len(proposals) - len(reviews)}
+        else:
+            proposals = compare_event(payload_event, existing_fights, observed)
+            observed_by_key = {pair_key(fight): fight for fight in observed}
+            for proposal in proposals:
+                if proposal.get('kind') != 'add_fight':
+                    continue
+                fight = observed_by_key.get(pair_key(proposal.get('payload') or {}))
+                if fight:
+                    proposal['payload']['allocation'] = fight.get('allocation', 'unassigned')
+                    if fight.get('card_section_evidence'):
+                        proposal['payload']['card_section_evidence'] = fight['card_section_evidence']
         guard_unknown_allocation(proposals)
     position_reconciliation = build_position_reconciliation(
         existing_fights, observed, section_report, validation, event.get('id'), cards
@@ -623,6 +865,8 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
         'proposals': proposals,
         'summary': summarize(proposals),
     }
+    if identity_resolution:
+        result['identity_resolution'] = identity_resolution
     if discovery:
         result['source_evidence'] = discovery.get('evidence') or {'status': 'absent', 'reason': 'evidence_absent'}
     return result
@@ -639,7 +883,7 @@ def supabase_client():
 
 
 def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fetcher=fetch_page, discovery_candidates: dict[str, dict] | None = None, cards: list[dict] | None = None) -> dict:
-    reports, errors, skipped = [], [], []
+    reports, errors, skipped, identity_unresolved = [], [], [], []
     discovery_required = discovery_candidates is not None
     discovery_candidates = discovery_candidates or {}
     matched_events = 0
@@ -669,6 +913,10 @@ def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fet
                 result = reconcile_event(event, existing, html, cards=event_cards)
             reports.append(result)
             matched_events += 1
+            if (result.get('identity_resolution') or {}).get('status') == 'unresolved':
+                # Identité non résolue : refus de rapprochement tracé en revue, pas une erreur technique.
+                identity_unresolved.append({'event_id': event.get('id'), 'url': event.get('url'),
+                                            **result['identity_resolution']})
             if not result['source_validation'].get('can_reconcile'):
                 errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': result['source_validation'].get('reason') or 'source_validation_failed'})
         except NoActiveCard as error:
@@ -686,6 +934,7 @@ def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fet
         'coverage': {'events_in_database': len(events), 'events_matched': matched_events, 'events_without_active_card': len(skipped), 'events_missing_or_invalid': max(0, missing_events), 'complete': missing_events == 0},
         'errors': errors,
         'skipped': skipped,
+        'identity_unresolved': identity_unresolved,
         'reports': reports,
         'summary': summarize(proposals),
     }
@@ -742,7 +991,7 @@ def main() -> int:
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2))
-    print(json.dumps({'events': len(events), 'proposals': report['summary']['total'], 'errors': len(report['errors']), 'skipped': len(report['skipped']), 'coverage_complete': report['coverage']['complete'], 'saved': report.get('saved'), 'save_blocked': report.get('save_blocked')}, ensure_ascii=False))
+    print(json.dumps({'events': len(events), 'proposals': report['summary']['total'], 'errors': len(report['errors']), 'skipped': len(report['skipped']), 'identity_unresolved': len(report['identity_unresolved']), 'coverage_complete': report['coverage']['complete'], 'saved': report.get('saved'), 'save_blocked': report.get('save_blocked')}, ensure_ascii=False))
     return 2 if report['errors'] or not report['coverage']['complete'] else 0
 
 
