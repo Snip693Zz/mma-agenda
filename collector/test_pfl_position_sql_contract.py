@@ -33,6 +33,6 @@ def test_pfl_position_postgres_fixture_mirrors_production_proposal_constraints()
     fixture = (ROOT / "tests/postgres/pfl_position_publisher.sql").read_text(encoding="utf-8")
     assert "ingest_run_id uuid NOT NULL" in fixture
     assert "source_url text NOT NULL" in fixture
-    assert "journal_key ~ '^[0-9a-f]{64}" in fixture
+    assert "journal_key ~ '^[0-9a-f]{64}$'" in fixture
     assert "CONSTRAINT proposals_journal_key_guard CHECK" in fixture
     assert "Publication journal key does not match the production 64-hex contract" in fixture
