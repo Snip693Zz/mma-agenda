@@ -37,3 +37,39 @@ def test_pfl_position_postgres_fixture_mirrors_production_proposal_constraints()
     assert "journal_key ~ '^[0-9a-f]{64}$'" in fixture
     assert "CONSTRAINT proposals_journal_key_guard CHECK" in fixture
     assert "Publication journal key does not match the production 64-hex contract" in fixture
+
+
+def test_pfl_position_sql_proposal_requires_verified_source_evidence_before_any_write():
+    sql = (ROOT / "docs/proposals/pfl_position_reconciliation_v1.sql").read_text(encoding="utf-8")
+    for needle in (
+        "v_entry->'source_evidence'",
+        "source_evidence_not_verified",
+        "sha256_utf8_after_redact",
+        "source_evidence_http_status_invalid",
+        "source_evidence_fetched_at_invalid",
+        "source_evidence_fetched_after_report",
+        "source_evidence_stale",
+    ):
+        assert needle in sql, needle
+    assert sql.index("source_evidence_not_verified") < sql.index("INSERT INTO public.proposals(")
+    assert sql.index("source_evidence_stale") < sql.index("INSERT INTO public.proposals(")
+
+
+def test_pfl_position_postgres_fixture_matches_production_url_helper_and_covers_refusals():
+    fixture = (ROOT / "tests/postgres/pfl_position_publisher.sql").read_text(encoding="utf-8")
+    assert "publication_url_v1(u text, year_alias boolean)" in fixture
+    assert "SET search_path TO 'pg_catalog', 'public'" in fixture
+    assert "rtrim(regexp_replace(u,'^https://www[.]','https://'),'/')" in fixture
+    assert "lower(btrim(p_url))" not in fixture
+    for reason in (
+        "source_evidence_not_verified",
+        "source_evidence_http_status_invalid",
+        "source_evidence_fetched_at_invalid",
+        "source_evidence_fetched_after_report",
+        "source_evidence_stale",
+        "report_stale_or_event_changed",
+        "report_hash_mismatch",
+        "active_fight_snapshot_changed",
+        "official_source_event_mismatch",
+    ):
+        assert reason in fixture, reason

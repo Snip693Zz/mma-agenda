@@ -18,6 +18,17 @@ def _first_row(data):
     return data if isinstance(data, dict) else {}
 
 
+def _evidence_summary(entry: dict) -> tuple[str, str]:
+    """Statut et motif des preuves de collecte d'un événement, sans jamais les corriger."""
+    evidence = entry.get("source_evidence")
+    if not isinstance(evidence, dict):
+        return "missing", ""
+    status = evidence.get("status")
+    reason = evidence.get("reason")
+    return (status if isinstance(status, str) else "malformed",
+            reason if isinstance(reason, str) else "")
+
+
 def run(client, report: dict, *, publish: bool) -> dict:
     if report.get("mode") != "pfl_reconciliation_report":
         raise ValueError("Rapport de rapprochement PFL absent ou invalide")
@@ -55,12 +66,24 @@ def run(client, report: dict, *, publish: bool) -> dict:
                 "agenda_writes": False,
             })
             continue
+        evidence_status, evidence_reason = _evidence_summary(entry)
         if not publish:
             results.append({
                 "event_id": event_id,
                 "status": "preview",
                 "planned_new_fights": len(plan.get("new_fights") or []),
                 "planned_repositioned_fights": len(plan.get("position_updates") or []),
+                "source_evidence_status": evidence_status,
+                "agenda_writes": False,
+            })
+            continue
+        if evidence_status != "verified":
+            results.append({
+                "event_id": event_id,
+                "status": "blocked",
+                "reason": "source_evidence_not_verified",
+                "source_evidence_status": evidence_status,
+                "source_evidence_reason": evidence_reason,
                 "agenda_writes": False,
             })
             continue

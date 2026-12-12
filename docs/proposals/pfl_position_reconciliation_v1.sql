@@ -4,7 +4,7 @@
 -- qui entrent en collision avec la clé primaire (event_id, card_position, position).
 
 -- Reproduit exactement normalize_name() côté Python : NFKD, suppression des caractères
--- non ASCII (sans translittération), minuscules ASCII, puis séparateurs alphanumériques.
+-- non ASCII (sans translitération), minuscules ASCII, puis séparateurs alphanumériques.
 CREATE OR REPLACE FUNCTION public.pfl_position_pair_v1(p jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -104,6 +104,10 @@ DECLARE
   v_position integer;
   v_name text;
   v_parent_plan_sha text;
+  v_evidence jsonb;
+  v_received jsonb;
+  v_fetched_at timestamptz;
+  v_http numeric;
 BEGIN
   IF p_run_id IS NULL OR p_event_id IS NULL OR btrim(p_event_id) = '' OR p_apply IS NULL THEN
     RAISE EXCEPTION 'Missing or invalid arguments';
@@ -189,6 +193,47 @@ BEGIN
      OR v_entry#>'{section_detection,complete}' IS DISTINCT FROM 'true'::jsonb
      OR v_entry#>'{section_detection,allocation}' IS DISTINCT FROM '"complete"'::jsonb THEN
     RETURN jsonb_build_object('status', 'review_required', 'reason', 'source_or_section_validation_failed',
+                              'agenda_writes', false);
+  END IF;
+
+  -- Les preuves de collecte doivent avoir été vérifiées côté collecteur. Elles ne sont jamais
+  -- recalculées ni corrigées ici : le HTML n'est pas dans le rapport, et l'intégrité du rapport
+  -- est déjà protégée par source_sha256.
+  v_evidence := v_entry->'source_evidence';
+  IF jsonb_typeof(v_evidence) IS DISTINCT FROM 'object'
+     OR v_evidence->>'status' IS DISTINCT FROM 'verified'
+     OR v_evidence->>'algorithm' IS DISTINCT FROM 'sha256_utf8_after_redact'
+     OR jsonb_typeof(v_evidence->'received') IS DISTINCT FROM 'object' THEN
+    RETURN jsonb_build_object('status', 'review_required', 'reason', 'source_evidence_not_verified',
+                              'agenda_writes', false);
+  END IF;
+  v_received := v_evidence->'received';
+  IF jsonb_typeof(v_received->'http_status') IS DISTINCT FROM 'number' THEN
+    RETURN jsonb_build_object('status', 'review_required', 'reason', 'source_evidence_http_status_invalid',
+                              'agenda_writes', false);
+  END IF;
+  v_http := (v_received->>'http_status')::numeric;
+  IF v_http <> trunc(v_http) OR v_http < 200 OR v_http > 299 THEN
+    RETURN jsonb_build_object('status', 'review_required', 'reason', 'source_evidence_http_status_invalid',
+                              'agenda_writes', false);
+  END IF;
+  IF jsonb_typeof(v_received->'fetched_at') IS DISTINCT FROM 'string'
+     OR v_received->>'fetched_at' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$' THEN
+    RETURN jsonb_build_object('status', 'review_required', 'reason', 'source_evidence_fetched_at_invalid',
+                              'agenda_writes', false);
+  END IF;
+  BEGIN
+    v_fetched_at := (v_received->>'fetched_at')::timestamptz;
+  EXCEPTION WHEN OTHERS THEN
+    RETURN jsonb_build_object('status', 'review_required', 'reason', 'source_evidence_fetched_at_invalid',
+                              'agenda_writes', false);
+  END;
+  IF v_fetched_at > v_generated_at THEN
+    RETURN jsonb_build_object('status', 'review_required', 'reason', 'source_evidence_fetched_after_report',
+                              'agenda_writes', false);
+  END IF;
+  IF v_fetched_at < v_now - make_interval(secs => v_policy.max_age_seconds) THEN
+    RETURN jsonb_build_object('status', 'review_required', 'reason', 'source_evidence_stale',
                               'agenda_writes', false);
   END IF;
 
