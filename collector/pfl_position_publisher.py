@@ -3,6 +3,12 @@
 Le rapport doit avoir été enregistré par record_pfl_reconciliation_v2.
 La fonction SQL revalide la provenance, l'état courant et le plan avant toute écriture.
 Sans --publish, le mode reste une prévisualisation.
+
+Résultat et code de sortie (``outcome`` / ``exit_code``) :
+- 0 : prévisualisation, publication réussie ou absence légitime de changement ;
+- 1 : erreur technique (exception, fichier illisible) ou résultat partiel ;
+- 2 : publication demandée mais bloquée (preuves non vérifiées, rapport non enregistré,
+  plan invalide, politique désactivée, revue requise). Le workflow doit alors échouer.
 """
 from __future__ import annotations
 
@@ -10,6 +16,22 @@ import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+OUTCOME_EXIT_CODES = {
+    "preview": 0,
+    "published": 0,
+    "no_change": 0,
+    "publication_blocked": 2,
+    "partial": 1,
+    "error": 1,
+    "stopped": 1,
+}
+
+
+def exit_code_for(outcome: str) -> int:
+    """Code de sortie d'un résultat ; tout résultat inconnu est traité comme une erreur technique."""
+    return OUTCOME_EXIT_CODES.get(outcome, 1)
 
 
 def _first_row(data):
@@ -41,6 +63,8 @@ def run(client, report: dict, *, publish: bool) -> dict:
             "mode": "pfl_position_publication",
             "status": "blocked",
             "reason": "reconciliation_report_not_saved",
+            "outcome": "publication_blocked",
+            "exit_code": exit_code_for("publication_blocked"),
             "publish_requested": True,
             "database_writes": False,
             "automatic_publication": False,
@@ -116,9 +140,23 @@ def run(client, report: dict, *, publish: bool) -> dict:
         "already_present" if already_done == len(results) and results else
         "blocked"
     )
+    if not publish:
+        outcome = "preview"
+    elif errors and not published:
+        outcome = "error"
+    elif published and (errors or blocked):
+        outcome = "partial"
+    elif blocked:
+        outcome = "publication_blocked"
+    elif published:
+        outcome = "published"
+    else:
+        outcome = "no_change"
     return {
         "mode": "pfl_position_publication",
         "status": status,
+        "outcome": outcome,
+        "exit_code": exit_code_for(outcome),
         "run_id": run_id,
         "publish_requested": bool(publish),
         "database_writes": published > 0,
@@ -153,6 +191,8 @@ def main() -> int:
         result = {
             "mode": "pfl_position_publication",
             "status": "stopped",
+            "outcome": "stopped",
+            "exit_code": exit_code_for("stopped"),
             "reason": str(error),
             "publish_requested": bool(args.publish),
             "database_writes": False,
@@ -162,13 +202,15 @@ def main() -> int:
     target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "status": result.get("status"),
+        "outcome": result.get("outcome"),
+        "exit_code": result.get("exit_code"),
         "publish_requested": result.get("publish_requested"),
         "published_events": result.get("published_events", 0),
         "errors": result.get("errors", 0),
         "blocked": result.get("blocked", 0),
         "database_writes": result.get("database_writes", False),
     }, ensure_ascii=False))
-    return 1 if result.get("status") in ("error", "stopped", "partial") else 0
+    return int(result.get("exit_code", 1))
 
 
 if __name__ == "__main__":
