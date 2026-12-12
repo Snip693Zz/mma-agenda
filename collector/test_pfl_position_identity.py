@@ -80,8 +80,21 @@ class PositionIdentityTests(unittest.TestCase):
 
 
     def test_case_spacing_and_typographic_apostrophes_are_the_same_identity(self):
+        from pfl_identity import classify_name_pair, conservative_pair
         existing = [stored("Conor O'Brien", "Zed  Ray", position=0)]
-        result = plan(existing, [seen("conor o\u2019brien", "ZED RAY", position=1)])
+        observed = [seen("conor o\u2019brien", "ZED RAY", position=1)]
+        # L'identité conservatrice reste certaine...
+        assert classify_name_pair("Conor O'Brien", "conor o\u2019brien") == "identical"
+        assert conservative_pair("Conor O'Brien", "Zed  Ray") == conservative_pair("conor o\u2019brien", "ZED RAY")
+        # ...mais la clé SQL (ASCII) sépare « o brien » de « obrien » : le plan ne doit pas être publiable.
+        result = plan(existing, observed)
+        assert result["status"] == "blocked" and result["reason"] == "publication_key_unavailable"
+        assert result["write_plan_valid"] is False
+        assert result["position_updates"] == [] and result["new_fights"] == [] and result["desired_fights"] == []
+
+    def test_case_and_spacing_with_one_apostrophe_spelling_stay_publishable(self):
+        existing = [stored("Conor O'Brien", "Zed  Ray", position=0)]
+        result = plan(existing, [seen("conor o'brien", "ZED RAY", position=1)])
         assert result["status"] == "ready" and result["write_plan_valid"] is True
         assert len(result["position_updates"]) == 1 and result["new_fights"] == []
 
@@ -176,8 +189,12 @@ class PositionIdentityTests(unittest.TestCase):
               patch.object(reconciliation, 'allocate_observed_sections', return_value=VALID_SECTIONS),
               patch.object(reconciliation, 'assess_source', return_value=VALID_SOURCE)):
             entry = reconciliation.reconcile_event(event, existing, '', discovery, cards=CARDS)
-        self.assertEqual([p['kind'] for p in entry['proposals']], ['add_fight'])
-        self.assertFalse(entry['proposals'][0]['auto_publishable'])
+        self.assertEqual(sorted(p['kind'] for p in entry['proposals']), ['add_fight', 'review_discrepancy'])
+        added = next(p for p in entry['proposals'] if p['kind'] == 'add_fight')
+        reviewed = next(p for p in entry['proposals'] if p['kind'] == 'review_discrepancy')
+        self.assertEqual((added['payload']['fighter_a'], added['payload']['fighter_b']), ('Ana Lee', 'Bob Roy'))
+        self.assertEqual(reviewed['payload']['identity_status'], 'unresolved')
+        self.assertTrue(all(p['auto_publishable'] is False for p in entry['proposals']))
         assert_blocked_for_review(entry['position_reconciliation'])
         client = Mock(spec=['rpc'])
         result = run(client, {'mode': 'pfl_reconciliation_report',
