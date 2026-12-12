@@ -40,6 +40,11 @@ try:
     from .update_reconciliation import compare_event, summarize, pair_key
 except ImportError:
     from update_reconciliation import compare_event, summarize, pair_key
+
+try:
+    from .pfl_identity import conservative_pair, fights_possibly_same
+except ImportError:
+    from pfl_identity import conservative_pair, fights_possibly_same
 PFL_HOSTS = {'pflmma.com', 'www.pflmma.com'}
 TAG_RE = re.compile(r'<[^>]+>')
 NOISE = ('pfl record', 'career record', 'professional record', 'winner', 'method', 'round', 'time', 'faceoff', 'face-off')
@@ -387,6 +392,42 @@ def allocate_observed_sections(observed: list[dict], html: str, source_url: str,
 
 
 
+def _fight_identity(fight: dict) -> tuple[str, str]:
+    """Identité conservatrice d'un combat : seule clé autorisée à établir qu'un combat observé est déjà enregistré."""
+    pair = conservative_pair(fight.get('fighter_a'), fight.get('fighter_b'))
+    if pair[0] == pair[1]:
+        raise ValueError('Combat incomplet : deux identités distinctes sont requises')
+    return pair
+
+
+def _brief_fight(fight: dict) -> dict:
+    return {'fighter_a': fight.get('fighter_a'), 'fighter_b': fight.get('fighter_b')}
+
+
+def identity_review_items(existing_by_pair: dict, observed_by_pair: dict) -> list[dict]:
+    """Ressemblances de combats sans identité conservatrice commune : elles exigent une revue humaine.
+
+    Une ressemblance (même clé ASCII, clés de détection liées) n'autorise jamais un déplacement,
+    une mise à jour ou une insertion automatique.
+    """
+    items = []
+    observed = list(observed_by_pair.items())
+    existing = list(existing_by_pair.items())
+    for scope, group in (('observed_pair', observed), ('existing_pair', existing)):
+        for index, (_, first) in enumerate(group):
+            for _, second in group[index + 1:]:
+                if fights_possibly_same(first, second):
+                    items.append({'scope': scope, 'first': _brief_fight(first), 'second': _brief_fight(second)})
+    for observed_key, observed_fight in observed:
+        for existing_key, existing_fight in existing:
+            if observed_key == existing_key:
+                continue
+            if fights_possibly_same(observed_fight, existing_fight):
+                items.append({'scope': 'observed_vs_existing', 'observed': _brief_fight(observed_fight),
+                              'existing': _brief_fight(existing_fight)})
+    return items
+
+
 def build_position_reconciliation(existing_fights: list[dict], observed_fights: list[dict],
                                   section_report: dict, source_validation: dict,
                                   event_id: str | None,
@@ -434,7 +475,7 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
     current_slots = {}
     try:
         for fight in existing_fights:
-            key = pair_key(fight)
+            key = _fight_identity(fight)
             if key in existing_by_pair:
                 plan['reason'] = 'duplicate_existing_fight_identity'
                 return plan
@@ -447,7 +488,7 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
 
         observed_by_pair = {}
         for fight in observed_fights:
-            key = pair_key(fight)
+            key = _fight_identity(fight)
             if key in observed_by_pair:
                 plan['reason'] = 'duplicate_observed_fight_identity'
                 return plan
@@ -460,6 +501,13 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
             observed_by_pair[key] = fight
     except (TypeError, ValueError):
         plan['reason'] = 'fight_identity_invalid'
+        return plan
+
+    review_items = identity_review_items(existing_by_pair, observed_by_pair)
+    if review_items:
+        plan['reason'] = 'fight_identity_ambiguous'
+        plan['identity_review_required'] = True
+        plan['identity_review'] = review_items
         return plan
 
     missing_existing = set(existing_by_pair) - set(observed_by_pair)

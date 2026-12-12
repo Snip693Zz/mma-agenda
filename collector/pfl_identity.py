@@ -9,9 +9,9 @@ Ce module ne publie rien et n'accède à aucune base. Il définit trois niveaux 
   clés signale seulement une ressemblance possible. Elle ne prouve jamais une identité et
   ne doit jamais autoriser un déplacement, une mise à jour ou une insertion.
 
-Le même contrat est reproduit en SQL ; le corpus ``tests/fixtures/pfl_identity_vectors.json``
-est la référence commune. Aucune comparaison locale ni distance d'édition n'est utilisée :
-les tris sont effectués octet par octet (ASCII).
+Le corpus ``tests/fixtures/pfl_identity_vectors.json`` est la référence commune.
+La proposition SQL de publication des positions utilise encore la clé ASCII historique.
+Aucune comparaison locale ni distance d'édition n'est utilisée.
 """
 from __future__ import annotations
 
@@ -113,3 +113,31 @@ def recall_keys_v1(value: object) -> tuple[str, ...]:
 def names_linked(first: object, second: object) -> bool:
     """Vrai si deux noms ont au moins une clé de détection commune (jamais une preuve d'identité)."""
     return bool(set(recall_keys_v1(first)) & set(recall_keys_v1(second)))
+
+
+def names_possibly_same(first: object, second: object) -> bool:
+    """Vrai si deux noms se ressemblent assez pour exiger une revue (détection seulement).
+
+    Couvre l'égalité conservatrice, l'égalité de la clé historique ASCII et le lien entre clés
+    de détection. Ce n'est jamais une preuve d'identité.
+    """
+    if not isinstance(first, str) or not isinstance(second, str):
+        return False
+    if conservative_name(first) and conservative_name(first) == conservative_name(second):
+        return True
+    key = ascii_key(first)
+    if key and key == ascii_key(second):
+        return True
+    return names_linked(first, second)
+
+
+def fights_possibly_same(first: dict, second: dict) -> bool:
+    """Vrai si deux combats pourraient être le même combat, quel que soit l'ordre des deux combattants.
+
+    Détection uniquement : un résultat vrai sans égalité conservatrice impose une revue humaine
+    et ne doit autoriser ni mise à jour, ni déplacement, ni insertion.
+    """
+    a1, b1 = first.get('fighter_a'), first.get('fighter_b')
+    a2, b2 = second.get('fighter_a'), second.get('fighter_b')
+    return ((names_possibly_same(a1, a2) and names_possibly_same(b1, b2))
+            or (names_possibly_same(a1, b2) and names_possibly_same(b1, a2)))
