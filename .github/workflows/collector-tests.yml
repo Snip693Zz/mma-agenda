@@ -13,6 +13,8 @@ on:
     branches: [main, fix/pfl-global-card-section-allocation-20261211]
     paths:
       - 'collector/**'
+      - 'tests/postgres/**'
+      - 'docs/proposals/**'
       - '.github/workflows/collector-tests.yml'
 
 permissions:
