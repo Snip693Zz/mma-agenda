@@ -10,7 +10,7 @@ on:
       - 'docs/proposals/**'
       - '.github/workflows/collector-tests.yml'
   pull_request:
-    branches: [main, fix/pfl-global-card-section-allocation-20261211]
+    branches: [main]
     paths:
       - 'collector/**'
       - 'tests/postgres/**'
