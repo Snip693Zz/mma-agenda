@@ -3,10 +3,8 @@
 -- Fonction dédiée à la réconciliation complète des combats PFL, y compris les déplacements
 -- qui entrent en collision avec la clé primaire (event_id, card_position, position).
 
-CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA extensions;
-
--- Reproduit la normalisation Python normalize_name : NFKD, suppression des diacritiques,
--- minuscules, puis remplacement de toute ponctuation ou espace par un séparateur unique.
+-- Reproduit exactement normalize_name() côté Python : NFKD, suppression des caractères
+-- non ASCII (sans translittération), minuscules ASCII, puis séparateurs alphanumériques.
 CREATE OR REPLACE FUNCTION public.pfl_position_pair_v1(p jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -21,10 +19,14 @@ BEGIN
      OR jsonb_typeof(p->'fighter_b') IS DISTINCT FROM 'string' THEN
     RAISE EXCEPTION 'Invalid fighter names';
   END IF;
-  v_a := btrim(regexp_replace(lower(extensions.unaccent(normalize(btrim(p->>'fighter_a'), NFKD))),
-                              '[^a-z0-9]+', ' ', 'g'));
-  v_b := btrim(regexp_replace(lower(extensions.unaccent(normalize(btrim(p->>'fighter_b'), NFKD))),
-                              '[^a-z0-9]+', ' ', 'g'));
+  v_a := btrim(regexp_replace(
+    lower(regexp_replace(normalize(btrim(p->>'fighter_a'), NFKD), '[^[:ascii:]]', '', 'g') COLLATE "C"),
+    '[^a-z0-9]+', ' ', 'g'
+  ));
+  v_b := btrim(regexp_replace(
+    lower(regexp_replace(normalize(btrim(p->>'fighter_b'), NFKD), '[^[:ascii:]]', '', 'g') COLLATE "C"),
+    '[^a-z0-9]+', ' ', 'g'
+  ));
   IF v_a = '' OR v_b = '' OR v_a = v_b THEN
     RAISE EXCEPTION 'Invalid fighter pair';
   END IF;
