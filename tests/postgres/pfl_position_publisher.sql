@@ -1,7 +1,6 @@
 \set ON_ERROR_STOP on
 
 -- Environnement PostgreSQL jetable : aucune connexion ni donnée Supabase.
-CREATE SCHEMA extensions;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
@@ -78,6 +77,34 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $$
 $$;
 
 \ir ../../docs/proposals/pfl_position_reconciliation_v1.sql
+
+-- Les résultats SQL doivent correspondre aux vecteurs Python de normalize_name().
+DO $$
+DECLARE
+  v_pair jsonb;
+BEGIN
+  v_pair := public.pfl_position_pair_v1(jsonb_build_object(
+    'fighter_a', 'Élodie Yañez', 'fighter_b', 'Straße'
+  ));
+  IF v_pair <> '["elodie yanez", "strae"]'::jsonb THEN
+    RAISE EXCEPTION 'NFKD/ASCII normalization mismatch for accents and sharp-s: %', v_pair;
+  END IF;
+
+  v_pair := public.pfl_position_pair_v1(jsonb_build_object(
+    'fighter_a', 'Æneas O’Flannagan', 'fighter_b', 'Łukasz Brzeski'
+  ));
+  IF v_pair <> '["neas oflannagan", "ukasz brzeski"]'::jsonb THEN
+    RAISE EXCEPTION 'NFKD/ASCII normalization mismatch for ligatures and non-ASCII letters: %', v_pair;
+  END IF;
+
+  v_pair := public.pfl_position_pair_v1(jsonb_build_object(
+    'fighter_a', 'ﬀernandez', 'fighter_b', 'Ødegaard'
+  ));
+  IF v_pair <> '["degaard", "ffernandez"]'::jsonb THEN
+    RAISE EXCEPTION 'NFKD compatibility decomposition mismatch: %', v_pair;
+  END IF;
+END;
+$$;
 
 -- Construit un rapport réaliste avec deux combats à permuter et un nouveau combat.
 CREATE FUNCTION public.test_seed_event(p_event_id text, p_run_id uuid)
