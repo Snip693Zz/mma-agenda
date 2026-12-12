@@ -240,7 +240,7 @@ BEGIN
   -- Idempotence avant les contrôles de fraîcheur du snapshot : une relance après publication
   -- doit être reconnue comme telle, même si la publication a actualisé events.updated_at.
   IF p_apply THEN
-    v_journal_key := 'pfl-position-v1:' || p_event_id || ':' || p_run_id::text;
+    v_journal_key := encode(sha256(convert_to('pfl-position-v1:' || p_event_id || ':' || p_run_id::text, 'UTF8')), 'hex');
     SELECT id, status, payload->>'plan_sha256'
       INTO v_parent_id, v_parent_status, v_parent_plan_sha
     FROM public.proposals
