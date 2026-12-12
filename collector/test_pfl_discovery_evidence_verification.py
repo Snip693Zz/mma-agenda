@@ -171,6 +171,50 @@ class LoaderEvidenceTests(unittest.TestCase):
             loaded[normalized_slug(DUBAI_URL, '2026-11-14')]['evidence']['received']['card_html_sha256'],
         )
 
+    def test_null_html_is_rejected_without_changing_received_evidence(self):
+        for name in ('card', 'page'):
+            for fingerprint in ('', sha('')):
+                with self.subTest(name=name, fingerprint=fingerprint):
+                    source = item(LYON_URL, '2026-12-19', LYON_CARD, LYON_PAGE)
+                    source[f'{name}_html'] = None
+                    source[f'{name}_html_sha256'] = fingerprint
+                    evidence = evidence_of(source)
+                    self.assertEqual(evidence['status'], 'invalid')
+                    self.assertEqual(evidence['reason'], f'{name}_html_malformed')
+                    self.assertEqual(evidence['received'], {key: source[key] for key in EVIDENCE_FIELDS})
+                    self.assertNotIn('computed', evidence)
+
+    def test_empty_page_is_distinct_from_null(self):
+        source = item(LYON_URL, '2026-12-19', LYON_CARD, '')
+        evidence = evidence_of(source)
+        self.assertEqual(evidence['status'], 'verified')
+        self.assertEqual(evidence['received']['page_html_sha256'], '')
+
+    def test_legacy_null_html_keeps_historical_incomplete_result(self):
+        source = item(LYON_URL, '2026-12-19', None, LYON_PAGE)
+        for key in EVIDENCE_FIELDS:
+            del source[key]
+        data = daily_report([source])
+        del data['html_fingerprint_algorithm']
+        candidates = load(data)
+        candidate = next(iter(candidates.values()))
+        self.assertEqual(candidate['card_html'], '')
+        self.assertEqual(candidate['evidence'], {'status': 'absent', 'reason': 'evidence_absent'})
+        result = build_report([EVENT], {}, discovery_candidates=candidates, cards=CARDS)
+        self.assertEqual(result['errors'][0]['reason'], 'discovery_candidate_incomplete')
+
+    def test_null_html_evidence_refuses_event_with_specific_reason(self):
+        for name in ('card', 'page'):
+            with self.subTest(name=name):
+                source = item(LYON_URL, '2026-12-19', LYON_CARD, LYON_PAGE)
+                source[f'{name}_html'] = None
+                source[f'{name}_html_sha256'] = ''
+                with mock.patch.object(rec, 'reconcile_event', side_effect=AssertionError('unexpected reconciliation')):
+                    result = build_report([EVENT], {}, discovery_candidates=load(daily_report([source])), cards=CARDS)
+                self.assertEqual(result['reports'], [])
+                self.assertEqual(result['errors'][0]['reason'], 'discovery_evidence_invalid')
+                self.assertEqual(result['errors'][0]['evidence_reason'], f'{name}_html_malformed')
+
     def test_historical_candidate_fields_are_unchanged(self):
         loaded = load(daily_report([item(LYON_URL, '2026-12-19', LYON_CARD, LYON_PAGE)]))
         candidate = loaded[normalized_slug(LYON_URL, '2026-12-19')]

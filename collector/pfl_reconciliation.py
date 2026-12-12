@@ -273,8 +273,8 @@ def load_discovery_candidates(path: str) -> dict[str, dict]:
     for item in report.get('candidates', []):
         metadata = item.get('metadata') or {}
         date = str(metadata.get('date') or '').strip()
-        card_html = item.get('card_html') or ''
-        page_html = item.get('page_html') or ''
+        card_html = item.get('card_html', '')
+        page_html = item.get('page_html', '')
         try:
             if date:
                 dt.date.fromisoformat(date)
@@ -287,8 +287,8 @@ def load_discovery_candidates(path: str) -> dict[str, dict]:
             candidates[slug] = {
                 'source_url': item.get('source_url') or '',
                 'date': date,
-                'card_html': card_html,
-                'page_html': page_html,
+                'card_html': card_html or '',
+                'page_html': page_html or '',
                 'evidence': verify_discovery_evidence(item, report, card_html, page_html),
             }
     return candidates
@@ -606,12 +606,12 @@ def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fet
                 errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_candidate_missing'})
                 continue
             if discovery:
-                if not discovery.get('date') or not discovery.get('card_html') or not discovery.get('page_html'):
-                    errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_candidate_incomplete'})
-                    continue
                 evidence = discovery.get('evidence')
                 if isinstance(evidence, dict) and evidence.get('status') == 'invalid':
                     errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_evidence_invalid', 'evidence_reason': evidence.get('reason')})
+                    continue
+                if not discovery.get('date') or not discovery.get('card_html') or not discovery.get('page_html'):
+                    errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_candidate_incomplete'})
                     continue
                 event_cards = [card for card in cards if card.get('event_id') == event['id'] and card.get('is_active') is True]
                 result = reconcile_event(event, existing, '', discovery, cards=event_cards)
