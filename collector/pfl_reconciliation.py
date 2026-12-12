@@ -40,6 +40,11 @@ try:
     from .update_reconciliation import compare_event, summarize, pair_key
 except ImportError:
     from update_reconciliation import compare_event, summarize, pair_key
+
+try:
+    from .pfl_identity import conservative_pair, fights_possibly_same
+except ImportError:
+    from pfl_identity import conservative_pair, fights_possibly_same
 PFL_HOSTS = {'pflmma.com', 'www.pflmma.com'}
 TAG_RE = re.compile(r'<[^>]+>')
 NOISE = ('pfl record', 'career record', 'professional record', 'winner', 'method', 'round', 'time', 'faceoff', 'face-off')
@@ -47,6 +52,106 @@ DATE_RE = re.compile(r'\b(\d{1,2})\s+(janvier|février|mars|avril|mai|juin|juill
 MONTHS = {'janvier': 1, 'février': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7, 'août': 8, 'septembre': 9, 'octobre': 10, 'novembre': 11, 'décembre': 12}
 EN_DATE_RE = re.compile(r'\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})\b', re.IGNORECASE)
 EN_MONTHS = {'JAN': 1, 'FEB': 2, 'MAR': 3, 'APR': 4, 'MAY': 5, 'JUN': 6, 'JUL': 7, 'AUG': 8, 'SEP': 9, 'OCT': 10, 'NOV': 11, 'DEC': 12}
+
+# Preuves de collecte produites par collector/pfl_browser_discovery.cjs.
+# Les empreintes portent sur les chaînes HTML telles qu'elles sont stockées dans le rapport, c'est-à-dire
+# après redact() côté Node.js : SHA-256 de l'encodage UTF-8, en hexadécimal minuscule.
+HTML_FINGERPRINT_ALGORITHM = 'sha256_utf8_after_redact'
+EVIDENCE_FIELDS = ('card_html_sha256', 'page_html_sha256', 'http_status', 'fetched_at')
+SHA256_HEX_RE = re.compile(r'[0-9a-f]{64}')
+# Équivalent exact de redact() de pfl_browser_discovery.cjs : /(['"])X-CSRF-TOKEN(['"])\s*:\s*(['"])[^'"]*/gi.
+# \s de JavaScript est écrit explicitement et la casse n'est ignorée que pour l'ASCII, comme dans V8 sans le drapeau u.
+_JS_WHITESPACE = '[\\t\\n\\x0b\\x0c\\r \\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]'
+CSRF_TOKEN_RE = re.compile(
+    r"""(['"])X-CSRF-TOKEN(['"])""" + _JS_WHITESPACE + '*:' + _JS_WHITESPACE + r"""*(['"])[^'"]*""",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def redact_csrf_tokens(value: str) -> str:
+    """Reproduit la redaction Node.js ; sert à vérifier qu'un HTML stocké est déjà expurgé, jamais à le corriger."""
+    return CSRF_TOKEN_RE.sub(r'\1X-CSRF-TOKEN\2\3[redacted]', value)
+
+
+def html_sha256(value: str) -> str:
+    """SHA-256 hexadécimal de l'encodage UTF-8 ; lève UnicodeEncodeError pour un caractère de substitution isolé."""
+    return hashlib.sha256(value.encode('utf-8')).hexdigest()
+
+
+def _evidence_invalid(reason: str, received: dict, algorithm_present: bool, algorithm: object,
+                      computed: dict | None = None) -> dict:
+    result = {'status': 'invalid', 'reason': reason, 'received': received}
+    if algorithm_present:
+        result['algorithm'] = algorithm
+    if computed:
+        result['computed'] = computed
+    return result
+
+
+def verify_discovery_evidence(item: dict, report: dict, card_html: str, page_html: str) -> dict:
+    """Vérifie les preuves de collecte d'un candidat sans jamais les corriger ni les compléter.
+
+    ``status`` vaut ``absent`` (rapport ancien sans aucune preuve), ``verified`` ou ``invalid``.
+    Les valeurs reçues sont conservées telles quelles dans ``received`` ; les empreintes recalculées
+    sont rapportées à part dans ``computed``. Seul ``verified`` peut servir de preuve ultérieure.
+    """
+    received = {field: item[field] for field in EVIDENCE_FIELDS if field in item}
+    algorithm_present = 'html_fingerprint_algorithm' in report
+    algorithm = report.get('html_fingerprint_algorithm')
+    if not received and not algorithm_present:
+        return {'status': 'absent', 'reason': 'evidence_absent'}
+
+    def invalid(reason: str, computed: dict | None = None) -> dict:
+        return _evidence_invalid(reason, received, algorithm_present, algorithm, computed)
+
+    if not algorithm_present:
+        return invalid('fingerprint_algorithm_missing')
+    if not isinstance(algorithm, str) or algorithm != HTML_FINGERPRINT_ALGORITHM:
+        return invalid('fingerprint_algorithm_unknown')
+    missing = [field for field in EVIDENCE_FIELDS if field not in received]
+    if missing:
+        return invalid('evidence_incomplete')
+    for field in ('card_html_sha256', 'page_html_sha256'):
+        value = received[field]
+        if not isinstance(value, str) or (value != '' and not SHA256_HEX_RE.fullmatch(value)):
+            return invalid('fingerprint_malformed')
+    status = received['http_status']
+    if status is not None and (not isinstance(status, int) or isinstance(status, bool)):
+        return invalid('http_status_malformed')
+    if not isinstance(received['fetched_at'], str):
+        return invalid('fetched_at_malformed')
+    for name, field, html in (('card', 'card_html_sha256', card_html), ('page', 'page_html_sha256', page_html)):
+        if not isinstance(html, str):
+            return invalid(f'{name}_html_malformed')
+    if 'card_html' not in item:
+        return invalid('card_html_field_absent')
+    if 'page_html' not in item:
+        return invalid('page_html_field_absent')
+    computed: dict = {}
+    for name, field, html in (('card', 'card_html_sha256', card_html), ('page', 'page_html_sha256', page_html)):
+        if html != '' and redact_csrf_tokens(html) != html:
+            return invalid(f'{name}_html_not_redacted', computed)
+        try:
+            computed[field] = html_sha256(html) if html != '' else ''
+        except UnicodeEncodeError:
+            return invalid(f'{name}_html_not_utf8_encodable', computed)
+        if html == '' and received[field] != '':
+            return invalid(f'{name}_fingerprint_for_missing_html', computed)
+        if html != '' and received[field] == '':
+            return invalid(f'{name}_fingerprint_missing_for_html', computed)
+        if received[field] != computed[field]:
+            return invalid(f'{name}_fingerprint_mismatch', computed)
+    if status is None or not 200 <= status <= 299:
+        return invalid('http_status_not_successful', computed)
+    fetched_at = received['fetched_at']
+    try:
+        parsed = dt.datetime.fromisoformat(fetched_at.replace('Z', '+00:00'))
+    except ValueError:
+        return invalid('fetched_at_invalid', computed)
+    if parsed.tzinfo is None:
+        return invalid('fetched_at_invalid', computed)
+    result = {'status': 'verified', 'reason': '', 'algorithm': algorithm, 'received': received, 'computed': computed}
+    return result
 
 
 def clean_text(value: str) -> str:
@@ -173,7 +278,8 @@ def load_discovery_candidates(path: str) -> dict[str, dict]:
     for item in report.get('candidates', []):
         metadata = item.get('metadata') or {}
         date = str(metadata.get('date') or '').strip()
-        card_html = item.get('card_html') or ''
+        card_html = item.get('card_html', '')
+        page_html = item.get('page_html', '')
         try:
             if date:
                 dt.date.fromisoformat(date)
@@ -186,8 +292,9 @@ def load_discovery_candidates(path: str) -> dict[str, dict]:
             candidates[slug] = {
                 'source_url': item.get('source_url') or '',
                 'date': date,
-                'card_html': card_html,
-                'page_html': item.get('page_html') or '',
+                'card_html': card_html or '',
+                'page_html': page_html or '',
+                'evidence': verify_discovery_evidence(item, report, card_html, page_html),
             }
     return candidates
 
@@ -285,9 +392,46 @@ def allocate_observed_sections(observed: list[dict], html: str, source_url: str,
 
 
 
+def _fight_identity(fight: dict) -> tuple[str, str]:
+    """Identité conservatrice d'un combat : seule clé autorisée à établir qu'un combat observé est déjà enregistré."""
+    pair = conservative_pair(fight.get('fighter_a'), fight.get('fighter_b'))
+    if pair[0] == pair[1]:
+        raise ValueError('Combat incomplet : deux identités distinctes sont requises')
+    return pair
+
+
+def _brief_fight(fight: dict) -> dict:
+    return {'fighter_a': fight.get('fighter_a'), 'fighter_b': fight.get('fighter_b')}
+
+
+def identity_review_items(existing_by_pair: dict, observed_by_pair: dict) -> list[dict]:
+    """Ressemblances de combats sans identité conservatrice commune : elles exigent une revue humaine.
+
+    Une ressemblance (même clé ASCII, clés de détection liées) n'autorise jamais un déplacement,
+    une mise à jour ou une insertion automatique.
+    """
+    items = []
+    observed = list(observed_by_pair.items())
+    existing = list(existing_by_pair.items())
+    for scope, group in (('observed_pair', observed), ('existing_pair', existing)):
+        for index, (_, first) in enumerate(group):
+            for _, second in group[index + 1:]:
+                if fights_possibly_same(first, second):
+                    items.append({'scope': scope, 'first': _brief_fight(first), 'second': _brief_fight(second)})
+    for observed_key, observed_fight in observed:
+        for existing_key, existing_fight in existing:
+            if observed_key == existing_key:
+                continue
+            if fights_possibly_same(observed_fight, existing_fight):
+                items.append({'scope': 'observed_vs_existing', 'observed': _brief_fight(observed_fight),
+                              'existing': _brief_fight(existing_fight)})
+    return items
+
+
 def build_position_reconciliation(existing_fights: list[dict], observed_fights: list[dict],
                                   section_report: dict, source_validation: dict,
-                                  event_id: str | None) -> dict:
+                                  event_id: str | None,
+                                  cards: list[dict] | None = None) -> dict:
     """Build a complete, collision-checked desired lineup without writing to Supabase.
 
     A plan is emitted only when the official source is validated, every observed
@@ -302,6 +446,12 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
         'observed_fights': len(observed_fights),
         'existing_fights': len(existing_fights),
         'desired_fights': [],
+        'card_snapshot': [
+            {'position': card['position'], 'name': card.get('name'), 'is_active': True}
+            for card in sorted(cards or [], key=lambda item: item.get('position', -1))
+            if card.get('event_id') == event_id and card.get('is_active') is True
+            and type(card.get('position')) is int
+        ],
         'position_updates': [],
         'new_fights': [],
         'occupied_target_collisions': [],
@@ -325,7 +475,7 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
     current_slots = {}
     try:
         for fight in existing_fights:
-            key = pair_key(fight)
+            key = _fight_identity(fight)
             if key in existing_by_pair:
                 plan['reason'] = 'duplicate_existing_fight_identity'
                 return plan
@@ -338,7 +488,7 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
 
         observed_by_pair = {}
         for fight in observed_fights:
-            key = pair_key(fight)
+            key = _fight_identity(fight)
             if key in observed_by_pair:
                 plan['reason'] = 'duplicate_observed_fight_identity'
                 return plan
@@ -351,6 +501,13 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
             observed_by_pair[key] = fight
     except (TypeError, ValueError):
         plan['reason'] = 'fight_identity_invalid'
+        return plan
+
+    review_items = identity_review_items(existing_by_pair, observed_by_pair)
+    if review_items:
+        plan['reason'] = 'fight_identity_ambiguous'
+        plan['identity_review_required'] = True
+        plan['identity_review'] = review_items
         return plan
 
     missing_existing = set(existing_by_pair) - set(observed_by_pair)
@@ -372,7 +529,12 @@ def build_position_reconciliation(existing_fights: list[dict], observed_fights: 
             'fighter_b': observed.get('fighter_b'),
             'card_position': observed['card_position'],
             'position': observed['position'],
+            'allocation': observed.get('allocation'),
             'existing': current is not None,
+            'current': ({
+                'card_position': current.get('card_position'),
+                'position': current.get('position'),
+            } if current is not None else None),
         }
         plan['desired_fights'].append(item)
         if current is None:
@@ -448,9 +610,9 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
                     proposal['payload']['card_section_evidence'] = fight['card_section_evidence']
         guard_unknown_allocation(proposals)
     position_reconciliation = build_position_reconciliation(
-        existing_fights, observed, section_report, validation, event.get('id')
+        existing_fights, observed, section_report, validation, event.get('id'), cards
     )
-    return {
+    result = {
         'event_id': event.get('id'),
         'event': event.get('title'),
         'source_url': source_url,
@@ -461,6 +623,9 @@ def reconcile_event(event: dict, existing_fights: list[dict], html: str, discove
         'proposals': proposals,
         'summary': summarize(proposals),
     }
+    if discovery:
+        result['source_evidence'] = discovery.get('evidence') or {'status': 'absent', 'reason': 'evidence_absent'}
+    return result
 
 
 def supabase_client():
@@ -489,6 +654,10 @@ def build_report(events: list[dict], fights_by_event: dict[str, list[dict]], fet
                 errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_candidate_missing'})
                 continue
             if discovery:
+                evidence = discovery.get('evidence')
+                if isinstance(evidence, dict) and evidence.get('status') == 'invalid':
+                    errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_evidence_invalid', 'evidence_reason': evidence.get('reason')})
+                    continue
                 if not discovery.get('date') or not discovery.get('card_html') or not discovery.get('page_html'):
                     errors.append({'event_id': event.get('id'), 'url': event.get('url'), 'reason': 'discovery_candidate_incomplete'})
                     continue

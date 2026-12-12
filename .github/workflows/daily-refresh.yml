@@ -188,6 +188,20 @@ jobs:
           else
             python collector/pfl_reconciliation.py --discovery reports/pfl-daily-discovery.json --output reports/pfl-reconciliation.json
           fi
+      - name: Prévisualiser ou publier la répartition complète des cartes PFL
+        id: pfl_position_publish
+        if: ${{ !cancelled() && steps.pfl_reconciliation.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PFL_POSITION_PUBLISH: ${{ vars.PFL_POSITION_PUBLISH }}
+        run: |
+          args=""
+          if [ "${PFL_POSITION_PUBLISH,,}" = "true" ]; then
+            args="--publish"
+          fi
+          python collector/pfl_position_publisher.py --report reports/pfl-reconciliation.json --output reports/pfl-position-publication-result.json $args
       - name: Publier les propositions PFL éligibles
         id: pfl_publisher
         if: ${{ !cancelled() }}
@@ -232,6 +246,7 @@ jobs:
             reports/pfl-create-event-result.json
             reports/pfl-update-event-result.json
             reports/pfl-reconciliation.json
+            reports/pfl-position-publication-result.json
             reports/pfl-publication-result.json
             reports/pfl-fallback-sync.json
           if-no-files-found: warn
@@ -247,6 +262,7 @@ jobs:
             pfl_card_report=${{ steps.pfl_card_report.outcome }}
             pfl_card_create=${{ steps.pfl_card_create.outcome }}
             pfl_reconciliation=${{ steps.pfl_reconciliation.outcome }}
+            pfl_position_publish=${{ steps.pfl_position_publish.outcome }}
             pfl_publisher=${{ steps.pfl_publisher.outcome }}
             pfl_fallback=${{ steps.pfl_fallback.outcome }}
         run: |

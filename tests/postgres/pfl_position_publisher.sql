@@ -1,0 +1,419 @@
+\set ON_ERROR_STOP on
+
+-- Environnement PostgreSQL jetable : aucune connexion ni donnée Supabase.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+END $$;
+
+CREATE TABLE public.events (
+  id text PRIMARY KEY, org text NOT NULL, official boolean NOT NULL,
+  event_date date NOT NULL, updated_at timestamptz NOT NULL,
+  url text, official_card_url text
+);
+CREATE TABLE public.event_cards (
+  event_id text NOT NULL, position integer NOT NULL, is_active boolean NOT NULL,
+  name text NOT NULL, level text NOT NULL DEFAULT 'secondary'
+    CHECK (level = ANY (ARRAY['official','confirmed','secondary'])),
+  source text NOT NULL DEFAULT '', extra jsonb NOT NULL DEFAULT '{}'::jsonb,
+  PRIMARY KEY(event_id, position), CHECK(position >= 0),
+  FOREIGN KEY(event_id) REFERENCES public.events(id)
+);
+CREATE TABLE public.fights (
+  event_id text NOT NULL, card_position integer NOT NULL, position integer NOT NULL,
+  fighter_a text NOT NULL CHECK (length(btrim(fighter_a)) > 0),
+  fighter_b text NOT NULL CHECK (length(btrim(fighter_b)) > 0),
+  PRIMARY KEY(event_id, card_position, position), CHECK(position >= 0),
+  FOREIGN KEY(event_id, card_position) REFERENCES public.event_cards(event_id, position)
+);
+CREATE TABLE public.ingest_runs (
+  id uuid PRIMARY KEY, status text NOT NULL CHECK (status = ANY (ARRAY['running','success','failed'])),
+  source_report text NOT NULL, extra jsonb NOT NULL,
+  source_sha256 text NOT NULL, started_at timestamptz NOT NULL,
+  finished_at timestamptz, events_observed integer NOT NULL DEFAULT 0,
+  fights_observed integer NOT NULL DEFAULT 0, errors integer NOT NULL DEFAULT 0
+);
+CREATE TABLE public.proposals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ingest_run_id uuid NOT NULL, kind text NOT NULL,
+  status text NOT NULL, source_url text NOT NULL, source_kind text, event_id text NOT NULL,
+  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
+  evidence jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(evidence) = 'object'),
+  reason text NOT NULL DEFAULT '', auto_publishable boolean NOT NULL DEFAULT false,
+  expires_at timestamptz, journal_key text, updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (kind = ANY (ARRAY['create_event','add_fight','update_event','review_discrepancy','watch_only','card_update'])),
+  CHECK (status = ANY (ARRAY['pending','auto_publishable','published','rejected','blocked'])),
+  CHECK (source_kind = ANY (ARRAY['official','secondary'])),
+  CONSTRAINT proposals_journal_key_guard CHECK (
+    journal_key IS NULL OR (
+      journal_key ~ '^[0-9a-f]{64}$'
+      AND event_id IS NOT NULL
+      AND source_url ~ '^https://(www[.])?pflmma[.]com/event/[A-Za-z0-9-]+/?$'
+      AND auto_publishable = false
+    )
+  ),
+  FOREIGN KEY(ingest_run_id) REFERENCES public.ingest_runs(id)
+);
+CREATE UNIQUE INDEX proposals_event_kind_journal_key_uq
+  ON public.proposals(event_id, kind, journal_key) WHERE journal_key IS NOT NULL;
+CREATE TABLE public.proposal_decisions (
+  proposal_id uuid NOT NULL, decision text NOT NULL, decided_by text NOT NULL,
+  reason text NOT NULL DEFAULT '', evidence jsonb NOT NULL DEFAULT '{}'::jsonb,
+  CHECK (decision = ANY (ARRAY['accepted','rejected','blocked','published'])),
+  FOREIGN KEY(proposal_id) REFERENCES public.proposals(id)
+);
+CREATE TABLE public.publication_log (
+  proposal_id uuid NOT NULL, target_table text NOT NULL, target_key text NOT NULL,
+  operation text NOT NULL CHECK (operation = ANY (ARRAY['insert','update'])),
+  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
+  source_sha256 text NOT NULL, FOREIGN KEY(proposal_id) REFERENCES public.proposals(id)
+);
+
+-- Reproduit la définition de production de public.publication_url_v1 (relevée en lecture seule) :
+-- retire le préfixe https://www. et les barres finales ; ni minuscules ni suppression d'espaces.
+CREATE FUNCTION public.publication_url_v1(u text, year_alias boolean)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'pg_catalog', 'public'
+AS $$
+  select case when year_alias then regexp_replace(rtrim(regexp_replace(u,'^https://www[.]','https://'),'/'),'-20[0-9]{2}$','')
+         else rtrim(regexp_replace(u,'^https://www[.]','https://'),'/') end;
+$$;
+
+\ir ../../docs/proposals/pfl_position_reconciliation_v1.sql
+
+-- Les résultats SQL doivent correspondre aux vecteurs Python de normalize_name().
+DO $$
+DECLARE
+  v_pair jsonb;
+BEGIN
+  v_pair := public.pfl_position_pair_v1(jsonb_build_object(
+    'fighter_a', 'Élodie Yañez', 'fighter_b', 'Straße'
+  ));
+  IF v_pair <> '["elodie yanez", "strae"]'::jsonb THEN
+    RAISE EXCEPTION 'NFKD/ASCII normalization mismatch for accents and sharp-s: %', v_pair;
+  END IF;
+
+  v_pair := public.pfl_position_pair_v1(jsonb_build_object(
+    'fighter_a', 'Æneas O’Flannagan', 'fighter_b', 'Łukasz Brzeski'
+  ));
+  IF v_pair <> '["neas oflannagan", "ukasz brzeski"]'::jsonb THEN
+    RAISE EXCEPTION 'NFKD/ASCII normalization mismatch for ligatures and non-ASCII letters: %', v_pair;
+  END IF;
+
+  v_pair := public.pfl_position_pair_v1(jsonb_build_object(
+    'fighter_a', 'ﬀernandez', 'fighter_b', 'Ødegaard'
+  ));
+  IF v_pair <> '["degaard", "ffernandez"]'::jsonb THEN
+    RAISE EXCEPTION 'NFKD compatibility decomposition mismatch: %', v_pair;
+  END IF;
+END;
+$$;
+
+-- Construit un rapport réaliste avec deux combats à permuter et un nouveau combat.
+-- p_mode fait varier les preuves de collecte : verified (défaut), absent, invalid, missing,
+-- algorithm, http_503, fetched_bad, fetched_stale, fetched_future.
+CREATE FUNCTION public.test_seed_event(p_event_id text, p_run_id uuid, p_mode text DEFAULT 'verified')
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v_url text := 'https://pflmma.com/event/pfl-test-2099';
+  v_generated timestamptz := clock_timestamp();
+  v_report jsonb;
+  v_plan jsonb;
+  v_entry jsonb;
+  v_evidence jsonb;
+  v_a jsonb;
+  v_b jsonb;
+  v_c jsonb;
+BEGIN
+  INSERT INTO public.events(id, org, official, event_date, updated_at, url)
+  VALUES (p_event_id, 'PFL', true, DATE '2099-01-01', v_generated - interval '1 minute', v_url);
+
+  INSERT INTO public.event_cards(event_id, position, is_active, name)
+  VALUES (p_event_id, 0, true, 'Early Card'), (p_event_id, 1, true, 'Main Card');
+
+  INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+  VALUES (p_event_id, 1, 0, 'Fighter Alpha', 'Fighter Bravo'),
+         (p_event_id, 1, 1, 'Fighter Charlie', 'Fighter Delta');
+
+  v_a := jsonb_build_object(
+    'fighter_a','Fighter Alpha','fighter_b','Fighter Bravo',
+    'card_position',1,'position',1,'allocation','main_card','existing',true,
+    'current',jsonb_build_object('card_position',1,'position',0)
+  );
+  v_b := jsonb_build_object(
+    'fighter_a','Fighter Charlie','fighter_b','Fighter Delta',
+    'card_position',1,'position',0,'allocation','main_card','existing',true,
+    'current',jsonb_build_object('card_position',1,'position',1)
+  );
+  v_c := jsonb_build_object(
+    'fighter_a','Fighter Echo','fighter_b','Fighter Foxtrot',
+    'card_position',1,'position',2,'allocation','main_card','existing',false,
+    'current',NULL
+  );
+
+  v_plan := jsonb_build_object(
+    'event_id',p_event_id,'status','ready','write_plan_valid',true,
+    'final_positions_unique',true,'write_implemented',false,
+    'desired_fights',jsonb_build_array(v_a,v_b,v_c),
+    'position_updates',jsonb_build_array(
+      jsonb_build_object('fighter_a','Fighter Alpha','fighter_b','Fighter Bravo'),
+      jsonb_build_object('fighter_a','Fighter Charlie','fighter_b','Fighter Delta')
+    ),
+    'new_fights',jsonb_build_array(v_c),
+    'card_snapshot',jsonb_build_array(
+      jsonb_build_object('position',0,'name','Early Card','is_active',true),
+      jsonb_build_object('position',1,'name','Main Card','is_active',true)
+    )
+  );
+
+  v_evidence := jsonb_build_object(
+    'status','verified','reason','','algorithm','sha256_utf8_after_redact',
+    'received',jsonb_build_object(
+      'card_html_sha256',repeat('a',64),'page_html_sha256',repeat('b',64),'http_status',200,
+      'fetched_at',to_char((v_generated - interval '1 minute') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+    ),
+    'computed',jsonb_build_object('card_html_sha256',repeat('a',64),'page_html_sha256',repeat('b',64))
+  );
+  IF p_mode = 'absent' THEN
+    v_evidence := jsonb_build_object('status','absent','reason','evidence_absent');
+  ELSIF p_mode = 'invalid' THEN
+    v_evidence := jsonb_build_object('status','invalid','reason','card_fingerprint_mismatch','received','{}'::jsonb);
+  ELSIF p_mode = 'algorithm' THEN
+    v_evidence := jsonb_set(v_evidence, '{algorithm}', '"sha1_utf8_after_redact"'::jsonb);
+  ELSIF p_mode = 'http_503' THEN
+    v_evidence := jsonb_set(v_evidence, '{received,http_status}', '503'::jsonb);
+  ELSIF p_mode = 'fetched_bad' THEN
+    v_evidence := jsonb_set(v_evidence, '{received,fetched_at}', '"now"'::jsonb);
+  ELSIF p_mode = 'fetched_stale' THEN
+    v_evidence := jsonb_set(v_evidence, '{received,fetched_at}',
+      to_jsonb(to_char((v_generated - interval '2 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')));
+  ELSIF p_mode = 'fetched_future' THEN
+    v_evidence := jsonb_set(v_evidence, '{received,fetched_at}',
+      to_jsonb(to_char((v_generated + interval '1 minute') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')));
+  END IF;
+
+  v_entry := jsonb_build_object(
+    'event_id',p_event_id,'source_url',v_url,
+    'source_validation',jsonb_build_object('can_reconcile',true),
+    'section_detection',jsonb_build_object('complete',true,'allocation','complete'),
+    'observed_fights',jsonb_build_array(
+      jsonb_build_object('fighter_a','Fighter Alpha','fighter_b','Fighter Bravo'),
+      jsonb_build_object('fighter_a','Fighter Charlie','fighter_b','Fighter Delta'),
+      jsonb_build_object('fighter_a','Fighter Echo','fighter_b','Fighter Foxtrot')
+    ),
+    'position_reconciliation',v_plan
+  );
+  IF p_mode <> 'missing' THEN
+    v_entry := v_entry || jsonb_build_object('source_evidence', v_evidence);
+  END IF;
+
+  v_report := jsonb_build_object(
+    'mode','pfl_reconciliation_report','automatic_publication',false,
+    'errors','[]'::jsonb,'coverage',jsonb_build_object('complete',true),
+    'generated_at',v_generated,
+    'reports',jsonb_build_array(v_entry)
+  );
+
+  INSERT INTO public.ingest_runs(id,status,source_report,extra,source_sha256,started_at)
+  VALUES (
+    p_run_id,'success','pfl_reconciliation_journal_v2',
+    jsonb_build_object('report',v_report),
+    encode(sha256(convert_to(v_report::text,'UTF8')),'hex'),
+    v_generated
+  );
+
+  INSERT INTO public.proposals(ingest_run_id,event_id,kind,status,source_url,source_kind,payload,evidence,reason)
+  VALUES (
+    p_run_id,p_event_id,'add_fight','pending',v_url,'official',
+    jsonb_build_object('fighter_a','Fighter Echo','fighter_b','Fighter Foxtrot'),
+    '{}'::jsonb,'test proposal'
+  );
+END;
+$$;
+
+-- La politique est désactivée par défaut : une demande d'application doit être refusée.
+SELECT public.test_seed_event('pfl-test-disabled','00000000-0000-0000-0000-000000000001');
+DO $$
+DECLARE r jsonb;
+BEGIN
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000001','pfl-test-disabled',true);
+  IF r->>'status' <> 'disabled' THEN RAISE EXCEPTION 'Expected disabled, got %', r; END IF;
+END $$;
+
+-- La prévisualisation est permise mais ne doit rien écrire.
+DO $$
+DECLARE r jsonb;
+BEGIN
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000001','pfl-test-disabled',false);
+  IF r->>'status' <> 'preview' OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Preview failed or wrote data: %', r;
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-disabled') <> 2 THEN
+    RAISE EXCEPTION 'Preview changed fights';
+  END IF;
+END $$;
+
+UPDATE public.pfl_position_publication_policy SET enabled = true
+WHERE policy_key = 'position_reconciliation_v1';
+
+-- Publication réelle dans la base jetable : collision, permutation et ajout atomiques.
+SELECT public.test_seed_event('pfl-test-success','00000000-0000-0000-0000-000000000002');
+DO $$
+DECLARE r jsonb;
+BEGIN
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000002','pfl-test-success',true);
+  IF r->>'status' <> 'published' OR (r->>'new_fights')::integer <> 1
+     OR (r->>'repositioned_fights')::integer <> 2 THEN
+    RAISE EXCEPTION 'Publication failed: %', r;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-success'
+                 AND fighter_a='Fighter Alpha' AND card_position=1 AND position=1) THEN
+    RAISE EXCEPTION 'Alpha not moved to target slot';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-success'
+                 AND fighter_a='Fighter Charlie' AND card_position=1 AND position=0) THEN
+    RAISE EXCEPTION 'Charlie not moved to target slot';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-success'
+                 AND fighter_a='Fighter Echo' AND card_position=1 AND position=2) THEN
+    RAISE EXCEPTION 'New fight not inserted';
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-success') <> 3 THEN
+    RAISE EXCEPTION 'Unexpected final fight count';
+  END IF;
+  IF (SELECT count(*) FROM public.publication_log WHERE proposal_id IN
+      (SELECT id FROM public.proposals WHERE event_id='pfl-test-success' AND kind='card_update')) <> 3 THEN
+    RAISE EXCEPTION 'Publication log incomplete';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.proposals
+    WHERE event_id='pfl-test-success' AND kind='card_update'
+      AND journal_key = encode(sha256(convert_to(
+        'pfl-position-v1:pfl-test-success:00000000-0000-0000-0000-000000000002', 'UTF8'
+      )), 'hex')
+      AND journal_key ~ '^[0-9a-f]{64}$'
+  ) THEN
+    RAISE EXCEPTION 'Publication journal key does not match the production 64-hex contract';
+  END IF;
+  IF (SELECT status FROM public.proposals WHERE event_id='pfl-test-success' AND kind='add_fight') <> 'published' THEN
+    RAISE EXCEPTION 'Add-fight proposal not marked published';
+  END IF;
+  -- Retry after events.updated_at changed must be idempotent and perform no writes.
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000002','pfl-test-success',true);
+  IF r->>'status' <> 'already_published' OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Idempotent retry failed: %', r;
+  END IF;
+END $$;
+
+-- Refus : chaque cas doit renvoyer review_required avec le motif attendu et ne rien écrire.
+CREATE FUNCTION public.test_expect_refusal(p_event text, p_run uuid, p_mode text, p_reason text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  r jsonb;
+  v_seed_mode text := CASE WHEN p_mode IN ('hash_mismatch','snapshot_changed','stale_report','url_case')
+                           THEN 'verified' ELSE p_mode END;
+BEGIN
+  PERFORM public.test_seed_event(p_event, p_run, v_seed_mode);
+  IF p_mode = 'hash_mismatch' THEN
+    UPDATE public.ingest_runs SET source_sha256 = repeat('0',64) WHERE id = p_run;
+  ELSIF p_mode = 'snapshot_changed' THEN
+    UPDATE public.fights SET position = 5 WHERE event_id = p_event AND fighter_a = 'Fighter Alpha';
+  ELSIF p_mode = 'stale_report' THEN
+    UPDATE public.ingest_runs
+    SET extra = jsonb_set(extra, '{report,generated_at}',
+      to_jsonb(to_char((clock_timestamp() - interval '2 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')))
+    WHERE id = p_run;
+    UPDATE public.ingest_runs
+    SET source_sha256 = encode(sha256(convert_to((extra->'report')::text,'UTF8')),'hex')
+    WHERE id = p_run;
+  ELSIF p_mode = 'url_case' THEN
+    UPDATE public.events SET url = 'https://pflmma.com/event/PFL-test-2099' WHERE id = p_event;
+  END IF;
+
+  r := public.publish_pfl_position_reconciliation_v1(p_run, p_event, true);
+  IF r->>'status' <> 'review_required' OR r->>'reason' <> p_reason
+     OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Expected review_required/% for mode %, got %', p_reason, p_mode, r;
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id = p_event) <> 2 THEN
+    RAISE EXCEPTION 'Refusal % changed the number of fights', p_mode;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.proposals WHERE event_id = p_event AND kind = 'card_update') THEN
+    RAISE EXCEPTION 'Refusal % left a publication parent proposal', p_mode;
+  END IF;
+  IF (SELECT status FROM public.proposals WHERE event_id = p_event AND kind = 'add_fight') <> 'pending' THEN
+    RAISE EXCEPTION 'Refusal % changed the add-fight proposal', p_mode;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.publication_log WHERE proposal_id IN
+             (SELECT id FROM public.proposals WHERE event_id = p_event)) THEN
+    RAISE EXCEPTION 'Refusal % wrote a publication log entry', p_mode;
+  END IF;
+END;
+$$;
+
+SELECT public.test_expect_refusal('pfl-test-ev-absent',     '00000000-0000-0000-0000-000000000004', 'absent',         'source_evidence_not_verified');
+SELECT public.test_expect_refusal('pfl-test-ev-invalid',    '00000000-0000-0000-0000-000000000005', 'invalid',        'source_evidence_not_verified');
+SELECT public.test_expect_refusal('pfl-test-ev-missing',    '00000000-0000-0000-0000-000000000006', 'missing',        'source_evidence_not_verified');
+SELECT public.test_expect_refusal('pfl-test-ev-algorithm',  '00000000-0000-0000-0000-000000000007', 'algorithm',      'source_evidence_not_verified');
+SELECT public.test_expect_refusal('pfl-test-ev-http',       '00000000-0000-0000-0000-000000000008', 'http_503',       'source_evidence_http_status_invalid');
+SELECT public.test_expect_refusal('pfl-test-ev-badtime',    '00000000-0000-0000-0000-000000000009', 'fetched_bad',    'source_evidence_fetched_at_invalid');
+SELECT public.test_expect_refusal('pfl-test-ev-stale',      '00000000-0000-0000-0000-00000000000a', 'fetched_stale',  'source_evidence_stale');
+SELECT public.test_expect_refusal('pfl-test-ev-future',     '00000000-0000-0000-0000-00000000000b', 'fetched_future', 'source_evidence_fetched_after_report');
+SELECT public.test_expect_refusal('pfl-test-hash',          '00000000-0000-0000-0000-00000000000c', 'hash_mismatch',  'report_hash_mismatch');
+SELECT public.test_expect_refusal('pfl-test-snapshot',      '00000000-0000-0000-0000-00000000000d', 'snapshot_changed', 'active_fight_snapshot_changed');
+SELECT public.test_expect_refusal('pfl-test-stale-report',  '00000000-0000-0000-0000-00000000000e', 'stale_report',   'report_stale_or_event_changed');
+SELECT public.test_expect_refusal('pfl-test-url-case',      '00000000-0000-0000-0000-00000000000f', 'url_case',       'official_source_event_mismatch');
+
+-- Une erreur injectée après les déplacements et l'ajout doit annuler toute la transaction.
+SELECT public.test_seed_event('pfl-test-rollback','00000000-0000-0000-0000-000000000003');
+CREATE FUNCTION public.test_fail_publication_log()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.operation = 'insert' AND NEW.payload->>'fighter_a' = 'Fighter Echo' THEN
+    RAISE EXCEPTION 'injected rollback test failure';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER test_fail_publication_log
+BEFORE INSERT ON public.publication_log
+FOR EACH ROW EXECUTE FUNCTION public.test_fail_publication_log();
+
+DO $$
+DECLARE failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.publish_pfl_position_reconciliation_v1(
+      '00000000-0000-0000-0000-000000000003','pfl-test-rollback',true);
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'injected rollback test failure' THEN
+      failed := true;
+    ELSE
+      RAISE;
+    END IF;
+  END;
+  IF NOT failed THEN RAISE EXCEPTION 'Expected injected failure did not occur'; END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-rollback') <> 2
+     OR NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-rollback'
+                    AND fighter_a='Fighter Alpha' AND position=0)
+     OR NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-rollback'
+                    AND fighter_a='Fighter Charlie' AND position=1) THEN
+    RAISE EXCEPTION 'Rollback did not restore original fight positions';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.proposals WHERE event_id='pfl-test-rollback'
+             AND kind='card_update') THEN
+    RAISE EXCEPTION 'Rollback left a publication parent proposal';
+  END IF;
+  IF (SELECT status FROM public.proposals WHERE event_id='pfl-test-rollback'
+      AND kind='add_fight') <> 'pending' THEN
+    RAISE EXCEPTION 'Rollback did not restore add-fight proposal';
+  END IF;
+END $$;
+
+SELECT 'PFL PostgreSQL integration tests passed' AS result;
