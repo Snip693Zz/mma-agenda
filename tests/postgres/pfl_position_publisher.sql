@@ -312,12 +312,29 @@ BEGIN
   END IF;
 END $$;
 
+-- Empreinte de l'état complet des tables : un refus ne doit modifier aucune ligne, journal compris.
+CREATE FUNCTION public.test_state_digest()
+RETURNS text LANGUAGE sql AS $$
+  SELECT md5(concat_ws('|',
+    (SELECT coalesce(string_agg(t::text, ';' ORDER BY t::text), '') FROM public.events t),
+    (SELECT coalesce(string_agg(t::text, ';' ORDER BY t::text), '') FROM public.event_cards t),
+    (SELECT coalesce(string_agg(t::text, ';' ORDER BY t::text), '') FROM public.fights t),
+    (SELECT coalesce(string_agg(t::text, ';' ORDER BY t::text), '') FROM public.ingest_runs t),
+    (SELECT coalesce(string_agg(t::text, ';' ORDER BY t::text), '') FROM public.proposals t),
+    (SELECT coalesce(string_agg(t::text, ';' ORDER BY t::text), '') FROM public.proposal_decisions t),
+    (SELECT coalesce(string_agg(t::text, ';' ORDER BY t::text), '') FROM public.publication_log t)
+  ));
+$$;
+
 -- Refus : chaque cas doit renvoyer review_required avec le motif attendu et ne rien écrire.
+-- Le mode repeated_fighter place « Fighter Alpha » dans deux combats observés (le plan, le rapport et la
+-- proposition d'ajout restent cohérents entre eux) : la fonction doit refuser avec fighter_appears_in_multiple_fights.
 CREATE FUNCTION public.test_expect_refusal(p_event text, p_run uuid, p_mode text, p_reason text)
 RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
   r jsonb;
-  v_seed_mode text := CASE WHEN p_mode IN ('hash_mismatch','snapshot_changed','stale_report','url_case')
+  v_before text;
+  v_seed_mode text := CASE WHEN p_mode IN ('hash_mismatch','snapshot_changed','stale_report','url_case','repeated_fighter')
                            THEN 'verified' ELSE p_mode END;
 BEGIN
   PERFORM public.test_seed_event(p_event, p_run, v_seed_mode);
@@ -335,8 +352,22 @@ BEGIN
     WHERE id = p_run;
   ELSIF p_mode = 'url_case' THEN
     UPDATE public.events SET url = 'https://pflmma.com/event/PFL-test-2099' WHERE id = p_event;
+  ELSIF p_mode = 'repeated_fighter' THEN
+    UPDATE public.ingest_runs
+    SET extra = jsonb_set(jsonb_set(jsonb_set(extra,
+      '{report,reports,0,observed_fights,2,fighter_a}', '"Fighter Alpha"'::jsonb),
+      '{report,reports,0,position_reconciliation,desired_fights,2,fighter_a}', '"Fighter Alpha"'::jsonb),
+      '{report,reports,0,position_reconciliation,new_fights,0,fighter_a}', '"Fighter Alpha"'::jsonb)
+    WHERE id = p_run;
+    UPDATE public.ingest_runs
+    SET source_sha256 = encode(sha256(convert_to((extra->'report')::text,'UTF8')),'hex')
+    WHERE id = p_run;
+    UPDATE public.proposals
+    SET payload = jsonb_set(payload, '{fighter_a}', '"Fighter Alpha"'::jsonb)
+    WHERE event_id = p_event AND kind = 'add_fight';
   END IF;
 
+  v_before := public.test_state_digest();
   r := public.publish_pfl_position_reconciliation_v1(p_run, p_event, true);
   IF r->>'status' <> 'review_required' OR r->>'reason' <> p_reason
      OR (r->>'agenda_writes')::boolean THEN
@@ -355,6 +386,9 @@ BEGIN
              (SELECT id FROM public.proposals WHERE event_id = p_event)) THEN
     RAISE EXCEPTION 'Refusal % wrote a publication log entry', p_mode;
   END IF;
+  IF public.test_state_digest() IS DISTINCT FROM v_before THEN
+    RAISE EXCEPTION 'Refusal % modified at least one table', p_mode;
+  END IF;
 END;
 $$;
 
@@ -370,6 +404,7 @@ SELECT public.test_expect_refusal('pfl-test-hash',          '00000000-0000-0000-
 SELECT public.test_expect_refusal('pfl-test-snapshot',      '00000000-0000-0000-0000-00000000000d', 'snapshot_changed', 'active_fight_snapshot_changed');
 SELECT public.test_expect_refusal('pfl-test-stale-report',  '00000000-0000-0000-0000-00000000000e', 'stale_report',   'report_stale_or_event_changed');
 SELECT public.test_expect_refusal('pfl-test-url-case',      '00000000-0000-0000-0000-00000000000f', 'url_case',       'official_source_event_mismatch');
+SELECT public.test_expect_refusal('pfl-test-repeat',        '00000000-0000-0000-0000-000000000010', 'repeated_fighter', 'fighter_appears_in_multiple_fights');
 
 -- Une erreur injectée après les déplacements et l'ajout doit annuler toute la transaction.
 SELECT public.test_seed_event('pfl-test-rollback','00000000-0000-0000-0000-000000000003');
