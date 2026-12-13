@@ -39,6 +39,34 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.pfl_position_pair_v1(jsonb) FROM PUBLIC, anon, authenticated, service_role;
 
+-- Variante tolérante pour les payloads de propositions d'origine inconnue (propositions historiques sans
+-- fighter_a / fighter_b, types incorrects, chaînes vides, noms sans clé ASCII...). Elle renvoie NULL au lieu de
+-- lever l'exception de pfl_position_pair_v1. Le bloc EXCEPTION s'exécute dans la fonction elle-même : il protège
+-- l'appel quel que soit l'ordre dans lequel PostgreSQL évalue les conditions d'un WHERE, ce qu'un simple filtre
+-- supplémentaire ne garantit pas. Seules les deux erreurs métier attendues (SQLSTATE P0001, messages exacts « Invalid fighter names » et
+-- « Invalid fighter pair ») sont converties en NULL ; toute autre erreur, y compris un autre P0001, est propagée.
+CREATE OR REPLACE FUNCTION public.pfl_position_pair_or_null_v1(p jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SET search_path = ''
+AS $function$
+DECLARE
+  v_message text;
+BEGIN
+  RETURN public.pfl_position_pair_v1(p);
+EXCEPTION WHEN raise_exception THEN
+  GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT;
+  -- Seules les deux erreurs métier de pfl_position_pair_v1 sont converties ; toute autre erreur P0001 est relancée.
+  IF v_message IN ('Invalid fighter names', 'Invalid fighter pair') THEN
+    RETURN NULL;
+  END IF;
+  RAISE;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.pfl_position_pair_or_null_v1(jsonb) FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE TABLE IF NOT EXISTS public.pfl_position_publication_policy (
   policy_key text PRIMARY KEY CHECK (policy_key = 'position_reconciliation_v1'),
   enabled boolean NOT NULL DEFAULT false,
@@ -444,7 +472,7 @@ BEGIN
         AND proposal.status = 'pending'
         AND public.publication_url_v1(proposal.source_url, false) =
             public.publication_url_v1(v_source, false)
-        AND public.pfl_position_pair_v1(proposal.payload) = v_token;
+        AND public.pfl_position_pair_or_null_v1(proposal.payload) = v_token;
       IF v_n <> 1 THEN
         RETURN jsonb_build_object('status', 'review_required', 'reason', 'new_fight_proposal_missing_or_ambiguous',
                                   'agenda_writes', false);
@@ -580,7 +608,7 @@ BEGIN
         AND proposal.status = 'pending'
         AND public.publication_url_v1(proposal.source_url, false) =
             public.publication_url_v1(v_source, false)
-        AND public.pfl_position_pair_v1(proposal.payload) = v_token
+        AND public.pfl_position_pair_or_null_v1(proposal.payload) = v_token
       FOR UPDATE;
 
       UPDATE public.proposals
