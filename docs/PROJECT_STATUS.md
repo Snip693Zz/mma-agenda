@@ -387,3 +387,46 @@ Prochaines étapes proposées :
 2. Maintenir séparées la revue du code, l'application éventuelle de la proposition SQL et toute activation de publication en production.
 
 `AI_CONTEXT.md` et `AI_COLLABORATION.md` ne nécessitent pas de modification à ce stade : aucune nouvelle règle durable de collaboration ou de sécurité n'est introduite par cette actualisation.
+
+## 17. Vérifié — validation PostgreSQL 17 du correctif PFL pour les cartes inactives (13 décembre 2026)
+
+### GitHub — branche temporaire de validation
+
+- Branche : `tmp/pfl-bpr-pg-validation-20261212`.
+- Commit de validation : `367f24237fe0ccb53fa908b54e1d0bc44456aa21`.
+- Parent : `f6a1acdc1e3c3456a2e0830dd9a33d1ee8cc8305`.
+- Le commit modifie exclusivement :
+  - `docs/proposals/pfl_position_reconciliation_v1.sql`
+  - `tests/postgres/pfl_position_publisher.sql`
+- Les empreintes Git des deux fichiers correspondent aux versions préparées et contrôlées avant le commit.
+
+### GitHub Actions — exécution PostgreSQL 17
+
+- Exécution manuelle `workflow_dispatch` : [run #49048749860](https://github.com/Snip693Zz/mma-agenda/actions/runs/49048749860).
+- Commit exécuté : `367f24237fe0ccb53fa908b54e1d0bc44456aa21`.
+- Environnement : PostgreSQL 17.12, base temporaire de test.
+- Workflow terminé avec succès.
+- Suite Python : 704 tests et 727 sous-tests annoncés dans les journaux ; rapport JUnit : 1 431 cas, sans échec, erreur ni test ignoré.
+- Script d'intégration PostgreSQL terminé avec le message `PFL PostgreSQL integration tests passed`.
+- Les scénarios A à F et le test de rollback sont présents dans le script exécuté. Leurs assertions ont été franchies, le script utilisant `ON_ERROR_STOP=1`.
+
+### Portée et limites
+
+- Le correctif traite la différence entre le filtrage Python des cartes actives et les contrôles SQL sur les combats existants.
+- Les combats présents uniquement sur des cartes inactives ne doivent plus provoquer de faux doublons ni être repositionnés.
+- Les doublons présents sur des cartes actives restent refusés.
+- Cette validation démontre le comportement dans l'environnement de test PostgreSQL 17. Elle ne constitue pas une validation de production sur Supabase.
+- Aucune migration, fonction ou donnée Supabase n'a été modifiée par cette mission.
+
+### État des branches et point de reprise
+
+- `main` reste au commit `6f91b451dbf0e9b51de417a7d637270e0e25c1c7` au moment du contrôle préalable à cette mise à jour documentaire.
+- La PR #109 reste ouverte, en brouillon et non fusionnée.
+- La branche temporaire conserve le commit de validation.
+- Aucune intégration du correctif dans `main` ni activation en production n'est établie.
+
+### Suite proposée
+
+1. Poursuivre la revue indépendante de l'intégration B+P+R avec la PR #109.
+2. Examiner les éventuels écarts restants entre Python et SQL.
+3. Décider séparément de l'intégration dans une PR et de toute évolution éventuelle de Supabase.
