@@ -1089,7 +1089,24 @@
       "url": "https://www.ufc.com/event/ufc-337",
       "date": "2027-02-20",
       "note": "Annonce officielle UFC ; répartition et horaires des cartes à confirmer.",
-      "cards": [],
+      "cards": [
+        {
+          "name": "Combats officiels — répartition à confirmer",
+          "level": "official",
+          "start": null,
+          "fights": [
+            [
+              "Jorge Masvidal",
+              "Mike Perry"
+            ],
+            [
+              "Sean Strickland",
+              "Nassourdine Imavov"
+            ]
+          ],
+          "source": "https://www.ufc.com/event/ufc-337"
+        }
+      ],
       "place": "Lieu à confirmer",
       "title": "UFC 337",
       "boxUrl": null,
@@ -1110,6 +1127,20 @@
       "official": false,
       "verified": "2026-12-07",
       "officialCardUrl": "https://www.ufc.com/event/ufc-fight-night-february-27-2027"
+    },
+    {
+      "id": "ufc-auto-92cecb7f5b81",
+      "org": "UFC",
+      "url": "https://www.ufc.com/event/ufc-fight-night-march-06-2027",
+      "date": "2027-03-06",
+      "note": "Annonce officielle UFC ; répartition et horaires des cartes à confirmer.",
+      "cards": [],
+      "place": "Lieu à confirmer",
+      "title": "UFC Fight Night",
+      "boxUrl": null,
+      "official": false,
+      "verified": "2026-12-13",
+      "officialCardUrl": "https://www.ufc.com/event/ufc-fight-night-march-06-2027"
     }
   ],
   "fighterRecords": {
