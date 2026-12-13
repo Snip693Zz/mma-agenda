@@ -416,10 +416,22 @@ BEGIN
         RETURN jsonb_build_object('status', 'review_required', 'reason', 'new_fight_has_existing_snapshot',
                                   'agenda_writes', false);
       END IF;
+      -- Seul un combat d'une carte active de l'événement est un combat déjà présent, comme dans
+      -- active_card_fights() côté Python. CASE garantit l'ordre d'évaluation : la paire n'est calculée
+      -- que pour les cartes actives, donc un nom d'une carte inactive ne peut pas lever « Invalid fighter pair ».
       IF EXISTS (
         SELECT 1 FROM public.fights existing
         WHERE existing.event_id = p_event_id
-          AND public.pfl_position_pair_v1(to_jsonb(existing)) = v_token
+          AND CASE
+                WHEN EXISTS (
+                  SELECT 1 FROM public.event_cards existing_card
+                  WHERE existing_card.event_id = existing.event_id
+                    AND existing_card.position = existing.card_position
+                    AND existing_card.is_active
+                )
+                THEN public.pfl_position_pair_v1(to_jsonb(existing)) = v_token
+                ELSE false
+              END
       ) THEN
         RETURN jsonb_build_object('status', 'review_required', 'reason', 'new_fight_already_exists_in_event',
                                   'agenda_writes', false);
@@ -532,11 +544,14 @@ BEGIN
           fighter_a = btrim(v_fight->>'fighter_a'),
           fighter_b = btrim(v_fight->>'fighter_b')
       WHERE f.event_id = p_event_id
-        AND EXISTS (
-          SELECT 1 FROM public.event_cards c
-          WHERE c.event_id = f.event_id AND c.position = f.card_position AND c.is_active
-        )
-        AND public.pfl_position_pair_v1(to_jsonb(f)) = v_token;
+        AND CASE
+              WHEN EXISTS (
+                SELECT 1 FROM public.event_cards c
+                WHERE c.event_id = f.event_id AND c.position = f.card_position AND c.is_active
+              )
+              THEN public.pfl_position_pair_v1(to_jsonb(f)) = v_token
+              ELSE false
+            END;
       GET DIAGNOSTICS v_rows = ROW_COUNT;
       IF v_rows <> 1 THEN
         RAISE EXCEPTION 'Existing fight could not be repositioned exactly once';

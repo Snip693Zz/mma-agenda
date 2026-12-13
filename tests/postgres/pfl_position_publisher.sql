@@ -406,6 +406,263 @@ SELECT public.test_expect_refusal('pfl-test-stale-report',  '00000000-0000-0000-
 SELECT public.test_expect_refusal('pfl-test-url-case',      '00000000-0000-0000-0000-00000000000f', 'url_case',       'official_source_event_mismatch');
 SELECT public.test_expect_refusal('pfl-test-repeat',        '00000000-0000-0000-0000-000000000010', 'repeated_fighter', 'fighter_appears_in_multiple_fights');
 
+-- ===========================================================================
+-- Cartes inactives : seul un combat d'une carte active est un combat déjà présent (comme active_card_fights()).
+-- Ces scénarios s'exécutent avant l'injection d'erreur ci-dessous, qui ferait échouer toute insertion de « Fighter Echo ».
+-- ===========================================================================
+CREATE FUNCTION public.test_add_inactive_card(p_event text, p_card integer)
+RETURNS void LANGUAGE sql AS $$
+  INSERT INTO public.event_cards(event_id, position, is_active, name)
+  VALUES (p_event, p_card, false, 'Old Card');
+$$;
+
+-- Redirige le nouveau combat du plan (desired_fights[2] et new_fights[0]) vers une autre carte,
+-- puis recalcule l'empreinte du rapport comme le font les autres cas de test.
+CREATE FUNCTION public.test_retarget_new_fight(p_run uuid, p_card integer)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE public.ingest_runs
+  SET extra = jsonb_set(jsonb_set(extra,
+    '{report,reports,0,position_reconciliation,desired_fights,2,card_position}', to_jsonb(p_card)),
+    '{report,reports,0,position_reconciliation,new_fights,0,card_position}', to_jsonb(p_card))
+  WHERE id = p_run;
+  UPDATE public.ingest_runs
+  SET source_sha256 = encode(sha256(convert_to((extra->'report')::text,'UTF8')),'hex')
+  WHERE id = p_run;
+END;
+$$;
+
+-- Refus sur un état déjà préparé : motif exact, aucune écriture, aucun journal, proposition intacte.
+CREATE FUNCTION public.test_expect_prepared_refusal(p_event text, p_run uuid, p_reason text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  r jsonb;
+  v_before text := public.test_state_digest();
+BEGIN
+  r := public.publish_pfl_position_reconciliation_v1(p_run, p_event, true);
+  IF r->>'status' <> 'review_required' OR r->>'reason' <> p_reason
+     OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Expected review_required/% for %, got %', p_reason, p_event, r;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.proposals WHERE event_id = p_event AND kind = 'card_update') THEN
+    RAISE EXCEPTION 'Refusal for % left a publication parent proposal', p_event;
+  END IF;
+  IF (SELECT status FROM public.proposals WHERE event_id = p_event AND kind = 'add_fight') <> 'pending' THEN
+    RAISE EXCEPTION 'Refusal for % changed the add-fight proposal', p_event;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.publication_log WHERE proposal_id IN
+             (SELECT id FROM public.proposals WHERE event_id = p_event)) THEN
+    RAISE EXCEPTION 'Refusal for % wrote a publication log entry', p_event;
+  END IF;
+  IF public.test_state_digest() IS DISTINCT FROM v_before THEN
+    RAISE EXCEPTION 'Refusal for % modified at least one table', p_event;
+  END IF;
+END;
+$$;
+
+-- Scénario A : le combat n'existe que sur une carte inactive -> prévisualisation et publication réussissent.
+SELECT public.test_seed_event('pfl-test-inactive-ok', '00000000-0000-0000-0000-000000000011');
+SELECT public.test_add_inactive_card('pfl-test-inactive-ok', 2);
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-inactive-ok', 2, 0, 'Fighter Echo', 'Fighter Foxtrot');
+DO $$
+DECLARE
+  r jsonb;
+  v_before text;
+BEGIN
+  v_before := public.test_state_digest();
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000011','pfl-test-inactive-ok',false);
+  IF r->>'status' <> 'preview' OR (r->>'new_fights')::integer <> 1 OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Scenario A preview failed: %', r;
+  END IF;
+  IF public.test_state_digest() IS DISTINCT FROM v_before THEN
+    RAISE EXCEPTION 'Scenario A preview wrote data';
+  END IF;
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000011','pfl-test-inactive-ok',true);
+  IF r->>'status' <> 'published' OR (r->>'new_fights')::integer <> 1
+     OR (r->>'repositioned_fights')::integer <> 2 THEN
+    RAISE EXCEPTION 'Scenario A publication failed: %', r;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-inactive-ok'
+                 AND fighter_a='Fighter Echo' AND fighter_b='Fighter Foxtrot'
+                 AND card_position=1 AND position=2) THEN
+    RAISE EXCEPTION 'Scenario A: new fight not inserted on the active card';
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-inactive-ok'
+      AND card_position=2 AND position=0
+      AND fighter_a='Fighter Echo' AND fighter_b='Fighter Foxtrot') <> 1 THEN
+    RAISE EXCEPTION 'Scenario A: inactive-card fight was modified';
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-inactive-ok') <> 4 THEN
+    RAISE EXCEPTION 'Scenario A: unexpected fight count';
+  END IF;
+  IF (SELECT status FROM public.proposals WHERE event_id='pfl-test-inactive-ok' AND kind='add_fight') <> 'published' THEN
+    RAISE EXCEPTION 'Scenario A: add-fight proposal not published';
+  END IF;
+  IF (SELECT count(*) FROM public.proposal_decisions WHERE proposal_id IN
+      (SELECT id FROM public.proposals WHERE event_id='pfl-test-inactive-ok')) <> 2 THEN
+    RAISE EXCEPTION 'Scenario A: proposal decisions incomplete';
+  END IF;
+  IF (SELECT count(*) FROM public.publication_log WHERE proposal_id IN
+      (SELECT id FROM public.proposals WHERE event_id='pfl-test-inactive-ok' AND kind='card_update')) <> 3 THEN
+    RAISE EXCEPTION 'Scenario A: publication log incomplete';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.publication_log
+             WHERE target_key = jsonb_build_array('pfl-test-inactive-ok', 2, 0)::text) THEN
+    RAISE EXCEPTION 'Scenario A: the inactive-card slot was journaled';
+  END IF;
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000011','pfl-test-inactive-ok',true);
+  IF r->>'status' <> 'already_published' OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Scenario A: retry is not idempotent: %', r;
+  END IF;
+END $$;
+
+-- Scénario B : le même combat existe déjà sur une carte active -> refus conservé, sans aucune écriture.
+-- B1 : même ordre des combattants.
+SELECT public.test_seed_event('pfl-test-active-dup', '00000000-0000-0000-0000-000000000012');
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-active-dup', 0, 0, 'Fighter Echo', 'Fighter Foxtrot');
+SELECT public.test_expect_prepared_refusal('pfl-test-active-dup',
+  '00000000-0000-0000-0000-000000000012', 'new_fight_already_exists_in_event');
+
+-- B2 : ordre inversé des combattants.
+SELECT public.test_seed_event('pfl-test-active-dup-rev', '00000000-0000-0000-0000-000000000013');
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-active-dup-rev', 0, 0, 'Fighter Foxtrot', 'Fighter Echo');
+SELECT public.test_expect_prepared_refusal('pfl-test-active-dup-rev',
+  '00000000-0000-0000-0000-000000000013', 'new_fight_already_exists_in_event');
+
+-- B3 : la même paire existe à la fois sur une carte inactive et sur une carte active.
+SELECT public.test_seed_event('pfl-test-dup-both', '00000000-0000-0000-0000-000000000014');
+SELECT public.test_add_inactive_card('pfl-test-dup-both', 2);
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-dup-both', 2, 0, 'Fighter Echo', 'Fighter Foxtrot'),
+       ('pfl-test-dup-both', 0, 0, 'Fighter Echo', 'Fighter Foxtrot');
+SELECT public.test_expect_prepared_refusal('pfl-test-dup-both',
+  '00000000-0000-0000-0000-000000000014', 'new_fight_already_exists_in_event');
+
+-- Scénario C : non-régression des gardes existantes (ils ne prouvent pas directement le correctif A).
+-- C1 : le plan vise une carte inactive, où le combat existe déjà.
+SELECT public.test_seed_event('pfl-test-target-inactive', '00000000-0000-0000-0000-000000000015');
+SELECT public.test_add_inactive_card('pfl-test-target-inactive', 2);
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-target-inactive', 2, 0, 'Fighter Echo', 'Fighter Foxtrot');
+SELECT public.test_retarget_new_fight('00000000-0000-0000-0000-000000000015', 2);
+SELECT public.test_expect_prepared_refusal('pfl-test-target-inactive',
+  '00000000-0000-0000-0000-000000000015', 'target_card_not_active');
+
+-- C2 : le plan vise une carte qui n'existe pas.
+SELECT public.test_seed_event('pfl-test-target-missing', '00000000-0000-0000-0000-000000000016');
+SELECT public.test_retarget_new_fight('00000000-0000-0000-0000-000000000016', 9);
+SELECT public.test_expect_prepared_refusal('pfl-test-target-missing',
+  '00000000-0000-0000-0000-000000000016', 'target_card_not_active');
+
+-- C3 : une carte active du rapport est désactivée après la génération du rapport.
+SELECT public.test_seed_event('pfl-test-card-deactivated', '00000000-0000-0000-0000-000000000017');
+SELECT public.test_add_inactive_card('pfl-test-card-deactivated', 2);
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-card-deactivated', 2, 0, 'Fighter Echo', 'Fighter Foxtrot');
+UPDATE public.event_cards SET is_active = false
+WHERE event_id = 'pfl-test-card-deactivated' AND position = 1;
+SELECT public.test_expect_prepared_refusal('pfl-test-card-deactivated',
+  '00000000-0000-0000-0000-000000000017', 'active_card_count_changed');
+
+-- Scénario D : un combat historique à noms non latins sur une carte inactive ne doit pas faire lever
+-- « Invalid fighter pair » dans le contrôle des doublons (prévisualisation).
+SELECT public.test_seed_event('pfl-test-inactive-nonlatin', '00000000-0000-0000-0000-000000000018');
+SELECT public.test_add_inactive_card('pfl-test-inactive-nonlatin', 2);
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-inactive-nonlatin', 2, 0, 'Νίκος Παπαδόπουλος', 'Γιώργος Ιωάννου');
+DO $$
+DECLARE
+  r jsonb;
+  v_before text;
+BEGIN
+  v_before := public.test_state_digest();
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000018','pfl-test-inactive-nonlatin',false);
+  IF r->>'status' <> 'preview' OR (r->>'new_fights')::integer <> 1 OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Scenario D preview failed: %', r;
+  END IF;
+  IF public.test_state_digest() IS DISTINCT FROM v_before THEN
+    RAISE EXCEPTION 'Scenario D preview wrote data';
+  END IF;
+END $$;
+
+-- Scénario E : publication réelle avec un combat à noms grecs sur une carte inactive.
+-- Exerce le contrôle des doublons (correction A) et le repositionnement des combats existants (correction B).
+SELECT public.test_seed_event('pfl-test-inactive-nonlatin-apply', '00000000-0000-0000-0000-000000000019');
+SELECT public.test_add_inactive_card('pfl-test-inactive-nonlatin-apply', 2);
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-inactive-nonlatin-apply', 2, 0, 'Νίκος Παπαδόπουλος', 'Γιώργος Ιωάννου');
+DO $$
+DECLARE r jsonb;
+BEGIN
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000019','pfl-test-inactive-nonlatin-apply',true);
+  IF r->>'status' <> 'published' OR (r->>'new_fights')::integer <> 1
+     OR (r->>'repositioned_fights')::integer <> 2 THEN
+    RAISE EXCEPTION 'Scenario E publication failed: %', r;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-inactive-nonlatin-apply'
+                 AND fighter_a='Fighter Alpha' AND card_position=1 AND position=1)
+     OR NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-inactive-nonlatin-apply'
+                    AND fighter_a='Fighter Charlie' AND card_position=1 AND position=0)
+     OR NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-inactive-nonlatin-apply'
+                    AND fighter_a='Fighter Echo' AND card_position=1 AND position=2) THEN
+    RAISE EXCEPTION 'Scenario E: active fights not repositioned as planned';
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-inactive-nonlatin-apply'
+      AND card_position=2 AND position=0
+      AND fighter_a='Νίκος Παπαδόπουλος' AND fighter_b='Γιώργος Ιωάννου') <> 1 THEN
+    RAISE EXCEPTION 'Scenario E: inactive-card fight was modified';
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-inactive-nonlatin-apply') <> 4 THEN
+    RAISE EXCEPTION 'Scenario E: unexpected fight count';
+  END IF;
+  IF (SELECT count(*) FROM public.publication_log WHERE proposal_id IN
+      (SELECT id FROM public.proposals WHERE event_id='pfl-test-inactive-nonlatin-apply' AND kind='card_update')) <> 3 THEN
+    RAISE EXCEPTION 'Scenario E: publication log incomplete';
+  END IF;
+  IF (SELECT status FROM public.proposals WHERE event_id='pfl-test-inactive-nonlatin-apply' AND kind='add_fight') <> 'published' THEN
+    RAISE EXCEPTION 'Scenario E: add-fight proposal not published';
+  END IF;
+END $$;
+
+-- Scénario F : la même paire existe sur une carte inactive et sur une carte active ; seule la copie active est déplacée.
+SELECT public.test_seed_event('pfl-test-inactive-copy', '00000000-0000-0000-0000-00000000001a');
+SELECT public.test_add_inactive_card('pfl-test-inactive-copy', 2);
+INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+VALUES ('pfl-test-inactive-copy', 2, 0, 'Fighter Alpha', 'Fighter Bravo');
+DO $$
+DECLARE r jsonb;
+BEGIN
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-00000000001a','pfl-test-inactive-copy',true);
+  IF r->>'status' <> 'published' OR (r->>'new_fights')::integer <> 1
+     OR (r->>'repositioned_fights')::integer <> 2 THEN
+    RAISE EXCEPTION 'Scenario F publication failed: %', r;
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-inactive-copy'
+      AND card_position=2 AND position=0
+      AND fighter_a='Fighter Alpha' AND fighter_b='Fighter Bravo') <> 1 THEN
+    RAISE EXCEPTION 'Scenario F: inactive copy was moved or modified';
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-inactive-copy'
+      AND card_position=1 AND position=1
+      AND fighter_a='Fighter Alpha' AND fighter_b='Fighter Bravo') <> 1 THEN
+    RAISE EXCEPTION 'Scenario F: active copy not repositioned';
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-inactive-copy'
+      AND fighter_a='Fighter Alpha') <> 2
+     OR (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-inactive-copy') <> 4 THEN
+    RAISE EXCEPTION 'Scenario F: unexpected fight count';
+  END IF;
+END $$;
+
 -- Une erreur injectée après les déplacements et l'ajout doit annuler toute la transaction.
 SELECT public.test_seed_event('pfl-test-rollback','00000000-0000-0000-0000-000000000003');
 CREATE FUNCTION public.test_fail_publication_log()
