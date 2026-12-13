@@ -663,6 +663,271 @@ BEGIN
   END IF;
 END $$;
 
+-- Scénario G : propositions add_fight historiques dont le payload n'a pas la structure attendue.
+-- Elles remplissent toutes les autres conditions de la recherche (même événement, même source officielle,
+-- add_fight, pending) : seule la structure du payload les distingue des propositions PFL valides.
+CREATE FUNCTION public.test_add_legacy_proposals(p_event text, p_run uuid)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v_payload jsonb;
+BEGIN
+  FOR v_payload IN SELECT value FROM jsonb_array_elements($j$[
+    {},
+    {"fighter_a": "Fighter Echo"},
+    {"fighter_b": "Fighter Foxtrot"},
+    {"fighter_a": 1, "fighter_b": "Fighter Foxtrot"},
+    {"fighter_a": "Fighter Echo", "fighter_b": true},
+    {"fighter_a": null, "fighter_b": null},
+    {"fighter_a": ["Fighter Echo"], "fighter_b": {"name": "Fighter Foxtrot"}},
+    {"fighter_a": "", "fighter_b": "Fighter Foxtrot"},
+    {"fighter_a": "   ", "fighter_b": "   "},
+    {"fighter_a": "Fighter Echo", "fighter_b": "Fighter Echo"},
+    {"fighter_a": "Νίκος Παπαδόπουλος", "fighter_b": "Γιώργος Ιωάννου"},
+    {"observed_fights": [["Fighter Echo", "Fighter Foxtrot"]], "new_pairs": [["Fighter Echo", "Fighter Foxtrot"]]}
+  ]$j$::jsonb) LOOP
+    INSERT INTO public.proposals(ingest_run_id, event_id, kind, status, source_url, source_kind, payload, evidence, reason)
+    VALUES (p_run, p_event, 'add_fight', 'pending', 'https://pflmma.com/event/pfl-test-2099', 'official',
+            v_payload, '{}'::jsonb, 'legacy proposal');
+  END LOOP;
+END;
+$$;
+
+CREATE FUNCTION public.test_legacy_digest(p_event text)
+RETURNS text LANGUAGE sql AS $$
+  SELECT md5(count(*)::text || coalesce(string_agg(t::text, ';' ORDER BY t.payload::text), ''))
+  FROM public.proposals t WHERE t.event_id = p_event AND t.reason = 'legacy proposal';
+$$;
+
+-- G0 : la variante tolérante renvoie NULL pour tout payload incompatible, la même valeur que
+-- pfl_position_pair_v1 pour un payload valide, et pfl_position_pair_v1 lui-même reste strict.
+DO $$
+DECLARE
+  v_payload jsonb;
+  v_failed boolean;
+BEGIN
+  FOR v_payload IN SELECT value FROM jsonb_array_elements($j$[
+    {}, {"fighter_a": "A"}, {"fighter_b": "B"}, {"fighter_a": 1, "fighter_b": "B"},
+    {"fighter_a": "A", "fighter_b": false}, {"fighter_a": null, "fighter_b": null},
+    {"fighter_a": [], "fighter_b": {}}, {"fighter_a": "", "fighter_b": "B"}, {"fighter_a": " ", "fighter_b": " "},
+    {"fighter_a": "A", "fighter_b": "a"}, {"fighter_a": "Νίκος", "fighter_b": "Γιώργος"},
+    {"new_pairs": [["A", "B"]]}
+  ]$j$::jsonb) LOOP
+    IF public.pfl_position_pair_or_null_v1(v_payload) IS NOT NULL THEN
+      RAISE EXCEPTION 'Scenario G0: expected NULL for payload %', v_payload;
+    END IF;
+    v_failed := false;
+    BEGIN
+      PERFORM public.pfl_position_pair_v1(v_payload);
+    EXCEPTION WHEN raise_exception THEN
+      v_failed := true;
+    END;
+    IF NOT v_failed THEN
+      RAISE EXCEPTION 'Scenario G0: pfl_position_pair_v1 must stay strict for payload %', v_payload;
+    END IF;
+  END LOOP;
+  IF public.pfl_position_pair_or_null_v1('{"fighter_a": "  Bob Roy ", "fighter_b": "Ana Lee"}'::jsonb)
+     IS DISTINCT FROM public.pfl_position_pair_v1('{"fighter_a": "Ana Lee", "fighter_b": "Bob Roy"}'::jsonb)
+     OR public.pfl_position_pair_or_null_v1('{"fighter_a": "Ana Lee", "fighter_b": "Bob Roy"}'::jsonb)
+        <> '["ana lee", "bob roy"]'::jsonb THEN
+    RAISE EXCEPTION 'Scenario G0: valid payload not handled like pfl_position_pair_v1';
+  END IF;
+END $$;
+
+-- G0 (suite) : les messages et le SQLSTATE émis par la fonction d'origine sont exactement ceux que le wrapper convertit.
+DO $$
+DECLARE
+  v_case record;
+  v_state text;
+  v_message text;
+BEGIN
+  FOR v_case IN SELECT * FROM (VALUES
+    ('{}'::jsonb, 'Invalid fighter names'),
+    ('{"fighter_a": 1, "fighter_b": "B"}'::jsonb, 'Invalid fighter names'),
+    ('{"fighter_a": "A", "fighter_b": null}'::jsonb, 'Invalid fighter names'),
+    ('{"fighter_a": "", "fighter_b": "B"}'::jsonb, 'Invalid fighter pair'),
+    ('{"fighter_a": "A", "fighter_b": "a"}'::jsonb, 'Invalid fighter pair'),
+    ('{"fighter_a": "Νίκος", "fighter_b": "Γιώργος"}'::jsonb, 'Invalid fighter pair')
+  ) AS t(payload, expected) LOOP
+    BEGIN
+      PERFORM public.pfl_position_pair_v1(v_case.payload);
+      RAISE EXCEPTION 'Scenario G0: no exception for payload %', v_case.payload;
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_message = MESSAGE_TEXT;
+      IF v_state <> 'P0001' OR v_message <> v_case.expected THEN
+        RAISE EXCEPTION 'Scenario G0: unexpected error % / % for payload % (expected P0001 / %)',
+          v_state, v_message, v_case.payload, v_case.expected;
+      END IF;
+    END;
+  END LOOP;
+END $$;
+
+-- G1 : la proposition PFL valide reste reconnue et publiée ; les propositions historiques ne provoquent
+-- aucune exception (prévisualisation puis publication) et restent strictement inchangées.
+SELECT public.test_seed_event('pfl-test-legacy-ok', '00000000-0000-0000-0000-00000000001b');
+SELECT public.test_add_legacy_proposals('pfl-test-legacy-ok', '00000000-0000-0000-0000-00000000001b');
+DO $$
+DECLARE
+  r jsonb;
+  v_before text;
+  v_legacy text;
+BEGIN
+  v_before := public.test_state_digest();
+  v_legacy := public.test_legacy_digest('pfl-test-legacy-ok');
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-00000000001b','pfl-test-legacy-ok',false);
+  IF r->>'status' <> 'preview' OR (r->>'new_fights')::integer <> 1 OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Scenario G1 preview failed: %', r;
+  END IF;
+  IF public.test_state_digest() IS DISTINCT FROM v_before THEN
+    RAISE EXCEPTION 'Scenario G1 preview wrote data';
+  END IF;
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-00000000001b','pfl-test-legacy-ok',true);
+  IF r->>'status' <> 'published' OR (r->>'new_fights')::integer <> 1
+     OR (r->>'repositioned_fights')::integer <> 2 THEN
+    RAISE EXCEPTION 'Scenario G1 publication failed: %', r;
+  END IF;
+  IF (SELECT count(*) FROM public.proposals WHERE event_id='pfl-test-legacy-ok'
+      AND kind='add_fight' AND reason='test proposal' AND status='published') <> 1 THEN
+    RAISE EXCEPTION 'Scenario G1: the valid add-fight proposal was not published exactly once';
+  END IF;
+  IF public.test_legacy_digest('pfl-test-legacy-ok') IS DISTINCT FROM v_legacy
+     OR (SELECT count(*) FROM public.proposals WHERE event_id='pfl-test-legacy-ok'
+         AND reason='legacy proposal' AND status='pending') <> 12 THEN
+    RAISE EXCEPTION 'Scenario G1: a legacy proposal was modified or published';
+  END IF;
+  IF (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-legacy-ok') <> 3
+     OR NOT EXISTS (SELECT 1 FROM public.fights WHERE event_id='pfl-test-legacy-ok'
+                    AND fighter_a='Fighter Echo' AND fighter_b='Fighter Foxtrot'
+                    AND card_position=1 AND position=2) THEN
+    RAISE EXCEPTION 'Scenario G1: unexpected fights';
+  END IF;
+  IF (SELECT count(*) FROM public.publication_log WHERE proposal_id IN
+      (SELECT id FROM public.proposals WHERE event_id='pfl-test-legacy-ok' AND kind='card_update')) <> 3
+     OR (SELECT count(*) FROM public.proposal_decisions WHERE proposal_id IN
+         (SELECT id FROM public.proposals WHERE event_id='pfl-test-legacy-ok')) <> 2 THEN
+    RAISE EXCEPTION 'Scenario G1: journal inconsistent';
+  END IF;
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-00000000001b','pfl-test-legacy-ok',true);
+  IF r->>'status' <> 'already_published' OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Scenario G1: retry is not idempotent: %', r;
+  END IF;
+END $$;
+
+-- G2 : sans proposition valide, seules des propositions historiques existent : refus conservé, sans exception ni écriture.
+SELECT public.test_seed_event('pfl-test-legacy-missing', '00000000-0000-0000-0000-00000000001c');
+DELETE FROM public.proposals WHERE event_id = 'pfl-test-legacy-missing' AND reason = 'test proposal';
+SELECT public.test_add_legacy_proposals('pfl-test-legacy-missing', '00000000-0000-0000-0000-00000000001c');
+DO $$
+DECLARE
+  r jsonb;
+  v_before text := public.test_state_digest();
+BEGIN
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-00000000001c','pfl-test-legacy-missing',true);
+  IF r->>'status' <> 'review_required' OR r->>'reason' <> 'new_fight_proposal_missing_or_ambiguous'
+     OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Scenario G2: expected the missing-proposal refusal, got %', r;
+  END IF;
+  IF public.test_state_digest() IS DISTINCT FROM v_before
+     OR EXISTS (SELECT 1 FROM public.proposals WHERE event_id='pfl-test-legacy-missing' AND kind='card_update')
+     OR (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-legacy-missing') <> 2 THEN
+    RAISE EXCEPTION 'Scenario G2: the refusal wrote data';
+  END IF;
+END $$;
+
+-- G3 : deux propositions valides pour la même paire (ordre inversé) en présence de propositions historiques : refus d'ambiguïté conservé.
+SELECT public.test_seed_event('pfl-test-legacy-ambiguous', '00000000-0000-0000-0000-00000000001d');
+INSERT INTO public.proposals(ingest_run_id, event_id, kind, status, source_url, source_kind, payload, evidence, reason)
+VALUES ('00000000-0000-0000-0000-00000000001d', 'pfl-test-legacy-ambiguous', 'add_fight', 'pending',
+        'https://pflmma.com/event/pfl-test-2099', 'official',
+        '{"fighter_a": "Fighter Foxtrot", "fighter_b": "Fighter Echo"}'::jsonb, '{}'::jsonb, 'test proposal');
+SELECT public.test_add_legacy_proposals('pfl-test-legacy-ambiguous', '00000000-0000-0000-0000-00000000001d');
+DO $$
+DECLARE
+  r jsonb;
+  v_before text := public.test_state_digest();
+BEGIN
+  r := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-00000000001d','pfl-test-legacy-ambiguous',true);
+  IF r->>'status' <> 'review_required' OR r->>'reason' <> 'new_fight_proposal_missing_or_ambiguous'
+     OR (r->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'Scenario G3: expected the ambiguity refusal, got %', r;
+  END IF;
+  IF public.test_state_digest() IS DISTINCT FROM v_before
+     OR (SELECT count(*) FROM public.fights WHERE event_id='pfl-test-legacy-ambiguous') <> 2 THEN
+    RAISE EXCEPTION 'Scenario G3: the refusal wrote data';
+  END IF;
+END $$;
+
+-- G4 : une erreur P0001 inattendue, ou d'un autre SQLSTATE, n'est jamais masquée par le wrapper.
+-- La fonction d'origine est remplacée UNIQUEMENT à l'intérieur d'une transaction, puis restaurée par ROLLBACK
+-- (le DDL de PostgreSQL est transactionnel). Aucun changement ne subsiste après le ROLLBACK.
+BEGIN;
+CREATE OR REPLACE FUNCTION public.pfl_position_pair_v1(p jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SET search_path = ''
+AS $f$
+BEGIN
+  IF p->>'fighter_a' = '__names__' THEN RAISE EXCEPTION 'Invalid fighter names'; END IF;
+  IF p->>'fighter_a' = '__pair__' THEN RAISE EXCEPTION 'Invalid fighter pair'; END IF;
+  IF p->>'fighter_a' = '__other_p0001__' THEN RAISE EXCEPTION 'Unexpected PFL test error'; END IF;
+  IF p->>'fighter_a' = '__near_message__' THEN RAISE EXCEPTION 'Invalid fighter pair (variant)'; END IF;
+  IF p->>'fighter_a' = '__zero__' THEN PERFORM 1 / 0; END IF;
+  RETURN jsonb_build_array('stub');
+END;
+$f$;
+DO $$
+DECLARE
+  v_case record;
+  v_state text;
+  v_message text;
+BEGIN
+  IF public.pfl_position_pair_or_null_v1('{"fighter_a": "__names__"}'::jsonb) IS NOT NULL
+     OR public.pfl_position_pair_or_null_v1('{"fighter_a": "__pair__"}'::jsonb) IS NOT NULL THEN
+    RAISE EXCEPTION 'Scenario G4: the two expected business errors must give NULL';
+  END IF;
+  IF public.pfl_position_pair_or_null_v1('{"fighter_a": "ok"}'::jsonb) IS DISTINCT FROM '["stub"]'::jsonb THEN
+    RAISE EXCEPTION 'Scenario G4: a successful result must be returned unchanged';
+  END IF;
+  FOR v_case IN SELECT * FROM (VALUES
+    ('__other_p0001__', 'P0001', 'Unexpected PFL test error'),
+    ('__near_message__', 'P0001', 'Invalid fighter pair (variant)'),
+    ('__zero__', '22012', 'division by zero')
+  ) AS t(name, state, message) LOOP
+    BEGIN
+      PERFORM public.pfl_position_pair_or_null_v1(jsonb_build_object('fighter_a', v_case.name));
+      RAISE EXCEPTION 'Scenario G4: % was masked by the wrapper', v_case.name;
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_message = MESSAGE_TEXT;
+      IF v_state <> v_case.state OR v_message <> v_case.message THEN
+        RAISE EXCEPTION 'Scenario G4: % was not propagated unchanged (got % / %)', v_case.name, v_state, v_message;
+      END IF;
+    END;
+  END LOOP;
+END $$;
+ROLLBACK;
+
+-- G4 (suite) : la fonction d'origine est bien restaurée après le ROLLBACK.
+DO $$
+DECLARE v_failed boolean := false;
+BEGIN
+  IF public.pfl_position_pair_v1('{"fighter_a": "__other_p0001__", "fighter_b": "Fighter Zulu"}'::jsonb)
+     <> '["fighter zulu", "other p0001"]'::jsonb THEN
+    RAISE EXCEPTION 'Scenario G4: the original pfl_position_pair_v1 was not restored';
+  END IF;
+  BEGIN
+    PERFORM public.pfl_position_pair_v1('{}'::jsonb);
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed OR public.pfl_position_pair_or_null_v1('{}'::jsonb) IS NOT NULL THEN
+    RAISE EXCEPTION 'Scenario G4: the original behaviour was not restored';
+  END IF;
+END $$;
+
 -- Une erreur injectée après les déplacements et l'ajout doit annuler toute la transaction.
 SELECT public.test_seed_event('pfl-test-rollback','00000000-0000-0000-0000-000000000003');
 CREATE FUNCTION public.test_fail_publication_log()
