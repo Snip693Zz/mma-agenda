@@ -8,6 +8,10 @@ EXISTING = [{'id': 'pfl-lyon', 'org': 'PFL', 'url': 'https://pflmma.com/event/pf
             {'id': 'pfl-card', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-card-only', 'official_card_url': '', 'event_date': '2027-01-16'}]
 
 
+def uid(index):
+    return '00000000-0000-4000-8000-%012d' % index
+
+
 def cand(slug, date, source='jsonld'):
     url = 'https://pflmma.com/event/' + slug
     return {'source_url': url, 'proposal': 'existing', 'page_html': '',
@@ -28,16 +32,26 @@ class Result:
 
 
 class FakeClient:
+    """Reponses conformes au contrat SQL, calculees d'apres le rapport recu (les vrais modules de construction sont utilises)."""
+
     def __init__(self, fail_on=None):
-        self.calls, self.fail_on = [], fail_on
+        self.calls, self.fail_on, self.report = [], fail_on, None
 
     def rpc(self, name, params):
         self.calls.append((name, params))
         if name == 'record_update_event_report_v1':
-            return Result({'run_id': 'run-1', 'proposal_ids': ['id-%d' % i for i in range(len(params['p_report']['proposals']))]})
+            self.report = params['p_report']
+            count = len(self.report['proposals'])
+            return Result({'run_id': uid(900), 'already_recorded': False, 'proposals_recorded': count, 'proposals_skipped': 0,
+                           'proposal_ids': [uid(i) for i in range(count)], 'report_sha256': 'a' * 64, 'agenda_writes': False})
         if params['p_proposal_id'] == self.fail_on:
             raise RuntimeError('boom')
-        return Result({'status': 'published', 'proposal_id': params['p_proposal_id']})
+        proposal = self.report['proposals'][int(params['p_proposal_id'][-12:])]
+        update = proposal['updates'][0]
+        return Result({'status': 'published', 'proposal_id': params['p_proposal_id'], 'event_id': proposal['event_id'],
+                       'applied_updates': [{'field': 'event_date', 'from': proposal['expected_current']['event_date'],
+                                            'to': update['proposed_value']}],
+                       'agenda_writes': True, 'journal_writes': True})
 
     def names(self):
         return [name for name, _ in self.calls]
@@ -71,18 +85,22 @@ class UpdateEventRunTests(unittest.TestCase):
         _, result = r.run(client, discovery(), EXISTING, record=True, publish=False, now=NOW)
         self.assertEqual(client.names(), ['record_update_event_report_v1'])
         self.assertEqual(result['published'], [])
-        self.assertEqual(result['recorded']['run_id'], 'run-1')
+        self.assertEqual(result['recorded']['run_id'], uid(900))
 
     def test_record_and_publish_calls_each_proposal_once(self):
         client = FakeClient()
         _, result = r.run(client, discovery(), EXISTING, record=True, publish=True, now=NOW)
         self.assertEqual(client.names(), ['record_update_event_report_v1', 'publish_update_event_v1', 'publish_update_event_v1'])
-        self.assertEqual([p['proposal_id'] for p in result['published']], ['id-0', 'id-1'])
+        self.assertEqual([p['proposal_id'] for p in result['published']], [uid(0), uid(1)])
+        self.assertEqual([p['classification'] for p in result['published']], ['published', 'published'])
+        self.assertEqual(r.exit_code_for(result), 0)
 
-    def test_one_publication_error_does_not_block_the_next(self):
-        client = FakeClient(fail_on='id-0')
+    def test_a_request_that_cannot_be_built_is_a_definite_failure_and_does_not_block_the_next(self):
+        client = FakeClient(fail_on=uid(0))
         _, result = r.run(client, discovery(), EXISTING, record=True, publish=True, now=NOW)
         self.assertEqual([p['result']['status'] for p in result['published']], ['error', 'published'])
+        self.assertEqual([p['classification'] for p in result['published']], ['failed', 'published'])
+        self.assertEqual(r.exit_code_for(result), 1)
 
     def test_no_change_means_no_record_call(self):
         client = FakeClient()
@@ -100,6 +118,16 @@ class UpdateEventRunTests(unittest.TestCase):
         self.assertEqual(sent['generated_at'], NOW.isoformat())
         for proposal in sent['proposals']:
             self.assertEqual([u['field'] for u in proposal['updates']], ['event_date'])
+
+    def test_a_response_that_does_not_follow_the_contract_blocks_every_publication(self):
+        class Legacy(FakeClient):
+            def rpc(self, name, params):
+                self.calls.append((name, params))
+                return Result({'run_id': 'run-1', 'proposal_ids': ['id-0', 'id-1']})
+        client = Legacy()
+        with self.assertRaises(r.RecordContractError):
+            r.run(client, discovery(), EXISTING, record=True, publish=True, now=NOW)
+        self.assertEqual(client.names(), ['record_update_event_report_v1'])
 
 
 if __name__ == '__main__':
