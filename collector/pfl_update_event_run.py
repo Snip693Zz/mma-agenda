@@ -18,6 +18,13 @@ une ecriture a pu avoir lieu), not_launched (la requete n'a pas pu etre construi
 not_attempted (non tentee apres un resultat indetermine). Aucune nouvelle tentative n'est jamais faite par ce
 module : apres un resultat indetermine, les publications restantes ne sont pas lancees et l'etat doit etre verifie
 avant toute relance.
+
+Checkpoints : avant chaque appel RPC d'ecriture (record, publish), le rapport est sauvegarde sur disque avec
+launch_pending = {step, proposal_id} et un etat prudent (record_state_unknown ou publication_state_unknown) : un rapport
+laisse par un processus interrompu ne dit donc jamais qu'aucune ecriture n'a pu avoir lieu. Si cette sauvegarde echoue,
+le RPC n'est PAS lance (CheckpointError, error_kind checkpoint_not_saved, rpc_launched false). Les indicateurs
+record_rpc_called et publication_rpc_executions_started gardent leur sens : ils ne passent a vrai qu'apres un
+checkpoint sauvegarde, juste avant execute().
 """
 from __future__ import annotations
 
@@ -65,6 +72,17 @@ class ConfigurationError(RuntimeError):
 
 class ReportShapeError(Exception):
     """Rapport de propositions inexploitable : detecte avant tout appel RPC, aucune ecriture n'a eu lieu."""
+
+
+class CheckpointError(Exception):
+    """Le checkpoint precedant un appel RPC d'ecriture n'a pas pu etre sauvegarde : le RPC n'a PAS ete lance.
+
+    Volontairement distincte de ValueError, RuntimeError et OSError : main() la classe 'error' (checkpoint_not_saved).
+    """
+
+    def __init__(self, step, proposal_id, problem):
+        super().__init__('Checkpoint %s non sauvegarde (%s) : appel RPC non lance' % (step, problem))
+        self.step, self.proposal_id, self.problem = step, proposal_id, problem
 
 
 class RecordContractError(Exception):
@@ -305,6 +323,26 @@ def check_recorded(recorded, total: int) -> list:
     return ids
 
 
+def _arm_launch(trace, checkpoint, step, proposal_id) -> None:
+    """Declare l'intention d'appeler un RPC d'ecriture et sauvegarde le checkpoint AVANT tout envoi.
+
+    L'intention (launch_intent) est posee avant la sauvegarde : le rapport persistant decrit donc un etat prudent. Le
+    checkpoint renvoie None si la sauvegarde a reussi, sinon le nom du type d'erreur ; dans ce cas l'intention est
+    retiree (rien n'a ete envoye), l'echec est trace et CheckpointError est levee : l'appelant ne doit pas envoyer.
+    """
+    if trace is not None:
+        trace['launch_intent'] = {'step': step, 'proposal_id': proposal_id}
+    if checkpoint is None:
+        return
+    problem = checkpoint(step, proposal_id)
+    if problem is not None:
+        problem = str(problem)[:60]
+        if trace is not None:
+            trace['launch_intent'] = None
+            trace['checkpoint_failure'] = {'step': step, 'proposal_id': proposal_id, 'error_type': problem}
+        raise CheckpointError(step, proposal_id, problem)
+
+
 def _publish_one(client, proposal_id, expected, trace, checkpoint) -> dict:
     entry = {'proposal_id': proposal_id}
     try:
@@ -312,12 +350,15 @@ def _publish_one(client, proposal_id, expected, trace, checkpoint) -> dict:
     except Exception as error:
         return {**entry, 'phase': 'not_launched', 'classification': 'failed', 'failure_kind': 'rpc_not_built',
                 'result': error_info(error)}
-    if checkpoint is not None:
-        checkpoint('publish', proposal_id)  # trace disque avant l'envoi : si le processus meurt, l'etat est connu comme incertain
+    _arm_launch(trace, checkpoint, 'publish', proposal_id)  # checkpoint sauvegarde avant l'envoi, sinon CheckpointError : rien n'est envoye
     if trace is not None:
         trace['publication_rpc_executions_started'] += 1  # execute() va etre lance : engage, sans preuve de reception ni de traitement
     try:
-        raw = query.execute().data
+        try:
+            raw = query.execute().data
+        finally:
+            if trace is not None:
+                trace['launch_intent'] = None  # le compteur ci-dessus porte desormais l'incertitude
     except Exception as error:
         return {**entry, 'phase': 'indeterminate', 'classification': 'indeterminate',
                 'failure_kind': 'exception_after_launch', 'result': error_info(error)}
@@ -349,13 +390,13 @@ def run(client, discovery: dict, existing: list, *, record: bool, publish: bool,
         return report, result
     expected = expectations(report)  # rapport inexploitable : arret ici, avant tout appel RPC
     query = client.rpc('record_update_event_report_v1', {'p_report': report})  # construction : aucune requete n'est encore emise
-    if checkpoint is not None:
-        checkpoint('record', None)
+    _arm_launch(trace, checkpoint, 'record', None)  # checkpoint sauvegarde avant l'envoi, sinon CheckpointError : rien n'est envoye
     if trace is not None:
         trace['record_rpc_called'] = True  # execute() va etre lance : une ecriture est possible, meme si la reponse n'arrive pas
     raw = query.execute().data
     if trace is not None:
         trace['record_response_received'] = True
+        trace['launch_intent'] = None
     recorded, problem = single_row(raw)
     if problem:
         raise RecordContractError([problem], raw)
@@ -372,7 +413,18 @@ def run(client, discovery: dict, existing: list, *, record: bool, publish: bool,
                                         'classification': 'not_attempted',
                                         'failure_kind': 'halted_after_indeterminate_result', 'result': None})
         else:
-            entry = _publish_one(client, proposal_id, expected, trace, checkpoint)
+            try:
+                entry = _publish_one(client, proposal_id, expected, trace, checkpoint)
+            except CheckpointError:
+                # Rien n'a ete envoye pour cette proposition ni pour les suivantes : on le consigne puis on interrompt.
+                result['published'].append({'proposal_id': proposal_id, 'phase': 'not_launched', 'classification': 'failed',
+                                            'failure_kind': 'checkpoint_not_saved', 'result': None})
+                for later in proposal_ids[proposal_ids.index(proposal_id) + 1:]:
+                    result['published'].append({'proposal_id': later, 'phase': 'not_attempted',
+                                                'classification': 'not_attempted',
+                                                'failure_kind': 'halted_after_checkpoint_failure', 'result': None})
+                result['publication_summary'] = summarize_publication(result['published'])
+                raise
             result['published'].append(entry)
             halted = entry['classification'] == 'indeterminate'
         result['publication_summary'] = summarize_publication(result['published'])
@@ -401,6 +453,9 @@ def write_report(target: Path, payload: dict):
 
 def state_of(trace: dict) -> str:
     """Etat d'ecriture deduit des compteurs de suivi, sans jamais affirmer plus que ce qui est prouve."""
+    intent = trace.get('launch_intent')
+    if intent:  # checkpoint sauvegarde, RPC sur le point d'etre lance : le resultat est deja incertain
+        return 'publication_state_unknown' if intent.get('step') == 'publish' else 'record_state_unknown'
     if trace['publication_rpc_executions_started'] > 0:
         return 'publication_state_unknown'
     if trace['record_rpc_called'] and not trace['record_response_received']:
@@ -417,7 +472,10 @@ def trace_view(trace: dict) -> dict:
             'writes_possible': state != 'no_write_possible',
             'publication_prepared': trace['publication_prepared'],
             'publication_rpc_executions_started': trace['publication_rpc_executions_started'],
-            'publication_attempted': trace['publication_rpc_executions_started'] > 0}
+            'publication_attempted': trace['publication_rpc_executions_started'] > 0,
+            'launch_pending': dict(trace['launch_intent']) if trace.get('launch_intent') else None}
+    if trace.get('checkpoint_failure'):
+        view['checkpoint_failure'] = dict(trace['checkpoint_failure'])
     partial = trace.get('partial_result')
     if partial is not None:
         view['publication_entries'] = [{'proposal_id': item.get('proposal_id'), 'phase': item.get('phase'),
@@ -437,7 +495,7 @@ def main() -> int:
     args = parser.parse_args()
     target = Path(args.output)
     trace = {'record_rpc_called': False, 'record_response_received': False, 'publication_prepared': 0,
-             'publication_rpc_executions_started': 0}
+             'publication_rpc_executions_started': 0, 'launch_intent': None, 'checkpoint_failure': None}
 
     def emit_failure(payload: dict) -> int:
         failure = {'mode': 'pfl_update_event_run', **payload, **trace_view(trace), 'exit_code': 1}
@@ -468,8 +526,9 @@ def main() -> int:
         return 1
 
     def checkpoint(step, proposal_id):
-        write_report(target, {'mode': 'pfl_update_event_run', 'status': 'in_progress', 'step': step,
-                              'proposal_id': proposal_id, **trace_view(trace)})
+        # Renvoie None si le checkpoint est sauvegarde, sinon le nom du type d'erreur : run() n'envoie alors aucun RPC.
+        return write_report(target, {'mode': 'pfl_update_event_run', 'status': 'in_progress', 'step': step,
+                                     'proposal_id': proposal_id, **trace_view(trace)})
 
     try:
         discovery = json.loads(Path(args.discovery).read_text(encoding='utf-8'))
@@ -479,6 +538,12 @@ def main() -> int:
                              min_candidates=args.min_candidates, trace=trace, checkpoint=checkpoint)
     except StopRun as error:  # arret controle et attendu : collecte insuffisante ou evenements existants illisibles
         return emit_failure({'status': 'stopped', 'reason': scrub(error, 300)})
+    except CheckpointError as error:
+        return emit_failure({
+            'status': 'error', 'error_kind': 'checkpoint_not_saved', 'reason': scrub(error, 300), 'step': error.step,
+            'proposal_id': error.proposal_id, 'checkpoint_error_type': error.problem, 'rpc_launched': False,
+            'writes_note': "Le checkpoint precedant l'appel n'a pas pu etre sauvegarde : l'appel RPC concerne n'a pas ete lance. "
+                           "Les etats ci-dessous ne portent que sur les appels deja lances avant cet incident."})
     except RecordContractError as error:
         # Classe 'error' (et non 'stopped') : l'enregistrement a pu ecrire avant la detection, rien n'est repare ni supprime.
         recorded = error.recorded

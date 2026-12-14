@@ -62,6 +62,7 @@ class SqlEmulator:
         self.tamper = {}           # proposal_id -> fonction qui deforme la reponse
         self.record_tamper = None
         self.on_execute = None
+        self.executed = []         # appels reellement executes (envoyes), distincts des requetes simplement construites
 
     def new_uuid(self):
         self.counter += 1
@@ -89,6 +90,7 @@ class SqlEmulator:
         return Query(lambda: self.launch(proposal_id))
 
     def record(self, report):
+        self.executed.append('record')
         if self.on_execute:
             self.on_execute('record')
         sha = hashlib.sha256(json.dumps(report, sort_keys=True).encode()).hexdigest()
@@ -118,6 +120,7 @@ class SqlEmulator:
         return self.record_tamper(result) if self.record_tamper else result
 
     def launch(self, proposal_id):
+        self.executed.append('publish:' + proposal_id)
         if self.on_execute:
             self.on_execute('publish')
         outcome = self.publish(proposal_id)
@@ -414,6 +417,156 @@ class MainReportTests(unittest.TestCase):
         report = self.written()
         self.assertEqual((code, report['state'], report['writes_possible']), (1, 'record_state_unknown', True))
         self.assertEqual(client.calls, ['record_update_event_report_v1'])
+
+
+class CheckpointReliabilityTests(unittest.TestCase):
+    """Le checkpoint precede chaque RPC d'ecriture : s'il n'est pas sauvegarde, rien n'est envoye ; le rapport lu sur disque
+    reste prudent. Tous les controles portent sur le fichier reellement ecrit, pas sur la memoire."""
+
+    FIRST, SECOND = '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003'
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.tmp = Path(self.directory.name)
+        self.sql = SqlEmulator(two_events(TODAY), TODAY)
+        self.discovery = self.tmp / 'discovery.json'
+        self.discovery.write_text(json.dumps(discovery(changes(TODAY))), encoding='utf-8')
+        self.output = self.tmp / 'out' / 'result.json'
+
+    def call_main(self, patches=()):
+        argv = ['pfl_update_event_run.py', '--discovery', str(self.discovery), '--output', str(self.output), '--record', '--publish']
+        out = io.StringIO()
+        with contextlib.ExitStack() as stack, contextlib.redirect_stdout(out):
+            stack.enter_context(mock.patch.object(sys, 'argv', argv))
+            stack.enter_context(mock.patch.object(r, 'supabase_client', mock.Mock(return_value=self.sql)))
+            for patch in patches:
+                stack.enter_context(patch)
+            code = r.main()
+        return code, out.getvalue()
+
+    def written(self):
+        return json.loads(self.output.read_text(encoding='utf-8'))
+
+    def failing_checkpoint(self, step, proposal_id=None):
+        real = r.write_report
+
+        def write(target, payload):
+            if payload.get('status') == 'in_progress' and payload.get('step') == step and proposal_id in (None, payload.get('proposal_id')):
+                return 'OSError'
+            return real(target, payload)
+        return mock.patch.object(r, 'write_report', write)
+
+    def capture_then(self, action):
+        """A chaque envoi reel, releve le fichier tel qu'un processus interrompu a cet instant l'aurait laisse."""
+        seen = []
+
+        def hook(step):
+            seen.append((step, self.written()))
+            action(step, len(seen))
+        self.sql.on_execute = hook
+        return seen
+
+    def test_a_record_checkpoint_that_cannot_be_saved_sends_no_record_rpc(self):
+        code, out = self.call_main((self.failing_checkpoint('record'),))
+        report = self.written()
+        self.assertEqual(code, 1)
+        self.assertEqual(self.sql.executed, [])
+        self.assertEqual((report['status'], report['error_kind'], report['step'], report['rpc_launched']),
+                         ('error', 'checkpoint_not_saved', 'record', False))
+        self.assertEqual((report['record_rpc_called'], report['state'], report['writes_possible'], report['launch_pending']),
+                         (False, 'no_write_possible', False, None))
+        self.assertEqual(report['checkpoint_failure'], {'step': 'record', 'proposal_id': None, 'error_type': 'OSError'})
+        self.assertEqual(report['checkpoint_error_type'], 'OSError')
+        self.assertIn('"error_kind": "checkpoint_not_saved"', out)
+
+    def test_a_publish_checkpoint_that_cannot_be_saved_sends_no_publication_rpc(self):
+        code, _ = self.call_main((self.failing_checkpoint('publish'),))
+        report = self.written()
+        self.assertEqual(code, 1)
+        self.assertEqual(self.sql.executed, ['record'])
+        self.assertEqual((report['error_kind'], report['step'], report['proposal_id'], report['rpc_launched']),
+                         ('checkpoint_not_saved', 'publish', self.FIRST, False))
+        self.assertEqual((report['state'], report['publication_rpc_executions_started'], report['publication_attempted']),
+                         ('record_answered_no_publication_launched', 0, False))
+        self.assertEqual([(e['classification'], e['phase']) for e in report['publication_entries']],
+                         [('failed', 'not_launched'), ('not_attempted', 'not_attempted')])
+
+    def test_a_later_publish_checkpoint_failure_keeps_the_earlier_publication_visible_as_uncertain(self):
+        code, _ = self.call_main((self.failing_checkpoint('publish', self.SECOND),))
+        report = self.written()
+        self.assertEqual(code, 1)
+        self.assertEqual(self.sql.executed, ['record', 'publish:' + self.FIRST])
+        self.assertEqual((report['error_kind'], report['proposal_id'], report['state'], report['publication_rpc_executions_started']),
+                         ('checkpoint_not_saved', self.SECOND, 'publication_state_unknown', 1))
+        self.assertEqual([e['classification'] for e in report['publication_entries']], ['published', 'failed'])
+
+    def test_the_record_checkpoint_on_disk_is_prudent_when_the_rpc_is_interrupted(self):
+        for label, error in (('interruption', KeyboardInterrupt), ('exception', TimeoutError)):
+            with self.subTest(label=label):
+                self.sql = SqlEmulator(two_events(TODAY), TODAY)
+
+                def action(step, count, error=error):
+                    raise error('coupure')
+                seen = self.capture_then(action)
+                if error is KeyboardInterrupt:
+                    with self.assertRaises(KeyboardInterrupt):
+                        self.call_main()
+                else:
+                    self.call_main()
+                step, on_disk = seen[0]
+                self.assertEqual(step, 'record')
+                self.assertEqual((on_disk['status'], on_disk['step'], on_disk['state'], on_disk['writes_possible']),
+                                 ('in_progress', 'record', 'record_state_unknown', True))
+                self.assertEqual(on_disk['launch_pending'], {'step': 'record', 'proposal_id': None})
+                self.assertIn('retry_guidance', on_disk)
+                final = self.written()
+                self.assertEqual((final['state'], final['writes_possible'], final['record_rpc_called']), ('record_state_unknown', True, True))
+                self.assertEqual(final['status'], 'interrupted' if error is KeyboardInterrupt else 'error')
+                self.assertEqual(self.sql.executed, ['record'])
+
+    def test_the_publish_checkpoint_on_disk_is_prudent_when_the_rpc_is_interrupted(self):
+        for label, error in (('interruption', KeyboardInterrupt), ('exception', TimeoutError)):
+            with self.subTest(label=label):
+                self.sql = SqlEmulator(two_events(TODAY), TODAY)
+
+                def action(step, count, error=error):
+                    if step == 'publish':
+                        raise error('coupure')
+                seen = self.capture_then(action)
+                if error is KeyboardInterrupt:
+                    with self.assertRaises(KeyboardInterrupt):
+                        self.call_main()
+                else:
+                    self.call_main()
+                step, on_disk = seen[1]
+                self.assertEqual(step, 'publish')
+                self.assertEqual((on_disk['status'], on_disk['step'], on_disk['proposal_id']), ('in_progress', 'publish', self.FIRST))
+                self.assertEqual((on_disk['state'], on_disk['writes_possible']), ('publication_state_unknown', True))
+                self.assertEqual(on_disk['launch_pending'], {'step': 'publish', 'proposal_id': self.FIRST})
+                self.assertEqual((on_disk['record_rpc_called'], on_disk['record_response_received']), (True, True))
+                self.assertEqual(on_disk['publication_rpc_executions_started'], 0)   # compteur historique inchange : l'etat, lui, est prudent
+                self.assertIn('retry_guidance', on_disk)
+                final = self.written()
+                self.assertEqual((final['state'], final['writes_possible'], final['publication_rpc_executions_started']),
+                                 ('publication_state_unknown', True, 1))
+                self.assertEqual(self.sql.executed.count('publish:' + self.FIRST), 1)
+
+    def test_with_saved_checkpoints_the_behaviour_is_unchanged_and_each_checkpoint_precedes_its_rpc(self):
+        seen = self.capture_then(lambda step, count: None)
+        code, out = self.call_main()
+        self.assertEqual(code, 0)
+        self.assertNotIn('::error::', out)
+        self.assertEqual(self.sql.executed, ['record', 'publish:' + self.FIRST, 'publish:' + self.SECOND])
+        self.assertEqual([(step, disk['status'], disk['launch_pending']) for step, disk in seen],
+                         [('record', 'in_progress', {'step': 'record', 'proposal_id': None}),
+                          ('publish', 'in_progress', {'step': 'publish', 'proposal_id': self.FIRST}),
+                          ('publish', 'in_progress', {'step': 'publish', 'proposal_id': self.SECOND})])
+        final = self.written()
+        self.assertEqual((final['exit_code'], final['state'], final['launch_pending']), (0, 'publication_state_unknown', None))
+        self.assertNotIn('checkpoint_failure', final)
+        self.assertEqual(final['publication_progress'], {'prepared': 2, 'rpc_executions_started': 2, 'confirmed': 2})
+        self.assertEqual([e['phase'] for e in final['publication_entries']], ['confirmed', 'confirmed'])
 
 
 if __name__ == '__main__':

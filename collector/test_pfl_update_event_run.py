@@ -130,5 +130,97 @@ class UpdateEventRunTests(unittest.TestCase):
         self.assertEqual(client.names(), ['record_update_event_report_v1'])
 
 
+class Pending:
+    """Requete construite mais pas encore envoyee : execute() est le seul moment ou l'ecriture serait declenchee."""
+
+    def __init__(self, client, name, result):
+        self.client, self.name, self.result = client, name, result
+
+    def execute(self):
+        self.client.executed.append(self.name)
+        return self.result
+
+
+class TrackedClient(FakeClient):
+    def __init__(self, fail_on=None):
+        super().__init__(fail_on)
+        self.executed = []
+
+    def rpc(self, name, params):
+        return Pending(self, name, super().rpc(name, params))
+
+
+def new_trace():
+    return {'record_rpc_called': False, 'record_response_received': False, 'publication_prepared': 0,
+            'publication_rpc_executions_started': 0, 'launch_intent': None, 'checkpoint_failure': None}
+
+
+class CheckpointBeforeRpcTests(unittest.TestCase):
+    def test_a_checkpoint_that_fails_for_record_sends_nothing_and_leaves_no_write_possible(self):
+        client, trace = TrackedClient(), new_trace()
+        with self.assertRaises(r.CheckpointError) as caught:
+            r.run(client, discovery(), EXISTING, record=True, publish=True, now=NOW, trace=trace, checkpoint=lambda step, pid: 'OSError')
+        self.assertEqual((caught.exception.step, caught.exception.proposal_id, caught.exception.problem), ('record', None, 'OSError'))
+        self.assertEqual(client.executed, [])
+        self.assertEqual((trace['record_rpc_called'], trace['launch_intent'], r.state_of(trace)), (False, None, 'no_write_possible'))
+        self.assertEqual(trace['checkpoint_failure'], {'step': 'record', 'proposal_id': None, 'error_type': 'OSError'})
+
+    def test_a_checkpoint_that_fails_for_publish_sends_no_publication_and_marks_the_rest_not_attempted(self):
+        client, trace = TrackedClient(), new_trace()
+        checkpoint = lambda step, pid: 'OSError' if step == 'publish' else None
+        with self.assertRaises(r.CheckpointError):
+            r.run(client, discovery(), EXISTING, record=True, publish=True, now=NOW, trace=trace, checkpoint=checkpoint)
+        self.assertEqual(client.executed, ['record_update_event_report_v1'])
+        self.assertEqual(trace['publication_rpc_executions_started'], 0)
+        self.assertEqual(r.state_of(trace), 'record_answered_no_publication_launched')
+        entries = trace['partial_result']['published']
+        self.assertEqual([(e['proposal_id'], e['phase'], e['classification']) for e in entries],
+                         [(uid(0), 'not_launched', 'failed'), (uid(1), 'not_attempted', 'not_attempted')])
+        self.assertEqual(trace['partial_result']['publication_summary']['failed'], 1)
+        self.assertEqual(r.exit_code_for(trace['partial_result']), 1)
+
+    def test_the_state_is_already_prudent_when_the_checkpoint_is_saved_and_flags_keep_their_meaning(self):
+        client, trace, snapshots = TrackedClient(), new_trace(), []
+
+        def checkpoint(step, proposal_id):
+            snapshots.append((step, proposal_id, r.state_of(trace), dict(trace['launch_intent']), trace['record_rpc_called'],
+                              trace['publication_rpc_executions_started'], list(client.executed)))
+            return None
+        _, result = r.run(client, discovery(), EXISTING, record=True, publish=True, now=NOW, trace=trace, checkpoint=checkpoint)
+        self.assertEqual(snapshots, [
+            ('record', None, 'record_state_unknown', {'step': 'record', 'proposal_id': None}, False, 0, []),
+            ('publish', uid(0), 'publication_state_unknown', {'step': 'publish', 'proposal_id': uid(0)}, True, 0,
+             ['record_update_event_report_v1']),
+            ('publish', uid(1), 'publication_state_unknown', {'step': 'publish', 'proposal_id': uid(1)}, True, 1,
+             ['record_update_event_report_v1', 'publish_update_event_v1'])])
+        self.assertEqual(client.executed, ['record_update_event_report_v1', 'publish_update_event_v1', 'publish_update_event_v1'])
+        self.assertEqual((trace['launch_intent'], trace['record_rpc_called'], trace['record_response_received']), (None, True, True))
+        self.assertEqual((result['publication_summary']['published'], r.exit_code_for(result)), (2, 0))
+
+    def test_the_intent_survives_an_interrupted_record_call(self):
+        class Dies(TrackedClient):
+            def rpc(self, name, params):
+                class Boom:
+                    def execute(self):
+                        raise KeyboardInterrupt()
+                return Boom()
+        trace = new_trace()
+        with self.assertRaises(KeyboardInterrupt):
+            r.run(Dies(), discovery(), EXISTING, record=True, publish=True, now=NOW, trace=trace, checkpoint=lambda step, pid: None)
+        self.assertEqual((trace['record_rpc_called'], trace['record_response_received'], r.state_of(trace)), (True, False, 'record_state_unknown'))
+
+    def test_state_names_follow_the_pending_intent(self):
+        trace = new_trace()
+        self.assertEqual(r.state_of(trace), 'no_write_possible')
+        trace['launch_intent'] = {'step': 'record', 'proposal_id': None}
+        self.assertEqual(r.state_of(trace), 'record_state_unknown')
+        trace['launch_intent'] = {'step': 'publish', 'proposal_id': uid(0)}
+        self.assertEqual(r.state_of(trace), 'publication_state_unknown')
+        view = r.trace_view(trace)
+        self.assertEqual((view['launch_pending'], view['writes_possible']), ({'step': 'publish', 'proposal_id': uid(0)}, True))
+        self.assertEqual(r.state_of({'record_rpc_called': False, 'record_response_received': False, 'publication_rpc_executions_started': 0}),
+                         'no_write_possible')   # anciens dictionnaires de suivi sans launch_intent : meme comportement
+
+
 if __name__ == '__main__':
     unittest.main()
