@@ -430,3 +430,21 @@ Prochaines étapes proposées :
 1. Poursuivre la revue indépendante de l'intégration B+P+R avec la PR #109.
 2. Examiner les éventuels écarts restants entre Python et SQL.
 3. Décider séparément de l'intégration dans une PR et de toute évolution éventuelle de Supabase.
+
+## 18. Décision métier — publication progressive des événements (15 décembre 2026)
+
+Le propriétaire a validé le 15 décembre 2026 la publication progressive comme règle métier prioritaire. Un événement suffisamment crédible peut être publié sans confirmation officielle préalable. La confiance dans son existence et la fiabilité de chacune de ses informations sont évaluées séparément. La règle durable figure dans [AI_CONTEXT.md](AI_CONTEXT.md), section 4, et guide les futures décisions d'architecture, de développement et d'évolution de la base.
+
+Une étude préparatoire en lecture seule a examiné le rapprochement multi-sources. Elle ne constitue ni une architecture technique validée ni une mise en œuvre. Aucune modification du code, des workflows ou de Supabase n'a été effectuée dans le cadre de cette étude.
+
+Travaux techniques à concevoir : auditer la chaîne actuelle au regard de la décision, étudier les capacités et les limites des sources secondaires, puis définir les critères de crédibilité et le modèle de fiabilité, de provenance et d'historique par champ. La cible reste l'automatisation de bout en bout, sans revue humaine de routine.
+
+### Relevé GitHub du 15 décembre 2026
+
+`main` a été relevée à `bd76a07c92ee3102a1b367e74eb09fe62fdc4828` avant cette mise à jour documentaire.
+
+- PR #109 : ouverte, en brouillon, non fusionnée. Base historique `dc33e225c684ffaa2c80f1ba1b75e6a624f696d1` ; tête `b2547f7800db13d1ba7faae88e5d4fd803e3145c`. Le 15 décembre, l'historique de `main` confirme que trois commits séparent cette base du `main` relevé, sans divergence entre ces deux références. Ce constat ne mesure pas l'écart de la branche de la PR avec `main`.
+- PR #112 : ouverte, en brouillon, non fusionnée. Base `bd76a07c92ee3102a1b367e74eb09fe62fdc4828` ; tête `93744e4199c2ff6263e17668d448ee6aa26feb03`.
+- PR #113 : ouverte, en brouillon, non fusionnée. Base `bd76a07c92ee3102a1b367e74eb09fe62fdc4828` ; tête `df1f6f3b44db72beace8a3a3ee4867fbabc83c89`.
+
+Les checks consultés sur ces têtes le 15 décembre sont réussis (9 pour la PR #109, 5 pour la #112 et 5 pour la #113). Ils ne prouvent ni le fonctionnement en production ni l'application de la décision métier. Les listes de fichiers des PR #112 et #113 ont été récupérées, mais tous les diffs n'ont pas été examinés ; leur alignement complet avec la décision du 15 décembre reste non vérifié.
