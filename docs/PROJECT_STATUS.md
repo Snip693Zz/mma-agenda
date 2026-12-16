@@ -497,3 +497,14 @@ Rétablir le droit de lecture pourrait permettre aux chaînes déjà configurée
 3. Préparer des tests dans un environnement représentatif, puis demander une autorisation distincte pour toute écriture.
 
 Voir [Supabase](SUPABASE.md) pour l'inventaire de la base et ses limites.
+
+## 20. Décision du propriétaire — tolérance aux erreurs temporaires (16 décembre 2026)
+
+Le propriétaire accepte que le site public MMA Agenda présente temporairement des informations incorrectes ou incomplètes pendant la mise en place et l'amélioration progressive de l'automatisation. Une erreur temporaire de contenu (événement, date, lieu, combat ou carte) ne doit donc pas, à elle seule, bloquer l'avancement du projet.
+
+Cette tolérance ne concerne pas l'intégrité technique : les protections contre les doublons, les corruptions, les pertes de données, les écritures incohérentes et les publications partielles difficiles à réparer restent obligatoires.
+
+La priorité est de construire une automatisation fonctionnelle, observable, réparable et progressivement améliorée, sans sacrifier la sécurité de la base ni la traçabilité des opérations.
+
+Cette décision ne vaut pas autorisation de fusionner une PR, d'appliquer une migration ou de modifier la production. Les autorisations explicites habituelles restent nécessaires.
+
