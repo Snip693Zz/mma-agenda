@@ -1,6 +1,6 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
-Dernière révision : 15 décembre 2026 (intégration de la décision sur la publication progressive des événements).
+Dernière révision : 16 décembre 2026 (publication progressive et tolérance aux erreurs temporaires).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. Le [README](../README.md) et les guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -44,6 +44,21 @@ Chaque information publiée conserve sa provenance : source(s), URL(s), date de 
 - **Secondaire à confirmer** : information issue d’une source secondaire reconnue (par exemple Sherdog ou Tapology), sans confirmation suffisante à ce stade.
 
 La fiabilité détermine la présentation, la priorité et le degré de confiance affiché ; elle ne doit pas, à elle seule, imposer une validation humaine préalable. Sous réserve des contrôles automatiques d’identité, de cohérence et de sécurité, les trois niveaux ont vocation à être publiés automatiquement. Une information « secondaire à confirmer » doit être clairement signalée comme telle sur le site : elle ne doit jamais être présentée comme officielle ou confirmée. Lorsque la confirmation arrive, le niveau et l’affichage sont actualisés automatiquement.
+
+**Tolérance aux erreurs temporaires et intégrité technique — décision du propriétaire du 16 décembre 2026.**
+
+Le propriétaire accepte qu'une information incorrecte ou incomplète soit temporairement visible sur le site public pendant la mise en place et l'amélioration progressive de l'automatisation. Une erreur temporaire de contenu (événement, date, lieu, combat ou carte) ne constitue donc pas, à elle seule, un motif suffisant pour bloquer une évolution technique ou une publication automatisée.
+
+Cette tolérance ne s'étend pas à l'intégrité technique du système. Les protections contre les doublons, les écritures incohérentes, les publications partielles difficiles à réparer, les corruptions de données et les pertes d'historique restent obligatoires.
+
+En pratique :
+- privilégier une automatisation fonctionnelle et améliorable progressivement plutôt qu'une recherche de perfection préalable ;
+- journaliser les erreurs et permettre leur correction durable ;
+- préserver la cohérence des données, leur traçabilité et la possibilité de réparer ou d'annuler une opération ;
+- arrêter une intervention en cas de risque sérieux de corruption, de perte de données ou d'écriture non maîtrisée ;
+- ne pas confondre une erreur de contenu réparable avec un défaut d'intégrité technique.
+
+Cette décision ne constitue pas une autorisation générale de modifier GitHub, Supabase, les permissions, les workflows ou les publications. Les règles habituelles d'autorisation restent applicables.
 
 **Publication progressive — décision du propriétaire du 15 décembre 2026.**
 
