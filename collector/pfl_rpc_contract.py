@@ -6,11 +6,22 @@ Ce module ne se connecte a rien. Il fournit aux scripts pfl_create_event_run.py 
 - une boucle de publication qui n'envoie plus rien apres un resultat incertain ;
 - les checkpoints ecrits avant chaque appel RPC susceptible d'ecrire, la trace d'avancement et le rapport final.
 
-Etats d'une publication (phase) : confirmed (reponse coherente, status published), answered (refus ou etat deja atteint,
-repondu sans ecriture), indeterminate (appel lance, reponse absente, mal formee, ambigue ou incoherente : une ecriture a
-pu avoir lieu), not_launched (la requete n'a pas pu etre construite ou le checkpoint n'a pas pu etre sauvegarde : rien
+Etats d'une publication (phase) : confirmed (reponse coherente, status published), answered (refus ou etat deja
+atteint, repondu sans ecriture), indeterminate (appel lance, reponse absente, mal formee, ambigue ou incoherente : une
+ecriture a pu avoir lieu), not_launched (la requete n'a pas pu etre construite ou le checkpoint n'a pas pu etre sauvegarde : rien
 n'a ete envoye), not_attempted (non tentee apres un resultat indetermine ou un checkpoint non sauvegarde).
 Aucune nouvelle tentative n'est jamais faite par ce module.
+
+Etat d'ecriture du rapport (state) : no_write_possible, record_state_unknown, record_answered_no_publication_launched,
+puis, une fois au moins un appel de publication lance :
+- publication_state_unknown : au moins un appel lance reste sans reponse classee (interruption, exception apres envoi,
+  reponse absente, mal formee, ambigue ou incoherente) ou les traces ne permettent pas de prouver le contraire ;
+- publication_resolved : tous les appels lances ont recu une reponse coherente et tous les elements prepares ont ete traites ;
+- publication_resolved_incomplete : les appels lances sont resolus, mais certains elements prepares n'ont pas ete envoyes
+  (requete non construite, checkpoint non sauvegarde, elements non traites). Aucune incertitude : ce qui n'a pas ete envoye
+  n'a rien ecrit.
+Dans le doute, l'etat reste publication_state_unknown : une reponse invalide, une exception apres envoi ou un resultat
+indetermine ne deviennent jamais un succes. Le code de sortie ne depend pas de cet etat (voir exit_code_for).
 
 Checkpoints : avant chaque RPC d'ecriture (enregistrement, publication), le rapport est sauvegarde sur disque avec
 launch_pending = {step, proposal_id} et un etat prudent (record_state_unknown ou publication_state_unknown). Si cette
@@ -34,6 +45,13 @@ CLASSIFICATIONS = ('published', 'already_done', 'review_required', 'disabled', '
 PROPOSAL_COLUMNS = 'id,ingest_run_id,kind,status,source_url,event_id'
 RETRY_GUIDANCE = ('Ne pas relancer a l aveugle : verifier d abord dans Supabase (proposals, ingest_runs, publication_log) '
                   'ce qui a ete ecrit avant toute relance.')
+# Phase d'une entree de publication -> classifications admises. Toute autre combinaison empeche de conclure.
+PHASE_CLASSIFICATIONS = {'confirmed': ('published',), 'answered': ('already_done', 'review_required', 'disabled'),
+                         'indeterminate': ('indeterminate',), 'not_launched': ('failed',),
+                         'not_attempted': ('not_attempted',)}
+LAUNCHED_PHASES = ('confirmed', 'answered', 'indeterminate')
+UNSENT_PHASES = ('not_launched', 'not_attempted')
+UNCERTAIN_STATES = ('record_state_unknown', 'publication_state_unknown')
 
 
 class ConfigurationError(RuntimeError):
@@ -261,13 +279,36 @@ def write_report(target: Path, payload: dict):
     return None
 
 
+def publication_resolution(trace: dict, started: int) -> str:
+    """Etat d'ecriture une fois `started` (> 0) appels de publication lances, deduit des entrees du rapport.
+
+    Ne renvoie publication_resolved ou publication_resolved_incomplete que si chaque appel lance a une entree dont la phase
+    et la classification sont coherentes et aucune n'est indeterminee. Tout autre cas (entrees absentes ou illisibles,
+    moins d'entrees que d'appels lances, phase inconnue, classification contradictoire) reste publication_state_unknown.
+    """
+    partial = trace.get('partial_result')
+    entries = partial.get('published') if isinstance(partial, dict) else None
+    if not isinstance(entries, list):
+        return 'publication_state_unknown'
+    for item in entries:
+        if not isinstance(item, dict) or item.get('classification') not in PHASE_CLASSIFICATIONS.get(item.get('phase'), ()):
+            return 'publication_state_unknown'
+    launched = [item for item in entries if item['phase'] in LAUNCHED_PHASES]
+    if len(launched) != started or any(item['phase'] == 'indeterminate' for item in launched):
+        return 'publication_state_unknown'
+    if any(item['phase'] in UNSENT_PHASES for item in entries) or len(entries) < trace.get('publication_prepared', 0):
+        return 'publication_resolved_incomplete'
+    return 'publication_resolved'
+
+
 def state_of(trace: dict) -> str:
     """Etat d'ecriture deduit des compteurs de suivi, sans jamais affirmer plus que ce qui est prouve."""
     intent = trace.get('launch_intent')
     if intent:
         return 'publication_state_unknown' if intent.get('step') == 'publish' else 'record_state_unknown'
-    if trace.get('publication_rpc_executions_started', 0) > 0:
-        return 'publication_state_unknown'
+    started = trace.get('publication_rpc_executions_started', 0)
+    if started > 0:
+        return publication_resolution(trace, started)
     if trace.get('record_rpc_called') and not trace.get('record_response_received'):
         return 'record_state_unknown'
     if trace.get('record_rpc_called'):
@@ -290,7 +331,7 @@ def trace_view(trace: dict) -> dict:
     if partial is not None:
         view['publication_entries'] = [{'proposal_id': item.get('proposal_id'), 'phase': item.get('phase'),
                                         'classification': item.get('classification')} for item in partial['published']]
-    if state in ('record_state_unknown', 'publication_state_unknown'):
+    if state in UNCERTAIN_STATES:
         view['retry_guidance'] = RETRY_GUIDANCE
     return view
 
