@@ -87,3 +87,32 @@ Ces résultats confirment l'application de S0 sur les deux fonctions visées. Il
 - Ce relevé ne réaudite pas l'ensemble des tables, politiques RLS, fonctions, rôles, clés, workflows ou paramètres d'intégration.
 - `public.record_update_event_report_v1(jsonb)` n'est pas couverte par la migration S0. Son examen et toute éventuelle restriction constituent une mission distincte.
 - L'historique des migrations n'est pas encore un historique de reconstruction complet ; les écarts historiques décrits dans le relevé du 10 décembre doivent faire l'objet d'un inventaire séparé avant toute tentative de reconstitution ou de réapplication.
+
+## Relevé du 16 décembre 2026
+
+Cette section distingue trois niveaux de vérification. Elle ne publie ni détail de droits d'accès, ni corps de fonctions.
+
+### Vérifié le 16 décembre pendant cette mission
+
+- Deux projets existent : `mma-agenda` (production) et `mma-agenda-test` (test, créé le 15 décembre). Les deux sont signalés `ACTIVE_HEALTHY` par la plateforme. Ce statut ne démontre pas la parité des schémas.
+- Le registre de production liste 34 migrations. Le répertoire `supabase/migrations/` de `main` contient 11 fichiers. Ces 11 fichiers correspondent à des migrations de production par version et par nom ; le contenu SQL n'a pas été comparé dans cette mission. Les 23 autres entrées n'ont pas de fichier dans ce répertoire.
+- Projet de test : l'outil de listage des tables (schéma `public`) et celui des migrations, interrogés le 16 décembre, ont tous deux renvoyé une liste vide. Ces deux constats ne sont pas recoupés par une requête SQL, car une requête de catalogue sur ce projet a été refusée par le connecteur. Le nombre de fonctions et de politiques du projet de test n'a pas été vérifié. Ce projet n'est pas un environnement représentatif de la production.
+
+### Repris du précédent audit du 16 décembre (non réinterrogé dans cette mission)
+
+- Production : 12 tables, 25 fonctions ordinaires et 8 politiques de sécurité au niveau des lignes (RLS) dans le schéma `public`.
+- Les empreintes des 25 définitions de fonctions de production correspondaient à celles du relevé initial. Seules 7 transcriptions d'annexe ont été comparées intégralement ; 18 restent à comparer.
+- La colonne `event_cards.is_active` existe en production (booléen obligatoire, vrai par défaut). Son ajout n'a pas été retrouvé dans les migrations recensées ; l'auteur du changement n'est pas établi.
+- Défaut de permission : trois fonctions d'enregistrement PFL lisent une table de politique avec les droits de l'appelant ; le rôle d'automatisation du collecteur n'a pas le droit de lecture correspondant. DÉDUCTION : un appel qui atteindrait cette lecture devrait échouer avant l'enregistrement. Aucun refus n'a été observé dans les journaux disponibles. Les exécutions comptabilisées étaient sous un rôle d'administration. Cette absence ne prouve pas l'absence de tentative, car les journaux et statistiques sont partiels.
+- L'audit a aussi relevé des droits résiduels à réexaminer et des différences de restriction selon les fonctions. Aucun usage abusif n'est établi. Les détails ne sont pas publiés.
+
+### Non revérifié dans cette mission
+
+Une requête SQL de catalogue sur le projet de test a été refusée par le connecteur, et le catalogue de production n'a pas été réinterrogé. Les chiffres du paragraphe précédent, le défaut de permission et les droits ne sont donc pas le résultat d'un nouveau contrôle du catalogue. Les journaux couvrent seulement des fenêtres partielles. Les traces du prochain run planifié ne sont pas encore disponibles.
+
+### Limites
+
+- Les comparaisons de migrations portent sur les versions et les noms, pas sur les contenus SQL.
+- Le répertoire versionné ne suffit pas à reconstruire la production.
+- Aucune écriture, aucune migration et aucune exécution de fonction métier n'ont été effectuées dans cette mission.
+- Restent à vérifier : l'alignement du contenu des migrations, les droits effectifs avant toute correction, la création d'un environnement de test représentatif, la comparaison des 18 transcriptions restantes et les traces du prochain run.
