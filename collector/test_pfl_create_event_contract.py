@@ -457,7 +457,8 @@ class MainTests(unittest.TestCase):
     def test_a_nominal_run_writes_a_complete_report_and_exits_zero(self):
         code, out, _ = self.call_main()
         report = self.written()
-        self.assertEqual((code, report['exit_code'], report['state']), (0, 0, 'publication_state_unknown'))
+        self.assertEqual((code, report['exit_code'], report['state']), (0, 0, 'publication_resolved'))
+        self.assertNotIn('retry_guidance', report)
         self.assertEqual(report['publication_progress'], {'prepared': 2, 'rpc_executions_started': 2, 'confirmed': 2})
         self.assertEqual([e['phase'] for e in report['publication_entries']], ['confirmed', 'confirmed'])
         self.assertEqual(self.sim.log, ['record', 'lookup', 'publish:' + uid(1), 'publish:' + uid(2)])
