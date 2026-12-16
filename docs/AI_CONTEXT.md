@@ -1,6 +1,6 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
-Dernière révision : 11 décembre 2026 (après la fusion de la PR #106 ; doctrine d’automatisation totale précisée).
+Dernière révision : 16 décembre 2026 (publication progressive et tolérance aux erreurs temporaires).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. Le [README](../README.md) et les guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -10,6 +10,7 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 - Pour connaître les règles de travail, lire ce fichier et les instructions du propriétaire. Un comportement observé dans le code ou dans la base n’est pas, à lui seul, une autorisation de le reproduire ou de le modifier.
 - Utiliser la documentation, les conversations, les résumés et les souvenirs pour retrouver le contexte, jamais comme preuve suffisante de l’état actuel.
 - Si la mémoire, la documentation et les sources réelles divergent, signaler l’écart avant de poursuivre. Ne pas transformer une inconnue en certitude.
+- `main` est la référence documentaire prioritaire pour les règles durables, les décisions consignées du propriétaire et la reprise du projet. En cas de divergence avec une copie importée, un ancien rapport ou un résumé, la version de `main` fait foi et l’écart doit être signalé. L’état réel du code, de la base et des exécutions se vérifie séparément.
 
 ## 2. Validation et périmètre des interventions
 
@@ -28,7 +29,7 @@ Le propriétaire consulte principalement le site public. S’il repère une erre
 
 Cette règle décrit la cible fonctionnelle. Elle ne prouve pas que toutes les organisations ou toutes les voies de publication sont déjà automatisées. Les rapports, propositions en attente, écritures de journal et publications effectivement visibles sont des états distincts. Une chaîne n’est considérée comme opérationnelle de bout en bout qu’après preuve de publication dans les données servies par le site et contrôle du rendu public.
 
-Les garde-fous doivent être automatisés eux aussi : ils qualifient les données, contrôlent les identités, les dates, les doublons, les sources et les contradictions. Ils ne doivent pas transformer la revue humaine en étape normale du processus. En cas d’incertitude non résolue, le système conserve la dernière donnée publique fiable, journalise le problème, réessaie lors des collectes suivantes et n’invente ni ne remplace une valeur sans preuve suffisante. Une intervention humaine reste possible pour une exception réelle ou une correction du système, pas comme approbation quotidienne.
+Les garde-fous doivent être automatisés eux aussi : ils qualifient les données, contrôlent les identités, les dates, les doublons, les sources et les contradictions. Ils ne doivent pas transformer la revue humaine en étape normale du processus. En cas d’incertitude non résolue, le système conserve la dernière donnée publique fiable lorsqu’elle existe, journalise le problème, réessaie lors des collectes suivantes et n’invente ni ne remplace une valeur sans preuve suffisante. L’absence de donnée publique antérieure n’empêche pas à elle seule une première publication : voir « Publication progressive » en section 4. Une intervention humaine reste possible pour une exception réelle ou une correction du système, pas comme approbation quotidienne.
 
 Les automatisations existantes continuent uniquement dans leur périmètre déjà autorisé. Cette règle d’objectif ne donne pas à l’IA le droit d’activer une nouvelle voie d’écriture, d’élargir des permissions, de changer une politique, un déclencheur, une variable ou un workflow, ni de contourner un garde-fou. Toute modification de cette nature exige l’accord préalable du propriétaire. Une mission documentaire autorisée ne vaut pas autorisation de modifier le code, les workflows ou Supabase.
 
@@ -44,13 +45,36 @@ Chaque information publiée conserve sa provenance : source(s), URL(s), date de 
 
 La fiabilité détermine la présentation, la priorité et le degré de confiance affiché ; elle ne doit pas, à elle seule, imposer une validation humaine préalable. Sous réserve des contrôles automatiques d’identité, de cohérence et de sécurité, les trois niveaux ont vocation à être publiés automatiquement. Une information « secondaire à confirmer » doit être clairement signalée comme telle sur le site : elle ne doit jamais être présentée comme officielle ou confirmée. Lorsque la confirmation arrive, le niveau et l’affichage sont actualisés automatiquement.
 
+**Tolérance aux erreurs temporaires et intégrité technique — décision du propriétaire du 16 décembre 2026.**
+
+Le propriétaire accepte qu'une information incorrecte ou incomplète soit temporairement visible sur le site public pendant la mise en place et l'amélioration progressive de l'automatisation. Une erreur temporaire de contenu (événement, date, lieu, combat ou carte) ne constitue donc pas, à elle seule, un motif suffisant pour bloquer une évolution technique ou une publication automatisée.
+
+Cette tolérance ne s'étend pas à l'intégrité technique du système. Les protections contre les doublons, les écritures incohérentes, les publications partielles difficiles à réparer, les corruptions de données et les pertes d'historique restent obligatoires.
+
+En pratique :
+- privilégier une automatisation fonctionnelle et améliorable progressivement plutôt qu'une recherche de perfection préalable ;
+- journaliser les erreurs et permettre leur correction durable ;
+- préserver la cohérence des données, leur traçabilité et la possibilité de réparer ou d'annuler une opération ;
+- arrêter une intervention en cas de risque sérieux de corruption, de perte de données ou d'écriture non maîtrisée ;
+- ne pas confondre une erreur de contenu réparable avec un défaut d'intégrité technique.
+
+Cette décision ne constitue pas une autorisation générale de modifier GitHub, Supabase, les permissions, les workflows ou les publications. Les règles habituelles d'autorisation restent applicables.
+
+**Publication progressive — décision du propriétaire du 15 décembre 2026.**
+
+MMA Agenda maximise la couverture des événements publiables sans attendre systématiquement une confirmation officielle. Cette règle métier guide les décisions d’architecture, de développement et d’évolution de la base. Elle décrit la cible, pas le fonctionnement déjà livré.
+
+- Évaluer séparément la confiance dans l’existence de l’événement et la fiabilité de sa date, de son lieu, de chaque combat annoncé et des autres informations. Un événement suffisamment crédible peut être publié avec des champs incertains ou inconnus. Chaque champ garde sa provenance, son niveau de fiabilité et son historique ; la confirmation d’un champ ne requalifie pas les autres.
+- Une seule source secondaire reconnue peut suffire à publier un événement avant la parution d’une fiche officielle, si les éléments disponibles permettent d’identifier correctement l’événement et de juger son existence suffisamment crédible. L’absence de confirmation officielle n’est pas, à elle seule, un motif de blocage. Sans preuve suffisante pour un niveau supérieur, l’existence est présentée comme « secondaire à confirmer ». Les deux sources indépendantes exigées pour le niveau « confirmé » ne sont pas une condition générale de publication. Une mention isolée issue d’une source non qualifiée, ou une mention trop ambiguë ou insuffisante pour identifier correctement l’événement, ne justifie pas sa création. Les critères techniques de crédibilité restent à définir.
+- Une contradiction non résolue limite la publication du champ ou de l’opération concernés, sans bloquer les informations indépendantes qui restent suffisamment fiables pour la bonne édition. En revanche, ne pas publier un événement dont l’existence ou l’édition reste douteuse, ni associer une information à un événement tant que le rapprochement est incertain. La qualification, les corrections et les nouvelles tentatives ont vocation à être automatiques ; la revue humaine reste réservée aux exceptions.
+
 **Règles de priorité et de remplacement, appliquées champ par champ :**
 
 - Une information issue d’une source officielle pertinente et actuelle est prioritaire sur toute valeur antérieure du même champ, quel que soit le niveau de fiabilité ou le nombre de sources sur lesquels reposait cette ancienne valeur. Elle remplace donc aussi bien une ancienne information secondaire, une information précédemment confirmée par plusieurs sources, qu’une information officielle plus ancienne.
 - À niveau de fiabilité égal, une information vérifiée comme plus récente remplace automatiquement l’information antérieure portant sur le même champ.
 - Une information plus récente provenant d’un niveau inférieur ne remplace pas, à elle seule, une valeur existante de niveau supérieur. La priorité de fiabilité prévaut alors sur la seule récence.
 - Chaque remplacement conserve la provenance de la nouvelle valeur ainsi que l’historique et la provenance de la valeur remplacée.
-- La priorité s’applique uniquement au champ réellement documenté par la source. Par exemple, une nouvelle date officielle remplace l’ancienne date, mais ne modifie pas les adversaires, la carte ou les horaires si la source ne fournit aucune nouvelle information à leur sujet.
+- La priorité s’applique uniquement au champ réellement documenté par la source. Par exemple, une nouvelle date officielle remplace l’ancienne date, mais ne modifie pas les adversaires, la carte ou les horaires si la source ne fournit aucune nouvelle information à leur sujet. Les informations secondaires utiles sur les champs non documentés restent disponibles avec leur provenance, leur historique et leur propre niveau de fiabilité, sous réserve des contrôles habituels.
 
 Une source officielle pour la date ne confirme donc pas automatiquement les adversaires, la carte ou les horaires. Les contrôles automatiques d’identité, de cohérence et de validité restent obligatoires avant remplacement. Si plusieurs informations officielles actuelles se contredisent, ou si une contradiction matérielle ne peut pas être résolue par les règles de priorité, ne pas choisir arbitrairement et ne pas écraser la dernière valeur publique fiable. Enregistrer la divergence, afficher si nécessaire le statut de fiabilité approprié, puis réessayer automatiquement lors des collectes suivantes. Le blocage doit être limité au champ ou à l’opération incertaine autant que possible, et ne pas immobiliser sans raison les informations indépendantes déjà vérifiées.
 
