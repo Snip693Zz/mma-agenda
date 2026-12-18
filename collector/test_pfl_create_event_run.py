@@ -4,11 +4,16 @@ import unittest
 import pfl_create_event_run as r
 
 NOW = dt.datetime(2026, 12, 5, 6, 0, tzinfo=dt.timezone.utc)
+RUN = 'abcdef01-2345-4789-abcd-ef0123456789'
 LISTING = """
 <h6>Fri, Dec 11</h6><h6>5pm AST Early Card</h6><h3>PFL MENA 12</h3><p>Dhahran Expo, Khobar, Saudi Arabia</p>
 <h6>Sat, Dec 12</h6><h6>6pm CAT Early Card</h6><h3>PFL Africa: Kigali</h3><p>BK Arena, Kigali, Rwanda</p>
 """
 EXISTING = [{'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-lyon', 'official_card_url': '', 'event_date': '2026-12-19'}]
+
+
+def uid(index):
+    return '00000000-0000-4000-8000-%012d' % index
 
 
 def cand(title, date, slug, source='', page='', proposal='new_candidate'):
@@ -33,18 +38,51 @@ class Result:
         return self
 
 
+class Boom:
+    def __init__(self, error):
+        self.error = error
+
+    def execute(self):
+        raise self.error
+
+
 class FakeClient:
-    def __init__(self, fail_on=None):
-        self.calls, self.fail_on = [], fail_on
+    """Simulation Python des reponses conformes au contrat (aucun reseau, aucun PostgreSQL) : ids UUID, relecture de proposals."""
+
+    def __init__(self, exec_error=None, build_error=None):
+        self.calls, self.exec_error, self.build_error, self.report, self.rows = [], exec_error or {}, build_error or {}, None, {}
+
+    def table(self, _name):
+        return self
+
+    def select(self, *_args):
+        return self
+
+    def in_(self, _column, values):
+        self.wanted = list(values)
+        return self
+
+    def execute(self):
+        return Result([dict(self.rows[i]) for i in self.wanted if i in self.rows])
 
     def rpc(self, name, params):
-        self.calls.append((name, params))
         if name == 'record_create_event_report_v1':
-            ids = ['id-%d' % i for i in range(len(params['p_report']['proposals']))]
-            return Result({'run_id': 'run-1', 'proposal_ids': ids})
-        if params['p_proposal_id'] == self.fail_on:
-            raise RuntimeError('boom')
-        return Result({'status': 'published', 'proposal_id': params['p_proposal_id']})
+            self.calls.append((name, params))
+            self.report = params['p_report']
+            ids = [uid(i + 1) for i in range(len(self.report['proposals']))]
+            for proposal_id, item in zip(ids, self.report['proposals']):
+                self.rows[proposal_id] = {'id': proposal_id, 'ingest_run_id': RUN, 'kind': 'create_event', 'status': 'pending',
+                                          'source_url': item['source_url'], 'event_id': item['event_id']}
+            return Result({'run_id': RUN, 'already_recorded': False, 'proposals_recorded': len(ids), 'proposals_skipped': 0,
+                           'proposal_ids': ids, 'report_sha256': 'a' * 64, 'agenda_writes': False})
+        proposal_id = params['p_proposal_id']
+        if proposal_id in self.build_error:
+            raise self.build_error[proposal_id]
+        self.calls.append((name, params))
+        if proposal_id in self.exec_error:
+            return Boom(self.exec_error[proposal_id])
+        return Result({'status': 'published', 'proposal_id': proposal_id, 'event_id': self.rows[proposal_id]['event_id'],
+                       'agenda_writes': True, 'journal_writes': True})
 
     def names(self):
         return [name for name, _ in self.calls]
@@ -80,19 +118,27 @@ class CreateEventRunTests(unittest.TestCase):
         _, result = r.run(client, discovery(), LISTING, EXISTING, record=True, publish=False, now=NOW)
         self.assertEqual(client.names(), ['record_create_event_report_v1'])
         self.assertEqual(result['published'], [])
-        self.assertEqual(result['recorded']['run_id'], 'run-1')
+        self.assertEqual(result['recorded']['run_id'], RUN)
 
     def test_record_and_publish_calls_each_proposal_once(self):
         client = FakeClient()
         report, result = r.run(client, discovery(), LISTING, EXISTING, record=True, publish=True, now=NOW)
         self.assertEqual(client.names(), ['record_create_event_report_v1', 'publish_create_event_v1', 'publish_create_event_v1'])
-        self.assertEqual([p['proposal_id'] for p in result['published']], ['id-0', 'id-1'])
+        self.assertEqual([p['proposal_id'] for p in result['published']], [uid(1), uid(2)])
+        self.assertEqual([p['classification'] for p in result['published']], ['published', 'published'])
         self.assertEqual(report['generated_at'], NOW.isoformat())
 
-    def test_one_publication_error_does_not_block_the_next(self):
-        client = FakeClient(fail_on='id-0')
+    def test_a_request_that_cannot_be_built_is_a_definite_failure_and_does_not_block_the_next(self):
+        client = FakeClient(build_error={uid(1): RuntimeError('boom')})
         _, result = r.run(client, discovery(), LISTING, EXISTING, record=True, publish=True, now=NOW)
-        self.assertEqual([p['result']['status'] for p in result['published']], ['error', 'published'])
+        self.assertEqual([p['classification'] for p in result['published']], ['failed', 'published'])
+        self.assertEqual(r.contract.exit_code_for(result), 1)
+
+    def test_an_exception_after_the_send_is_indeterminate_and_blocks_the_next(self):
+        client = FakeClient(exec_error={uid(1): RuntimeError('boom')})
+        _, result = r.run(client, discovery(), LISTING, EXISTING, record=True, publish=True, now=NOW)
+        self.assertEqual([p['classification'] for p in result['published']], ['indeterminate', 'not_attempted'])
+        self.assertEqual(client.names().count('publish_create_event_v1'), 1)
 
     def test_no_proposal_means_no_record_call(self):
         client = FakeClient()
@@ -111,6 +157,21 @@ class CreateEventRunTests(unittest.TestCase):
         for proposal in sent['proposals']:
             self.assertNotIn('|', proposal['title'])
             self.assertEqual(proposal['date_status'], 'official')
+
+    def test_a_response_that_does_not_follow_the_contract_blocks_every_publication(self):
+        class Legacy(FakeClient):
+            def rpc(self, name, params):
+                self.calls.append((name, params))
+                return Result({'run_id': 'run-1', 'proposal_ids': ['id-0', 'id-1']})
+        client = Legacy()
+        with self.assertRaises(r.contract.RecordContractError):
+            r.run(client, discovery(), LISTING, EXISTING, record=True, publish=True, now=NOW)
+        self.assertEqual(client.names(), ['record_create_event_report_v1'])
+
+    def test_first_row_is_kept_for_compatibility(self):
+        self.assertEqual(r.first_row([{'a': 1}]), {'a': 1})
+        self.assertEqual(r.first_row([]), {})
+        self.assertEqual(r.first_row(None), {})
 
 
 if __name__ == '__main__':

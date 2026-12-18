@@ -430,3 +430,81 @@ Prochaines étapes proposées :
 1. Poursuivre la revue indépendante de l'intégration B+P+R avec la PR #109.
 2. Examiner les éventuels écarts restants entre Python et SQL.
 3. Décider séparément de l'intégration dans une PR et de toute évolution éventuelle de Supabase.
+
+## 18. Décision métier — publication progressive des événements (15 décembre 2026)
+
+Le propriétaire a validé le 15 décembre 2026 la publication progressive comme règle métier prioritaire. Un événement suffisamment crédible peut être publié sans confirmation officielle préalable. La confiance dans son existence et la fiabilité de chacune de ses informations sont évaluées séparément. La règle durable figure dans [AI_CONTEXT.md](AI_CONTEXT.md), section 4, et guide les futures décisions d'architecture, de développement et d'évolution de la base.
+
+Une étude préparatoire en lecture seule a examiné le rapprochement multi-sources. Elle ne constitue ni une architecture technique validée ni une mise en œuvre. Aucune modification du code, des workflows ou de Supabase n'a été effectuée dans le cadre de cette étude.
+
+Travaux techniques à concevoir : auditer la chaîne actuelle au regard de la décision, étudier les capacités et les limites des sources secondaires, puis définir les critères de crédibilité et le modèle de fiabilité, de provenance et d'historique par champ. La cible reste l'automatisation de bout en bout, sans revue humaine de routine.
+
+### Relevé GitHub du 15 décembre 2026
+
+`main` a été relevée à `bd76a07c92ee3102a1b367e74eb09fe62fdc4828` avant cette mise à jour documentaire.
+
+- PR #109 : ouverte, en brouillon, non fusionnée. Base historique `dc33e225c684ffaa2c80f1ba1b75e6a624f696d1` ; tête `b2547f7800db13d1ba7faae88e5d4fd803e3145c`. Le 15 décembre, l'historique de `main` confirme que trois commits séparent cette base du `main` relevé, sans divergence entre ces deux références. Ce constat ne mesure pas l'écart de la branche de la PR avec `main`.
+- PR #112 : ouverte, en brouillon, non fusionnée. Base `bd76a07c92ee3102a1b367e74eb09fe62fdc4828` ; tête `93744e4199c2ff6263e17668d448ee6aa26feb03`.
+- PR #113 : ouverte, en brouillon, non fusionnée. Base `bd76a07c92ee3102a1b367e74eb09fe62fdc4828` ; tête `df1f6f3b44db72beace8a3a3ee4867fbabc83c89`.
+
+Les checks consultés sur ces têtes le 15 décembre sont réussis (9 pour la PR #109, 5 pour la #112 et 5 pour la #113). Ils ne prouvent ni le fonctionnement en production ni l'application de la décision métier. Les listes de fichiers des PR #112 et #113 ont été récupérées, mais tous les diffs n'ont pas été examinés ; leur alignement complet avec la décision du 15 décembre reste non vérifié.
+
+## 19. Point de reprise — état GitHub et Supabase (16 décembre 2026)
+
+Cette section résume l'état constaté le 16 décembre 2026 au matin, heure de Paris. Elle ne modifie pas les relevés historiques précédents. Les trois niveaux restent distincts : vérifié ce jour, repris d'un audit précédent, à vérifier.
+
+### GitHub — vérifié le 16 décembre
+
+- `main` est au commit `f8bd6343b1df26d4f88dc72694c3297be93e6dad`, créé le 16 décembre à 02:41:03 (heure de Paris, 01:41:03 UTC) par le bot de synchronisation. Il ne modifie que le fichier de secours `mma-data.json`.
+- Le commit précédent est `76032f00764541a91f96a01d09afe295f4509d70` : PR #114, fusionnée le 15 décembre. Sa documentation sur la publication progressive des événements décrit un objectif métier. Elle n'active aucune voie technique de publication.
+- Trois PR sont ouvertes, en brouillon et non fusionnées. Leurs changements ne font pas partie de `main` et ne sont pas validés en production.
+
+**PR #109** — tête `b2547f7800db13d1ba7faae88e5d4fd803e3145c` ; publication transactionnelle des positions de combats PFL. Une revue indépendante a confirmé qu'elle modifie 20 fichiers : `.github/workflows/collector-tests.yml` et `.github/workflows/daily-refresh.yml`, plusieurs modules de collecte et de rapprochement PFL, le publieur des positions, une proposition SQL, des tests Python et des tests PostgreSQL. Cette PR n'est donc pas limitée aux tests et au publieur : elle touche un workflow de production. Une éventuelle intégration exigerait une revue spécifique des conséquences sur le workflow quotidien. La description de la PR cite des contrôles réussis sur le commit `e8cf553f`, qui n'est pas la tête actuelle ; ces résultats ne sont pas rattachés à la tête actuelle. La liste complète de ses fichiers n'a pas été relue dans cette mission.
+
+**PR #112** — tête `93744e4199c2ff6263e17668d448ee6aa26feb03` ; validation stricte des réponses d'enregistrement et de publication des mises à jour d'événements PFL. Elle contient deux commits : `440768b9a0d579a3079f670255f8aa5806262b4c` et `93744e4199c2ff6263e17668d448ee6aa26feb03`. Le second ajoute un point de reprise écrit avant chaque appel d'écriture. Le diff relu porte sur le script de mise à jour et quatre fichiers de tests, sans workflow. Les tests annoncés par la description portent sur une révision antérieure et ne sont pas rattachés à la tête actuelle.
+
+**PR #113** — tête `df1f6f3b44db72beace8a3a3ee4867fbabc83c89` ; mêmes principes pour les créations d'événements et de cartes PFL. Sa description annonce trois commits ; seul le diff du script de cartes a été relu dans cette mission.
+
+Les trois PR reposent sur des bases plus anciennes que `main`. Leur fusion peut modifier `collector/**` et déclencher la chaîne quotidienne : décision à prendre séparément.
+
+### Variables Actions — rapportées, non revérifiées
+
+Les valeurs suivantes figurent dans la consigne de la mission du 16 décembre 2026, qui les attribue à une consultation directe par le propriétaire. Elles sont rapportées, non revérifiées dans cette mission : aucun outil disponible ne permet de les relire. L'enregistrement est actif pour la création d'événements, les mises à jour et les cartes. La publication directe est active pour la création d'événements et les cartes, mais la variable correspondante pour les mises à jour est absente. Le rapprochement, le publieur PFL et le secours PFL sont actifs. Ces valeurs ne prouvent aucun appel effectif ni aucune publication. L'absence de la variable de publication des mises à jour n'est documentée ni comme voulue, ni comme une erreur.
+
+### Défaut de permission PFL
+
+- Source : relevé Supabase du 16 décembre. Les trois fonctions d'enregistrement PFL lisent une table de configuration avec les droits de l'appelant. Le rôle utilisé par le collecteur n'a pas le droit de lecture correspondant.
+- DÉDUCTION : un appel de ces fonctions par ce rôle qui atteindrait cette lecture devrait échouer avant l'enregistrement.
+- Aucun refus de ce type n'a été observé dans les journaux disponibles. Les exécutions comptabilisées de ces fonctions étaient sous un rôle d'administration. Cette absence ne prouve pas l'absence de tentative, car les journaux et statistiques sont partiels.
+- Le catalogue de production n'a pas été réinterrogé dans cette mission : ce défaut n'a pas été revérifié aujourd'hui.
+- Aucun résultat de publication PFL n'est établi par cette section.
+
+### Risque de séquencement
+
+Rétablir le droit de lecture pourrait permettre aux chaînes déjà configurées d'enregistrer et de publier dès qu'une proposition admissible se présente, avant l'intégration des contrôles des PR #112 et #113. Une fusion qui touche `collector/**` peut déclencher le workflow quotidien. L'ordre des fusions et la correction de permission doivent être décidés séparément, avec autorisation explicite.
+
+### À vérifier avant toute activation ou modification
+
+- Traces du prochain run planifié (sans le relancer) : appels, refus, journaux et propositions.
+- Intention de l'absence de la variable de publication des mises à jour.
+- Contenu complet des fichiers de la PR #109 et effet sur le workflow quotidien.
+- Environnement de test représentatif de la production.
+
+### Prochaines étapes recommandées
+
+1. Relire les journaux Supabase et GitHub après le prochain run, en lecture seule.
+2. Décider de l'ordre des PR et de la correction de permission.
+3. Préparer des tests dans un environnement représentatif, puis demander une autorisation distincte pour toute écriture.
+
+Voir [Supabase](SUPABASE.md) pour l'inventaire de la base et ses limites.
+
+## 20. Décision du propriétaire — tolérance aux erreurs temporaires (16 décembre 2026)
+
+Le propriétaire accepte que le site public MMA Agenda présente temporairement des informations incorrectes ou incomplètes pendant la mise en place et l'amélioration progressive de l'automatisation. Une erreur temporaire de contenu (événement, date, lieu, combat ou carte) ne doit donc pas, à elle seule, bloquer l'avancement du projet.
+
+Cette tolérance ne concerne pas l'intégrité technique : les protections contre les doublons, les corruptions, les pertes de données, les écritures incohérentes et les publications partielles difficiles à réparer restent obligatoires.
+
+La priorité est de construire une automatisation fonctionnelle, observable, réparable et progressivement améliorée, sans sacrifier la sécurité de la base ni la traçabilité des opérations.
+
+Cette décision ne vaut pas autorisation de fusionner une PR, d'appliquer une migration ou de modifier la production. Les autorisations explicites habituelles restent nécessaires.
+

@@ -799,22 +799,53 @@
           "name": "Combats officiels — répartition à confirmer",
           "level": "official",
           "start": null,
+          "fights": [],
+          "source": "https://www.ufc.com/event/ufc-fight-night-january-16-2027"
+        },
+        {
+          "name": "Préliminaires",
+          "level": "official",
+          "start": "2027-01-16T22:00:00+00:00",
           "fights": [
             [
-              "Chidi Njokuani",
-              "Ignacio Bahamondes"
+              "Steven Asplund",
+              "Gokhan Saricam"
+            ],
+            [
+              "Ryan Spann",
+              "Louie Sutherland"
+            ],
+            [
+              "Alden Coria",
+              "Michael Aljarouj"
+            ],
+            [
+              "Kennedy Nzechukwu",
+              "Elisha Ellison"
+            ],
+            [
+              "John Garza",
+              "Toshiomi Kazama"
+            ]
+          ],
+          "source": "Fiche officielle UFC"
+        },
+        {
+          "name": "Carte principale",
+          "level": "official",
+          "start": "2027-01-17T01:00:00+00:00",
+          "fights": [
+            [
+              "Yair Rodriguez",
+              "Steve Garcia"
             ],
             [
               "Daniel Rodriguez",
               "Roberto Soldić"
             ],
             [
-              "Yair Rodriguez",
-              "Steve Garcia"
-            ],
-            [
-              "Alden Coria",
-              "Michael Aljarouj"
+              "Chidi Njokuani",
+              "Ignacio Bahamondes"
             ],
             [
               "Geoff Neal",
@@ -825,39 +856,31 @@
               "MarQuel Mederos"
             ],
             [
-              "Kennedy Nzechukwu",
-              "Elisha Ellison"
-            ],
+              "Magomed Zaynukov",
+              "Piero Guaylupo"
+            ]
+          ],
+          "source": "Fiche officielle UFC"
+        },
+        {
+          "name": "Combat non confirmé sur la fiche officielle",
+          "level": "official",
+          "start": null,
+          "fights": [
             [
               "Gilbert Urbina",
               "Robert Valentin"
             ],
             [
-              "Steven Asplund",
-              "Gokhan Saricam"
-            ],
-            [
-              "John Garza",
-              "Toshiomi Kazama"
-            ],
-            [
               "Sam Hughes",
               "Karolina Kowalkiewicz"
-            ],
-            [
-              "Ryan Spann",
-              "Louie Sutherland"
-            ],
-            [
-              "Magomed Zaynukov",
-              "Piero Guaylupo"
             ]
           ],
-          "source": "https://www.ufc.com/event/ufc-fight-night-january-16-2027"
+          "source": "Relevé UFC antérieur ; absent de la fiche officielle du 17/12/2026"
         }
       ],
-      "place": "Lieu à confirmer",
-      "title": "UFC Fight Night",
+      "place": "American Airlines Center, Dallas United States",
+      "title": "UFC Fight Night — Rodriguez vs Garcia",
       "boxUrl": null,
       "official": false,
       "verified": "2026-11-14",
@@ -918,6 +941,10 @@
             [
               "Ramon Taveras",
               "Roman Puga"
+            ],
+            [
+              "Damian Piwowarczyk",
+              "Felipe Franco"
             ]
           ],
           "source": "https://www.ufc.com/event/ufc-fight-night-january-23-2027"
@@ -1020,6 +1047,18 @@
             [
               "Jonathan Micallef",
               "Sam Patterson"
+            ],
+            [
+              "Ben Johnston",
+              "Preston La Grange"
+            ],
+            [
+              "Modestas Bukauskas",
+              "Jimmy Crute"
+            ],
+            [
+              "Nina Milošević",
+              "Josiane Nunes"
             ]
           ],
           "source": "https://www.ufc.com/event/ufc-fight-night-february-06-2027"
@@ -1071,6 +1110,10 @@
             [
               "Sean King III",
               "Ollie Schmid"
+            ],
+            [
+              "Manon Fiorot",
+              "Wang Cong"
             ]
           ],
           "source": "https://www.ufc.com/event/ufc-fight-night-february-13-2027"
@@ -1102,6 +1145,42 @@
             [
               "Sean Strickland",
               "Nassourdine Imavov"
+            ],
+            [
+              "Charles Jourdain",
+              "Rob Font"
+            ],
+            [
+              "Billy Quarantillo",
+              "Adam Livingston"
+            ],
+            [
+              "Anthony Wint",
+              "Allen Frye Jr."
+            ],
+            [
+              "Ryan Gandra",
+              "Brunno Ferreira"
+            ],
+            [
+              "Caio Borralho",
+              "Gregory Rodrigues"
+            ],
+            [
+              "Maycee Barber",
+              "Carli Judice"
+            ],
+            [
+              "Jéssica Andrade",
+              "Tina Black"
+            ],
+            [
+              "Luis Hernandez",
+              "Mickey Gall"
+            ],
+            [
+              "Mike Davis",
+              "Richie Miranda"
             ]
           ],
           "source": "https://www.ufc.com/event/ufc-337"
