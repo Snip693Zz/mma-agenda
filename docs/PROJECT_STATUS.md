@@ -508,3 +508,57 @@ La priorité est de construire une automatisation fonctionnelle, observable, ré
 
 Cette décision ne vaut pas autorisation de fusionner une PR, d'appliquer une migration ou de modifier la production. Les autorisations explicites habituelles restent nécessaires.
 
+## 21. Point de reprise — état vérifié et décision de publication (18 décembre 2026)
+
+Cette section actualise les relevés historiques précédents. En cas de divergence avec les sections plus anciennes, retenir le présent état pour les éléments revérifiés le 18 décembre. Les règles durables correspondantes figurent dans [AI_CONTEXT.md](AI_CONTEXT.md), section 4.
+
+### GitHub — état vérifié
+
+- `main` est au commit `8fc37fc810d601c8d0d75ac918e5dd4be9ccb5c3`, issu de la fusion squash de la PR #113 le 18 décembre.
+- PR #113 : fusionnée. Elle apporte le contrat commun de validation, de relecture, de publication et de traçabilité pour les créations PFL.
+- PR #117 : fusionnée le 16 décembre. Elle consigne la tolérance aux erreurs temporaires de contenu.
+- PR #112 : ouverte, en brouillon et non fusionnée. Tête contrôlée `f5f529f5` ; cinq fichiers du collecteur et de tests. Les corrections relatives à l'interprétation des résultats de publication et à la relecture des propositions avant publication ont été relues indépendamment. Perplexity rapporte 136 tests locaux réussis et les contrôles CI sur la tête finale sont réussis. Ces résultats ne constituent pas une validation de production. La fusion n'est pas autorisée par la présente mise à jour documentaire.
+- PR #116 : ouverte, en brouillon et non fusionnée. Elle ajoute uniquement une migration accordant `SELECT` à `service_role` sur `public.create_event_policy`. GitHub indiquait `mergeable=true` lors du dernier contrôle ; sa base historique est plus ancienne que `main`. La migration n'a pas été appliquée à Supabase.
+- PR #109 : toujours ouverte au dernier relevé GitHub. Son périmètre touche notamment les workflows de production et doit faire l'objet d'une revue distincte.
+
+### Supabase — état vérifié en lecture seule le 18 décembre
+
+- Le catalogue de production retourne 33 migrations enregistrées ; la dernière est `20261211155934`. La migration proposée par la PR #116 n'y figure pas.
+- `service_role` ne possède toujours pas le droit `SELECT` sur `public.create_event_policy`. Les fonctions d'enregistrement PFL concernées sont `SECURITY INVOKER` et lisent cette table ; leur enregistrement peut donc échouer avant les insertions lorsque cet appel est effectué avec ce rôle.
+- Les politiques métier UFC consultées sont activées pour les quatre catégories vérifiées. Le statut `disabled_verified` de la sonde de contrôle ne démontre pas que ces politiques sont désactivées : cette sonde vérifie une réponse à un appel nul, pas l'état des politiques.
+- Aucune migration ni donnée Supabase n'a été modifiée dans cette mission.
+
+### Workflows déclenchés après la fusion de #113
+
+Trois workflows GitHub Actions déclenchés automatiquement par la fusion ont été contrôlés et terminés avec succès :
+- [Rafraîchissement UFC et PFL — run 50303151278](https://github.com/Snip693Zz/mma-agenda/actions/runs/50303151278)
+- [Tests des modules Python — run 50303151412](https://github.com/Snip693Zz/mma-agenda/actions/runs/50303151412)
+- [Découverte MMA sans écriture — run 50303151446](https://github.com/Snip693Zz/mma-agenda/actions/runs/50303151446)
+
+Le succès des workflows ne signifie pas que des événements ou combats ont été publiés. L'examen de l'artefact du rafraîchissement a établi :
+- UFC : trois propositions de suivi enregistrées, aucune écriture à l'agenda et aucune publication.
+- PFL création/mise à jour : aucune proposition admissible et aucun appel d'enregistrement ou de publication pour ces étapes.
+- PFL rapprochement : trace de collecte enregistrée, 13 éléments ignorés, aucune proposition créée et aucune écriture à l'agenda.
+- PFL publieur et synchronisation de secours : bloqués par leurs garde-fous, aucune écriture ni publication.
+
+Aucune publication PFL de bout en bout n'est donc démontrée par ces exécutions.
+
+### Variables GitHub Actions — déclarations du propriétaire, non relues par ChatGPT
+
+Le propriétaire a indiqué que `PFL_UPDATE_PUBLISH=true` a été ajouté le 18 décembre. Il avait également indiqué que `PFL_UPDATE_RECORD=true` était actif. Ces valeurs n'ont pas pu être relues directement par ChatGPT. Dans le workflow quotidien, l'option `--publish` des mises à jour PFL n'est transmise que si l'enregistrement est également activé. La variable de publication seule ne suffit donc pas. Les autres variables doivent être revérifiées dans GitHub avant de déduire le comportement effectif.
+
+### Décision métier précisée par le propriétaire le 18 décembre
+
+Pendant la phase de test, le propriétaire privilégie la publication et l'actualisation des informations plutôt que le blocage en attente d'une certitude parfaite. Les erreurs temporaires de contenu — événements, dates, lieux, cartes, combats et rattachements combat/événement — sont acceptées si elles peuvent être repérées et corrigées progressivement.
+
+Lorsqu'un doute existe sur le rattachement d'un combat à un événement, le système doit consulter les autres sources disponibles. Si une autre source inscrit le combat à cet événement, le rapprochement est accepté. Si les sources ne permettent pas de trancher ou se contredisent, le doute doit rester visible dans la provenance et le niveau de fiabilité ; il ne bloque pas à lui seul la publication pendant cette phase de test. Une information éventuellement erronée pourra être corrigée à la collecte suivante.
+
+Cette tolérance ne concerne pas l'intégrité technique : corruption, perte de données, écritures incohérentes, doublons techniques non maîtrisés, perte d'historique ou opérations partielles difficiles à réparer restent des risques à prévenir. Elle ne constitue pas non plus une autorisation de fusionner une PR, d'appliquer une migration, de modifier les workflows, les variables, les permissions ou les données de production.
+
+### Point de reprise
+
+1. Décider séparément de l'application de la migration #116, après contrôle des conséquences de l'intégration GitHub/Supabase.
+2. Avant toute fusion de #112, revérifier les déclencheurs et les effets du workflow quotidien avec les variables réellement configurées ; aucune fusion n'est autorisée par cette section.
+3. Auditer séparément les voies PFL de création, de cartes, de rapprochement et de publication pour distinguer les traces enregistrées des écritures effectives.
+4. Après chaque évolution importante, vérifier les données réellement servies par le site et corriger les erreurs de contenu observées.
+
