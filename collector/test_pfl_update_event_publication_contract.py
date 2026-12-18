@@ -7,6 +7,7 @@ import unittest
 
 import pfl_update_event_run as r
 
+c = r.contract
 PID = '00000000-0000-4000-8000-000000000001'
 DATE_CHANGE = {'field': 'event_date', 'from': '2026-12-19', 'to': '2026-12-20'}
 EXPECTED = {'pfl-lyon': {'changes': {'event_date': ('2026-12-19', '2026-12-20')}},
@@ -91,14 +92,14 @@ class EnvelopeAndCardinalityTests(unittest.TestCase):
         self.assertEqual(r.inspect_outcome(non_writing('disabled', reason='x'), PID, EXPECTED), ('indeterminate', 'response_envelope_ambiguous'))
 
     def test_single_row_accepts_one_object_or_a_one_element_list_only(self):
-        self.assertEqual(r.single_row({'a': 1}), ({'a': 1}, ''))
-        self.assertEqual(r.single_row([{'a': 1}]), ({'a': 1}, ''))
+        self.assertEqual(c.single_row({'a': 1}), ({'a': 1}, ''))
+        self.assertEqual(c.single_row([{'a': 1}]), ({'a': 1}, ''))
         for data in ([], [{'a': 1}, {'a': 2}], [{'a': 1}, {}]):
             with self.subTest(data=data):
-                self.assertEqual(r.single_row(data), (None, 'response_cardinality_invalid'))
+                self.assertEqual(c.single_row(data), (None, 'response_cardinality_invalid'))
         for data in (None, 'x', 3, True, [1], [None], [[{'a': 1}]]):
             with self.subTest(data=data):
-                self.assertEqual(r.single_row(data), (None, 'response_not_an_object'))
+                self.assertEqual(c.single_row(data), (None, 'response_not_an_object'))
 
 
 class IdentityTests(unittest.TestCase):
@@ -114,6 +115,18 @@ class IdentityTests(unittest.TestCase):
     def test_the_returned_event_must_be_one_of_the_recorded_report(self):
         self.assertEqual(r.inspect_outcome(published(event_id='pfl-dubai'), PID, EXPECTED), ('indeterminate', 'published_event_unexpected'))
         self.assertEqual(r.inspect_outcome(published(event_id='pfl-dubai'), PID, None), ('published', ''))
+
+    def test_the_returned_event_must_be_the_one_of_the_proposal_that_was_read_back(self):
+        self.assertEqual(r.inspect_outcome(published(), PID, EXPECTED, {PID: 'pfl-lyon'}), ('published', ''))
+        for mapping in ({PID: 'pfl-official-only'}, {}, {'00000000-0000-4000-8000-000000000002': 'pfl-lyon'}):
+            with self.subTest(mapping=mapping):
+                self.assertEqual(r.inspect_outcome(published(), PID, EXPECTED, mapping),
+                                 ('indeterminate', 'published_event_differs_from_proposal'))
+        self.assertEqual(r.inspect_outcome(published(), PID, EXPECTED, None), ('published', ''))
+
+    def test_a_mapping_never_turns_a_refusal_or_a_known_state_into_a_publication(self):
+        for response, expected in ((non_writing('already_published'), 'already_done'), (non_writing('disabled'), 'disabled')):
+            self.assertEqual(r.inspect_outcome(response, PID, EXPECTED, {PID: 'pfl-other'}), (expected, ''))
 
 
 class AppliedUpdatesTests(unittest.TestCase):
@@ -172,45 +185,55 @@ class AppliedUpdatesTests(unittest.TestCase):
 
 
 class ExpectationsTests(unittest.TestCase):
+    URL = 'https://pflmma.com/event/pfl-lyon'
+
     def proposal(self, **changes):
-        value = {'kind': 'update_event', 'event_id': 'pfl-lyon', 'updates': [{'field': 'event_date', 'proposed_value': '2026-12-20'}],
+        value = {'kind': 'update_event', 'event_id': 'pfl-lyon', 'source_url': self.URL,
+                 'updates': [{'field': 'event_date', 'proposed_value': '2026-12-20'}],
                  'expected_current': {'event_date': '2026-12-19'}}
         value.update(changes)
         return value
 
-    def test_expected_changes_are_computed_from_the_sent_report(self):
-        self.assertEqual(r.expectations({'proposals': [self.proposal()]}), {'pfl-lyon': {'changes': {'event_date': ('2026-12-19', '2026-12-20')}}})
+    def test_expected_changes_and_source_url_are_computed_from_the_sent_report(self):
+        self.assertEqual(r.expectations({'proposals': [self.proposal()]}),
+                         {'pfl-lyon': {'source_url': self.URL, 'changes': {'event_date': ('2026-12-19', '2026-12-20')}}})
         same = self.proposal(updates=[{'field': 'event_date', 'proposed_value': ' 2026-12-19 '}])
-        self.assertEqual(r.expectations({'proposals': [same]}), {'pfl-lyon': {'changes': {}}})
+        self.assertEqual(r.expectations({'proposals': [same]}), {'pfl-lyon': {'source_url': self.URL, 'changes': {}}})
+
+    def test_the_source_url_is_the_one_of_the_report_not_a_normalised_form(self):
+        stored = 'https://pflmma.com/event/pfl-lyon-2026'
+        self.assertEqual(r.expectations({'proposals': [self.proposal(source_url=stored)]})['pfl-lyon']['source_url'], stored)
 
     def test_an_unusable_report_is_refused_before_any_call(self):
         for report in ({}, {'proposals': None}, {'proposals': ['x']}, {'proposals': [self.proposal(event_id='')]},
                        {'proposals': [self.proposal(), self.proposal()]}, {'proposals': [self.proposal(updates=[])]},
+                       {'proposals': [self.proposal(source_url=None)]}, {'proposals': [self.proposal(source_url='  ')]},
+                       {'proposals': [{key: value for key, value in self.proposal().items() if key != 'source_url'}]},
                        {'proposals': [self.proposal(updates=[{'field': 'official', 'proposed_value': 'true'}])]},
                        {'proposals': [self.proposal(updates=[{'field': 'event_date', 'proposed_value': ' '}])]},
                        {'proposals': [self.proposal(expected_current=None)]}):
             with self.subTest(report=repr(report)[:60]):
-                with self.assertRaises(r.ReportShapeError):
+                with self.assertRaises(c.ReportShapeError):
                     r.expectations(report)
 
 
 class SummaryAndDiagnosticsTests(unittest.TestCase):
     def test_summary_and_exit_code_distinguish_every_outcome(self):
         entries = [{'classification': name} for name in ('published', 'already_done', 'review_required', 'disabled')]
-        self.assertEqual(r.exit_code_for({'publication_summary': r.summarize_publication(entries)}), 0)
+        self.assertEqual(c.exit_code_for({'publication_summary': c.summarize_publication(entries)}), 0)
         for name in ('failed', 'indeterminate', 'not_attempted'):
-            summary = r.summarize_publication(entries + [{'classification': name}])
-            self.assertEqual((summary[name], r.exit_code_for({'publication_summary': summary})), (1, 1))
-        self.assertEqual(r.summarize_publication([{}, {'classification': 'unknown'}])['indeterminate'], 2)
+            summary = c.summarize_publication(entries + [{'classification': name}])
+            self.assertEqual((summary[name], c.exit_code_for({'publication_summary': summary})), (1, 1))
+        self.assertEqual(c.summarize_publication([{}, {'classification': 'unknown'}])['indeterminate'], 2)
 
     def test_error_text_is_bounded_and_secret_like_values_are_removed(self):
         token = 'eyJhbGciOiJIUzI1NiJ9.' + 'a' * 40
-        info = r.error_info(RuntimeError('boom Bearer abc.def ' + token + ' sb_secret_abcdefgh12345 ' + 'x' * 500))
+        info = c.error_info(RuntimeError('boom Bearer abc.def ' + token + ' sb_secret_abcdefgh12345 ' + 'x' * 500))
         self.assertLessEqual(len(info['error']), 200)
         for secret in ('abc.def', token, 'sb_secret_abcdefgh12345'):
             self.assertNotIn(secret, info['error'])
         self.assertEqual((info['status'], info['error_type']), ('error', 'RuntimeError'))
-        self.assertNotIn('eyJ', r._bounded({'k': token}))
+        self.assertNotIn('eyJ', c.bounded({'k': token}))
 
 
 if __name__ == '__main__':
