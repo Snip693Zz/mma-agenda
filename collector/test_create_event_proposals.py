@@ -51,18 +51,16 @@ def test_past_or_incomplete_candidates_are_skipped():
 
 
 def test_missing_place_uses_placeholder():
-    disc = {'candidates': [cand('PFL Inconnu', '2027-02-01', 'pfl-inconnu', source='jsonld')]}
+    disc = {'candidates': [cand('PFL Inconnu', '2027-02-01', 'pfl-inconnu', source='boxemag_date')]}
     proposal = run(disc)['proposals'][0]
     assert proposal['place'] == 'Lieu à confirmer'
-    assert proposal['date_status'] == 'official'
+    assert proposal['date_status'] == 'provisional'
 
 
-def test_inferred_year_with_matching_weekday_is_not_proposed():
+def test_inferred_year_with_matching_weekday_remains_a_provisional_proposal():
     disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test-2027',
                                 source='visible_date+current_year_for_future', page='<p>FRI FEB 5</p>')]}
-    report = run(disc)
-    assert report['proposals'] == []
-    assert report['skipped'][0]['reason'] == 'date_provisoire'
+    assert run(disc)['proposals'][0]['date_status'] == 'provisional'
 
 
 def test_explicit_visible_year_is_an_official_date_source():
@@ -73,24 +71,19 @@ def test_explicit_visible_year_is_an_official_date_source():
 
 def test_missing_date_source_is_not_assumed_official():
     disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test')]}
-    report = run(disc)
-    assert report['proposals'] == []
-    assert report['skipped'][0]['reason'] == 'date_provisoire'
+    assert run(disc)['proposals'][0]['date_status'] == 'provisional'
 
 
-def test_inferred_year_without_or_with_wrong_weekday_is_not_proposed():
+def test_inferred_year_without_or_with_wrong_weekday_remains_provisional():
     no_page = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test-2027', source='url_year')]}
     wrong = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test-2027', source='url_year', page='<p>SAT FEB 5</p>')]}
-    assert run(no_page)['proposals'] == []
-    assert run(wrong)['proposals'] == []
-    assert all(item['reason'] == 'date_provisoire' for item in run(no_page)['skipped'] + run(wrong)['skipped'])
+    assert run(no_page)['proposals'][0]['date_status'] == 'provisional'
+    assert run(wrong)['proposals'][0]['date_status'] == 'provisional'
 
 
-def test_secondary_boxemag_date_is_not_sent_to_automatic_creation():
+def test_secondary_boxemag_date_remains_a_provisional_proposal():
     disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test', source='boxemag_date')]}
-    report = run(disc)
-    assert report['proposals'] == []
-    assert report['skipped'][0]['reason'] == 'date_provisoire'
+    assert run(disc)['proposals'][0]['date_status'] == 'provisional'
 
 
 def test_url_year_alias_is_recognised_as_existing_even_on_another_date():
