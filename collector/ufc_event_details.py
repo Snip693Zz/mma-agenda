@@ -80,11 +80,15 @@ def hero_instant(nodes):
     for parent in nodes:
         if not has(parent,'c-hero__bottom-text'):
             continue
-        for node in parent.nodes():
-            if node.attrs.get('data-timestamp') or re.search(r'\b\d{1,2}:\d{2}\s*(AM|PM)\b',node.text(),re.I):
-                candidates.append(node)
-    if not candidates:
-        raise ValueError('Zone horaire du héros introuvable')
+        timed = [node for node in parent.nodes()
+                 if re.search(r'\\b\\d{1,2}:\\d{2}\\s*(AM|PM)\\b', node.text(), re.I)]
+        timestamped = [node for node in timed if node.attrs.get('data-timestamp')]
+        if timestamped:
+            candidates.extend(timestamped)
+        elif timed:
+            candidates.append(min(timed, key=lambda node: len(node.text())))
+    if len(candidates) != 1:
+        raise ValueError('Zone horaire du héros absente ou ambiguë')
     return instant(candidates[0])
 
 def token(name):
