@@ -43,7 +43,7 @@ except ImportError:
 PFL_HOSTS = {'pflmma.com', 'www.pflmma.com'}
 TAG_RE = re.compile(r'<[^>]+>')
 NOISE = ('pfl record', 'career record', 'professional record', 'winner', 'method', 'round', 'time', 'faceoff', 'face-off')
-DATE_RE = re.compile(r'\b(\d{1,2})\s+(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(\d{4})\b', re.IGNORECASE)
+DATE_RE = re.compile(r'\\b(?:(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\s+)?(\\d{1,2})\\s+(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\\s+(\\d{4})\\b', re.IGNORECASE)
 MONTHS = {'janvier': 1, 'février': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7, 'août': 8, 'septembre': 9, 'octobre': 10, 'novembre': 11, 'décembre': 12}
 EN_DATE_RE = re.compile(r'\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})(?:,?\s+(20\d{2}))?\b', re.IGNORECASE)
 EN_MONTHS = {'JAN': 1, 'FEB': 2, 'MAR': 3, 'APR': 4, 'MAY': 5, 'JUN': 6, 'JUL': 7, 'AUG': 8, 'SEP': 9, 'OCT': 10, 'NOV': 11, 'DEC': 12}
@@ -103,12 +103,16 @@ def extract_event_date(html: str, source_url: str = '') -> str | None:
     if sum(n.tag == 'h1' for n in nodes) != 1:
         return None
     dates = set()
+    french_weekdays = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
     for node in nodes:
-        for day, month, year in DATE_RE.findall(getattr(node, 'text', '')):
+        for weekday, day, month, year in DATE_RE.findall(getattr(node, 'text', '')):
             try:
-                dates.add(dt.date(int(year), MONTHS[month.lower()], int(day)).isoformat())
+                candidate = dt.date(int(year), MONTHS[month.lower()], int(day))
             except (ValueError, KeyError):
                 return None
+            if weekday and french_weekdays[candidate.weekday()] != weekday.lower():
+                return None
+            dates.add(candidate.isoformat())
     english_dates = set()
     for node in nodes:
         for weekday, month_text, day_text, year_text in EN_DATE_RE.findall(getattr(node, 'text', '')):
