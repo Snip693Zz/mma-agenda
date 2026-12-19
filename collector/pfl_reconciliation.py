@@ -135,7 +135,7 @@ def extract_event_date(html: str, source_url: str = '') -> str | None:
     except ValueError:
         return None
     slug = urlsplit(source_url or '').path.rstrip('/').split('/')[-1]
-    slug_year = re.search(r'-(20\\d{2})
+    slug_year = re.search(r'-(20\d{2})$', slug)
     if weekday and weekdays[candidate.weekday()] != weekday:
         return None
     return candidate.isoformat()
