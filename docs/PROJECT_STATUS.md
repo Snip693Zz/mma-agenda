@@ -622,7 +622,7 @@ Les contrôles en lecture seule ont relevé des permissions atypiques sur certai
 ### Référence GitHub vérifiée
 
 - `main` était au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`, fusion de la PR #112, datée du 19 décembre 2026 à 14:31:37 UTC.
-- Les seules PR ouvertes relevées sont #109 et #119 ; toutes deux sont en brouillon et non fusionnées. Leurs changements ne font donc pas partie de `main`.
+- Au relevé initial de cette section, les PR ouvertes identifiées étaient #109 et #119 ; toutes deux étaient en brouillon et non fusionnées. La PR documentaire #121 a été ouverte ensuite sur la branche dédiée et reste elle aussi en brouillon. Les changements de ces PR ne font pas partie de `main`.
 - La PR #109 concerne notamment la publication atomique des positions PFL et modifie des modules de collecte, un workflow, des tests et une proposition SQL. Son périmètre et ses conséquences doivent être examinés séparément.
 - La PR #119 concerne le retrait de l'affichage public des rapports PFL. Elle est documentaire / interface et reste non fusionnée au relevé.
 - Cette consolidation documentaire ne valide ni la fusion de ces PR ni une publication PFL en production.
@@ -662,6 +662,7 @@ Ce document est un référentiel initial fondé sur les preuves disponibles dans
 ### Référence et périmètre
 
 - Code audité : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`.
+- PR #121 : ouverte et en brouillon, branche `docs/source-management-reference-20261219`, tête documentaire actualisée après cet audit ; aucune fusion.
 - Référentiel détaillé : [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), section 14.
 - Audit en lecture seule des fichiers UFC/PFL, des workflows et de journaux GitHub Actions. Aucun code, test, workflow, secret, permission, migration ou donnée Supabase n'a été modifié.
 - Le relevé agrégé Supabase communiqué par Perplexity (dont 373 propositions et 89 combattants) n'a pas été intégralement revérifié indépendamment ; ces chiffres restent attribués à ce relevé.
