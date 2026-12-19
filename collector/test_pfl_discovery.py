@@ -40,6 +40,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(metadata['status'], 'metadata_found')
         self.assertEqual(metadata['title'], 'PFL Lyon')
         self.assertEqual(metadata['date'], '2026-12-11')
+        self.assertEqual(metadata['date_source'], 'jsonld')
         self.assertEqual(metadata['place'], 'Lyon, France')
 
     def test_missing_jsonld_and_html_metadata_requires_review(self):
