@@ -152,7 +152,8 @@ class AppliedUpdatesTests(unittest.TestCase):
         self.assertEqual(r.inspect_outcome(
             published(applied_updates=[{'field': 'place', 'from': None, 'to': 'Lyon'}]), PID, wrong_expected),
             ('indeterminate', 'published_updates_mismatch'))
-        self.assertEqual(r.inspect_outcome(response, PID, None),
+        null_response = published(applied_updates=[{'field': 'place', 'from': None, 'to': 'Lyon'}])
+        self.assertEqual(r.inspect_outcome(null_response, PID, None),
                          ('indeterminate', 'published_updates_mismatch'))
 
 
