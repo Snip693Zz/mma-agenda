@@ -197,19 +197,22 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
             continue
         evidence_status, evidence_reason = _evidence_summary(entry)
         if not publish:
-            events.append(_event_result(event_id, "preview",
-                                        reason=None, agenda_writes=False,
-                                        result={"planned_new_fights": len(plan.get("new_fights") or []),
-                                                "planned_repositioned_fights": len(plan.get("position_updates") or []),
-                                                "source_evidence_status": evidence_status}))
+            preview = _event_result(event_id, "preview", agenda_writes=False)
+            preview.update({
+                "planned_new_fights": len(plan.get("new_fights") or []),
+                "planned_repositioned_fights": len(plan.get("position_updates") or []),
+                "source_evidence_status": evidence_status,
+            })
+            events.append(preview)
             continue
         if evidence_status != "verified":
-            events.append(_event_result(event_id, "blocked",
-                                        reason="source_evidence_not_verified",
-                                        classification="review_required", phase="not_launched",
-                                        agenda_writes=False,
-                                        result={"source_evidence_status": evidence_status,
-                                                "source_evidence_reason": evidence_reason}))
+            blocked_event = _event_result(event_id, "blocked",
+                                          reason="source_evidence_not_verified",
+                                          classification="review_required", phase="not_launched",
+                                          agenda_writes=False)
+            blocked_event.update({"source_evidence_status": evidence_status,
+                                  "source_evidence_reason": evidence_reason})
+            events.append(blocked_event)
             continue
         prepared.append((entry, event_id))
 
@@ -319,6 +322,8 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
         outcome, status = "publication_state_unknown", "publication_state_unknown"
     elif errors or summary["not_attempted"]:
         outcome, status = ("partial", "partial") if published else ("error", "error")
+    elif published and blocked:
+        outcome, status = "partial", "partial"
     elif blocked:
         outcome, status = "publication_blocked", "blocked"
     elif published:
@@ -400,6 +405,8 @@ def main() -> int:
             "status": outcome, "outcome": outcome, "exit_code": 1,
             "error_kind": type(error).__name__, "reason": contract.scrub(error, 300),
             "publish_requested": bool(args.publish),
+            "database_writes": None if state_view["state"] == "publication_state_unknown" else False,
+            "automatic_publication": None if state_view["state"] == "publication_state_unknown" else False,
         })
         result.update(state_view)
         contract.write_report(target, result)
