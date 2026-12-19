@@ -11,9 +11,9 @@ def cand(title, date, slug, proposal='new_candidate', source='', page=''):
     return {'source_url': url, 'proposal': proposal, 'page_html': page, 'metadata': {'title': title, 'date': date, 'url': url, 'date_source': source}}
 
 DISCOVERY = {'candidates': [
-    cand('PFL MENA 12', '2026-12-11', 'pflmena-12', source='visible_date+current_year_for_future', page='<h2>PFL MENA 12</h2><p>FRI DEC 11</p>'),
-    cand('PFL Africa: Kigali', '2026-12-12', 'pfl-africa-kigali-2026', source='url_year', page='<h2>PFL Africa Kigali</h2><p>SAT DEC 12</p>'),
-    cand('PFL Lyon', '2026-12-19', 'pfl-lyon-2026', 'new_candidate', 'url_year', '<p>SAT DEC 19</p>'),
+    cand('PFL MENA 12', '2026-12-11', 'pflmena-12', source='jsonld', page='<h2>PFL MENA 12</h2><p>FRI DEC 11</p>'),
+    cand('PFL Africa: Kigali', '2026-12-12', 'pfl-africa-kigali-2026', source='jsonld', page='<h2>PFL Africa Kigali</h2><p>SAT DEC 12</p>'),
+    cand('PFL Lyon', '2026-12-19', 'pfl-lyon-2026', 'new_candidate', 'jsonld', '<p>SAT DEC 19</p>'),
 ]}
 EXISTING = [{'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-lyon', 'official_card_url': '', 'event_date': '2026-12-19'}]
 
@@ -51,26 +51,40 @@ def test_past_or_incomplete_candidates_are_skipped():
 
 
 def test_missing_place_uses_placeholder():
-    disc = {'candidates': [cand('PFL Inconnu', '2027-02-01', 'pfl-inconnu', source='boxemag')]}
+    disc = {'candidates': [cand('PFL Inconnu', '2027-02-01', 'pfl-inconnu', source='jsonld')]}
     proposal = run(disc)['proposals'][0]
     assert proposal['place'] == 'Lieu à confirmer'
-    assert proposal['date_status'] == 'provisional'
+    assert proposal['date_status'] == 'official'
 
 
-def test_inferred_year_with_matching_weekday_remains_provisional():
-    assert {p['date_status'] for p in run()['proposals']} == {'provisional'}
+def test_inferred_year_with_matching_weekday_is_not_proposed():
+    disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test-2027',
+                                source='visible_date+current_year_for_future', page='<p>FRI FEB 5</p>')]}
+    report = run(disc)
+    assert report['proposals'] == []
+    assert report['skipped'][0]['reason'] == 'date_provisoire'
 
 
 def test_missing_date_source_is_not_assumed_official():
     disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test')]}
-    assert run(disc)['proposals'][0]['date_status'] == 'provisional'
+    report = run(disc)
+    assert report['proposals'] == []
+    assert report['skipped'][0]['reason'] == 'date_provisoire'
 
 
-def test_inferred_year_without_or_with_wrong_weekday_is_provisional():
+def test_inferred_year_without_or_with_wrong_weekday_is_not_proposed():
     no_page = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test-2027', source='url_year')]}
     wrong = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test-2027', source='url_year', page='<p>SAT FEB 5</p>')]}
-    assert run(no_page)['proposals'][0]['date_status'] == 'provisional'
-    assert run(wrong)['proposals'][0]['date_status'] == 'provisional'
+    assert run(no_page)['proposals'] == []
+    assert run(wrong)['proposals'] == []
+    assert all(item['reason'] == 'date_provisoire' for item in run(no_page)['skipped'] + run(wrong)['skipped'])
+
+
+def test_secondary_boxemag_date_is_not_sent_to_automatic_creation():
+    disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test', source='boxemag_date')]}
+    report = run(disc)
+    assert report['proposals'] == []
+    assert report['skipped'][0]['reason'] == 'date_provisoire'
 
 
 def test_url_year_alias_is_recognised_as_existing_even_on_another_date():
