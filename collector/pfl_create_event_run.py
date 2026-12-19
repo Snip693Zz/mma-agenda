@@ -127,6 +127,7 @@ def run(client, discovery: dict, listing_html: str, existing: list, *, record: b
     report['generated_at'] = now.isoformat()
     result = {'mode': 'pfl_create_event_run', 'record': record, 'publish': bool(record and publish),
               'summary': report['summary'], 'recorded': None, 'published': [],
+              'publication_skipped_provisional': 0,
               'publication_summary': contract.summarize_publication([])}
     if trace is not None:
         trace['partial_result'] = result
@@ -149,9 +150,16 @@ def run(client, discovery: dict, listing_html: str, existing: list, *, record: b
     if not publish or not proposal_ids:
         return report, result
     mapping = contract.lookup_proposals(client, proposal_ids, recorded['run_id'], expected, PROPOSAL_KIND)
+    eligible_event_ids = {item['event_id'] for item in report['proposals']
+                          if item.get('date_status') == 'official'}
+    eligible_proposal_ids = [proposal_id for proposal_id in proposal_ids
+                             if mapping.get(proposal_id) in eligible_event_ids]
+    result['publication_skipped_provisional'] = len(proposal_ids) - len(eligible_proposal_ids)
+    if not eligible_proposal_ids:
+        return report, result
     if trace is not None:
-        trace['publication_prepared'] = len(proposal_ids)  # identifiants valides a publier, aucun appel encore emis
-    contract.publish_all(client, PUBLISH_FUNCTION, proposal_ids,
+        trace['publication_prepared'] = len(eligible_proposal_ids)  # seules les dates officielles sont admissibles
+    contract.publish_all(client, PUBLISH_FUNCTION, eligible_proposal_ids,
                          lambda row, proposal_id: inspect_publication(row, proposal_id, expected, mapping),
                          result, trace, checkpoint)
     return report, result
@@ -196,7 +204,9 @@ def main() -> int:
                           'published': summary['published'], 'already_done': summary['already_done'],
                           'review_required': summary['review_required'], 'disabled': summary['disabled'],
                           'failed': summary['failed'], 'indeterminate': summary['indeterminate'],
-                          'not_attempted': summary['not_attempted'], 'state': result['state'],
+                          'not_attempted': summary['not_attempted'],
+                          'provisional_not_published': result.get('publication_skipped_provisional', 0),
+                          'state': result['state'],
                           'results': [(p.get('result') or {}).get('status') for p in result['published']]},
                          ensure_ascii=False))
 
