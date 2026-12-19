@@ -81,7 +81,7 @@ def hero_instant(nodes):
         if not has(parent,'c-hero__bottom-text'):
             continue
         timed = [node for node in parent.nodes()
-                 if re.search(r'\\b\\d{1,2}:\\d{2}\\s*(AM|PM)\\b', node.text(), re.I)]
+                 if re.search(r'\b\d{1,2}:\d{2}\s*(AM|PM)\b', node.text(), re.I)]
         timestamped = [node for node in timed if node.attrs.get('data-timestamp')]
         if timestamped:
             candidates.extend(timestamped)
