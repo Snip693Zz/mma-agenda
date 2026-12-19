@@ -701,3 +701,44 @@ Les comptages Supabase annoncés par Perplexity — notamment 373 propositions e
 4. Concevoir une isolation des erreurs PFL par événement compatible avec l'intégrité transactionnelle.
 5. Cartographier séparément les fonctions SQL et les PR #109 et #119 avant toute décision concernant la publication PFL ou l'interface publique.
 6. Ne pas fusionner la PR #121 automatiquement : la revue finale du diff et des contrôles reste nécessaire.
+
+## 25. Vérifié — revue finale de la PR #109 et contrôle Supabase ciblé (20 décembre 2026)
+
+### Référence GitHub et état des PR
+
+- `main` est au commit `1498e253acb67475d7f687687c920ef27c263e3e`, issu de la PR #122 (fiabilité des dates UFC/PFL).
+- La PR #109, « feat(pfl): publish complete card positions atomically », est ouverte, en brouillon et non fusionnée. Sa tête est `987d8b89b4707a98cdce04d1cbf1fa53ce5f227c` ; sa base est le commit courant de `main`. GitHub la signale comme fusionnable. Elle contient 62 commits et 20 fichiers modifiés (5 890 ajouts, 26 suppressions).
+- Aucune revue soumise ni aucun fil de revue en ligne n'a été retourné par GitHub lors du contrôle.
+- Les quatre contrôles PR associés à la tête `987d8b89` ont réussi : tests PFL isolés, régressions PFL, vérification navigateur de l'agenda et tests du collecteur.
+- Les journaux contrôlés indiquent 982 tests et 1 285 sous-tests réussis dans les suites Python concernées, l'intégration PostgreSQL 17 réussie sur PostgreSQL 17.12 et 8 tests Playwright réussis. Ces résultats portent sur les environnements CI, pas sur Supabase de production.
+- Le workflow indépendant « Découverte MMA - test sans écriture », run `50554598937`, était encore en cours lors du dernier contrôle. Il ne fait pas partie des quatre vérifications PR ci-dessus.
+- La PR #119 reste ouverte et en brouillon. La PR #121 a été fusionnée le 19 décembre ; la PR temporaire #123 a été fermée sans fusion.
+
+La description de la PR #109 est en retard sur son code : elle cite encore l'ancien commit `e8cf553f8784a0e8f2bb958743d5e3e12627e0c5` et les résultats de tests correspondants. La tête actuelle est `987d8b89`. La description n'a pas été modifiée pendant cette mission.
+
+### Revue technique de la PR #109
+
+- La découverte navigateur calcule des empreintes SHA-256 du HTML après expurgation des éléments sensibles. Le rapprochement Python recalcule les empreintes, contrôle les métadonnées et ne qualifie les preuves de `verified` qu'en cas de concordance.
+- Le plan de positions est construit sans écriture. Les identités ambiguës, les collisions ou les cas où l'ancienne clé ASCII ne représente pas fidèlement les noms bloquent le plan. Les tests couvrent notamment les variantes accentuées et les collisions de clés.
+- Le SQL proposé revérifie le rapport enregistré, son empreinte et sa fraîcheur, la source officielle, le snapshot des cartes et des combats, les doublons et les positions finales. Il applique les ajouts et déplacements dans une transaction PostgreSQL, avec journalisation et idempotence.
+- La fonction proposée est `SECURITY DEFINER`, fixe `search_path` à une valeur vide, fixe le fuseau à UTC et limite l'attente de verrou à trois secondes. La politique de publication est créée désactivée par défaut ; l'exécution de la fonction est accordée à `service_role` seulement dans le SQL proposé.
+- Le SQL utilise encore la normalisation ASCII historique. Le planificateur Python bloque les cas où cette clé n'est pas une représentation fidèle et bijective des identités de l'événement. Cette protection est testée, mais l'unification complète des règles Python/SQL reste un chantier distinct.
+- La fonction prend des verrous de table `SHARE ROW EXCLUSIVE` sur six tables. Cela protège la séquence transactionnelle mais peut bloquer temporairement d'autres écritures sur ces tables, y compris pour d'autres organisations. Les tests actuels ne constituent pas un test de charge ou de concurrence en production.
+- En cas de résultat RPC incertain, le publieur Python arrête les appels de publication suivants de cette même exécution, les marque non tentés et ne relance pas aveuglément. Les deux étapes PFL suivantes du workflow (`pfl_publisher.py` et `pfl_fallback_sync.py`) sont actuellement neutralisées dans le code examiné ; elles ne publient ni ne synchronisent de données.
+
+Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette conclusion ne vaut ni validation de production ni autorisation de fusion ou d'activation.
+
+### Supabase de production — vérification en lecture seule du 20 décembre
+
+- Une requête de catalogue exécutée en lecture seule sur le projet `mma-agenda` (PostgreSQL 17.11) n'a trouvé ni la table `public.pfl_position_publication_policy` ni la fonction `public.publish_pfl_position_reconciliation_v1(uuid,text,boolean)`.
+- En conséquence, aucun propriétaire ni droit d'exécution effectif ne peut être vérifié pour cette fonction : elle n'existe pas dans le catalogue au moment du contrôle.
+- Le fichier SQL reste une proposition dans la branche de la PR #109. Aucune migration, table, fonction, politique, variable, donnée ou publication de production n'a été modifiée pendant cette mission.
+- La valeur de la variable GitHub Actions `PFL_POSITION_PUBLISH` n'a pas pu être vérifiée. Ne pas l'activer : si elle vaut `true` alors que la fonction reste absente, l'appel RPC du workflow échouera. Le mode prévisualisation est sélectionné lorsque la variable n'est pas exactement `true`.
+
+### Conclusion et point de reprise
+
+1. Conserver la PR #109 ouverte et en brouillon. Les contrôles CI sont verts, mais la dépendance SQL de production est absente.
+2. Avant toute fusion, vérifier dans GitHub que `PFL_POSITION_PUBLISH` est absente ou désactivée ; cette vérification reste à faire.
+3. Traiter séparément la migration SQL : comparaison au schéma réel, vérification du propriétaire et des droits effectifs, revue du verrouillage global et autorisation explicite avant toute application.
+4. Mettre à jour la description de la PR #109 pour qu'elle cite la tête `987d8b89` et les résultats actuels.
+5. Reprendre ensuite la revue de la PR #119 et les autres chantiers de la feuille de route. Ne pas confondre l'intégration de #121 et #122 avec la fusion de #109 ou #119.
