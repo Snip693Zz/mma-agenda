@@ -18,7 +18,7 @@ class ScopedMetadataTests(unittest.TestCase):
             URL, 'https://pflmma.com/event/2018-pfl-1', 'https://pflmma.com/event/pflmena-12'])
 
     def test_scoped_title_not_banner(self):
-        result = extract_scoped_metadata(page(), URL)
+        result = extract_scoped_metadata(page('SAT DEC 19 2026'), URL)
         self.assertEqual(result['title'], 'PFL Test')
         self.assertEqual(result['date'], '2026-12-19')
         self.assertEqual(result['start_at'], '')
@@ -36,10 +36,10 @@ class ScopedMetadataTests(unittest.TestCase):
         self.assertEqual(result['reason'], 'event_year_missing_or_ambiguous')
 
     def test_weekday_mismatch(self):
-        self.assertEqual(extract_scoped_metadata(page('FRI DEC 19'), URL)['reason'], 'event_weekday_mismatch')
+        self.assertEqual(extract_scoped_metadata(page('FRI DEC 19 2026'), URL)['reason'], 'event_weekday_mismatch')
 
     def test_invalid_date(self):
-        self.assertEqual(extract_scoped_metadata(page('FEB 30'), URL)['reason'], 'event_date_invalid')
+        self.assertEqual(extract_scoped_metadata(page('FEB 30 2026'), URL)['reason'], 'event_date_invalid')
 
     def test_wrong_event_date_rejected(self):
         html = '<h2 class="event-info-title">PFL Test</h2><h2 class="event-sticky-title">PFL Lyon | SAT DEC 19</h2>'
