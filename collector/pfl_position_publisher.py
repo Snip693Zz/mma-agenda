@@ -216,7 +216,9 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
                                   "source_evidence_reason": evidence_reason})
             events.append(blocked_event)
             continue
-        prepared.append((entry, event_id))
+        event_index = len(events)
+        events.append(None)
+        prepared.append((entry, event_id, event_index))
 
     result = {
         "mode": "pfl_position_publication", "run_id": run_id,
@@ -225,7 +227,7 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
     trace["publication_prepared"] = len(prepared)
     trace["partial_result"] = result
 
-    for index, (entry, event_id) in enumerate(prepared):
+    for index, (entry, event_id, event_index) in enumerate(prepared):
         try:
             query = client.rpc(
                 "publish_pfl_position_reconciliation_v1",
@@ -237,7 +239,7 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
                                    agenda_writes=False, journal_writes=False,
                                    failure_kind="rpc_not_built")
             result["published"].append(failed)
-            result["events"].append(failed)
+            result["events"][event_index] = failed
             continue
 
         try:
@@ -248,14 +250,14 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
                                    agenda_writes=False, journal_writes=False,
                                    failure_kind="checkpoint_not_saved")
             result["published"].append(failed)
-            result["events"].append(failed)
-            for _later_entry, later_id in prepared[index + 1:]:
+            result["events"][event_index] = failed
+            for _later_entry, later_id, later_index in prepared[index + 1:]:
                 not_attempted = _event_result(later_id, "not_attempted",
                                               reason="halted_after_checkpoint_failure",
                                               classification="not_attempted", phase="not_attempted",
                                               failure_kind="halted_after_checkpoint_failure")
                 result["published"].append(not_attempted)
-                result["events"].append(not_attempted)
+                result["events"][later_index] = not_attempted
             raise
 
         trace["publication_rpc_executions_started"] += 1
@@ -269,14 +271,14 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
                                     classification="indeterminate", phase="indeterminate",
                                     failure_kind="exception_after_launch")
             result["published"].append(unknown)
-            result["events"].append(unknown)
-            for _later_entry, later_id in prepared[index + 1:]:
+            result["events"][event_index] = unknown
+            for _later_entry, later_id, later_index in prepared[index + 1:]:
                 not_attempted = _event_result(later_id, "not_attempted",
                                               reason="halted_after_indeterminate_result",
                                               classification="not_attempted", phase="not_attempted",
                                               failure_kind="halted_after_indeterminate_result")
                 result["published"].append(not_attempted)
-                result["events"].append(not_attempted)
+                result["events"][later_index] = not_attempted
             break
 
         try:
@@ -289,14 +291,14 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
                                     failure_kind="rpc_response_invalid",
                                     result={"response": contract.bounded(raw, 500)})
             result["published"].append(unknown)
-            result["events"].append(unknown)
-            for _later_entry, later_id in prepared[index + 1:]:
+            result["events"][event_index] = unknown
+            for _later_entry, later_id, later_index in prepared[index + 1:]:
                 not_attempted = _event_result(later_id, "not_attempted",
                                               reason="halted_after_indeterminate_result",
                                               classification="not_attempted", phase="not_attempted",
                                               failure_kind="halted_after_indeterminate_result")
                 result["published"].append(not_attempted)
-                result["events"].append(not_attempted)
+                result["events"][later_index] = not_attempted
             break
 
         status = outcome["status"]
@@ -311,7 +313,7 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
         confirmed = {**outcome, "event_id": event_id,
                      "classification": classification, "phase": phase}
         result["published"].append(confirmed)
-        result["events"].append(confirmed)
+        result["events"][event_index] = confirmed
 
     summary = _summary(result["events"])
     state_view = contract.trace_view(trace)
