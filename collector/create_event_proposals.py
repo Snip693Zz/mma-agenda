@@ -23,7 +23,7 @@ MONTHS = {m: i for i, m in enumerate(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
 SKIP = {'buy tickets', 'view results', 'matchups', 'where to watch', 'event highlights'}
 OFFICIAL_DATE_SOURCES = {
     'jsonld', 'time_datetime', 'official_page',
-    'html_time_datetime', 'scoped_html_explicit_year', 'explicit_full_date',
+    'html_time_datetime', 'scoped_html_explicit_year', 'visible_date+explicit_year', 'explicit_full_date',
 }
 ORG_PREFIX = {'PFL': 'pfl'}
 SITE_SUFFIX = re.compile(r'\s*[|\u2013\u2014-]\s*(?:Professional Fighters League|PFL(?: MMA)?)\s*$', re.IGNORECASE)
@@ -133,6 +133,9 @@ def build_proposals(discovery: dict, listing_html: str, existing: list[dict], or
         place = find_place(places, date, title)
         source = meta.get('date_source') or ''
         status = date_status(source, item.get('page_html') or item.get('card_html') or '', date)
+        if status != 'official':
+            skipped.append({'source_url': url, 'reason': 'date_provisoire', 'date_source': source or 'unknown'})
+            continue
         proposals.append({
             'kind': 'create_event', 'org': org, 'event_id': event_id(org, url), 'source_url': url,
             'source_kind': 'official', 'title': title, 'date': date,
