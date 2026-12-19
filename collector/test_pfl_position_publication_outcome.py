@@ -25,22 +25,33 @@ WORKFLOW = ROOT / ".github" / "workflows" / "daily-refresh.yml"
 
 
 class FakeRpc:
-    def __init__(self, response=None, error=None):
-        self.response = response if response is not None else [{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
-                                       "new_fights": 1, "repositioned_fights": 2,
-                                       "final_positions_unique": True, "agenda_writes": True,
-                                       "journal_writes": True}]
-        self.error = error
+    def __init__(self, response=None, error=None, *, responses=None, errors=None, rpc_error=None):
+        default = [{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+                    "new_fights": 1, "repositioned_fights": 2,
+                    "final_positions_unique": True, "agenda_writes": True,
+                    "journal_writes": True}]
+        self.responses = responses if responses is not None else [response if response is not None else default]
+        self.errors = errors if errors is not None else [error]
+        self.rpc_error = rpc_error
         self.calls = []
+        self.execute_calls = 0
+        self.current_response = None
+        self.current_error = None
 
     def rpc(self, name, args):
+        index = len(self.calls)
         self.calls.append((name, args))
+        if self.rpc_error:
+            raise self.rpc_error
+        self.current_response = self.responses[min(index, len(self.responses) - 1)]
+        self.current_error = self.errors[min(index, len(self.errors) - 1)] if self.errors else None
         return self
 
     def execute(self):
-        if self.error:
-            raise self.error
-        return type("Response", (), {"data": self.response})()
+        self.execute_calls += 1
+        if self.current_error:
+            raise self.current_error
+        return type("Response", (), {"data": self.current_response})()
 
 
 def evidence(status="verified"):
@@ -72,7 +83,7 @@ class PublicationOutcomeTests(unittest.TestCase):
     def test_exit_codes_distinguish_success_blocked_and_technical_failure(self):
         self.assertEqual([exit_code_for(name) for name in ("preview", "published", "no_change")], [0, 0, 0])
         self.assertEqual(exit_code_for("publication_blocked"), 2)
-        self.assertEqual([exit_code_for(name) for name in ("partial", "error", "stopped", "inconnu")], [1, 1, 1, 1])
+        self.assertEqual([exit_code_for(name) for name in ("partial", "error", "publication_state_unknown", "stopped", "inconnu")], [1, 1, 1, 1, 1])
 
     def test_successful_publication_is_reported_as_published_with_exit_zero(self):
         self.assert_outcome(run(FakeRpc(), report(entry()), publish=True), "published", 0)
@@ -131,8 +142,11 @@ class PublicationOutcomeTests(unittest.TestCase):
         partial = run(FakeRpc(), report(entry(), entry("pfl-event-2", evidence_status="absent")), publish=True)
         self.assert_outcome(partial, "partial", 1)
         failing = run(FakeRpc(error=RuntimeError("réseau")), report(entry()), publish=True)
-        self.assert_outcome(failing, "error", 1)
-        self.assertIs(failing["events"][0]["agenda_writes"], False)
+        self.assert_outcome(failing, "publication_state_unknown", 1)
+        self.assertEqual(failing["state"], "publication_state_unknown")
+        self.assertIsNone(failing["database_writes"])
+        self.assertNotIn("agenda_writes", failing["events"][0])
+        self.assertNotIn("journal_writes", failing["events"][0])
 
 
 class TempDirTestCase(unittest.TestCase):
@@ -172,6 +186,15 @@ class CommandLineTests(TempDirTestCase):
         self.assertEqual((code, result["outcome"]), (0, "published"))
         code, result = self.run_cli(report(entry(plan_status="no_changes")), "--publish", client=FakeRpc())
         self.assertEqual((code, result["outcome"]), (0, "no_change"))
+
+    def test_cli_records_uncertain_state_after_rpc_exception(self):
+        code, result = self.run_cli(report(entry()), "--publish",
+                                    client=FakeRpc(error=RuntimeError("réseau")))
+        self.assertEqual(code, 1)
+        self.assertEqual(result["outcome"], "publication_state_unknown")
+        self.assertEqual(result["state"], "publication_state_unknown")
+        self.assertIsNone(result["database_writes"])
+        self.assertNotIn("agenda_writes", result["events"][0])
 
     def test_cli_returns_one_for_unreadable_or_invalid_reports(self):
         code, result = self.run_cli("{pas du json", "--publish")
@@ -258,11 +281,12 @@ class RpcContractTests(unittest.TestCase):
         for response in invalid_responses:
             with self.subTest(response=response):
                 result = run(FakeRpc(response=response), report(entry()), publish=True)
-                self.assert_outcome(result, "error", 1)
+                self.assert_outcome(result, "publication_state_unknown", 1)
                 self.assertEqual(result["published_events"], 0)
-                self.assertIs(result["database_writes"], False)
+                self.assertIsNone(result["database_writes"])
                 self.assertEqual(result["events"][0]["event_id"], "pfl-event-1")
-                self.assertEqual(result["events"][0]["status"], "error")
+                self.assertEqual(result["events"][0]["status"], "publication_state_unknown")
+                self.assertNotIn("agenda_writes", result["events"][0])
 
     def test_valid_sql_refusals_remain_business_blocks(self):
         for status in ("review_required", "disabled"):
@@ -273,6 +297,59 @@ class RpcContractTests(unittest.TestCase):
                 self.assert_outcome(result, "publication_blocked", 2)
                 self.assertEqual(result["events"][0]["event_id"], "pfl-event-1")
                 self.assertIs(result["database_writes"], False)
+
+    def test_uncertain_rpc_exception_stops_later_events_without_false_write_flags(self):
+        client = FakeRpc(responses=[
+            [{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+              "new_fights": 1, "repositioned_fights": 0, "final_positions_unique": True,
+              "agenda_writes": True, "journal_writes": True}],
+            [{"status": "published", "event_id": "pfl-event-2", "run_id": "run-123",
+              "new_fights": 1, "repositioned_fights": 0, "final_positions_unique": True,
+              "agenda_writes": True, "journal_writes": True}],
+        ], errors=[RuntimeError("réponse réseau perdue"), None])
+        result = run(client, report(entry(), entry("pfl-event-2")), publish=True)
+        self.assert_outcome(result, "publication_state_unknown", 1)
+        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(client.execute_calls, 1)
+        self.assertEqual(result["events"][0]["status"], "publication_state_unknown")
+        self.assertEqual(result["events"][1]["status"], "not_attempted")
+        self.assertNotIn("agenda_writes", result["events"][0])
+        self.assertNotIn("journal_writes", result["events"][0])
+        self.assertIsNone(result["database_writes"])
+
+    def test_malformed_first_response_stops_the_remaining_batch(self):
+        client = FakeRpc(responses=[[], [{"status": "published"}]])
+        result = run(client, report(entry(), entry("pfl-event-2")), publish=True)
+        self.assert_outcome(result, "publication_state_unknown", 1)
+        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(result["events"][1]["status"], "not_attempted")
+        self.assertEqual(result["events"][0]["failure_kind"], "rpc_response_invalid")
+
+    def test_explicit_sql_refusal_does_not_stop_later_event_publication(self):
+        client = FakeRpc(responses=[
+            [{"status": "review_required", "reason": "snapshot_changed",
+              "agenda_writes": False, "journal_writes": False}],
+            [{"status": "published", "event_id": "pfl-event-2", "run_id": "run-123",
+              "new_fights": 1, "repositioned_fights": 0, "final_positions_unique": True,
+              "agenda_writes": True, "journal_writes": True}],
+        ])
+        result = run(client, report(entry(), entry("pfl-event-2")), publish=True)
+        self.assert_outcome(result, "partial", 1)
+        self.assertEqual(len(client.calls), 2)
+        self.assertEqual(result["events"][0]["status"], "review_required")
+        self.assertEqual(result["events"][1]["status"], "published")
+
+    def test_checkpoint_failure_prevents_execute_and_marks_remaining_events_not_attempted(self):
+        trace = publisher.contract.new_trace()
+        client = FakeRpc()
+        with self.assertRaises(publisher.contract.CheckpointError):
+            run(client, report(entry(), entry("pfl-event-2")), publish=True, trace=trace,
+                checkpoint=lambda _step, _event_id: "OSError")
+        self.assertEqual(len(client.calls), 1)  # RPC query construit, mais aucun execute()
+        self.assertEqual(client.execute_calls, 0)
+        self.assertEqual(trace["partial_result"]["published"][0]["failure_kind"], "checkpoint_not_saved")
+        self.assertEqual(trace["partial_result"]["published"][1]["classification"], "not_attempted")
+        self.assertEqual(publisher.contract.trace_view(trace)["state"], "no_write_possible")
 
     def test_valid_publication_keeps_the_requested_event_id(self):
         client = FakeRpc([{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
