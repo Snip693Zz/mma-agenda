@@ -60,7 +60,10 @@ def test_preview_is_local_and_does_not_call_database():
 
 
 def test_publish_calls_transaction_function_with_apply():
-    client = FakeRpc([{"status": "published", "agenda_writes": True}])
+    client = FakeRpc([{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+                              "new_fights": 1, "repositioned_fights": 2,
+                              "final_positions_unique": True, "agenda_writes": True,
+                              "journal_writes": True}])
     result = run(client, sample_report(), publish=True)
 
     assert result["status"] == "published"
@@ -129,7 +132,10 @@ def test_publish_refuses_event_without_verified_evidence_and_never_calls_databas
         "not_an_object": "verified",
     }
     for name, evidence in cases.items():
-        client = FakeRpc([{"status": "published", "agenda_writes": True}])
+        client = FakeRpc([{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+                              "new_fights": 1, "repositioned_fights": 2,
+                              "final_positions_unique": True, "agenda_writes": True,
+                              "journal_writes": True}])
         report = sample_report()
         report["reports"][0]["source_evidence"] = evidence
         result = run(client, report, publish=True)
@@ -143,7 +149,10 @@ def test_publish_refuses_event_without_verified_evidence_and_never_calls_databas
 
 
 def test_publish_refuses_event_when_evidence_key_is_missing():
-    client = FakeRpc([{"status": "published", "agenda_writes": True}])
+    client = FakeRpc([{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+                              "new_fights": 1, "repositioned_fights": 2,
+                              "final_positions_unique": True, "agenda_writes": True,
+                              "journal_writes": True}])
     report = sample_report()
     del report["reports"][0]["source_evidence"]
     result = run(client, report, publish=True)
@@ -185,7 +194,10 @@ def test_preview_reports_evidence_status_without_blocking():
 
 
 def test_only_events_with_verified_evidence_reach_the_database():
-    client = FakeRpc([{"status": "published", "agenda_writes": True}])
+    client = FakeRpc([{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+                              "new_fights": 1, "repositioned_fights": 2,
+                              "final_positions_unique": True, "agenda_writes": True,
+                              "journal_writes": True}])
     report = sample_report()
     second = {
         "event_id": "pfl-event-2",

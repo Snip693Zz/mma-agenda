@@ -34,10 +34,78 @@ def exit_code_for(outcome: str) -> int:
     return OUTCOME_EXIT_CODES.get(outcome, 1)
 
 
-def _first_row(data):
+class RpcContractError(ValueError):
+    """Réponse RPC absente ou incompatible avec le contrat SQL du publisher."""
+
+
+def _validated_rpc_row(data, *, expected_event_id: str, expected_run_id: str) -> dict:
+    """Valide intégralement l'enveloppe JSON renvoyée par la fonction SQL."""
     if isinstance(data, list):
-        return data[0] if data else {}
-    return data if isinstance(data, dict) else {}
+        if len(data) != 1:
+            raise RpcContractError("la réponse doit contenir exactement une ligne")
+        row = data[0]
+    elif isinstance(data, dict):
+        row = data
+    else:
+        raise RpcContractError("la réponse n'est ni un objet ni une ligne unique")
+
+    if not isinstance(row, dict):
+        raise RpcContractError("la ligne RPC n'est pas un objet")
+    status = row.get("status")
+    if not isinstance(status, str) or status not in {
+        "published", "preview", "already_present", "already_published",
+        "review_required", "disabled",
+    }:
+        raise RpcContractError("statut SQL absent ou inconnu")
+
+    returned_event_id = row.get("event_id")
+    if returned_event_id is not None and returned_event_id != expected_event_id:
+        raise RpcContractError("identifiant d'événement incohérent")
+
+    def require_bool(name: str, expected: bool) -> None:
+        if type(row.get(name)) is not bool or row[name] is not expected:
+            raise RpcContractError(f"indicateur {name} absent ou incohérent")
+
+    def require_count(name: str) -> None:
+        value = row.get(name)
+        if type(value) is not int or value < 0:
+            raise RpcContractError(f"compteur {name} absent ou invalide")
+
+    if status == "published":
+        if returned_event_id != expected_event_id or row.get("run_id") != expected_run_id:
+            raise RpcContractError("identifiants de publication absents ou incohérents")
+        for field in ("new_fights", "repositioned_fights"):
+            require_count(field)
+        require_bool("final_positions_unique", True)
+        require_bool("agenda_writes", True)
+        require_bool("journal_writes", True)
+    elif status == "preview":
+        if returned_event_id != expected_event_id or row.get("run_id") != expected_run_id:
+            raise RpcContractError("identifiants de prévisualisation absents ou incohérents")
+        for field in ("existing_fights", "new_fights", "repositioned_fights"):
+            require_count(field)
+        require_bool("final_positions_unique", True)
+        if type(row.get("policy_enabled")) is not bool:
+            raise RpcContractError("indicateur policy_enabled absent ou invalide")
+        require_bool("agenda_writes", False)
+    elif status in {"already_present", "already_published"}:
+        if returned_event_id != expected_event_id:
+            raise RpcContractError("identifiant d'événement absent")
+        require_bool("agenda_writes", False)
+        require_bool("journal_writes", False)
+    else:
+        # Les refus SQL précoces peuvent ne pas encore connaître l'événement ;
+        # s'ils le renvoient, son identifiant doit néanmoins être exact.
+        reason = row.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            raise RpcContractError("motif du refus SQL absent")
+        require_bool("agenda_writes", False)
+        if "journal_writes" in row:
+            require_bool("journal_writes", False)
+
+    if "run_id" in row and row["run_id"] != expected_run_id:
+        raise RpcContractError("identifiant de collecte incohérent")
+    return row
 
 
 def _evidence_summary(entry: dict) -> tuple[str, str]:
@@ -120,14 +188,19 @@ def run(client, report: dict, *, publish: bool) -> dict:
                     "p_apply": bool(publish),
                 },
             ).execute().data
-            outcome = _first_row(raw)
-            results.append({"event_id": event_id, **outcome})
+            outcome = _validated_rpc_row(
+                raw, expected_event_id=event_id, expected_run_id=run_id
+            )
+            # L'identifiant issu du rapport reste l'autorité locale : la réponse RPC
+            # ne peut jamais le remplacer.
+            results.append({**outcome, "event_id": event_id})
         except Exception as error:
             results.append({
                 "event_id": event_id,
                 "status": "error",
                 "reason": str(error)[:300],
                 "agenda_writes": False,
+                "journal_writes": False,
             })
 
     published = sum(1 for item in results if item.get("status") == "published")

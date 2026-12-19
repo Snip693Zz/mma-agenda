@@ -26,7 +26,10 @@ WORKFLOW = ROOT / ".github" / "workflows" / "daily-refresh.yml"
 
 class FakeRpc:
     def __init__(self, response=None, error=None):
-        self.response = response if response is not None else [{"status": "published", "agenda_writes": True}]
+        self.response = response if response is not None else [{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+                                       "new_fights": 1, "repositioned_fights": 2,
+                                       "final_positions_unique": True, "agenda_writes": True,
+                                       "journal_writes": True}]
         self.error = error
         self.calls = []
 
@@ -81,7 +84,7 @@ class PublicationOutcomeTests(unittest.TestCase):
         self.assertEqual(client.calls, [])
 
     def test_idempotent_replay_is_a_normal_outcome(self):
-        client = FakeRpc([{"status": "already_published", "agenda_writes": False}])
+        client = FakeRpc([{"status": "already_published", "event_id": "pfl-event-1", "agenda_writes": False, "journal_writes": False}])
         self.assert_outcome(run(client, report(entry()), publish=True), "no_change", 0)
 
     def test_preview_never_fails_even_when_events_are_blocked(self):
@@ -225,3 +228,54 @@ class WorkflowControlTests(TempDirTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RpcContractTests(unittest.TestCase):
+    def test_malformed_rpc_responses_are_technical_errors(self):
+        invalid_responses = (
+            False,
+            [],
+            [{"status": "published"}, {"status": "published"}],
+            ["published"],
+            [{}],
+            [{"status": "unknown", "agenda_writes": True}],
+            [{"status": "published", "event_id": "another-event", "run_id": "run-123",
+              "new_fights": 1, "repositioned_fights": 0, "final_positions_unique": True,
+              "agenda_writes": True, "journal_writes": True}],
+            [{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+              "new_fights": 1, "repositioned_fights": 0, "final_positions_unique": True,
+              "agenda_writes": True}],
+            [{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+              "new_fights": 1, "repositioned_fights": 0, "final_positions_unique": False,
+              "agenda_writes": True, "journal_writes": True}],
+            [{"status": "published", "event_id": "pfl-event-1", "run_id": "other-run",
+              "new_fights": 1, "repositioned_fights": 0, "final_positions_unique": True,
+              "agenda_writes": True, "journal_writes": True}],
+        )
+        for response in invalid_responses:
+            with self.subTest(response=response):
+                result = run(FakeRpc(response=response), report(entry()), publish=True)
+                self.assert_outcome(result, "error", 1)
+                self.assertEqual(result["published_events"], 0)
+                self.assertIs(result["database_writes"], False)
+                self.assertEqual(result["events"][0]["event_id"], "pfl-event-1")
+                self.assertEqual(result["events"][0]["status"], "error")
+
+    def test_valid_sql_refusals_remain_business_blocks(self):
+        for status in ("review_required", "disabled"):
+            with self.subTest(status=status):
+                client = FakeRpc([{"status": status, "reason": "policy_or_review",
+                                   "agenda_writes": False, "journal_writes": False}])
+                result = run(client, report(entry()), publish=True)
+                self.assert_outcome(result, "publication_blocked", 2)
+                self.assertEqual(result["events"][0]["event_id"], "pfl-event-1")
+                self.assertIs(result["database_writes"], False)
+
+    def test_valid_publication_keeps_the_requested_event_id(self):
+        client = FakeRpc([{"status": "published", "event_id": "pfl-event-1", "run_id": "run-123",
+                           "new_fights": 1, "repositioned_fights": 2,
+                           "final_positions_unique": True, "agenda_writes": True,
+                           "journal_writes": True}])
+        result = run(client, report(entry()), publish=True)
+        self.assert_outcome(result, "published", 0)
+        self.assertEqual(result["events"][0]["event_id"], "pfl-event-1")
