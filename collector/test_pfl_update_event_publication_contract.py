@@ -152,6 +152,9 @@ class AppliedUpdatesTests(unittest.TestCase):
         self.assertEqual(r.inspect_outcome(
             published(applied_updates=[{'field': 'place', 'from': None, 'to': 'Lyon'}]), PID, wrong_expected),
             ('indeterminate', 'published_updates_mismatch'))
+        self.assertEqual(r.inspect_outcome(response, PID, None),
+                         ('indeterminate', 'published_updates_mismatch'))
+
 
     def test_list_shape_and_size(self):
         item = dict(DATE_CHANGE)
@@ -218,6 +221,13 @@ class ExpectationsTests(unittest.TestCase):
         self.assertEqual(r.expectations({'proposals': [same]}, existing),
                          {'pfl-lyon': {'source_url': self.URL, 'changes': {}, 'promote_official': False}})
 
+    def test_explicit_null_is_preserved_as_the_expected_previous_value(self):
+        proposal = self.proposal(updates=[{'field': 'place', 'proposed_value': 'Lyon'}],
+                                 expected_current={'place': None})
+        self.assertEqual(r.expectations({'proposals': [proposal]}, [{'id': 'pfl-lyon', 'official': True}]),
+                         {'pfl-lyon': {'source_url': self.URL, 'changes': {'place': (None, 'Lyon')},
+                                       'promote_official': False}})
+
     def test_the_source_url_is_the_one_of_the_report_not_a_normalised_form(self):
         stored = 'https://pflmma.com/event/pfl-lyon-2026'
         self.assertEqual(r.expectations({'proposals': [self.proposal(source_url=stored)]},
@@ -230,6 +240,7 @@ class ExpectationsTests(unittest.TestCase):
                        {'proposals': [{key: value for key, value in self.proposal().items() if key != 'source_url'}]},
                        {'proposals': [self.proposal(updates=[{'field': 'official', 'proposed_value': 'true'}])]},
                        {'proposals': [self.proposal(updates=[{'field': 'event_date', 'proposed_value': ' '}])]},
+                       {'proposals': [self.proposal(updates=[{'field': 'place', 'proposed_value': 'Lyon'}], expected_current={})]},
                        {'proposals': [self.proposal(expected_current=None)]}):
             with self.subTest(report=repr(report)[:60]):
                 with self.assertRaises(c.ReportShapeError):
