@@ -65,6 +65,12 @@ def test_inferred_year_with_matching_weekday_is_not_proposed():
     assert report['skipped'][0]['reason'] == 'date_provisoire'
 
 
+def test_explicit_visible_year_is_an_official_date_source():
+    disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test',
+                                source='visible_date+explicit_year')]}
+    assert run(disc)['proposals'][0]['date_status'] == 'official'
+
+
 def test_missing_date_source_is_not_assumed_official():
     disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test')]}
     report = run(disc)
