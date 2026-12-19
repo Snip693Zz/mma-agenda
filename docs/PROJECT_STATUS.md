@@ -615,3 +615,43 @@ Les contrôles en lecture seule ont relevé des permissions atypiques sur certai
 4. Traiter séparément les permissions atypiques sur des objets internes, l'exposition de la fonction de consultation des rapports PFL et l'échec du workflow secondaire.
 5. Mettre à jour ce fichier à la fin de la présente mission documentaire. Aucune modification d'`AI_CONTEXT.md` n'est requise par les constats de ce relevé : aucune règle durable nouvelle n'a été décidée.
 
+
+
+## 22. Référentiel des sources — première consolidation documentaire (19 décembre 2026)
+
+### Référence GitHub vérifiée
+
+- `main` était au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`, fusion de la PR #112, datée du 19 décembre 2026 à 14:31:37 UTC.
+- Les seules PR ouvertes relevées sont #109 et #119 ; toutes deux sont en brouillon et non fusionnées. Leurs changements ne font donc pas partie de `main`.
+- La PR #109 concerne notamment la publication atomique des positions PFL et modifie des modules de collecte, un workflow, des tests et une proposition SQL. Son périmètre et ses conséquences doivent être examinés séparément.
+- La PR #119 concerne le retrait de l'affichage public des rapports PFL. Elle est documentaire / interface et reste non fusionnée au relevé.
+- Cette consolidation documentaire ne valide ni la fusion de ces PR ni une publication PFL en production.
+
+### Sources retrouvées dans le code
+
+- `collector/discover.py` déclare les listings UFC, PFL, ARES et Hexagone comme sources officielles, et BoxeMag comme source secondaire. Ce script produit un rapport local en lecture seule, avec une couverture explicitement partielle ; il ne constitue pas à lui seul une chaîne de publication.
+- Les collecteurs PFL utilisent les fiches officielles PFL et conservent une provenance BoxeMag pour certains compléments de date. Le code de découverte PFL autorise le domaine BoxeMag, extrait une date complète et conserve `boxemag_date` et `boxemag_url`.
+- `collector/v2.py` déclare les adaptateurs Sherdog et Tapology, ainsi que plusieurs fonctions de publication, comme non implémentés dans le rapport exploratoire.
+- Sherdog apparaît dans des références de fiches et de palmarès historiques ; cela ne prouve pas l'existence d'un adaptateur actif.
+- ARES et Hexagone disposent d'une découverte de listing dans le script exploratoire ; une chaîne quotidienne complète de publication n'est pas établie par ce constat.
+
+### Documentation ajoutée
+
+Le nouveau [référentiel de gestion des sources](SOURCE_MANAGEMENT.md) rassemble l'inventaire initial, la couverture observée, les distinctions entre intégration et fiabilité, les règles de réconciliation par champ, l'indépendance des sources, la résolution des dates sans année, la publication progressive, l'actualisation et les investigations restantes.
+
+Ce document est un référentiel initial fondé sur les preuves disponibles dans le dépôt. Il ne prétend pas constituer un inventaire exhaustif ni une architecture technique déjà implémentée. Les capacités inconnues sont marquées comme telles.
+
+### Périmètre et limites de la mission
+
+- Mise à jour documentaire uniquement : aucun code applicatif, workflow, migration, fonction SQL, variable ou donnée Supabase modifié.
+- Aucun workflow GitHub Actions déclenché volontairement et aucun test applicatif lancé dans le cadre de cette consolidation.
+- Aucune source externe n'a été interrogée pour évaluer sa disponibilité ou ses conditions d'accès.
+- La définition détaillée des adaptateurs UFC, la couverture réelle ARES/Hexagone, les dépendances entre sources et le modèle de provenance en production restent à auditer.
+
+### Point de reprise proposé
+
+1. Compléter l'inventaire à partir de tous les adaptateurs et workflows réellement actifs, en séparant les scripts exploratoires des chaînes planifiées.
+2. Construire les profils de fiabilité par champ, organisation et source, ainsi que le graphe de dépendance entre sources.
+3. Auditer le modèle de provenance existant dans Supabase et le cycle de vie des propositions.
+4. Définir puis tester la réconciliation multi-sources, en commençant par les dates sans année.
+5. Revoir ensuite les règles de publication PFL, en tenant compte des PR #109 et #119 sans présumer de leur intégration.
