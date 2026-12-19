@@ -95,7 +95,7 @@ def test_url_year_alias_is_recognised_as_existing_even_on_another_date():
 
 def test_same_slug_from_previous_year_is_not_treated_as_same_edition():
     previous_year = [{'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-lyon', 'event_date': '2025-12-19'}]
-    disc = {'candidates': [cand('PFL Lyon', '2026-12-19', 'pfl-lyon-2026', source='url_year')]}
+    disc = {'candidates': [cand('PFL Lyon', '2026-12-19', 'pfl-lyon-2026', source='jsonld')]}
     report = run(disc, previous_year)
     assert [proposal['title'] for proposal in report['proposals']] == ['PFL Lyon']
 
@@ -136,8 +136,8 @@ def test_site_name_alone_is_not_a_title():
 
 def test_proposed_titles_never_carry_the_site_name():
     disc = {'candidates': [
-        cand('PFL MENA 12 | Professional Fighters League', '2026-12-11', 'pflmena-12', source='visible_date+current_year_for_future', page='<p>FRI DEC 11</p>'),
-        cand('PFL Africa: Kigali | Professional Fighters League', '2026-12-12', 'pfl-africa-kigali-2026', source='url_year', page='<p>SAT DEC 12</p>'),
+        cand('PFL MENA 12 | Professional Fighters League', '2026-12-11', 'pflmena-12', source='jsonld', page='<p>FRI DEC 11, 2026</p>'),
+        cand('PFL Africa: Kigali | Professional Fighters League', '2026-12-12', 'pfl-africa-kigali-2026', source='jsonld', page='<p>SAT DEC 12, 2026</p>'),
     ]}
     proposals = run(disc)['proposals']
     assert [p['title'] for p in proposals] == ['PFL MENA 12', 'PFL Africa: Kigali']
