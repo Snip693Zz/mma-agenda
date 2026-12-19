@@ -28,6 +28,22 @@ class DetailsTests(unittest.TestCase):
         self.assertEqual(set(r['cards'][0]),{'name','start','level','source','fights'})
         self.assertFalse(r['database_writes'])
         self.assertEqual(r['event_patch']['date'],'2026-11-21')
+    def test_card_date_without_timestamp_or_explicit_year_requires_review(self):
+        r=extract_details(page(stamp='',shown='Sat, Nov 21 / 1:00 PM EST'),URL)
+        self.assertEqual(r['status'],'needs_review')
+        self.assertEqual(r['cards'],[])
+        self.assertEqual(r['event_patch'],{})
+
+    def test_card_date_without_timestamp_accepts_an_explicit_coherent_year(self):
+        r=extract_details(page(stamp='',shown='Sat, Nov 21, 2026 / 1:00 PM EST'),URL)
+        self.assertEqual(r['status'],'parsed',r['issues'])
+        self.assertEqual(r['cards'][0]['start'],'2026-11-21T18:00:00Z')
+
+    def test_card_date_without_timestamp_rejects_a_weekday_mismatch(self):
+        r=extract_details(page(stamp='',shown='Fri, Nov 21, 2026 / 1:00 PM EST'),URL)
+        self.assertEqual(r['status'],'needs_review')
+        self.assertEqual(r['cards'],[])
+
     def test_empty_early_prelims_ignored(self):
         r=extract_details(page('<div id="early-prelims">Early Prelims</div>'),URL)
         self.assertEqual(len(r['cards']),1)

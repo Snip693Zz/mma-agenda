@@ -197,6 +197,7 @@ def extract_event_metadata(event_html: str, event_url: str) -> dict:
             'start_at': start,
             'place': str(item.get('location', {}).get('name') or '').strip() if isinstance(item.get('location'), dict) else '',
             'url': expected,
+            'date_source': 'jsonld',
         }
     try:
         from .pfl_scoped_metadata import extract_scoped_metadata

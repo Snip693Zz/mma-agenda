@@ -1,0 +1,366 @@
+# Gestion des sources et réconciliation multi-sources
+
+Dernière vérification documentaire : 19 décembre 2026. Référence du code audité : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`. Compléments : audit des workflows et journaux GitHub Actions du 19 décembre ; relevé Supabase agrégé communiqué par Perplexity, non intégralement revérifié indépendamment.
+
+Ce document est le référentiel détaillé de la gestion des sources de MMA Agenda. Il complète [AI_CONTEXT.md](AI_CONTEXT.md), qui contient les règles durables du propriétaire, et [PROJECT_STATUS.md](PROJECT_STATUS.md), qui décrit l'état réel et le point de reprise. Il distingue systématiquement les capacités observées dans le code, les usages historiques, les pistes envisagées et l'architecture cible.
+
+> **Règle de lecture :** la présence d'une URL, d'un nom de source ou d'un champ de provenance ne prouve pas qu'un adaptateur fonctionne, qu'une collecte est planifiée ou qu'une publication a lieu. Les statuts ci-dessous sont limités aux preuves relevées dans le dépôt au commit indiqué et, lorsque cela est précisé, aux journaux GitHub Actions consultés le 19 décembre. Les comptages Supabase fournis par Perplexity sont identifiés comme tels lorsqu'ils n'ont pas été revérifiés indépendamment.
+
+## 1. Objectif et principes directeurs
+
+MMA Agenda doit exploiter conjointement les sources officielles et secondaires pour construire, qualifier, enrichir, publier et actualiser les informations. L'objectif est une automatisation de bout en bout, sans validation humaine de routine.
+
+Principes déjà décidés par le propriétaire et consignés dans `AI_CONTEXT.md` :
+
+- Évaluer séparément l'existence et l'identité d'un événement, sa date, son lieu, chaque combat, les sections, les positions, les horaires et les résultats.
+- Conserver la provenance au niveau du champ : source(s), URL(s), date de collecte, date de mise à jour, niveau de fiabilité et historique.
+- Une information officielle pertinente et actuelle est prioritaire pour le champ qu'elle documente ; elle ne confirme pas automatiquement les autres champs.
+- Une source secondaire reconnue peut contribuer à la publication progressive avec une qualification explicite. Elle ne doit jamais être présentée comme officielle.
+- Une absence d'information n'est pas une contradiction. Une divergence connue doit être conservée et qualifiée, pas masquée.
+- Consulter les autres sources disponibles lorsqu'un champ est ambigu, notamment pour résoudre une date sans année ou un rattachement événement/combat.
+- Limiter le doute au champ concerné autant que possible : une erreur de contenu ou une donnée manquante ne doit pas immobiliser les informations indépendantes.
+- Préserver l'intégrité technique : pas de doublons, d'écritures incohérentes, de pertes d'historique ou de publication partielle non réparable.
+- Une source plus récente de niveau inférieur ne remplace pas automatiquement une valeur existante de niveau supérieur. Toute évolution conserve l'ancienne valeur et sa provenance.
+- Les sources qui recopient une même annonce ne sont pas des confirmations indépendantes.
+
+Ce référentiel n'autorise aucune modification du code, des workflows, des politiques ou des données Supabase. Toute mise en œuvre reste soumise aux autorisations habituelles.
+
+## 2. Vocabulaire : statut d'intégration et fiabilité
+
+Ne pas confondre ces deux axes.
+
+### 2.1 Statut technique d'une source
+
+- **Intégrée et observée dans le code** : un collecteur ou adaptateur identifiable appelle ou analyse cette source.
+- **Découverte ponctuelle / mode rapport** : le code sait consulter un listing ou une fiche dans un traitement limité ; cela ne prouve pas une chaîne planifiée ou une publication.
+- **Référence historique** : des URL ou des données de cette source existent dans les données, mais aucun adaptateur actif n'est établi.
+- **Connue, non intégrée** : la source est citée dans la documentation ou les décisions, sans adaptateur identifié sur `main`.
+- **À étudier** : source ou capacité envisagée, non vérifiée.
+
+### 2.2 Qualification de l'information
+
+Les trois niveaux métier définis dans `AI_CONTEXT.md` restent applicables :
+
+- **Officiel** : information publiée par l'organisateur ou la promotion concernée.
+- **Confirmé** : information concordante entre au moins deux sources indépendantes jugées fiables.
+- **Secondaire à confirmer** : information issue d'une source secondaire reconnue, sans confirmation suffisante à ce stade.
+
+La qualification est attachée à l'information concernée, pas globalement au site source ni à l'événement entier. Une date officielle ne rend pas automatiquement officiels les adversaires, les sections ou les horaires.
+
+## 3. Inventaire initial des sources
+
+L'inventaire ci-dessous est une photographie documentaire de `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`. Il ne constitue pas un audit de disponibilité réseau, de conditions d'utilisation, de robots.txt, de stabilité HTML ou de qualité réelle des données. Les capacités non démontrées sont explicitement laissées comme inconnues.
+
+| Source | URL de référence observée | Organisation / domaine | Usage et statut vérifiés sur le dépôt | Limites et suites |
+|---|---|---|---|---|
+| UFC officiel | https://www.ufc.com/events | UFC | Source officielle présente dans le collecteur de découverte `collector/discover.py`. Le projet documente aussi une chaîne UFC de collecte, de journalisation et de publication. | Distinguer les adaptateurs de production des scripts de découverte en lecture seule. Cartographier précisément les champs couverts par chaque module UFC. |
+| PFL officiel | https://pflmma.com/events et fiches `https://pflmma.com/event/{slug}` | PFL | Source officielle principale des collecteurs PFL. `pfl_browser_discovery.cjs` extrait les fiches, les dates, les éléments structurés JSON-LD, les combats et les preuves HTML. `pfl_daily_discovery.py` et `pfl_reconciliation.py` traitent les rapports. | La limite de découverte du navigateur est plafonnée à 50 fiches par exécution. La présence d'un rapport ou d'un publieur ne prouve pas une publication de bout en bout. Voir l'état PFL dans `PROJECT_STATUS.md`. |
+| ARES officiel | https://www.aresfighting.com/fr/events/ | ARES | Listing déclaré comme officiel dans `collector/discover.py`, avec extraction de données structurées et d'entrées de listing ARES. | Le relevé historique du projet identifie une découverte de listing, sans chaîne quotidienne de publication dédiée établie. Couverture des fiches, combats, résultats et fréquence à vérifier. |
+| Hexagone MMA officiel | https://hexagonemma.fr/evenements/ | Hexagone MMA | Listing déclaré comme officiel dans `collector/discover.py`, avec extraction de données structurées et d'entrées de listing Hexagone. | Le relevé historique du projet identifie une découverte de listing, sans chaîne quotidienne de publication dédiée établie. Couverture des fiches, combats, résultats et fréquence à vérifier. |
+| BoxeMag / Ouest-France | https://boxemag.ouest-france.fr/evenement/?discipline=mma | Source secondaire MMA | Utilisée comme source secondaire dans `collector/discover.py`. Le collecteur PFL autorise le domaine BoxeMag et comporte une extraction de date complète ainsi que des champs `boxemag_date` et `boxemag_url`. Le rapport de provenance PFL conserve cette information. | Usage observé limité ; ne pas en déduire un adaptateur général ni une couverture exhaustive. Vérifier l'identité de l'événement et l'indépendance de l'information avant corroboration. |
+| Sherdog | https://www.sherdog.com/ | Base secondaire MMA | Source citée dans les règles de fiabilité et présente dans certaines URL de fiches de combattants et données de secours. | Aucun adaptateur Sherdog général n'est déclaré dans `collector/v2.py` ; le rapport V2 indique explicitement que les adaptateurs Sherdog et Tapology ne sont pas implémentés. Ne pas présenter ces références historiques comme une collecte automatisée. |
+| Tapology | https://www.tapology.com/ | Base secondaire MMA | Source citée dans les règles de fiabilité et comme exemple de source secondaire reconnue. | Aucun adaptateur Tapology n'est déclaré dans `collector/v2.py` ; le rapport V2 indique explicitement que les adaptateurs Sherdog et Tapology ne sont pas implémentés. Intégration à étudier, sans supposer de méthode d'accès ou de couverture. |
+
+### 3.1 Autres données de provenance déjà présentes
+
+- Les fiches de combattants et leurs champs de palmarès peuvent conserver un nom de source et une URL. Cela ne garantit pas que le palmarès a été vérifié récemment.
+- `collector/fighter_records.py` vérifie certains palmarès PFL à partir des fiches officielles PFL ; il ne constitue pas un adaptateur Sherdog ou Tapology.
+- Le JSON de secours peut contenir des URL de sources historiques. Une URL conservée n'est pas une preuve de fraîcheur.
+- Les données et scripts V2 de découverte sont explicitement en mode rapport / lecture seule et déclarent des capacités non implémentées, dont la publication Supabase et les adaptateurs Sherdog/Tapology.
+
+## 4. Matrice de couverture par type d'information
+
+Cette matrice décrit ce qui est établi, non ce qu'une source pourrait théoriquement fournir.
+
+| Source | Événements / identité | Dates | Combats | Sections / positions | Palmarès | Résultats |
+|---|---|---|---|---|---|---|
+| UFC officiel | Collecte officielle existante ; détails des modules à inventorier | Données officielles collectées ; champs exacts à cartographier | Chaîne UFC existante ; couverture par type à détailler | À cartographier précisément | Non établi dans cet inventaire | Non établi dans cet inventaire |
+| PFL officiel | Oui, listing et fiches | Oui ; plusieurs méthodes d'extraction et JSON-LD | Oui, extraction de carte | Extraction de sections et positions dans le rapprochement PFL ; publication à distinguer | Oui, vérification ciblée de fiches PFL | À vérifier |
+| ARES officiel | Listing / découverte | Si présent dans les données structurées ou le listing | Non établi | Non établi | Non établi | Non établi |
+| Hexagone officiel | Listing / découverte | Si présent dans les données structurées ou le listing | Non établi | Non établi | Non établi | Non établi |
+| BoxeMag | Événements secondaires dans le listing MMA | Date complète utilisée dans le cas PFL observé | Non établi comme adaptateur général | Non établi | Non établi | Non établi |
+| Sherdog | Références de fiches historiques, pas d'adaptateur de découverte établi | Non établi | Non établi | Non établi | URL / données historiques présentes ; collecte automatisée non établie | Non établi |
+| Tapology | Source secondaire reconnue dans la politique, sans adaptateur | Non établi | Non établi | Non établi | Non établi | Non établi |
+
+« Non établi » signifie que le dépôt examiné ne permet pas de confirmer la capacité ; cela ne signifie pas que le site source ne possède pas cette information.
+
+## 5. Rôles complémentaires des sources
+
+Le système doit choisir les sources en fonction du champ à vérifier, et non appliquer un classement universel des sites.
+
+Exemples de rôles possibles, à confirmer par l'audit détaillé des adaptateurs :
+
+- La promotion officielle est la référence naturelle pour ses annonces, les changements officiels, la structure de sa carte et ses résultats publiés.
+- Une base secondaire peut compléter une date, un lieu, un nom, un palmarès ou une affiche lorsqu'une page officielle est incomplète.
+- Une source secondaire peut déclencher une veille ou une publication qualifiée avant la publication officielle, conformément à la décision de publication progressive.
+- Une source ne doit pas être considérée fiable pour toutes les catégories simplement parce qu'elle est utile pour une catégorie donnée.
+
+Le référentiel devra évoluer vers un profil par couple `source × type_de_champ × organisation`, avec des preuves observées et une date de dernière vérification.
+
+## 6. Réconciliation : modèle cible
+
+### 6.1 Collecter des observations, ne pas écraser directement la vérité courante
+
+Chaque collecte produit des observations immuables ou historisées, avec au minimum :
+
+- source et type de source ;
+- organisation concernée ;
+- URL exacte de la page consultée ;
+- date/heure de collecte (UTC) ;
+- date de publication ou de mise à jour de la page, si disponible ;
+- valeur brute et valeur normalisée ;
+- champ concerné ;
+- méthode d'extraction et version de l'adaptateur ;
+- preuve disponible (extrait, JSON-LD, empreinte du contenu, métadonnées HTTP) ;
+- état de validation et raison ;
+- lien vers l'événement ou le combattant rapproché, avec niveau de certitude.
+
+Ne pas prétendre que le schéma actuel stocke déjà tous ces attributs : le modèle exact doit être comparé aux tables, vues et fonctions de production avant tout développement.
+
+### 6.2 Résoudre champ par champ
+
+Pour chaque champ :
+
+1. Rassembler les observations pertinentes de toutes les sources disponibles.
+2. Vérifier que les observations parlent bien de la même entité et du même champ.
+3. Normaliser sans perdre la valeur brute ni la provenance.
+4. Évaluer la fiabilité de la source pour ce champ, son actualité et son indépendance.
+5. Détecter les concordances, les absences et les contradictions.
+6. Appliquer les règles de priorité décidées par le propriétaire.
+7. Conserver les observations écartées et les anciennes valeurs dans l'historique.
+8. Programmer une nouvelle tentative lorsque la preuve est insuffisante ou temporairement indisponible.
+
+Une absence d'observation n'est pas une valeur nulle confirmée et ne constitue pas une contradiction. Une contradiction ne doit pas être résolue par un simple vote majoritaire si les sources sont dépendantes ou de fiabilité inégale.
+
+### 6.3 Indépendance des sources
+
+Deux URL distinctes ne suffisent pas à établir deux sources indépendantes.
+
+Le moteur cible doit rechercher les dépendances connues : reprise d'un communiqué, syndication, citation explicite, même organisateur en amont, copie d'une même base ou duplication de contenu. Lorsque l'indépendance n'est pas établie, le système conserve les deux observations mais ne les compte pas automatiquement comme deux confirmations indépendantes.
+
+Le graphe de dépendance entre sources reste à construire ; aucun inventaire complet de ces relations n'a été vérifié au 19 décembre.
+
+## 7. Cas de référence : date sans année et bascule d'année
+
+Une date affichée sans année ne doit jamais recevoir automatiquement l'année courante ou suivante uniquement parce que le jour/mois semble plausible.
+
+Règle cible :
+
+1. Extraire la valeur brute (jour, mois, jour de semaine éventuel) et toutes les dates complètes disponibles sur la page officielle : URL, JSON-LD, métadonnées et contenu visible.
+2. Rechercher les autres sources connues pour le même événement, en vérifiant d'abord l'identité de l'événement et la pertinence de la page.
+3. Comparer les dates complètes et leur provenance. Si une source officielle fournit une date complète concordante, elle peut résoudre l'ambiguïté. Une source secondaire reconnue peut aussi apporter l'année manquante si l'identité est suffisamment établie et si les éléments concordent.
+4. Utiliser le jour de la semaine comme contrôle de cohérence supplémentaire, jamais comme preuve unique de l'année.
+5. Si une seule date complète cohérente ressort de sources suffisamment fiables et indépendantes, résoudre le champ date en conservant toutes les preuves et la contribution de chaque source.
+6. Si plusieurs années restent possibles, si les sources se contredisent ou si l'identité de l'événement est incertaine, conserver une date non résolue et déclencher une nouvelle collecte. Ne pas inventer l'année.
+7. Une date résolue par recoupement ne requalifie pas automatiquement l'événement, les combats ou les autres champs.
+
+Ce principe couvre notamment le cas du 19 décembre avec un événement en janvier, et le cas inverse au début janvier avec un événement de fin décembre. Le code actuel de `extractDate` PFL et son bloc de secours sont décrits dans le rapport technique du 19 décembre ; la correction reste à développer et tester séparément.
+
+## 8. Identité des événements, combattants et combats
+
+- Un rapprochement exact par URL canonique est préférable lorsqu'une URL spécifique et fiable existe.
+- Le titre, la date, le lieu, l'organisation et les identifiants de promotion peuvent compléter le rapprochement, mais une ressemblance textuelle seule ne doit pas devenir une preuve d'identité.
+- Pour les combattants, conserver les noms bruts et utiliser des règles d'identité conservatrices. Une clé de rappel élargie sert à trouver des candidats, pas à affirmer une identité.
+- Pour un combat, conserver la paire de combattants, l'événement supposé, la section, la position et les preuves qui soutiennent chaque lien.
+- Une incertitude de rattachement à un événement est une incertitude de contenu : consulter les autres sources, conserver le doute et appliquer la décision de publication progressive. Ne pas inventer un rattachement.
+- Les doublons, collisions de position et écritures incompatibles sont des problèmes d'intégrité et doivent rester protégés.
+- L'absence d'un combat dans une source ne prouve pas son annulation et ne justifie pas sa suppression.
+
+Les règles détaillées d'identité PFL et les limites de normalisation sont documentées dans le code et les tests dédiés ; elles ne sont pas remplacées par ce document.
+
+## 9. Qualification et publication progressive
+
+La fiabilité et l'admissibilité à la publication sont deux décisions distinctes.
+
+- Une information officielle, confirmée ou secondaire reconnue peut avoir vocation à être publiée avec sa qualification explicite, conformément à `AI_CONTEXT.md`.
+- Une information manquante (par exemple section inconnue) ne doit pas être inventée. Si le produit et le schéma le permettent, elle peut être publiée avec un état « à confirmer » ou « répartition à confirmer ».
+- Une contradiction de contenu doit être conservée et rendue visible dans la qualification appropriée ; elle ne doit pas être maquillée en confirmation.
+- Les contrôles d'intégrité (doublon, collision, identité impossible à rapprocher de façon sûre, écriture concurrente non maîtrisée, preuve invalide) restent distincts et peuvent bloquer l'écriture concernée.
+- Un rapport enregistré, une proposition créée, une opération journalisée, une ligne effectivement publiée et une donnée servie par le site sont cinq états différents.
+- Une publication ne peut être qualifiée d'opérationnelle qu'après contrôle des données servies et du rendu public.
+- Une erreur sur un événement ne devrait pas bloquer les informations indépendantes d'un autre événement ; le comportement réel de la chaîne et les transactions doivent être audités avant de modifier cette règle.
+
+Ne pas recopier dans ce référentiel une matrice de publication PFL comme si elle était déjà validée ou implémentée. Les choix propres au PFL, y compris le rôle de `publish_event_additions_v1` et de la PR #109, restent à examiner séparément.
+
+## 10. Actualisation et cycle de vie des observations
+
+La cible doit pouvoir :
+
+- détecter une nouvelle annonce, une modification, un report, une annulation ou un résultat ;
+- comparer une observation à la dernière valeur connue du même champ ;
+- mettre à jour une proposition encore admissible et non décidée plutôt que créer indéfiniment des propositions équivalentes ;
+- ne jamais écraser une décision publiée, rejetée ou bloquée par une simple collecte ;
+- conserver la valeur précédente, la nouvelle valeur, les sources et la raison du changement ;
+- éviter les oscillations lorsque deux sources changent à des moments différents ;
+- réessayer automatiquement les erreurs temporaires et les données manquantes ;
+- isoler les erreurs par source, champ et événement lorsque l'intégrité le permet.
+
+Le schéma de stockage et les droits SQL actuels doivent être audités avant de décider comment implémenter ce cycle. Ce document ne suppose pas qu'une mise à jour des propositions soit actuellement disponible.
+
+## 11. Observabilité et mesure de la couverture
+
+Pour chaque exécution, les rapports devraient permettre de mesurer :
+
+- sources tentées, disponibles, interdites par leurs règles d'accès ou en erreur ;
+- pages et fiches consultées, couverture du listing et plafond de pagination ;
+- événements et combats observés, rapprochés, nouveaux, modifiés et non résolus ;
+- champs enrichis, confirmés, provisoires et contradictoires ;
+- dépendances entre sources et nombre réel de confirmations indépendantes ;
+- propositions créées, enrichies, ignorées, expirées ou bloquées ;
+- publications réelles, refus d'intégrité et raisons ;
+- âge de la dernière observation par source et par catégorie.
+
+Ne pas confondre absence de résultat et absence de donnée : distinguer « page consultée, information absente », « page inaccessible », « adaptateur non implémenté » et « collecte non exécutée ».
+
+## 12. Feuille de route documentaire et technique
+
+Ordre proposé, sans présumer d'une autorisation de développement :
+
+1. **Inventaire exhaustif** : retrouver tous les adaptateurs, URL, workflows, champs, sources de secours et usages historiques.
+2. **Profils de sources** : évaluer la fiabilité par champ et organisation, les limites d'accès et les dépendances.
+3. **Modèle de provenance** : comparer le modèle cible aux tables, vues, journaux et propositions existants.
+4. **Réconciliation multi-sources** : définir les règles de normalisation, d'identité, de résolution des divergences et d'actualisation.
+5. **Dates** : intégrer la corroboration intersources et les tests de bascule d'année.
+6. **Publication** : revoir les garde-fous et la granularité des erreurs pour ne pas bloquer des informations indépendantes.
+7. **Extension de couverture** : évaluer l'intégration de Sherdog, Tapology et les compléments nécessaires pour ARES et Hexagone.
+8. **Validation** : tests hors ligne, tests PostgreSQL synthétiques, puis environnement de test représentatif avant toute écriture de production.
+
+### Questions restant ouvertes
+
+- Quelles sources sont réellement indépendantes pour chaque organisation et catégorie ?
+- Quels adaptateurs UFC existent exactement et quels champs couvrent-ils ?
+- Quelle est la couverture réelle des fiches ARES et Hexagone ?
+- BoxeMag peut-il être utilisé au-delà du complément de date PFL observé ?
+- Quelles données Sherdog sont historiques, importées ou encore actualisées ?
+- Quelles méthodes d'accès à Tapology sont permises et soutenables ?
+- Quel modèle de provenance existe déjà dans Supabase et quels champs doivent être ajoutés ?
+- Comment la réconciliation doit-elle isoler les erreurs sans compromettre l'atomicité et l'intégrité ?
+
+## 13. Références du dépôt examinées
+
+Référence de code : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`.
+
+- `collector/discover.py` : inventaire UFC, PFL, ARES, Hexagone et BoxeMag ; collecte en lecture seule ; limites et couverture partielle.
+- `collector/v2.py` : normalisation et rapprochement exploratoire ; déclaration explicite des adaptateurs Sherdog/Tapology et de la publication comme non implémentés.
+- `collector/pfl_browser_discovery.cjs` : découverte des fiches PFL, extraction de dates, JSON-LD, HTML de carte et provenance BoxeMag.
+- `collector/pfl_daily_discovery.py` et `collector/pfl_reconciliation.py` : rapports et rapprochement PFL.
+- `collector/fighter_records.py` : vérification ciblée de palmarès depuis les fiches officielles PFL.
+- `collector/test_pfl_identity_provenance.py`, `collector/test_v2.py` et `collector/test_create_event_proposals.py` : tests de provenance et de qualification.
+- `docs/AI_CONTEXT.md` : règles durables de fiabilité, de provenance et de publication progressive.
+- `docs/ARCHITECTURE.md`, `docs/AUTOMATION.md` et `docs/SUPABASE.md` : architecture, workflows et état documenté de la base.
+
+Les PR #109 et #119 étaient ouvertes et en brouillon au moment de la vérification du 19 décembre. Leurs changements ne font pas partie de `main`. Elles doivent être examinées séparément avant de conclure sur l'architecture de publication ou le comportement public.
+
+---
+
+**Statut de ce document :** référentiel initial fondé sur le code et la documentation disponibles au commit indiqué. Ce n'est pas encore l'inventaire exhaustif de toutes les sources ni une spécification technique approuvée pour développement. Toute nouvelle capacité doit être ajoutée avec sa preuve, son statut d'intégration et sa date de vérification.
+
+
+## 14. Compléments de l'audit indépendant — état au 19 décembre 2026
+
+Cette section complète et, lorsqu'il existe une divergence, précise les sections précédentes. Le code a été relu sur `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`. Les journaux cités correspondent aux exécutions GitHub Actions du 19 décembre examinées pendant l'audit. Aucun workflow n'a été lancé manuellement dans cette mission.
+
+### 14.1 Chaîne UFC : collecte, journalisation et publication
+
+La chaîne UFC ne se limite pas au rapport quotidien en lecture seule. Les éléments suivants ont été examinés : `daily_refresh_readonly.py`, `ufc_proposals.py`, `ufc_event_details.py`, `journal_ufc_report.py`, `publisher_control.py`, `publisher_run.py`, ainsi que les workflows `daily-refresh.yml` et `daily-refresh-write.yml`.
+
+- `daily_refresh_readonly.py` lit l'état Supabase et construit des propositions de suivi. Les entrées du rapport sont forcées à `requires_review=true` et `auto_publishable=false` : ce rapport ne publie pas directement les propositions.
+- `journal_ufc_report.py` enregistre le rapport de collecte dans le journal prévu à cet effet. Cette journalisation n'est pas une publication dans les tables de l'agenda.
+- `publisher_run.py` constitue une étape distincte : il recherche les propositions admissibles et appelle les fonctions RPC de publication correspondantes, proposition par proposition. Le code prévoit donc une voie de publication UFC raccordée.
+- Le workflow manuel `daily-refresh-write.yml` appelle lui aussi la chaîne de rapport, de journalisation, de contrôle et de publieur. Son nom ne signifie pas que `daily_refresh.py` est exécuté.
+- `collector/daily_refresh.py` contient une ancienne voie d'application directe (`--apply`) qui peut effectuer des écritures, mais aucun appel à ce fichier n'a été retrouvé dans les workflows examinés ni dans la recherche de ses usages. Ne pas le présenter comme le moteur actuel du workflow quotidien.
+- `ufc_proposals.py` reçoit dans le chemin quotidien un instantané des événements chargé depuis Supabase, alors que certaines descriptions internes du module évoquent `mma-data.json` comme référence. Cette différence entre commentaire/documentation et paramètre effectivement transmis doit être clarifiée dans un chantier de code distinct.
+
+**Exécution observée le 19 décembre :** le run UFC #192 a terminé avec succès. Son rapport indique six événements inchangés, deux événements en surveillance et aucune erreur. Le rapport a été journalisé. Le contrôle du publieur a retourné `disabled_verified`. Le publieur a ensuite été exécuté et a retourné `no_eligible_proposals` : zéro proposition publiée et zéro échec de publication. Cela prouve que le chemin du publieur a été atteint, mais pas qu'une publication métier a eu lieu. Le statut `disabled_verified` concerne le contrôle ciblé effectué par `publisher_control.py` ; il ne suffit pas à démontrer que toutes les fonctions RPC de publication UFC sont globalement désactivées.
+
+**Conclusion UFC :** la capacité technique de publication existe dans le code et est raccordée à la chaîne ; son activité effective dépend de l'existence de propositions admissibles et des garde-fous SQL. Il faut distinguer rapport, journalisation, contrôle du publieur, tentative de publication et écriture effective.
+
+### 14.2 Déclencheurs et activité des workflows
+
+Les workflows examinés confirment les déclencheurs suivants dans les fichiers de configuration au commit de référence :
+
+- `daily-refresh.yml` : déclenchement planifié et déclenchement sur certains changements poussés sur `main`, notamment sous `collector/**` et sur des fichiers de tests UFC ciblés.
+- `ufc-reconciliation.yml` et `pfl-reconciliation.yml` : déclencheurs planifiés distincts.
+- `pfl-news-refresh-simulation.yml` : exécution planifiée de la simulation des communiqués PFL.
+- `discovery-dry-run.yml` et `fighter-records.yml` : aucun déclencheur cron n'a été relevé dans les fichiers examinés ; ne pas les décrire comme des collectes quotidiennes.
+
+Les exécutions automatiques observées après la fusion de la PR #112 sont temporellement proches de cette fusion. Le lien causal est plausible au regard du déclencheur sur push, mais ne doit pas être présenté comme démontré sans contrôler l'événement et le SHA de chaque run.
+
+### 14.3 Découverte et rapprochement PFL : couverture et limites observées
+
+Les journaux du workflow quotidien PFL du 19 décembre montrent :
+
+- 145 liens d'événements détectés dans la découverte ;
+- 50 fiches consultées, correspondant au plafond du collecteur ;
+- 95 liens non inspectés pendant cette exécution ;
+- 23 candidats avec métadonnées trouvées ;
+- 19 nouveaux candidats, cinq événements existants identifiés, 26 candidats à revoir et un événement à venir dans les catégories du rapport.
+
+Ces catégories décrivent les sorties du rapport et ne doivent pas être additionnées comme si elles représentaient nécessairement des ensembles disjoints. Le plafond de 50 fiches implique une couverture incomplète du listing lors de cette exécution.
+
+Le rapprochement PFL peut construire un rapport et journaliser les observations sans publier de combats dans l'agenda. Les étapes de création, de mise à jour et de création de cartes sont conditionnées par des variables de workflow et doivent être décrites séparément de la découverte.
+
+### 14.4 Dates PFL : comportement réellement observé
+
+Le code PFL contient deux traitements qui ne sont pas cohérents entre eux :
+
+- `pfl_browser_discovery.cjs` : `extractDate` peut refuser une date passée sans année comme ambiguë ; un bloc de secours ultérieur peut néanmoins lui attribuer l'année courante via `current_year_for_past_date`.
+- `pfl_reconciliation.py` : `extract_event_date` renvoie une date inconnue pour une date passée sans année lorsque l'année ne peut pas être établie par le lien.
+- Les journaux de découverte du 19 décembre contiennent effectivement des dates produites avec `current_year_for_past_date`, notamment pour des candidats PFL MENA 12, PFL Dubai et PFL Chicago 2. Cela confirme l'utilisation réelle du mécanisme, sans démontrer à lui seul que chacune des dates obtenues est fausse.
+
+Côté UFC, `ufc_event_details.py`, fonction `instant`, utilise l'année courante lorsque l'horodatage manque, puis l'année suivante si la date reconstruite est passée de plus d'un jour. Cette voie de secours ne réalise pas de corroboration multi-sources.
+
+Dans `create_event_proposals.py`, `weekday_confirms` contrôle la concordance du jour de semaine, du jour et du mois. Pour certaines sources dont l'année est déduite, cette concordance suffit à classer la date comme `official`. Le jour de semaine est donc utilisé comme critère de qualification, et pas seulement comme contrôle secondaire. Ce comportement est contraire à la règle cible de la section 7.
+
+La date BoxeMag extraite est conservée comme observation complémentaire ; l'identité de l'événement et l'année doivent être vérifiées avant de l'utiliser pour résoudre une ambiguïté. La présence d'une date BoxeMag ne démontre pas à elle seule une corroboration indépendante.
+
+### 14.5 Publication PFL et simulation des communiqués
+
+- `pfl_publisher.py` retourne systématiquement `blocked_by_guardrails`, y compris lorsque son option de publication est demandée. Il ne constitue donc pas une voie de publication opérationnelle des combats PFL sur le commit examiné.
+- `pfl_news_refresh.py`, appelé par `pfl-news-refresh-simulation.yml`, lit les données nécessaires et produit un plan/rapport local. Le script examiné ne réalise pas d'insertion, de mise à jour ou de suppression Supabase.
+- Le workflow de simulation transmet néanmoins `SUPABASE_SERVICE_ROLE_KEY` au processus. Cette clé n'est pas nécessairement utilisée par le script pour écrire, mais son exposition au processus est un écart de moindre privilège à examiner. Il faut étudier un accès de lecture limité compatible avec les politiques et droits SQL actuels. Aucun secret n'a été lu ni modifié pendant cet audit.
+- Les propositions de création PFL et le rapprochement doivent rester distingués des écritures de cartes et de la publication des combats. Les rapports et journaux ne sont pas des preuves de publication dans l'agenda.
+
+### 14.6 Erreurs de réconciliation PFL et portée du blocage
+
+Dans `pfl_reconciliation.py`, le traitement construit le rapport à partir des candidats et conserve les erreurs rencontrées. Lorsque l'option `--apply` est demandée, l'enregistrement du rapport est conditionné à l'absence d'erreurs dans le rapport et à une couverture déclarée complète.
+
+Une erreur liée à un événement peut donc empêcher l'enregistrement du rapport global, même si d'autres événements ont été examinés. Cela ne signifie pas nécessairement que le traitement des autres événements s'arrête immédiatement : les résultats peuvent être présents dans le rapport local. Le blocage établi concerne la sauvegarde globale, et non la preuve d'un arrêt immédiat de toute la boucle. Une évolution devra isoler les erreurs par événement tout en préservant l'atomicité et l'intégrité des écritures.
+
+### 14.7 Fichier de secours et comptages de production
+
+La relecture de `mma-data.json` au commit de référence confirme :
+
+- 19 événements ;
+- 32 cartes ;
+- 30 cartes au niveau `official` et deux au niveau `secondary` ;
+- plusieurs sources de cartes sont des URL officielles ou des mentions textuelles de relevés antérieurs ;
+- trois cartes conservent une mention de provenance signalant leur absence d'un relevé ou d'une fiche UFC plus récente, tout en restant au niveau `official`.
+
+Ces éléments décrivent le fichier de secours, pas une requête directe sur l'ensemble des tables Supabase.
+
+Perplexity a communiqué un relevé agrégé Supabase du 19 décembre comprenant notamment 373 propositions et 89 combattants, ainsi que des répartitions par source et des compteurs de journaux. Ces nombres ne sont pas revérifiés indépendamment dans cet audit et doivent rester explicitement attribués au relevé de Perplexity, avec sa date et son périmètre. Ils ne doivent pas être présentés comme des comptages calculés à partir de `mma-data.json`.
+
+### 14.8 Sources historiques et statut de provenance
+
+L'audit indépendant confirme que des références Sherdog, CageGrid et LDLC Arena existent dans les données historiques ou de secours, mais qu'elles ne démontrent pas l'existence d'adaptateurs actifs :
+
+- Sherdog apparaît dans des références de combattants et de cartes ; aucun adaptateur actif n'a été identifié.
+- CageGrid apparaît comme source « à vérifier » pour un combattant et comme lien de comparaison ; aucun code ne l'interroge.
+- Une carte du fichier de secours utilise le site de LDLC Arena comme source avec un niveau `official`. Un site de salle n'est pas, par lui-même, une source officielle de la promotion ; cette qualification doit être réexaminée.
+- Tapology reste connue mais non intégrée dans les adaptateurs identifiés.
+
+La présence de ces références doit être documentée comme provenance historique ou à vérifier, et non comme collecte automatisée.
+
+### 14.9 Conséquences et chantiers séparés
+
+Les constats suivants nécessitent des chantiers techniques distincts de cette PR documentaire :
+
+1. Harmoniser la reconstruction des dates UFC et PFL, supprimer les inférences non corroborées et ajouter des tests de bascule d'année avec horloge injectable.
+2. Examiner les permissions nécessaires au workflow de simulation PFL News et remplacer, si possible, la clé de service par un accès de lecture limité.
+3. Définir une isolation des erreurs de réconciliation PFL par événement sans compromettre l'atomicité.
+4. Clarifier la voie UFC ancienne `daily_refresh.py` et la provenance déclarée dans `ufc_proposals.py`.
+5. Requalifier les références de provenance historiques Sherdog, CageGrid et LDLC Arena.
+6. Vérifier séparément les comptages Supabase agrégés communiqués par Perplexity si leur exactitude est nécessaire à une décision opérationnelle.
+
+Aucune de ces évolutions de code, de workflow, de permissions ou de données n'est réalisée par le présent document.

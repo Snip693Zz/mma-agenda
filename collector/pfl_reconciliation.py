@@ -50,9 +50,9 @@ except ImportError:
 PFL_HOSTS = {'pflmma.com', 'www.pflmma.com'}
 TAG_RE = re.compile(r'<[^>]+>')
 NOISE = ('pfl record', 'career record', 'professional record', 'winner', 'method', 'round', 'time', 'faceoff', 'face-off')
-DATE_RE = re.compile(r'\b(\d{1,2})\s+(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(\d{4})\b', re.IGNORECASE)
+DATE_RE = re.compile(r'\b(?:(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+)?(\d{1,2})\s+(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(\d{4})\b', re.IGNORECASE)
 MONTHS = {'janvier': 1, 'février': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7, 'août': 8, 'septembre': 9, 'octobre': 10, 'novembre': 11, 'décembre': 12}
-EN_DATE_RE = re.compile(r'\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})\b', re.IGNORECASE)
+EN_DATE_RE = re.compile(r'\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})(?:,?\s+(20\d{2}))?\b', re.IGNORECASE)
 EN_MONTHS = {'JAN': 1, 'FEB': 2, 'MAR': 3, 'APR': 4, 'MAY': 5, 'JUN': 6, 'JUL': 7, 'AUG': 8, 'SEP': 9, 'OCT': 10, 'NOV': 11, 'DEC': 12}
 
 # Preuves de collecte produites par collector/pfl_browser_discovery.cjs.
@@ -189,7 +189,7 @@ def extract_fights(html: str) -> list[dict]:
 
 
 def extract_event_date(html: str, source_url: str = '') -> str | None:
-    """Date officielle visible dans le contenu principal ; ambiguïté signifie inconnu."""
+    """Date complète visible dans la fiche ; aucune année n'est déduite du calendrier ou du slug."""
     if not isinstance(html, str):
         return None
     tree = TextTree(html)
@@ -209,39 +209,53 @@ def extract_event_date(html: str, source_url: str = '') -> str | None:
     nodes = list(visible(scope))
     if sum(n.tag == 'h1' for n in nodes) != 1:
         return None
-    dates = set()
+
+    weekdays_en = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
+    weekdays_fr = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
+
+    def slug_year_conflicts(candidate: dt.date) -> bool:
+        slug = urlsplit(source_url or '').path.rstrip('/').split('/')[-1]
+        match = re.search(r'-(20\d{2})$', slug)
+        return bool(match and int(match.group(1)) != candidate.year)
+
+    french_dates = set()
     for node in nodes:
-        for day, month, year in DATE_RE.findall(getattr(node, 'text', '')):
+        for weekday, day, month, year in DATE_RE.findall(getattr(node, 'text', '')):
             try:
-                dates.add(dt.date(int(year), MONTHS[month.lower()], int(day)).isoformat())
+                candidate = dt.date(int(year), MONTHS[month.lower()], int(day))
             except (ValueError, KeyError):
                 return None
+            if weekday and weekdays_fr[candidate.weekday()] != weekday.lower():
+                return None
+            french_dates.add(candidate)
+    if len(french_dates) == 1:
+        candidate = next(iter(french_dates))
+        return None if slug_year_conflicts(candidate) else candidate.isoformat()
+    if len(french_dates) > 1:
+        return None
+
     english_dates = set()
     for node in nodes:
-        for _, month_text, day_text in EN_DATE_RE.findall(getattr(node, 'text', '')):
+        for weekday, month_text, day_text, year_text in EN_DATE_RE.findall(getattr(node, 'text', '')):
             month = EN_MONTHS.get(month_text.upper())
             if not month:
                 continue
-            english_dates.add((month, int(day_text)))
-    if len(dates) == 1:
-        return next(iter(dates))
-    if len(dates) > 1:
-        return None
+            year = int(year_text) if year_text else None
+            english_dates.add((weekday.upper(), month, int(day_text), year))
     if len(english_dates) != 1:
         return None
-    month, day = next(iter(english_dates))
-    url_year_match = re.search(r'(?:^|[-/])(20\d{2})(?:[-/]|$)', source_url or '')
-    if url_year_match:
-        try:
-            return dt.date(int(url_year_match.group(1)), month, day).isoformat()
-        except ValueError:
-            return None
-    now = dt.date.today()
-    candidate = dt.date(now.year, month, day)
-    if candidate >= now:
-        return candidate.isoformat()
-    return None
-
+    weekday, month, day, year = next(iter(english_dates))
+    if year is None:
+        return None
+    try:
+        candidate = dt.date(year, month, day)
+    except ValueError:
+        return None
+    if weekday and weekdays_en[candidate.weekday()] != weekday:
+        return None
+    if slug_year_conflicts(candidate):
+        return None
+    return candidate.isoformat()
 
 def extract_event_identity(html: str, event: dict) -> bool:
     return primary_identity_matches(html, event)

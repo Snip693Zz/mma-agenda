@@ -4,8 +4,8 @@ Compare les dates officielles observees sur les pages PFL aux evenements en base
 rapport ``update_event_proposal_report``. Ce module ne publie rien et n'ecrit pas en base : le rapport
 est enregistre par ``record_update_event_report_v1`` puis publie par ``publish_update_event_v1``.
 
-Regles : la date officielle la plus recente remplace l'ancienne ; une date provisoire, passee, ou
-eloignee de plus de 60 jours de l'existante n'est jamais proposee (revue humaine). Seule la date est
+Regles : la date officielle la plus recente remplace l'ancienne ; une date provisoire reste une proposition de revue
+mais n'est jamais publiee automatiquement ; une date passee ou eloignee de plus de 60 jours est ignoree. Seule la date est
 proposee ; titre et lieu restent inchanges. Un evenement futur explicitement non officiel
 (``official`` faux) dont la page officielle confirme la meme date est propose tel quel : la publication
 le passera a ``official=true`` sans toucher a la date.
@@ -75,6 +75,9 @@ def build_update_proposals(discovery: dict, existing: list[dict], org: str, toda
         current = current_day.isoformat()
         if date == current and (event.get('official') is not False or current < today):
             continue
+        source = meta.get('date_source') or ''
+        page = item.get('page_html') or item.get('card_html') or ''
+        status = date_status(source, page, date)
         reason = None
         if current < today:
             reason = 'evenement_passe'
@@ -82,11 +85,6 @@ def build_update_proposals(discovery: dict, existing: list[dict], org: str, toda
             reason = 'date_passee'
         elif abs((new_day - current_day).days) > MAX_GAP_DAYS:
             reason = 'ecart_superieur_60_jours'
-        else:
-            source = meta.get('date_source') or ''
-            page = item.get('page_html') or item.get('card_html') or ''
-            if date_status(source, page, date) != 'official':
-                reason = 'date_provisoire'
         if reason:
             skipped.append({'source_url': url, 'event_id': event['id'], 'reason': reason})
             continue
@@ -98,7 +96,7 @@ def build_update_proposals(discovery: dict, existing: list[dict], org: str, toda
             continue
         chosen[event['id']] = {
             'kind': 'update_event', 'org': org, 'event_id': event['id'],
-            'source_url': _stored_url(event, key) or url, 'source_kind': 'official', 'date_status': 'official',
+            'source_url': _stored_url(event, key) or url, 'source_kind': 'official', 'date_status': status,
             'updates': [{'field': 'event_date', 'proposed_value': date}],
             'expected_current': {'event_date': current},
             'evidence': {'date_source': meta.get('date_source') or 'official_page', 'observed_at': observed_at},

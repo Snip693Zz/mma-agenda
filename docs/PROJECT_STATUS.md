@@ -562,3 +562,142 @@ Cette tolérance ne concerne pas l'intégrité technique : corruption, perte de 
 3. Auditer séparément les voies PFL de création, de cartes, de rapprochement et de publication pour distinguer les traces enregistrées des écritures effectives.
 4. Après chaque évolution importante, vérifier les données réellement servies par le site et corriger les erreurs de contenu observées.
 
+## 22. Vérifié — point de reprise après PR #116, audit de sécurité et contrôle PFL (19 décembre 2026)
+
+Relevé effectué le 19 décembre 2026 vers 14 h 39, heure de Paris. Le commit de référence est celui de `main` observé avant la présente mise à jour documentaire. Les constats ci-dessous remplacent les états antérieurs lorsqu'ils portent sur le même sujet. Les vérifications Supabase ont été effectuées en lecture seule après l'application de la migration #116.
+
+### GitHub — état vérifié
+
+- `main` pointe sur le commit `e029a705ff72de34c1b2246ae5a3e676d41c6434`, issu de la fusion squash de la PR #116.
+- PR #116 est fusionnée. Elle ajoute la migration `supabase/migrations/20261216221000_grant_service_role_select_create_event_policy.sql`, qui accorde uniquement `SELECT` à `service_role` sur `public.create_event_policy`.
+- PR #109 est toujours ouverte et en brouillon. Son périmètre comprend notamment le workflow quotidien et la publication atomique des positions PFL ; elle exige une revue distincte.
+- PR #112 est toujours ouverte et en brouillon, tête `f96887c7431b676306a632346e418ee4755e6679`, neuf commits et cinq fichiers. Son diff porte sur le contrat d'enregistrement et de publication des mises à jour d'événements PFL et leurs tests. Les cinq contrôles GitHub associés à cette tête sont terminés avec succès. Ces contrôles CI ne valident pas une exécution en production.
+- La branche de la PR #112 est en retard de deux commits par rapport à `main` et diverge depuis le commit `8fc37fc810d601c8d0d75ac918e5dd4be9ccb5c3`. Avant une décision de fusion, elle doit être resynchronisée et ses contrôles relancés. La description actuelle de la PR contient encore l'ancien constat selon lequel `service_role` ne possède pas le droit SELECT ; ce constat est désormais dépassé par la migration #116 appliquée.
+- PR #119 est toujours ouverte et en brouillon, tête `fd0d5dac35020f6181aa0784c6b89f542f0b15dc`. Elle retire du site public l'affichage des rapports PFL et son appel RPC côté navigateur, sans modifier la fonction SQL ni ses permissions. Les deux contrôles navigateur associés à sa tête sont terminés avec succès. La branche est en retard d'un commit par rapport à `main` ; elle doit être resynchronisée avant fusion.
+- Aucune fusion des PR #109, #112 ou #119 n'est autorisée par le présent relevé.
+
+### Supabase — migration #116 appliquée et vérifiée
+
+Projet de production : `wxrxjwfktdviiasixupk`.
+
+- La migration `20261216221000`, nommée `grant_service_role_select_create_event_policy`, figure dans `supabase_migrations.schema_migrations`.
+- L'ancienne version `20261219133515` ne figure plus dans le registre. La liste Supabase retourne 35 migrations.
+- Le contrôle des privilèges confirme : `service_role` possède SELECT sur `public.create_event_policy`, mais pas INSERT, UPDATE ni DELETE.
+- `anon` et `authenticated` ne possèdent pas SELECT sur cette table.
+- Le SQL de la migration ne modifie que le droit SELECT indiqué. Aucun autre changement de schéma ou de donnée métier n'est attribué à cette intervention.
+- Le décalage entre le numéro du fichier GitHub et celui précédemment inscrit dans le registre a été corrigé dans le registre des migrations. Le droit SQL n'a pas été réexécuté pendant cette correction.
+
+### Audit de sécurité — constats et limites
+
+Les contrôles en lecture seule ont relevé des permissions atypiques sur certaines tables internes ainsi qu'une fonction de consultation de rapports accessible aux rôles publics. Ces observations justifient une revue de sécurité complémentaire, mais ne démontrent pas à elles seules qu'une exploitation par l'API publique est possible.
+
+- Les droits de consultation des données principales ont été contrôlés séparément. Aucun droit public d'écriture sur ces données n'a été constaté lors du contrôle décrit dans le relevé.
+- Des permissions inhabituelles ont été observées sur des objets internes de la base. Leur portée réelle via les interfaces exposées, leur origine et leur exploitabilité restent à établir. Il ne faut pas présenter ce constat comme une vulnérabilité exploitable confirmée.
+- Une fonction de consultation de rapports PFL présente une exposition aux rôles publics qui nécessite une analyse complémentaire. Le contenu effectivement renvoyé et son éventuelle sensibilité n'ont pas été qualifiés de manière exhaustive. Le retrait de l'affichage dans l'interface publique prévu par la PR #119 ne modifie pas, à lui seul, les accès côté base.
+- Une fonction d'enregistrement contrôlée reste accessible en exécution aux rôles publics. Les vérifications effectuées n'ont pas démontré de réussite d'écriture par ces rôles. Les droits effectifs et les protections doivent être réexaminés avant toute conclusion.
+- L'inventaire réalisé est ciblé et non exhaustif. Les permissions atypiques, l'exposition de la fonction de consultation et l'inventaire complet des fonctions accessibles publiquement restent des sujets distincts. Aucune correction SQL supplémentaire n'est autorisée par ce relevé.
+
+### Automatisation PFL — dernier run examiné
+
+- Le workflow quotidien exact est le run GitHub Actions `50478729617` (`Rafraîchir les cartes UFC - rapport et journal`), déclenché par `schedule` le 19 décembre à 10 h 55 min 06 s UTC, sur le commit `6a0cd7a784674b7e17b8980259dc1036a1c1f653`, avant la fusion de la PR #116. Le run `50493529115` cité dans la version précédente est un déploiement GitHub Pages (`dynamic/pages/pages-build-deployment`) sur `main` après la fusion ; il ne s'agit pas du workflow quotidien PFL.
+- Les journaux du workflow quotidien montrent quatre événements traités et 13 propositions de rapprochement. Le rapport enregistré indique `proposals_created: 0`, `proposals_skipped: 13`, `blocked: 0`, `agenda_writes: false` et `automatic_publication: false`. Les journaux consultés ne fournissent aucune mesure de combats observés.
+- Les variables de garde suivantes étaient à `true` dans les étapes PFL de ce run : `PFL_CREATE_RECORD`, `PFL_CREATE_PUBLISH`, `PFL_UPDATE_RECORD`, `PFL_UPDATE_PUBLISH`, `PFL_CARD_RECORD`, `PFL_CARD_PUBLISH`, `PFL_APPLY`, `PFL_PUBLISH` et `PFL_FALLBACK`. Les journaux indiquent que les runners de création et de mise à jour n'ont enregistré ni publié de proposition ; la création de cartes a trouvé zéro candidat (`cartes_candidates=0`) et n'a effectué aucun appel d'enregistrement.
+- Le rapport de rapprochement a été enregistré dans le journal d'ingestion, mais sans écriture dans l'agenda. Les 13 propositions ont été ignorées ; le rapport n'indique aucun élément bloqué. Les journaux examinés ne permettent pas d'affirmer qu'une anomalie PFL Lyon a été spécifiquement bloquée.
+- Le script de publication PFL a été appelé avec son option de publication, mais le rapport indique `automatic_publication: false` et aucune proposition créée ; aucune publication PFL effective n'est établie par ce run.
+- Le workflow distinct `pfl-reconciliation.yml`, run `50476560884`, a échoué pendant l'installation des dépendances : Playwright 1.56.1 indique ne pas prendre en charge Chromium sur `ubuntu26.04-x64`. Le workflow quotidien utilise Ubuntu 24.04 et a réussi lors du run examiné. Cet échec secondaire ne démontre pas une panne générale de la collecte PFL et doit être traité séparément.
+- Ces résultats datent d'avant la fusion de #116. Le comportement des appels PFL après application du nouveau droit doit être observé dans un prochain run planifié, sans déclencher manuellement de workflow d'écriture.
+
+### Point de reprise
+
+1. Observer en lecture seule le prochain run quotidien après #116 : appels d'enregistrement, propositions, résultats de publication et éventuels refus. Ne pas provoquer de run d'écriture pour ce contrôle.
+2. Resynchroniser la PR #112 avec `main`, mettre à jour sa description devenue partiellement obsolète, puis refaire une revue de son diff et de ses contrôles avant toute décision distincte de fusion.
+3. Resynchroniser et contrôler la PR #119 avant de décider de sa fusion. Tant qu'elle n'est pas fusionnée et déployée, l'ancienne interface publique peut encore être présente.
+4. Traiter séparément les permissions atypiques sur des objets internes, l'exposition de la fonction de consultation des rapports PFL et l'échec du workflow secondaire.
+5. Mettre à jour ce fichier à la fin de la présente mission documentaire. Aucune modification d'`AI_CONTEXT.md` n'est requise par les constats de ce relevé : aucune règle durable nouvelle n'a été décidée.
+
+
+
+## 23. Référentiel des sources — première consolidation documentaire (19 décembre 2026)
+
+### Référence GitHub vérifiée
+
+- `main` était au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`, fusion de la PR #112, datée du 19 décembre 2026 à 14:31:37 UTC.
+- Au relevé initial de cette section, les PR ouvertes identifiées étaient #109 et #119 ; toutes deux étaient en brouillon et non fusionnées. La PR documentaire #121 a été ouverte ensuite sur la branche dédiée et reste elle aussi en brouillon. Les changements de ces PR ne font pas partie de `main`.
+- La PR #109 concerne notamment la publication atomique des positions PFL et modifie des modules de collecte, un workflow, des tests et une proposition SQL. Son périmètre et ses conséquences doivent être examinés séparément.
+- La PR #119 concerne le retrait de l'affichage public des rapports PFL. Elle est documentaire / interface et reste non fusionnée au relevé.
+- Cette consolidation documentaire ne valide ni la fusion de ces PR ni une publication PFL en production.
+
+### Sources retrouvées dans le code
+
+- `collector/discover.py` déclare les listings UFC, PFL, ARES et Hexagone comme sources officielles, et BoxeMag comme source secondaire. Ce script produit un rapport local en lecture seule, avec une couverture explicitement partielle ; il ne constitue pas à lui seul une chaîne de publication.
+- Les collecteurs PFL utilisent les fiches officielles PFL et conservent une provenance BoxeMag pour certains compléments de date. Le code de découverte PFL autorise le domaine BoxeMag, extrait une date complète et conserve `boxemag_date` et `boxemag_url`.
+- `collector/v2.py` déclare les adaptateurs Sherdog et Tapology, ainsi que plusieurs fonctions de publication, comme non implémentés dans le rapport exploratoire.
+- Sherdog apparaît dans des références de fiches et de palmarès historiques ; cela ne prouve pas l'existence d'un adaptateur actif.
+- ARES et Hexagone disposent d'une découverte de listing dans le script exploratoire ; une chaîne quotidienne complète de publication n'est pas établie par ce constat.
+
+### Documentation ajoutée
+
+Le nouveau [référentiel de gestion des sources](SOURCE_MANAGEMENT.md) rassemble l'inventaire initial, la couverture observée, les distinctions entre intégration et fiabilité, les règles de réconciliation par champ, l'indépendance des sources, la résolution des dates sans année, la publication progressive, l'actualisation et les investigations restantes.
+
+Ce document est un référentiel initial fondé sur les preuves disponibles dans le dépôt. Il ne prétend pas constituer un inventaire exhaustif ni une architecture technique déjà implémentée. Les capacités inconnues sont marquées comme telles.
+
+### Périmètre et limites de la mission
+
+- Mise à jour documentaire uniquement : aucun code applicatif, workflow, migration, fonction SQL, variable ou donnée Supabase modifié.
+- Aucun workflow GitHub Actions déclenché volontairement et aucun test applicatif lancé dans le cadre de cette consolidation.
+- Aucune source externe n'a été interrogée pour évaluer sa disponibilité ou ses conditions d'accès.
+- La définition détaillée des adaptateurs UFC, la couverture réelle ARES/Hexagone, les dépendances entre sources et le modèle de provenance en production restent à auditer.
+
+### Point de reprise proposé
+
+1. Compléter l'inventaire à partir de tous les adaptateurs et workflows réellement actifs, en séparant les scripts exploratoires des chaînes planifiées.
+2. Construire les profils de fiabilité par champ, organisation et source, ainsi que le graphe de dépendance entre sources.
+3. Auditer le modèle de provenance existant dans Supabase et le cycle de vie des propositions.
+4. Définir puis tester la réconciliation multi-sources, en commençant par les dates sans année.
+5. Revoir ensuite les règles de publication PFL, en tenant compte des PR #109 et #119 sans présumer de leur intégration.
+
+
+## 24. Audit indépendant des sources, collecteurs et workflows — 19 décembre 2026
+
+### Référence et périmètre
+
+- Code audité : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`.
+- PR #121 : ouverte et en brouillon, branche `docs/source-management-reference-20261219`, tête documentaire actualisée après cet audit ; aucune fusion.
+- Référentiel détaillé : [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), section 14.
+- Audit en lecture seule des fichiers UFC/PFL, des workflows et de journaux GitHub Actions. Aucun code, test, workflow, secret, permission, migration ou donnée Supabase n'a été modifié.
+- Le relevé agrégé Supabase communiqué par Perplexity (dont 373 propositions et 89 combattants) n'a pas été intégralement revérifié indépendamment ; ces chiffres restent attribués à ce relevé.
+
+### UFC — état corrigé
+
+La chaîne UFC comporte une collecte quotidienne en lecture seule, une journalisation distincte, un contrôle du publieur et un exécuteur de publication `publisher_run.py`. La capacité de publication est donc raccordée dans le code, mais son activité dépend des propositions admissibles et des garde-fous SQL.
+
+Le run UFC #192 du 19 décembre a réussi : six événements inchangés, deux en surveillance, zéro erreur ; rapport journalisé ; contrôle du publieur `disabled_verified` ; exécuteur appelé mais résultat `no_eligible_proposals`, zéro publication. Ce run ne démontre aucune publication métier.
+
+Le fichier `collector/daily_refresh.py` contient une ancienne voie d'application directe avec `--apply`, mais aucun appel n'a été retrouvé dans les workflows examinés. Le workflow manuel `daily-refresh-write.yml` utilise la chaîne de rapport/journalisation/contrôle/publieur ; il ne lance pas ce fichier ancien.
+
+### PFL — découverte, rapprochement et publication
+
+Le run de découverte du 19 décembre a détecté 145 liens d'événements, consulté 50 fiches et laissé 95 liens non inspectés. Le rapport mentionne 23 candidats avec métadonnées, 19 nouveaux candidats, cinq événements existants identifiés, 26 candidats à revoir et un événement à venir. Les catégories du rapport ne doivent pas être supposées disjointes.
+
+Le code de découverte peut attribuer l'année courante à des dates PFL passées sans année via `current_year_for_past_date`. Cette méthode apparaît dans les journaux du 19 décembre. Le rapprochement PFL est plus prudent et peut laisser la date inconnue. Le publieur PFL reste bloqué par ses garde-fous et ne publie pas les combats.
+
+Une erreur événementielle dans le rapport de réconciliation peut empêcher la sauvegarde globale lorsque `--apply` est utilisé et que le rapport contient des erreurs ou une couverture incomplète. Les résultats des autres événements peuvent néanmoins avoir été construits localement.
+
+### PFL News — moindre privilège
+
+Le script `pfl_news_refresh.py` est une simulation en lecture seule dans le code examiné. Son workflow lui transmet cependant `SUPABASE_SERVICE_ROLE_KEY`. C'est un sujet de moindre privilège à traiter séparément ; aucune clé n'a été consultée et aucune permission n'a été modifiée.
+
+### Fichier de secours et provenance
+
+La relecture de `mma-data.json` confirme 19 événements et 32 cartes, dont 30 au niveau `official` et deux au niveau `secondary`. Trois cartes portent une mention textuelle d'absence d'un relevé ou d'une fiche UFC plus récente tout en conservant le niveau officiel.
+
+Les comptages Supabase annoncés par Perplexity — notamment 373 propositions et 89 combattants — restent des chiffres rapportés, non recalculés indépendamment dans cette mission.
+
+### Point de reprise
+
+1. Relire le diff documentaire complet de la PR #121 et ses contrôles automatiques.
+2. Traiter les corrections de dates UFC/PFL dans une PR technique distincte, avec tests de bascule d'année.
+3. Examiner les droits minimaux du workflow PFL News sans exposer ni modifier de secret pendant l'audit.
+4. Concevoir une isolation des erreurs PFL par événement compatible avec l'intégrité transactionnelle.
+5. Cartographier séparément les fonctions SQL et les PR #109 et #119 avant toute décision concernant la publication PFL ou l'interface publique.
+6. Ne pas fusionner la PR #121 automatiquement : la revue finale du diff et des contrôles reste nécessaire.
