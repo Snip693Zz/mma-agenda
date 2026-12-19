@@ -57,8 +57,13 @@ def test_missing_place_uses_placeholder():
     assert proposal['date_status'] == 'provisional'
 
 
-def test_inferred_year_with_matching_weekday_is_official():
-    assert {p['date_status'] for p in run()['proposals']} == {'official'}
+def test_inferred_year_with_matching_weekday_remains_provisional():
+    assert {p['date_status'] for p in run()['proposals']} == {'provisional'}
+
+
+def test_missing_date_source_is_not_assumed_official():
+    disc = {'candidates': [cand('PFL Test', '2027-02-05', 'pfl-test')]}
+    assert run(disc)['proposals'][0]['date_status'] == 'provisional'
 
 
 def test_inferred_year_without_or_with_wrong_weekday_is_provisional():
