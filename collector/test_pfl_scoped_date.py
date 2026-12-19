@@ -15,6 +15,16 @@ class ScopedDateTests(unittest.TestCase):
     def test_repeated_same_date_is_not_ambiguous(self):
         self.assertEqual(extract_event_date('<h1>PFL Lyon</h1><p>19 décembre 2026</p><p>19 décembre 2026</p>'), '2026-12-19')
 
+    def test_english_date_without_year_stays_unknown_even_when_url_has_year(self):
+        html = '<main><h1>PFL Lyon</h1><p>SAT DEC 19</p>' + CARD + '</main>'
+        self.assertIsNone(extract_event_date(html, 'https://pflmma.com/event/pfl-lyon-2026'))
+
+    def test_english_full_date_requires_a_coherent_weekday(self):
+        valid = '<main><h1>PFL Lyon</h1><p>SAT DEC 19, 2026</p>' + CARD + '</main>'
+        invalid = '<main><h1>PFL Lyon</h1><p>FRI DEC 19, 2026</p>' + CARD + '</main>'
+        self.assertEqual(extract_event_date(valid), '2026-12-19')
+        self.assertIsNone(extract_event_date(invalid))
+
     def test_unknown_dates_block_and_preserve_existing_fights(self):
         bodies = [
             '<header>19 décembre 2026</header><main><h1>PFL Lyon</h1>' + CARD + '</main>',
