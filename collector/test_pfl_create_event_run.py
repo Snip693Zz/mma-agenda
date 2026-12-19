@@ -128,6 +128,18 @@ class CreateEventRunTests(unittest.TestCase):
         self.assertEqual([p['classification'] for p in result['published']], ['published', 'published'])
         self.assertEqual(report['generated_at'], NOW.isoformat())
 
+    def test_provisional_date_is_recorded_but_never_auto_published(self):
+        client = FakeClient()
+        disc = discovery()
+        disc['candidates'][-1]['metadata']['date_source'] = 'boxemag_date'
+        report, result = r.run(client, disc, LISTING, EXISTING, record=True, publish=True, now=NOW)
+        self.assertEqual(len(report['proposals']), 2)
+        self.assertEqual(sorted(p['date_status'] for p in report['proposals']), ['official', 'provisional'])
+        self.assertEqual(result['publication_skipped_provisional'], 1)
+        self.assertEqual(client.names(), ['record_create_event_report_v1', 'publish_create_event_v1'])
+        self.assertEqual(len(result['published']), 1)
+        self.assertEqual(result['publication_summary']['published'], 1)
+
     def test_a_request_that_cannot_be_built_is_a_definite_failure_and_does_not_block_the_next(self):
         client = FakeClient(build_error={uid(1): RuntimeError('boom')})
         _, result = r.run(client, discovery(), LISTING, EXISTING, record=True, publish=True, now=NOW)
