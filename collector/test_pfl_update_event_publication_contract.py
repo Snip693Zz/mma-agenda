@@ -10,8 +10,8 @@ import pfl_update_event_run as r
 c = r.contract
 PID = '00000000-0000-4000-8000-000000000001'
 DATE_CHANGE = {'field': 'event_date', 'from': '2026-12-19', 'to': '2026-12-20'}
-EXPECTED = {'pfl-lyon': {'changes': {'event_date': ('2026-12-19', '2026-12-20')}},
-            'pfl-official-only': {'changes': {}}}
+EXPECTED = {'pfl-lyon': {'changes': {'event_date': ('2026-12-19', '2026-12-20')}, 'promote_official': False},
+            'pfl-official-only': {'changes': {}, 'promote_official': True}}
 
 
 def published(**changes):
@@ -135,7 +135,8 @@ class AppliedUpdatesTests(unittest.TestCase):
 
     def test_valid_changes(self):
         self.assertEqual(self.check([dict(DATE_CHANGE)]), ('published', ''))
-        self.assertEqual(self.check([dict(DATE_CHANGE), {'field': 'official', 'from': 'false', 'to': 'true'}]), ('published', ''))
+        self.assertEqual(self.check([dict(DATE_CHANGE), {'field': 'official', 'from': 'false', 'to': 'true'}]),
+                         ('indeterminate', 'published_updates_mismatch'))
         self.assertEqual(self.check([{'field': 'official', 'from': 'false', 'to': 'true'}], 'pfl-official-only'), ('published', ''))
 
     def test_list_shape_and_size(self):
@@ -195,14 +196,18 @@ class ExpectationsTests(unittest.TestCase):
         return value
 
     def test_expected_changes_and_source_url_are_computed_from_the_sent_report(self):
-        self.assertEqual(r.expectations({'proposals': [self.proposal()]}),
-                         {'pfl-lyon': {'source_url': self.URL, 'changes': {'event_date': ('2026-12-19', '2026-12-20')}}})
+        existing = [{'id': 'pfl-lyon', 'official': True}]
+        self.assertEqual(r.expectations({'proposals': [self.proposal()]}, existing),
+                         {'pfl-lyon': {'source_url': self.URL, 'changes': {'event_date': ('2026-12-19', '2026-12-20')},
+                                       'promote_official': False}})
         same = self.proposal(updates=[{'field': 'event_date', 'proposed_value': ' 2026-12-19 '}])
-        self.assertEqual(r.expectations({'proposals': [same]}), {'pfl-lyon': {'source_url': self.URL, 'changes': {}}})
+        self.assertEqual(r.expectations({'proposals': [same]}, existing),
+                         {'pfl-lyon': {'source_url': self.URL, 'changes': {}, 'promote_official': False}})
 
     def test_the_source_url_is_the_one_of_the_report_not_a_normalised_form(self):
         stored = 'https://pflmma.com/event/pfl-lyon-2026'
-        self.assertEqual(r.expectations({'proposals': [self.proposal(source_url=stored)]})['pfl-lyon']['source_url'], stored)
+        self.assertEqual(r.expectations({'proposals': [self.proposal(source_url=stored)]},
+                                         [{'id': 'pfl-lyon', 'official': True}])['pfl-lyon']['source_url'], stored)
 
     def test_an_unusable_report_is_refused_before_any_call(self):
         for report in ({}, {'proposals': None}, {'proposals': ['x']}, {'proposals': [self.proposal(event_id='')]},
@@ -214,7 +219,7 @@ class ExpectationsTests(unittest.TestCase):
                        {'proposals': [self.proposal(expected_current=None)]}):
             with self.subTest(report=repr(report)[:60]):
                 with self.assertRaises(c.ReportShapeError):
-                    r.expectations(report)
+                    r.expectations(report, [{'id': 'pfl-lyon', 'official': True}])
 
 
 class SummaryAndDiagnosticsTests(unittest.TestCase):
