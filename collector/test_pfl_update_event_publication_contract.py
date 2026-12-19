@@ -139,6 +139,20 @@ class AppliedUpdatesTests(unittest.TestCase):
                          ('indeterminate', 'published_updates_mismatch'))
         self.assertEqual(self.check([{'field': 'official', 'from': 'false', 'to': 'true'}], 'pfl-official-only'), ('published', ''))
 
+    def test_nullable_previous_value_is_accepted_only_when_expected(self):
+        expected = {'pfl-lyon': {'changes': {'place': (None, 'Lyon')}, 'promote_official': False}}
+        response = published(applied_updates=[{'field': 'place', 'from': None, 'to': 'Lyon'}])
+        self.assertEqual(r.inspect_outcome(response, PID, expected), ('published', ''))
+        for before in ('Paris', '', 0, False):
+            with self.subTest(before=repr(before)):
+                response = published(applied_updates=[{'field': 'place', 'from': before, 'to': 'Lyon'}])
+                self.assertEqual(r.inspect_outcome(response, PID, expected),
+                                 ('indeterminate', 'published_updates_mismatch'))
+        wrong_expected = {'pfl-lyon': {'changes': {'place': ('Paris', 'Lyon')}, 'promote_official': False}}
+        self.assertEqual(r.inspect_outcome(
+            published(applied_updates=[{'field': 'place', 'from': None, 'to': 'Lyon'}]), PID, wrong_expected),
+            ('indeterminate', 'published_updates_mismatch'))
+
     def test_list_shape_and_size(self):
         item = dict(DATE_CHANGE)
         for applied in (None, [], {}, 'x', (item,), [item, item], [item, 'x'], [None], ['x'],
