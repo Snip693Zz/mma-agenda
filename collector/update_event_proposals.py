@@ -75,6 +75,9 @@ def build_update_proposals(discovery: dict, existing: list[dict], org: str, toda
         current = current_day.isoformat()
         if date == current and (event.get('official') is not False or current < today):
             continue
+        source = meta.get('date_source') or ''
+        page = item.get('page_html') or item.get('card_html') or ''
+        status = date_status(source, page, date)
         reason = None
         if current < today:
             reason = 'evenement_passe'
@@ -82,11 +85,6 @@ def build_update_proposals(discovery: dict, existing: list[dict], org: str, toda
             reason = 'date_passee'
         elif abs((new_day - current_day).days) > MAX_GAP_DAYS:
             reason = 'ecart_superieur_60_jours'
-        else:
-            source = meta.get('date_source') or ''
-            page = item.get('page_html') or item.get('card_html') or ''
-            if date_status(source, page, date) != 'official':
-                reason = 'date_provisoire'
         if reason:
             skipped.append({'source_url': url, 'event_id': event['id'], 'reason': reason})
             continue
@@ -98,7 +96,7 @@ def build_update_proposals(discovery: dict, existing: list[dict], org: str, toda
             continue
         chosen[event['id']] = {
             'kind': 'update_event', 'org': org, 'event_id': event['id'],
-            'source_url': _stored_url(event, key) or url, 'source_kind': 'official', 'date_status': 'official',
+            'source_url': _stored_url(event, key) or url, 'source_kind': 'official', 'date_status': status,
             'updates': [{'field': 'event_date', 'proposed_value': date}],
             'expected_current': {'event_date': current},
             'evidence': {'date_source': meta.get('date_source') or 'official_page', 'observed_at': observed_at},
