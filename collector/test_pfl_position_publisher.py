@@ -114,7 +114,7 @@ def test_unsaved_report_can_still_be_previewed_locally():
     assert result["events"][0]["status"] == "preview"
 
 def test_repeated_publication_is_reported_as_idempotent_success():
-    client = FakeRpc([{"status": "already_published", "agenda_writes": False}])
+    client = FakeRpc([{"status": "already_published", "event_id": "pfl-event-1", "agenda_writes": False, "journal_writes": False}])
     result = run(client, sample_report(), publish=True)
 
     assert result["status"] == "already_present"

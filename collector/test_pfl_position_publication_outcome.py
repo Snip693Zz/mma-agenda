@@ -231,9 +231,6 @@ if __name__ == "__main__":
 
 
 class RpcContractTests(unittest.TestCase):
-    def assert_outcome(self, result, outcome, exit_code):
-        self.assertEqual((result["outcome"], result["exit_code"]), (outcome, exit_code))
-
     def test_malformed_rpc_responses_are_technical_errors(self):
         invalid_responses = (
             False,
