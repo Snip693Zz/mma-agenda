@@ -146,8 +146,8 @@ class AppliedUpdatesTests(unittest.TestCase):
         for before in ('Paris', '', 0, False):
             with self.subTest(before=repr(before)):
                 response = published(applied_updates=[{'field': 'place', 'from': before, 'to': 'Lyon'}])
-                self.assertEqual(r.inspect_outcome(response, PID, expected),
-                                 ('indeterminate', 'published_updates_mismatch'))
+                problem = 'published_updates_mismatch' if isinstance(before, str) else 'published_updates_invalid'
+                self.assertEqual(r.inspect_outcome(response, PID, expected), ('indeterminate', problem))
         wrong_expected = {'pfl-lyon': {'changes': {'place': ('Paris', 'Lyon')}, 'promote_official': False}}
         self.assertEqual(r.inspect_outcome(
             published(applied_updates=[{'field': 'place', 'from': None, 'to': 'Lyon'}]), PID, wrong_expected),
