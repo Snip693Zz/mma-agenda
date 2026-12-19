@@ -1,6 +1,6 @@
--- PROPOSITION SQL — à transformer en migration avec `supabase migration new`
--- Aucun changement n'est appliqué par ce fichier. La politique reste désactivée par défaut.
--- Fonction dédiée à la réconciliation complète des combats PFL, y compris les déplacements
+-- MIGRATION SUPABASE — publication atomique des positions PFL (v1).
+-- Cette migration crée les objets SQL nécessaires ; elle n'active pas la publication.
+-- La politique est créée désactivée par défaut. Aucune publication métier n'est déclenchée ici.
 -- qui entrent en collision avec la clé primaire (event_id, card_position, position).
 
 -- Reproduit exactement normalize_name() côté Python : NFKD, suppression des caractères
