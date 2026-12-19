@@ -61,3 +61,16 @@ Les états de publication PFL doivent être interprétés selon le code réellem
 - `pfl_fallback_sync.py` est neutralisé : même avec `--sync`, il ne synchronise rien et retourne `blocked_by_guardrails`, zéro synchronisation.
 - Les variables `PFL_PUBLISH` et `PFL_FALLBACK` peuvent donc indiquer une demande, mais ne réactivent pas ces deux scripts neutralisés.
 - `PFL_APPLY` concerne l'enregistrement du rapport de rapprochement, pas la publication des combats.
+
+## Évolution proposée — PR #109 (20 décembre 2026, non intégrée à main)
+
+La branche `feat/pfl-atomic-position-publisher-20261211` de la PR #109 ajoute au workflow `daily-refresh.yml` une étape de prévisualisation ou de publication de la répartition complète des cartes PFL, après le rapprochement.
+
+- La variable indépendante `PFL_POSITION_PUBLISH` sélectionne le mode : `--publish` uniquement si sa valeur est exactement `true` ; sinon le script reste en prévisualisation.
+- La publication nécessite aussi un rapport de rapprochement enregistré, donc la voie dépend de `PFL_APPLY`.
+- L'étape conserve un rapport de résultat comme artefact et son échec est repris dans le contrôle final des étapes PFL.
+- Le workflow `collector-tests.yml` de cette branche ajoute une base PostgreSQL 17 éphémère pour les tests d'intégration du publisher et élargit ses filtres de déclenchement aux tests PostgreSQL et aux propositions SQL.
+
+**Important :** ces changements sont dans la PR #109, qui est ouverte et non fusionnée. Ils ne décrivent pas le workflow actuellement intégré à `main` au commit `1498e253`. La fonction SQL et sa table de politique sont absentes du projet Supabase de production lors du contrôle en lecture seule du 20 décembre. La valeur de `PFL_POSITION_PUBLISH` n'a pas été vérifiée ; ne pas activer ce drapeau avant la revue et l'application autorisée de la migration correspondante.
+
+Dans le code examiné, `pfl_publisher.py` et `pfl_fallback_sync.py` restent neutralisés : ils produisent un rapport de blocage et ne réalisent respectivement aucune publication ni synchronisation.
