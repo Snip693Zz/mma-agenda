@@ -25,6 +25,10 @@ class ScopedDateTests(unittest.TestCase):
         self.assertEqual(extract_event_date(valid), '2026-12-19')
         self.assertIsNone(extract_event_date(invalid))
 
+    def test_french_full_date_rejects_a_weekday_mismatch(self):
+        html = '<main><h1>PFL Lyon</h1><p>vendredi 19 décembre 2026</p>' + CARD + '</main>'
+        self.assertIsNone(extract_event_date(html))
+
     def test_unknown_dates_block_and_preserve_existing_fights(self):
         bodies = [
             '<header>19 décembre 2026</header><main><h1>PFL Lyon</h1>' + CARD + '</main>',
