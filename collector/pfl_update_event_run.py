@@ -120,7 +120,7 @@ def _applied_problem(applied, entry) -> str:
         if not (isinstance(item, dict) and set(item) == {'field', 'from', 'to'}):
             return 'published_updates_invalid'
         field, before, after = item['field'], item['from'], item['to']
-        if field not in UPDATE_FIELDS or field in seen or not isinstance(before, str) or not contract.is_text(after):
+        if field not in UPDATE_FIELDS or field in seen or (before is not None and not isinstance(before, str)) or not contract.is_text(after):
             return 'published_updates_invalid'
         seen.append(field)
         if field == 'official':
