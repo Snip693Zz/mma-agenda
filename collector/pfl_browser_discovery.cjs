@@ -39,7 +39,7 @@ function normalizeTitle(value) {
 }
 
 function extractDate(text, eventUrl) {
-  const match = String(text || '').match(/\\b(MON|TUE|WED|THU|FRI|SAT|SUN)\\s+([A-Z]{3})\\s+(\\d{1,2})(?:,?\\s+(20\\d{2}))?\\b/i);
+  const match = String(text || '').match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})(?:,?\s+(20\d{2}))?\b/i);
   if (!match) return {date: '', source: ''};
   if (!match[4]) return {date: '', source: 'visible_date_year_missing'};
   const months = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
