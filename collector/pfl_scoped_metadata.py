@@ -134,8 +134,8 @@ def extract_scoped_metadata(event_html: str, expected: str) -> dict:
         return {**result, 'reason': 'event_date_missing_or_ambiguous'}
     date_text = dates[0]
     match = re.fullmatch(
-        r'(?:(MON|TUE|WED|THU|FRI|SAT|SUN),?\s+)?'
-        r'([A-Z]{3})\s+(\d{1,2})(?:,?\s+(20\d{2}))?',
+        r'(?:(MON|TUE|WED|THU|FRI|SAT|SUN),?\\s+)?'
+        r'([A-Z]{3})\\s+(\\d{1,2})(?:,?\\s+(20\\d{2}))?',
         date_text, re.IGNORECASE,
     )
     if not match or match.group(2).upper() not in MONTHS:
@@ -150,16 +150,7 @@ def extract_scoped_metadata(event_html: str, expected: str) -> dict:
     if not explicit_year:
         return {**result, 'reason': 'event_year_missing_or_ambiguous', 'observed_date': date_text}
     slug = urlsplit(expected).path.rstrip('/').split('/')[-1]
-    slug_year = re.search(r'-(20\d{2})$', slug)
-    weekdays = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
-    if match.group(1) and weekdays[date.weekday()] != match.group(1).upper():
-        return {**result, 'reason': 'event_weekday_mismatch'}
-    return {
-        'status': 'metadata_found', 'title': title, 'date': date.isoformat(),
-        'start_at': '', 'place': '', 'url': expected,
-        'date_source': 'scoped_html_explicit_year',
-    }
-, slug)
+    slug_year = re.search(r'-(20\\d{2})$', slug)
     if slug_year and int(slug_year.group(1)) != int(explicit_year):
         return {**result, 'reason': 'event_year_conflict', 'observed_date': date_text}
     try:
