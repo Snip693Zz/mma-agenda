@@ -25,8 +25,8 @@ def cand(title, date, slug, source='', page='', proposal='new_candidate'):
 def discovery(extra=12):
     fillers = [cand('PFL Passe %d' % i, '2026-01-%02d' % (i + 1), 'pfl-passe-%d' % i, proposal='existing') for i in range(extra)]
     return {'candidates': fillers + [
-        cand('PFL MENA 12 | Professional Fighters League', '2026-12-11', 'pflmena-12', 'visible_date+current_year_for_future', '<p>FRI DEC 11</p>'),
-        cand('PFL Africa: Kigali | Professional Fighters League', '2026-12-12', 'pfl-africa-kigali-2026', 'url_year', '<p>SAT DEC 12</p>'),
+        cand('PFL MENA 12 | Professional Fighters League', '2026-12-11', 'pflmena-12', 'jsonld', '<p>FRI DEC 11, 2026</p>'),
+        cand('PFL Africa: Kigali | Professional Fighters League', '2026-12-12', 'pfl-africa-kigali-2026', 'jsonld', '<p>SAT DEC 12, 2026</p>'),
     ]}
 
 
