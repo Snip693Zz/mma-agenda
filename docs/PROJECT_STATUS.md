@@ -742,3 +742,36 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 3. Traiter séparément la migration SQL : comparaison au schéma réel, vérification du propriétaire et des droits effectifs, revue du verrouillage global et autorisation explicite avant toute application.
 4. Mettre à jour la description de la PR #109 pour qu'elle cite la tête `987d8b89` et les résultats actuels.
 5. Reprendre ensuite la revue de la PR #119 et les autres chantiers de la feuille de route. Ne pas confondre l'intégration de #121 et #122 avec la fusion de #109 ou #119.
+
+## 26. Préparation de la migration SQL de publication atomique PFL — 20 décembre 2026
+
+### Références GitHub
+
+- Référence de départ : `main` au commit `bb681522ea2bb28f6b96debae43c7f2ebf47de3a`.
+- La PR #109 reste ouverte et en brouillon, tête `987d8b89b4707a98cdce04d1cbf1fa53ce5f227c`. Son fichier SQL source est `docs/proposals/pfl_position_reconciliation_v1.sql`, blob `7c4f22221218edcd88a5642cdd021a6c299f067a`.
+- Une branche dédiée `feat/pfl-position-reconciliation-migration-20261220` porte la migration `supabase/migrations/20261219235512_pfl_position_reconciliation_v1.sql` et la présente mise à jour documentaire.
+- Le contenu SQL de la migration est repris sans modification fonctionnelle depuis la proposition auditée de la PR #109. La politique de publication reste désactivée par défaut dans le SQL.
+- Le nom de migration suit le format horodaté à 14 chiffres observé dans les migrations du dépôt. La CLI Supabase n'était pas disponible dans l'environnement de préparation ; le fichier n'a donc pas été généré par `supabase migration new`. Ce point devra être pris en compte lors de la revue locale ou avant application.
+
+### État Supabase — contrôle en lecture seule du 20 décembre
+
+- Le projet de production `mma-agenda` utilise PostgreSQL 17.11 et était `ACTIVE_HEALTHY`.
+- L'historique Supabase retourne 35 migrations ; la plus récente enregistrée est `20261216221000`. La version `20261219235512` n'y figure pas.
+- Le dépôt `main` contient 12 fichiers dans `supabase/migrations/`. L'écart entre migrations enregistrées en base et fichiers versionnés persiste ; l'ajout de ce fichier ne résout pas cet écart historique.
+- Le contrôle de catalogue documenté à la section 25 n'avait trouvé ni `public.pfl_position_publication_policy` ni `public.publish_pfl_position_reconciliation_v1(uuid,text,boolean)`. Cette préparation n'a exécuté aucun SQL sur la base.
+
+### Garde-fous et limites
+
+- Aucune migration n'a été appliquée à Supabase ; aucune table, fonction, politique ou donnée de production n'a été créée ou modifiée.
+- Aucune variable GitHub Actions, aucun secret et aucun workflow n'ont été modifiés.
+- La variable `PFL_POSITION_PUBLISH` reste non vérifiée. Ne pas la considérer comme activée ou désactivée sur la seule base de ce travail.
+- La fonction proposée prend des verrous `SHARE ROW EXCLUSIVE` sur six tables. Ils sont globaux et peuvent bloquer temporairement des écritures d'autres organisations ; le `lock_timeout` de trois secondes borne l'attente d'acquisition, pas la durée de détention des verrous.
+- Les tests CI de la PR #109 ne remplacent pas une validation sur la base de production. Aucun test SQL de cette nouvelle branche n'a été exécuté et aucune validation locale par la CLI Supabase n'a été possible.
+
+### Point de reprise
+
+1. Relire le diff de la PR dédiée et vérifier le nom/version de migration.
+2. Garder la PR #109 distincte et non fusionnée.
+3. Avant toute application, faire une revue finale du SQL et autoriser explicitement l'application de la migration sur Supabase, en vérifiant que la politique reste désactivée.
+4. Après application autorisée, vérifier le propriétaire et les droits effectifs de la fonction, la présence de la politique désactivée et les résultats de tests ciblés.
+5. N'envisager la fusion de la PR #109 qu'après ces contrôles et après vérification indépendante de la variable `PFL_POSITION_PUBLISH`.
