@@ -68,6 +68,14 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(metadata['start_at'], '')
         self.assertEqual(metadata['date_source'], 'scoped_html_explicit_year')
 
+    def test_year_in_event_slug_does_not_complete_a_visible_date_without_year(self):
+        html = ('<h2 class="event-info-title">PFL Dubai</h2>'
+                '<h2 class="event-sticky-title">PFL Dubai | SAT NOV 14</h2>')
+        metadata = extract_event_metadata(html, 'https://pflmma.com/event/pfl-dubai-2026')
+        self.assertEqual(metadata['status'], 'needs_review')
+        self.assertEqual(metadata['reason'], 'event_year_missing_or_ambiguous')
+        self.assertNotIn('date', metadata)
+
     def test_report_classifies_new_upcoming_event_without_writes(self):
         report = build_discovery_report(
             listing('pfl-lyon'),
