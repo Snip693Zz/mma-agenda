@@ -127,6 +127,8 @@ def _summary(events: list[dict]) -> dict:
     summary = {"examined": len(events), "published": 0, "already_done": 0, "review_required": 0,
                "disabled": 0, "failed": 0, "indeterminate": 0, "not_attempted": 0}
     for event in events:
+        if not isinstance(event, dict):
+            continue
         classification = event.get("classification")
         if classification in summary and classification != "examined":
             summary[classification] += 1
