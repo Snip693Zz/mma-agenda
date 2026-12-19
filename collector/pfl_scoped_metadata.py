@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from urllib.parse import urlsplit
 from html.parser import HTMLParser
 
 MONTHS = {name: index for index, name in enumerate(
@@ -139,11 +140,30 @@ def extract_scoped_metadata(event_html: str, expected: str) -> dict:
     )
     if not match or match.group(2).upper() not in MONTHS:
         return {**result, 'reason': 'event_date_format_unrecognized'}
+    month = MONTHS[match.group(2).upper()]
+    day = int(match.group(3))
+    try:
+        dt.date(2000, month, day)
+    except ValueError:
+        return {**result, 'reason': 'event_date_invalid'}
     explicit_year = match.group(4)
     if not explicit_year:
         return {**result, 'reason': 'event_year_missing_or_ambiguous', 'observed_date': date_text}
+    slug = urlsplit(expected).path.rstrip('/').split('/')[-1]
+    slug_year = re.search(r'-(20\\d{2})
+    weekdays = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
+    if match.group(1) and weekdays[date.weekday()] != match.group(1).upper():
+        return {**result, 'reason': 'event_weekday_mismatch'}
+    return {
+        'status': 'metadata_found', 'title': title, 'date': date.isoformat(),
+        'start_at': '', 'place': '', 'url': expected,
+        'date_source': 'scoped_html_explicit_year',
+    }
+, slug)
+    if slug_year and int(slug_year.group(1)) != int(explicit_year):
+        return {**result, 'reason': 'event_year_conflict', 'observed_date': date_text}
     try:
-        date = dt.date(int(explicit_year), MONTHS[match.group(2).upper()], int(match.group(3)))
+        date = dt.date(int(explicit_year), month, day)
     except ValueError:
         return {**result, 'reason': 'event_date_invalid'}
     weekdays = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
