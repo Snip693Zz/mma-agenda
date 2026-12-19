@@ -25,6 +25,10 @@ class ScopedDateTests(unittest.TestCase):
         self.assertEqual(extract_event_date(valid), '2026-12-19')
         self.assertIsNone(extract_event_date(invalid))
 
+    def test_explicit_page_year_conflicting_with_slug_is_unresolved(self):
+        html = '<main><h1>PFL Lyon</h1><p>SAT DEC 19, 2027</p>' + CARD + '</main>'
+        self.assertIsNone(extract_event_date(html, 'https://pflmma.com/event/pfl-lyon-2026'))
+
     def test_french_full_date_rejects_a_weekday_mismatch(self):
         html = '<main><h1>PFL Lyon</h1><p>vendredi 19 décembre 2026</p>' + CARD + '</main>'
         self.assertIsNone(extract_event_date(html))
