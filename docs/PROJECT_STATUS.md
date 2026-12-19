@@ -655,3 +655,48 @@ Ce document est un référentiel initial fondé sur les preuves disponibles dans
 3. Auditer le modèle de provenance existant dans Supabase et le cycle de vie des propositions.
 4. Définir puis tester la réconciliation multi-sources, en commençant par les dates sans année.
 5. Revoir ensuite les règles de publication PFL, en tenant compte des PR #109 et #119 sans présumer de leur intégration.
+
+
+## 24. Audit indépendant des sources, collecteurs et workflows — 19 décembre 2026
+
+### Référence et périmètre
+
+- Code audité : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`.
+- Référentiel détaillé : [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), section 14.
+- Audit en lecture seule des fichiers UFC/PFL, des workflows et de journaux GitHub Actions. Aucun code, test, workflow, secret, permission, migration ou donnée Supabase n'a été modifié.
+- Le relevé agrégé Supabase communiqué par Perplexity (dont 373 propositions et 89 combattants) n'a pas été intégralement revérifié indépendamment ; ces chiffres restent attribués à ce relevé.
+
+### UFC — état corrigé
+
+La chaîne UFC comporte une collecte quotidienne en lecture seule, une journalisation distincte, un contrôle du publieur et un exécuteur de publication `publisher_run.py`. La capacité de publication est donc raccordée dans le code, mais son activité dépend des propositions admissibles et des garde-fous SQL.
+
+Le run UFC #192 du 19 décembre a réussi : six événements inchangés, deux en surveillance, zéro erreur ; rapport journalisé ; contrôle du publieur `disabled_verified` ; exécuteur appelé mais résultat `no_eligible_proposals`, zéro publication. Ce run ne démontre aucune publication métier.
+
+Le fichier `collector/daily_refresh.py` contient une ancienne voie d'application directe avec `--apply`, mais aucun appel n'a été retrouvé dans les workflows examinés. Le workflow manuel `daily-refresh-write.yml` utilise la chaîne de rapport/journalisation/contrôle/publieur ; il ne lance pas ce fichier ancien.
+
+### PFL — découverte, rapprochement et publication
+
+Le run de découverte du 19 décembre a détecté 145 liens d'événements, consulté 50 fiches et laissé 95 liens non inspectés. Le rapport mentionne 23 candidats avec métadonnées, 19 nouveaux candidats, cinq événements existants identifiés, 26 candidats à revoir et un événement à venir. Les catégories du rapport ne doivent pas être supposées disjointes.
+
+Le code de découverte peut attribuer l'année courante à des dates PFL passées sans année via `current_year_for_past_date`. Cette méthode apparaît dans les journaux du 19 décembre. Le rapprochement PFL est plus prudent et peut laisser la date inconnue. Le publieur PFL reste bloqué par ses garde-fous et ne publie pas les combats.
+
+Une erreur événementielle dans le rapport de réconciliation peut empêcher la sauvegarde globale lorsque `--apply` est utilisé et que le rapport contient des erreurs ou une couverture incomplète. Les résultats des autres événements peuvent néanmoins avoir été construits localement.
+
+### PFL News — moindre privilège
+
+Le script `pfl_news_refresh.py` est une simulation en lecture seule dans le code examiné. Son workflow lui transmet cependant `SUPABASE_SERVICE_ROLE_KEY`. C'est un sujet de moindre privilège à traiter séparément ; aucune clé n'a été consultée et aucune permission n'a été modifiée.
+
+### Fichier de secours et provenance
+
+La relecture de `mma-data.json` confirme 19 événements et 32 cartes, dont 30 au niveau `official` et deux au niveau `secondary`. Trois cartes portent une mention textuelle d'absence d'un relevé ou d'une fiche UFC plus récente tout en conservant le niveau officiel.
+
+Les comptages Supabase annoncés par Perplexity — notamment 373 propositions et 89 combattants — restent des chiffres rapportés, non recalculés indépendamment dans cette mission.
+
+### Point de reprise
+
+1. Relire le diff documentaire complet de la PR #121 et ses contrôles automatiques.
+2. Traiter les corrections de dates UFC/PFL dans une PR technique distincte, avec tests de bascule d'année.
+3. Examiner les droits minimaux du workflow PFL News sans exposer ni modifier de secret pendant l'audit.
+4. Concevoir une isolation des erreurs PFL par événement compatible avec l'intégrité transactionnelle.
+5. Cartographier séparément les fonctions SQL et les PR #109 et #119 avant toute décision concernant la publication PFL ou l'interface publique.
+6. Ne pas fusionner la PR #121 automatiquement : la revue finale du diff et des contrôles reste nécessaire.
