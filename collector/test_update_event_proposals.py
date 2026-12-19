@@ -88,9 +88,10 @@ class UpdateProposalTests(unittest.TestCase):
         self.assertEqual(report['proposals'], [])
         self.assertEqual(reasons(report), ['date_provisoire'])
 
-    def test_inferred_year_confirmed_by_weekday_is_official(self):
+    def test_inferred_year_confirmed_by_weekday_remains_provisional(self):
         report = build(cand('pfl-lyon', '2026-12-20', 'url_year', '<p>SUN DEC 20</p>'))
-        self.assertEqual(len(report['proposals']), 1)
+        self.assertEqual(report['proposals'], [])
+        self.assertEqual(reasons(report), ['date_provisoire'])
 
     def test_gap_over_60_days_goes_to_review(self):
         report = build(cand('pfl-lyon', '2027-03-01'))
