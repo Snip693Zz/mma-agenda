@@ -2,7 +2,7 @@
 
 Dernière révision : 18 décembre 2026 (publication progressive, tolérance aux erreurs temporaires et vérification multi-sources).
 
-Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. Le [README](../README.md) et les guides techniques décrivent le projet ; ce fichier ne les remplace pas.
+Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Le [README](../README.md) et les guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
 ## 1. Sources de référence
 

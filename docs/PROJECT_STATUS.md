@@ -615,3 +615,89 @@ Les contrôles en lecture seule ont relevé des permissions atypiques sur certai
 4. Traiter séparément les permissions atypiques sur des objets internes, l'exposition de la fonction de consultation des rapports PFL et l'échec du workflow secondaire.
 5. Mettre à jour ce fichier à la fin de la présente mission documentaire. Aucune modification d'`AI_CONTEXT.md` n'est requise par les constats de ce relevé : aucune règle durable nouvelle n'a été décidée.
 
+
+
+## 23. Référentiel des sources — première consolidation documentaire (19 décembre 2026)
+
+### Référence GitHub vérifiée
+
+- `main` était au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`, fusion de la PR #112, datée du 19 décembre 2026 à 14:31:37 UTC.
+- Au relevé initial de cette section, les PR ouvertes identifiées étaient #109 et #119 ; toutes deux étaient en brouillon et non fusionnées. La PR documentaire #121 a été ouverte ensuite sur la branche dédiée et reste elle aussi en brouillon. Les changements de ces PR ne font pas partie de `main`.
+- La PR #109 concerne notamment la publication atomique des positions PFL et modifie des modules de collecte, un workflow, des tests et une proposition SQL. Son périmètre et ses conséquences doivent être examinés séparément.
+- La PR #119 concerne le retrait de l'affichage public des rapports PFL. Elle est documentaire / interface et reste non fusionnée au relevé.
+- Cette consolidation documentaire ne valide ni la fusion de ces PR ni une publication PFL en production.
+
+### Sources retrouvées dans le code
+
+- `collector/discover.py` déclare les listings UFC, PFL, ARES et Hexagone comme sources officielles, et BoxeMag comme source secondaire. Ce script produit un rapport local en lecture seule, avec une couverture explicitement partielle ; il ne constitue pas à lui seul une chaîne de publication.
+- Les collecteurs PFL utilisent les fiches officielles PFL et conservent une provenance BoxeMag pour certains compléments de date. Le code de découverte PFL autorise le domaine BoxeMag, extrait une date complète et conserve `boxemag_date` et `boxemag_url`.
+- `collector/v2.py` déclare les adaptateurs Sherdog et Tapology, ainsi que plusieurs fonctions de publication, comme non implémentés dans le rapport exploratoire.
+- Sherdog apparaît dans des références de fiches et de palmarès historiques ; cela ne prouve pas l'existence d'un adaptateur actif.
+- ARES et Hexagone disposent d'une découverte de listing dans le script exploratoire ; une chaîne quotidienne complète de publication n'est pas établie par ce constat.
+
+### Documentation ajoutée
+
+Le nouveau [référentiel de gestion des sources](SOURCE_MANAGEMENT.md) rassemble l'inventaire initial, la couverture observée, les distinctions entre intégration et fiabilité, les règles de réconciliation par champ, l'indépendance des sources, la résolution des dates sans année, la publication progressive, l'actualisation et les investigations restantes.
+
+Ce document est un référentiel initial fondé sur les preuves disponibles dans le dépôt. Il ne prétend pas constituer un inventaire exhaustif ni une architecture technique déjà implémentée. Les capacités inconnues sont marquées comme telles.
+
+### Périmètre et limites de la mission
+
+- Mise à jour documentaire uniquement : aucun code applicatif, workflow, migration, fonction SQL, variable ou donnée Supabase modifié.
+- Aucun workflow GitHub Actions déclenché volontairement et aucun test applicatif lancé dans le cadre de cette consolidation.
+- Aucune source externe n'a été interrogée pour évaluer sa disponibilité ou ses conditions d'accès.
+- La définition détaillée des adaptateurs UFC, la couverture réelle ARES/Hexagone, les dépendances entre sources et le modèle de provenance en production restent à auditer.
+
+### Point de reprise proposé
+
+1. Compléter l'inventaire à partir de tous les adaptateurs et workflows réellement actifs, en séparant les scripts exploratoires des chaînes planifiées.
+2. Construire les profils de fiabilité par champ, organisation et source, ainsi que le graphe de dépendance entre sources.
+3. Auditer le modèle de provenance existant dans Supabase et le cycle de vie des propositions.
+4. Définir puis tester la réconciliation multi-sources, en commençant par les dates sans année.
+5. Revoir ensuite les règles de publication PFL, en tenant compte des PR #109 et #119 sans présumer de leur intégration.
+
+
+## 24. Audit indépendant des sources, collecteurs et workflows — 19 décembre 2026
+
+### Référence et périmètre
+
+- Code audité : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`.
+- PR #121 : ouverte et en brouillon, branche `docs/source-management-reference-20261219`, tête documentaire actualisée après cet audit ; aucune fusion.
+- Référentiel détaillé : [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), section 14.
+- Audit en lecture seule des fichiers UFC/PFL, des workflows et de journaux GitHub Actions. Aucun code, test, workflow, secret, permission, migration ou donnée Supabase n'a été modifié.
+- Le relevé agrégé Supabase communiqué par Perplexity (dont 373 propositions et 89 combattants) n'a pas été intégralement revérifié indépendamment ; ces chiffres restent attribués à ce relevé.
+
+### UFC — état corrigé
+
+La chaîne UFC comporte une collecte quotidienne en lecture seule, une journalisation distincte, un contrôle du publieur et un exécuteur de publication `publisher_run.py`. La capacité de publication est donc raccordée dans le code, mais son activité dépend des propositions admissibles et des garde-fous SQL.
+
+Le run UFC #192 du 19 décembre a réussi : six événements inchangés, deux en surveillance, zéro erreur ; rapport journalisé ; contrôle du publieur `disabled_verified` ; exécuteur appelé mais résultat `no_eligible_proposals`, zéro publication. Ce run ne démontre aucune publication métier.
+
+Le fichier `collector/daily_refresh.py` contient une ancienne voie d'application directe avec `--apply`, mais aucun appel n'a été retrouvé dans les workflows examinés. Le workflow manuel `daily-refresh-write.yml` utilise la chaîne de rapport/journalisation/contrôle/publieur ; il ne lance pas ce fichier ancien.
+
+### PFL — découverte, rapprochement et publication
+
+Le run de découverte du 19 décembre a détecté 145 liens d'événements, consulté 50 fiches et laissé 95 liens non inspectés. Le rapport mentionne 23 candidats avec métadonnées, 19 nouveaux candidats, cinq événements existants identifiés, 26 candidats à revoir et un événement à venir. Les catégories du rapport ne doivent pas être supposées disjointes.
+
+Le code de découverte peut attribuer l'année courante à des dates PFL passées sans année via `current_year_for_past_date`. Cette méthode apparaît dans les journaux du 19 décembre. Le rapprochement PFL est plus prudent et peut laisser la date inconnue. Le publieur PFL reste bloqué par ses garde-fous et ne publie pas les combats.
+
+Une erreur événementielle dans le rapport de réconciliation peut empêcher la sauvegarde globale lorsque `--apply` est utilisé et que le rapport contient des erreurs ou une couverture incomplète. Les résultats des autres événements peuvent néanmoins avoir été construits localement.
+
+### PFL News — moindre privilège
+
+Le script `pfl_news_refresh.py` est une simulation en lecture seule dans le code examiné. Son workflow lui transmet cependant `SUPABASE_SERVICE_ROLE_KEY`. C'est un sujet de moindre privilège à traiter séparément ; aucune clé n'a été consultée et aucune permission n'a été modifiée.
+
+### Fichier de secours et provenance
+
+La relecture de `mma-data.json` confirme 19 événements et 32 cartes, dont 30 au niveau `official` et deux au niveau `secondary`. Trois cartes portent une mention textuelle d'absence d'un relevé ou d'une fiche UFC plus récente tout en conservant le niveau officiel.
+
+Les comptages Supabase annoncés par Perplexity — notamment 373 propositions et 89 combattants — restent des chiffres rapportés, non recalculés indépendamment dans cette mission.
+
+### Point de reprise
+
+1. Relire le diff documentaire complet de la PR #121 et ses contrôles automatiques.
+2. Traiter les corrections de dates UFC/PFL dans une PR technique distincte, avec tests de bascule d'année.
+3. Examiner les droits minimaux du workflow PFL News sans exposer ni modifier de secret pendant l'audit.
+4. Concevoir une isolation des erreurs PFL par événement compatible avec l'intégrité transactionnelle.
+5. Cartographier séparément les fonctions SQL et les PR #109 et #119 avant toute décision concernant la publication PFL ou l'interface publique.
+6. Ne pas fusionner la PR #121 automatiquement : la revue finale du diff et des contrôles reste nécessaire.
