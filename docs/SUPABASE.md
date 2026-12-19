@@ -116,3 +116,15 @@ Une requête SQL de catalogue sur le projet de test a été refusée par le conn
 - Le répertoire versionné ne suffit pas à reconstruire la production.
 - Aucune écriture, aucune migration et aucune exécution de fonction métier n'ont été effectuées dans cette mission.
 - Restent à vérifier : l'alignement du contenu des migrations, les droits effectifs avant toute correction, la création d'un environnement de test représentatif, la comparaison des 18 transcriptions restantes et les traces du prochain run.
+
+## Contrôle ciblé du publisher de positions PFL — 20 décembre 2026
+
+Contrôle en lecture seule du projet de production `mma-agenda` (PostgreSQL 17.11), dans le cadre de la revue de la PR #109.
+
+- `to_regclass('public.pfl_position_publication_policy')` a renvoyé `NULL` : la table de politique n'existe pas.
+- `to_regprocedure('public.publish_pfl_position_reconciliation_v1(uuid,text,boolean)')` a renvoyé `NULL` : la fonction de publication n'existe pas.
+- L'absence de la fonction signifie que son propriétaire, son attribut `SECURITY DEFINER` et ses droits effectifs ne sont pas vérifiables en production à cette date.
+- La proposition SQL est présente uniquement dans la branche de la PR #109. Aucune migration n'a été appliquée et aucun objet ou donnée de production n'a été modifié pendant ce contrôle.
+- La valeur GitHub Actions `PFL_POSITION_PUBLISH` n'a pas été vérifiée. Elle doit rester absente ou désactivée tant que la migration n'a pas fait l'objet d'une revue distincte et d'une autorisation d'application.
+
+Ce contrôle ne constitue pas un audit général des permissions Supabase, ni une validation de la migration proposée. Il porte uniquement sur l'existence des deux objets requis par le publisher de positions.
