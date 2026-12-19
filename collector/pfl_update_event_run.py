@@ -104,6 +104,8 @@ def expectations(report: dict, existing: list[dict]) -> dict:
             field, value = (update.get('field'), update.get('proposed_value')) if isinstance(update, dict) else (None, None)
             if field not in REPORT_FIELDS or field in wanted or not contract.is_text(value):
                 raise contract.ReportShapeError('update_invalid')
+            if field not in current:
+                raise contract.ReportShapeError('expected_current_field_missing')
             wanted[field] = value.strip(' ')
         expected[event_id] = {'source_url': item['source_url'],
                               'changes': {field: (current.get(field), value) for field, value in wanted.items()
@@ -129,6 +131,9 @@ def _applied_problem(applied, entry) -> str:
             continue
         if before == after:
             return 'published_update_without_change'
+        if before is None and field != 'event_date':
+            if entry is None or field not in entry.get('changes', {}) or entry['changes'][field][0] is not None:
+                return 'published_updates_mismatch'
         if field == 'event_date' and not (_valid_date(before) and _valid_date(after)):
             return 'published_updates_invalid'
     if entry is not None:
