@@ -391,22 +391,41 @@ def main() -> int:
         result = run(client, report_data, publish=args.publish, trace=trace, checkpoint=checkpoint)
     except contract.CheckpointError as error:
         result = trace.get("partial_result") or {"mode": "pfl_position_publication", "events": [], "published": []}
+        state_view = contract.trace_view(trace)
+        summary = _summary(result.get("events", []))
+        writes = True if summary["published"] else (
+            None if state_view["state"] == "publication_state_unknown" else False
+        )
         result.update({
             "status": "error", "outcome": "error", "exit_code": 1,
             "error_kind": "checkpoint_not_saved", "reason": contract.scrub(error, 300),
-            "rpc_launched": False,
+            "rpc_launched": False, "publish_requested": bool(args.publish),
+            "database_writes": writes, "automatic_publication": writes,
+            "published_events": summary["published"],
+            "errors": summary["failed"] + summary["indeterminate"],
+            "blocked": summary["review_required"] + summary["disabled"],
+            "publication_summary": summary,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
         })
-        result.update(contract.trace_view(trace))
+        result.update(state_view)
     except BaseException as error:
         result = trace.get("partial_result") or {"mode": "pfl_position_publication", "events": [], "published": []}
         state_view = contract.trace_view(trace)
         outcome = "publication_state_unknown" if state_view["state"] == "publication_state_unknown" else "stopped"
+        summary = _summary(result.get("events", []))
+        writes = True if summary["published"] else (
+            None if state_view["state"] == "publication_state_unknown" else False
+        )
         result.update({
             "status": outcome, "outcome": outcome, "exit_code": 1,
             "error_kind": type(error).__name__, "reason": contract.scrub(error, 300),
             "publish_requested": bool(args.publish),
-            "database_writes": None if state_view["state"] == "publication_state_unknown" else False,
-            "automatic_publication": None if state_view["state"] == "publication_state_unknown" else False,
+            "database_writes": writes, "automatic_publication": writes,
+            "published_events": summary["published"],
+            "errors": summary["failed"] + summary["indeterminate"],
+            "blocked": summary["review_required"] + summary["disabled"],
+            "publication_summary": summary,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
         })
         result.update(state_view)
         contract.write_report(target, result)
