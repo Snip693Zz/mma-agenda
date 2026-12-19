@@ -33,7 +33,7 @@ class ScopedMetadataTests(unittest.TestCase):
 
     def test_year_conflict(self):
         result = extract_scoped_metadata(page('SAT DEC 19 2027'), URL)
-        self.assertEqual(result['reason'], 'event_year_missing_or_ambiguous')
+        self.assertEqual(result['reason'], 'event_year_conflict')
 
     def test_weekday_mismatch(self):
         self.assertEqual(extract_scoped_metadata(page('FRI DEC 19 2026'), URL)['reason'], 'event_weekday_mismatch')
@@ -46,7 +46,7 @@ class ScopedMetadataTests(unittest.TestCase):
         self.assertEqual(extract_scoped_metadata(html, URL)['reason'], 'event_date_missing_or_ambiguous')
 
     def test_fallback_integration(self):
-        self.assertEqual(extract_event_metadata(page(), URL)['date'], '2026-12-19')
+        self.assertEqual(extract_event_metadata(page('SAT DEC 19 2026'), URL)['date'], '2026-12-19')
 
 if __name__ == '__main__':
     unittest.main()
