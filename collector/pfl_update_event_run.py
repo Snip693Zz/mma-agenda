@@ -134,7 +134,7 @@ def _applied_problem(applied, entry) -> str:
     if entry is not None:
         applied_fields = {item['field']: item for item in applied}
         expected_fields = set(entry['changes'])
-        if entry['promote_official']:
+        if entry.get('promote_official', False):
             expected_fields.add('official')
         if set(applied_fields) != expected_fields:
             return 'published_updates_mismatch'

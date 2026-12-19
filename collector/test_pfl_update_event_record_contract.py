@@ -18,8 +18,8 @@ A = '0000000a-0000-4000-8000-00000000000a'
 B = '0000000b-0000-4000-8000-00000000000b'
 C = '0000000c-0000-4000-8000-00000000000c'
 SHA = 'f' * 64
-EXISTING = [{'id': 'pfl-lyon', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-lyon', 'official_card_url': '', 'event_date': '2026-12-19'},
-            {'id': 'pfl-card', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-card-only', 'official_card_url': '', 'event_date': '2027-01-16'}]
+EXISTING = [{'id': 'pfl-lyon', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-lyon', 'official_card_url': '', 'event_date': '2026-12-19', 'official': True},
+            {'id': 'pfl-card', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-card-only', 'official_card_url': '', 'event_date': '2027-01-16', 'official': True}]
 
 
 def discovery():
