@@ -177,7 +177,8 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
     for entry in report.get("reports") or []:
         if not isinstance(entry, dict):
             events.append(_event_result(None, "blocked", reason="report_entry_invalid",
-                                        classification="review_required", phase="not_launched",
+                                        classification="review_required" if publish else None,
+                                        phase="not_launched" if publish else None,
                                         agenda_writes=False))
             continue
         plan = entry.get("position_reconciliation") or {}
@@ -186,7 +187,8 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
             events.append(_event_result(event_id, "blocked",
                                         reason=(plan.get("reason") if isinstance(plan, dict) else None)
                                         or "position_plan_not_valid",
-                                        classification="review_required", phase="not_launched",
+                                        classification="review_required" if publish else None,
+                                        phase="not_launched" if publish else None,
                                         agenda_writes=False))
             continue
         if plan.get("status") == "no_changes":
