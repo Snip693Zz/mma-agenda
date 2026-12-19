@@ -562,3 +562,58 @@ Cette tolérance ne concerne pas l'intégrité technique : corruption, perte de 
 3. Auditer séparément les voies PFL de création, de cartes, de rapprochement et de publication pour distinguer les traces enregistrées des écritures effectives.
 4. Après chaque évolution importante, vérifier les données réellement servies par le site et corriger les erreurs de contenu observées.
 
+## 22. Vérifié — point de reprise après PR #116, audit de sécurité et contrôle PFL (19 décembre 2026)
+
+Relevé effectué le 19 décembre 2026 vers 14 h 39, heure de Paris. Le commit de référence est celui de `main` observé avant la présente mise à jour documentaire. Les constats ci-dessous remplacent les états antérieurs lorsqu'ils portent sur le même sujet. Les vérifications Supabase ont été effectuées en lecture seule après l'application de la migration #116.
+
+### GitHub — état vérifié
+
+- `main` pointe sur le commit `e029a705ff72de34c1b2246ae5a3e676d41c6434`, issu de la fusion squash de la PR #116.
+- PR #116 est fusionnée. Elle ajoute la migration `supabase/migrations/20261216221000_grant_service_role_select_create_event_policy.sql`, qui accorde uniquement `SELECT` à `service_role` sur `public.create_event_policy`.
+- PR #109 est toujours ouverte et en brouillon. Son périmètre comprend notamment le workflow quotidien et la publication atomique des positions PFL ; elle exige une revue distincte.
+- PR #112 est toujours ouverte et en brouillon, tête `f96887c7431b676306a632346e418ee4755e6679`, neuf commits et cinq fichiers. Son diff porte sur le contrat d'enregistrement et de publication des mises à jour d'événements PFL et leurs tests. Les cinq contrôles GitHub associés à cette tête sont terminés avec succès. Ces contrôles CI ne valident pas une exécution en production.
+- La branche de la PR #112 est en retard de deux commits par rapport à `main` et diverge depuis le commit `8fc37fc810d601c8d0d75ac918e5dd4be9ccb5c3`. Avant une décision de fusion, elle doit être resynchronisée et ses contrôles relancés. La description actuelle de la PR contient encore l'ancien constat selon lequel `service_role` ne possède pas le droit SELECT ; ce constat est désormais dépassé par la migration #116 appliquée.
+- PR #119 est toujours ouverte et en brouillon, tête `fd0d5dac35020f6181aa0784c6b89f542f0b15dc`. Elle retire du site public l'affichage des rapports PFL et son appel RPC côté navigateur, sans modifier la fonction SQL ni ses permissions. Les deux contrôles navigateur associés à sa tête sont terminés avec succès. La branche est en retard d'un commit par rapport à `main` ; elle doit être resynchronisée avant fusion.
+- Aucune fusion des PR #109, #112 ou #119 n'est autorisée par le présent relevé.
+
+### Supabase — migration #116 appliquée et vérifiée
+
+Projet de production : `wxrxjwfktdviiasixupk`.
+
+- La migration `20261216221000`, nommée `grant_service_role_select_create_event_policy`, figure dans `supabase_migrations.schema_migrations`.
+- L'ancienne version `20261219133515` ne figure plus dans le registre. La liste Supabase retourne 35 migrations.
+- Le contrôle des privilèges confirme : `service_role` possède SELECT sur `public.create_event_policy`, mais pas INSERT, UPDATE ni DELETE.
+- `anon` et `authenticated` ne possèdent pas SELECT sur cette table.
+- Le SQL de la migration ne modifie que le droit SELECT indiqué. Aucun autre changement de schéma ou de donnée métier n'est attribué à cette intervention.
+- Le décalage entre le numéro du fichier GitHub et celui précédemment inscrit dans le registre a été corrigé dans le registre des migrations. Le droit SQL n'a pas été réexécuté pendant cette correction.
+
+### Audit de sécurité — constats et limites
+
+Les points ci-dessous décrivent les permissions et fonctions examinées. Ils ne constituent pas une certification exhaustive de l'ensemble du schéma.
+
+- Les rôles `anon` et `authenticated` disposent de SELECT sur les quatre tables principales de consultation (`events`, `event_cards`, `fights`, `fighters`). Aucun droit INSERT, UPDATE ou DELETE sur ces tables n'a été constaté pour ces rôles lors du contrôle.
+- Sur six tables internes du schéma `public`, des privilèges `TRUNCATE`, `TRIGGER`, `REFERENCES` et `MAINTAIN` apparaissent pour `anon` et `authenticated`. Leur présence dans les ACL est constatée ; leur exploitabilité par l'API REST/PostgREST n'a pas été démontrée. Ne pas qualifier ce point de vulnérabilité exploitable confirmée. L'origine probable via les privilèges par défaut reste à examiner.
+- `public.pfl_reconciliation_reports_v1()` est une fonction `SECURITY DEFINER`, exécutable par `anon` et `authenticated`. Elle renvoie des agrégats limités des rapports PFL récents, et non le rapport détaillé complet. La suppression de son affichage public par la PR #119 ne supprime ni la fonction ni son accès API.
+- `record_update_event_report_v1(jsonb)` est `SECURITY INVOKER` et reste exécutable par les rôles publics. Avant l'application de #116, la lecture de `create_event_policy` bloquait ces appels. Après #116, seul `service_role` reçoit le SELECT nécessaire ; `anon` et `authenticated` ne l'obtiennent pas et ne disposent pas des droits d'insertion internes constatés. Aucun succès d'écriture par ces rôles publics n'a été démontré.
+- Les fonctions de création et de publication contrôlées précédemment restent limitées aux rôles d'administration et/ou à `service_role` selon leur ACL relevée. Cet inventaire n'est pas une revue exhaustive de toutes les fonctions du schéma.
+- Les privilèges inattendus sur les six tables internes, l'ACL de la fonction de lecture PFL et l'exhaustivité de l'inventaire des fonctions publiques restent des sujets séparés. Aucune correction SQL supplémentaire n'est autorisée par ce relevé.
+
+### Automatisation PFL — dernier run examiné
+
+- Le workflow quotidien examiné est le run GitHub Actions `50493529115`, du 19 décembre vers 11 h 09 UTC, exécuté avant la fusion de la PR #116 (sur le commit antérieur `6a0cd7a`).
+- La collecte PFL a couvert quatre événements et observé 48 combats.
+- Les variables de garde suivantes étaient à `true` lors de ce run : `PFL_CREATE_RECORD`, `PFL_CREATE_PUBLISH`, `PFL_UPDATE_RECORD`, `PFL_UPDATE_PUBLISH`, `PFL_CARD_RECORD`, `PFL_CARD_PUBLISH`, `PFL_APPLY`, `PFL_PUBLISH` et `PFL_FALLBACK`. Ces valeurs sont celles observées dans les journaux de ce run ; elles ne garantissent pas qu'une opération soit effectivement lancée.
+- Aucun candidat de création ou de mise à jour d'événement n'a été généré. Aucun candidat de création de carte n'a été trouvé et aucun appel d'enregistrement de carte n'a été effectué.
+- Le rapprochement a enregistré son rapport de collecte sans créer de proposition ni modifier les combats. Une divergence concernant la carte PFL Lyon est restée bloquée pour revue.
+- Le chemin générique de publication PFL comporte un garde-fou qui refuse la publication ; la variable `PFL_PUBLISH=true` ne prouve donc pas qu'une publication ait eu lieu.
+- Un workflow distinct, `pfl-reconciliation.yml`, a échoué pendant l'installation de Chromium avec l'environnement Ubuntu 26.04 et la version de Playwright utilisée. Le workflow quotidien fonctionne sur Ubuntu 24.04 lors du run examiné. Cet échec secondaire ne démontre pas une panne générale de la collecte PFL et doit être traité séparément.
+- Ces résultats datent d'avant la fusion de #116. Le comportement des appels PFL après application du nouveau droit doit être observé dans un prochain run planifié, sans déclencher manuellement de workflow d'écriture.
+
+### Point de reprise
+
+1. Observer en lecture seule le prochain run quotidien après #116 : appels d'enregistrement, propositions, résultats de publication et éventuels refus. Ne pas provoquer de run d'écriture pour ce contrôle.
+2. Resynchroniser la PR #112 avec `main`, mettre à jour sa description devenue partiellement obsolète, puis refaire une revue de son diff et de ses contrôles avant toute décision distincte de fusion.
+3. Resynchroniser et contrôler la PR #119 avant de décider de sa fusion. Tant qu'elle n'est pas fusionnée et déployée, l'ancienne interface publique peut encore être présente.
+4. Traiter séparément les privilèges inattendus des six tables internes, la fonction publique de lecture des rapports PFL et l'échec du workflow secondaire.
+5. Mettre à jour ce fichier à la fin de la présente mission documentaire. Aucune modification d'`AI_CONTEXT.md` n'est requise par les constats de ce relevé : aucune règle durable nouvelle n'a été décidée.
+
