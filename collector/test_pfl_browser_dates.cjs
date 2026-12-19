@@ -23,6 +23,13 @@ test('an explicit date with a mismatched weekday is rejected', () => {
   );
 });
 
+test('an explicit date conflicting with a trailing URL year is rejected', () => {
+  assert.deepEqual(
+    extractDate('SAT DEC 19, 2027', 'https://pflmma.com/event/pfl-lyon-2026'),
+    {date: '', source: 'explicit_date_invalid'},
+  );
+});
+
 test('an impossible calendar date is rejected', () => {
   assert.deepEqual(
     extractDate('MON FEB 29, 2027'),
