@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
+const crypto = require('node:crypto');
 
 function parseArgs(argv) {
   const args = {listingUrl: 'https://pflmma.com/events', output: 'reports/pfl-browser-discovery.json', limit: 50};
@@ -32,6 +33,11 @@ function allowed(value, method, body, tag) {
 
 function redact(value) {
   return String(value).replace(/(['"])X-CSRF-TOKEN(['"])\s*:\s*(['"])[^'"]*/gi, '$1X-CSRF-TOKEN$2$3[redacted]');
+}
+
+// Empreinte SHA-256 (UTF-8) d'une chaîne telle qu'elle est stockée dans le rapport, après redact().
+function sha256Hex(value) {
+  return crypto.createHash('sha256').update(String(value), 'utf8').digest('hex');
 }
 
 function normalizeTitle(value) {
@@ -142,9 +148,10 @@ async function main() {
         if (!allowed(request.url(), request.method(), request.postData(), tag) || ['image', 'media', 'font'].includes(request.resourceType())) return route.abort();
         return route.continue();
       });
-      const candidate = {source_url: url, title: '', date: '', start_at: '', pairs: [], row_count: 0, extraction_status: 'not_available', date_found: false, date_source: '', text_excerpt: '', jsonld_found: false, jsonld_start_date: '', card_html: '', page_html: '', boxemag_date: '', boxemag_url: ''};
+      const candidate = {source_url: url, title: '', date: '', start_at: '', pairs: [], row_count: 0, extraction_status: 'not_available', date_found: false, date_source: '', text_excerpt: '', jsonld_found: false, jsonld_start_date: '', card_html: '', page_html: '', card_html_sha256: '', page_html_sha256: '', http_status: null, fetched_at: '', boxemag_date: '', boxemag_url: ''};
       try {
         const response = await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 45000});
+        candidate.http_status = response ? response.status() : null;
         if (!response || !response.ok()) throw new Error('Navigation PFL non reussie');
         try {
           await page.waitForFunction(() => /\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+[A-Z]{3}\s+\d{1,2}\b/i.test(document.body.innerText), null, {timeout: 15000});
@@ -177,12 +184,15 @@ async function main() {
             jsonld,
           };
         });
+        candidate.fetched_at = new Date().toISOString();
         candidate.title = snapshot.title;
         candidate.date_found = snapshot.dateFound;
         candidate.text_excerpt = snapshot.excerpt;
         candidate.row_count = snapshot.rowCount;
         candidate.card_html = redact(snapshot.html);
         candidate.page_html = redact(snapshot.pageHtml || '');
+        candidate.card_html_sha256 = candidate.card_html ? sha256Hex(candidate.card_html) : '';
+        candidate.page_html_sha256 = candidate.page_html ? sha256Hex(candidate.page_html) : '';
         const jsonldDate = extractJsonLdDate(snapshot.jsonld, url);
         if (jsonldDate) {
           candidate.jsonld_found = true;
@@ -295,6 +305,10 @@ async function main() {
           jsonld_start_date: candidate.jsonld_start_date,
           row_count: candidate.row_count,
           extraction_status: candidate.extraction_status,
+          http_status: candidate.http_status,
+          fetched_at: candidate.fetched_at,
+          card_html_sha256: candidate.card_html_sha256,
+          page_html_sha256: candidate.page_html_sha256,
           boxemag_date: candidate.boxemag_date,
           boxemag_url: candidate.boxemag_url,
           error: candidate.error || null,
@@ -313,6 +327,7 @@ async function main() {
     generated_at: new Date().toISOString(),
     automatic_publication: false,
     database_writes: false,
+    html_fingerprint_algorithm: 'sha256_utf8_after_redact',
     summary: {
       event_links: eventLinks.length,
       pages_fetched: candidates.filter(item => !item.error).length,
