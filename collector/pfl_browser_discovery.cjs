@@ -39,25 +39,23 @@ function normalizeTitle(value) {
 }
 
 function extractDate(text, eventUrl) {
-  const match = text.match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})\b/i);
+  const match = String(text || '').match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})(?:,?\s+(20\d{2}))?\b/i);
   if (!match) return {date: '', source: ''};
+  if (!match[4]) return {date: '', source: 'visible_date_year_missing'};
   const months = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
   const month = months[match[2].toUpperCase()];
-  if (!month) return {date: '', source: ''};
-  const day = String(Number(match[3])).padStart(2, '0');
-  const monthText = String(month).padStart(2, '0');
-  const urlYearMatch = String(eventUrl).match(/(?:^|[-\/])(20\d{2})(?:[-/]|$)/);
-  if (urlYearMatch) {
-    return {date: `${urlYearMatch[1]}-${monthText}-${day}`, source: 'url_year'};
+  const year = Number(match[4]);
+  const day = Number(match[3]);
+  if (!month || year < 2000 || year > 2100) return {date: '', source: 'explicit_date_invalid'};
+  const urlYearMatch = String(eventUrl || '').match(/-(20\d{2})$/);
+  if (urlYearMatch && Number(urlYearMatch[1]) !== year) return {date: '', source: 'explicit_date_invalid'};
+  const candidate = new Date(Date.UTC(year, month - 1, day));
+  const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month - 1 ||
+      candidate.getUTCDate() !== day || weekdays[candidate.getUTCDay()] !== match[1].toUpperCase()) {
+    return {date: '', source: 'explicit_date_invalid'};
   }
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const candidate = new Date(currentYear, month - 1, Number(day));
-  if (candidate >= today) {
-    return {date: `${currentYear}-${monthText}-${day}`, source: 'visible_date+current_year_for_future'};
-  }
-  return {date: '', source: 'past_date_year_ambiguous'};
+  return {date: candidate.toISOString().slice(0, 10), source: 'visible_date+explicit_year'};
 }
 
 function extractBoxemagDate(text) {
@@ -254,22 +252,6 @@ async function main() {
             await boxemagPage.close();
           }
         }
-        if (!candidate.date) {
-          const now = new Date();
-          const currentYear = now.getFullYear();
-          const dateMatch = snapshot.text.match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})\b/i);
-          if (dateMatch) {
-            const months = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
-            const month = months[dateMatch[2].toUpperCase()];
-            if (month) {
-              const day = String(Number(dateMatch[3])).padStart(2, '0');
-              const monthText = String(month).padStart(2, '0');
-              candidate.date = `${currentYear}-${monthText}-${day}`;
-              candidate.start_at = candidate.date;
-              candidate.date_source = 'current_year_for_past_date';
-            }
-          }
-        }
         const extraction = spawnSync('python3', [
           '-c',
           'import sys,json; from collector.pfl_card_structure import extract_pairs; json.dump(extract_pairs(sys.stdin.read(), sys.argv[1]), sys.stdout)',
@@ -328,7 +310,11 @@ async function main() {
   console.log(JSON.stringify(report.summary));
 }
 
-main().catch(error => {
-  console.error(redact(String(error)));
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch(error => {
+    console.error(redact(String(error)));
+    process.exitCode = 1;
+  });
+}
+
+module.exports = {extractDate};

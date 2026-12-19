@@ -153,6 +153,18 @@ class UpdateEventRunTests(unittest.TestCase):
         self.assertEqual([p['classification'] for p in result['published']], ['published', 'published'])
         self.assertEqual(c.exit_code_for(result), 0)
 
+    def test_provisional_date_update_is_recorded_but_not_published(self):
+        client = FakeClient()
+        disc = discovery(changes=(('pfl-lyon', '2026-12-20'),))
+        disc['candidates'][-1]['metadata']['date_source'] = 'url_year'
+        report, result = r.run(client, disc, EXISTING, record=True, publish=True, now=NOW)
+        self.assertEqual(len(report['proposals']), 1)
+        self.assertEqual(report['proposals'][0]['date_status'], 'provisional')
+        self.assertEqual(result['publication_skipped_provisional'], 1)
+        self.assertEqual(client.names(), ['record_update_event_report_v1'])
+        self.assertEqual(client.lookups, 1)
+        self.assertEqual(result['published'], [])
+
     def test_a_request_that_cannot_be_built_is_a_definite_failure_and_does_not_block_the_next(self):
         client = FakeClient(fail_on=uid(0))
         _, result = r.run(client, discovery(), EXISTING, record=True, publish=True, now=NOW)

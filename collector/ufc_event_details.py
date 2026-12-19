@@ -44,23 +44,35 @@ def instant(node):
             raise ValueError('Heure affichée incompatible')
         if zone and zone[1] != local.tzname():
             raise ValueError('Fuseau affiché incompatible')
-        day = re.search(r'\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s+(\d{1,2})',text)
-        if day and (local.month,local.day) != ('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split().index(day[1])+1,int(day[2])):
-            raise ValueError('Date affichée incompatible')
+        day = re.search(r'\b(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:,?\s+(20\d{2}))?\b',text,re.I)
+        if day:
+            month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split().index(day[2].title()) + 1
+            if (local.month,local.day) != (month,int(day[3])):
+                raise ValueError('Date affichée incompatible')
+            if day[4] and local.year != int(day[4]):
+                raise ValueError('Année affichée incompatible avec le timestamp')
+            weekdays = ('Mon','Tue','Wed','Thu','Fri','Sat','Sun')
+            if day[1] and weekdays[local.weekday()] != day[1].title():
+                raise ValueError('Jour de semaine affiché incompatible')
         return value.isoformat().replace('+00:00','Z')
 
-    day = re.search(r'\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s+(\d{1,2})',text)
-    if not day:
-        raise ValueError('Timestamp de la zone événement absent et date affichée introuvable')
-    month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split().index(day[1]) + 1
-    day_number = int(day[2])
-    now = dt.datetime.now(local_zone)
-    year = now.year
-    candidate = dt.datetime(year, month, day_number, hour, minute, tzinfo=local_zone)
-    if candidate < now - dt.timedelta(days=1):
-        candidate = dt.datetime(year + 1, month, day_number, hour, minute, tzinfo=local_zone)
-    if not 2000 <= candidate.year <= 2100:
+    day = re.search(r'\b(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:,?\s+(20\d{2}))?\b',text,re.I)
+    if not day or not day[4]:
+        raise ValueError('Année explicite absente : date de la carte non résolue')
+    month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split().index(day[2].title()) + 1
+    day_number = int(day[3])
+    year = int(day[4])
+    if not 2000 <= year <= 2100:
         raise ValueError('Année hors limites')
+    try:
+        candidate = dt.datetime(year, month, day_number, hour, minute, tzinfo=local_zone)
+    except ValueError as error:
+        raise ValueError('Date affichée invalide') from error
+    weekdays = ('Mon','Tue','Wed','Thu','Fri','Sat','Sun')
+    if day[1] and weekdays[candidate.weekday()] != day[1].title():
+        raise ValueError('Jour de semaine affiché incompatible')
+    if zone and zone[1] != candidate.tzname():
+        raise ValueError('Fuseau affiché incompatible')
     return candidate.astimezone(dt.timezone.utc).isoformat().replace('+00:00','Z')
 
 def hero_instant(nodes):
@@ -68,11 +80,15 @@ def hero_instant(nodes):
     for parent in nodes:
         if not has(parent,'c-hero__bottom-text'):
             continue
-        for node in parent.nodes():
-            if node.attrs.get('data-timestamp') or re.search(r'\b\d{1,2}:\d{2}\s*(AM|PM)\b',node.text(),re.I):
-                candidates.append(node)
-    if not candidates:
-        raise ValueError('Zone horaire du héros introuvable')
+        timed = [node for node in parent.nodes()
+                 if re.search(r'\b\d{1,2}:\d{2}\s*(AM|PM)\b', node.text(), re.I)]
+        timestamped = [node for node in timed if node.attrs.get('data-timestamp')]
+        if timestamped:
+            candidates.extend(timestamped)
+        elif timed:
+            candidates.append(min(timed, key=lambda node: len(node.text())))
+    if len(candidates) != 1:
+        raise ValueError('Zone horaire du héros absente ou ambiguë')
     return instant(candidates[0])
 
 def token(name):

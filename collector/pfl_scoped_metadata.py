@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from html.parser import HTMLParser
 from urllib.parse import urlsplit
+from html.parser import HTMLParser
 
 MONTHS = {name: index for index, name in enumerate(
     ('JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'), 1
@@ -140,13 +140,21 @@ def extract_scoped_metadata(event_html: str, expected: str) -> dict:
     )
     if not match or match.group(2).upper() not in MONTHS:
         return {**result, 'reason': 'event_date_format_unrecognized'}
-    path_years = set(re.findall(r'(?<![A-Za-z0-9])(20\d{2})(?![A-Za-z0-9])', urlsplit(expected).path))
-    explicit_year = match.group(4)
-    years = path_years | ({explicit_year} if explicit_year else set())
-    if len(years) != 1:
-        return {**result, 'reason': 'event_year_missing_or_ambiguous', 'observed_date': date_text}
+    month = MONTHS[match.group(2).upper()]
+    day = int(match.group(3))
     try:
-        date = dt.date(int(next(iter(years))), MONTHS[match.group(2).upper()], int(match.group(3)))
+        dt.date(2000, month, day)
+    except ValueError:
+        return {**result, 'reason': 'event_date_invalid'}
+    explicit_year = match.group(4)
+    if not explicit_year:
+        return {**result, 'reason': 'event_year_missing_or_ambiguous', 'observed_date': date_text}
+    slug = urlsplit(expected).path.rstrip('/').split('/')[-1]
+    slug_year = re.search(r'-(20\d{2})$', slug)
+    if slug_year and int(slug_year.group(1)) != int(explicit_year):
+        return {**result, 'reason': 'event_year_conflict', 'observed_date': date_text}
+    try:
+        date = dt.date(int(explicit_year), month, day)
     except ValueError:
         return {**result, 'reason': 'event_date_invalid'}
     weekdays = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
@@ -155,5 +163,5 @@ def extract_scoped_metadata(event_html: str, expected: str) -> dict:
     return {
         'status': 'metadata_found', 'title': title, 'date': date.isoformat(),
         'start_at': '', 'place': '', 'url': expected,
-        'date_source': 'scoped_html_explicit_year' if explicit_year else 'scoped_html_url_year',
+        'date_source': 'scoped_html_explicit_year',
     }
