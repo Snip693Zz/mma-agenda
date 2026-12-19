@@ -1,26 +1,27 @@
 # Feuille de route
 
-État documentaire au 10 décembre 2026. Le code décrit ce qui est implémenté ; les politiques et les déclencheurs décrivent ce qui est configuré. Ni l’un ni l’autre ne suffit à confirmer le résultat en production.
+État documentaire au 20 décembre 2026. `main` est la référence pour ce qui est intégré. Une PR ouverte, un workflow configuré ou des tests CI réussis ne prouvent pas une publication en production.
 
-Le suivi de l’état courant et le point de reprise sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Cette feuille de route décrit les travaux à valider ou à développer.
+Le point de reprise détaillé est dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
 
-## Implémenté dans le dépôt
+## État vérifié
 
-- Interface statique : calendrier, listes à venir et historique, fiches, états de chargement, intégration Supabase et deux niveaux de secours.
-- Collecte et publication contrôlée UFC et PFL ; export du fichier de secours et tests Python/Playwright. Voir [Automatisations](AUTOMATION.md) pour les déclencheurs et effets d’écriture.
-- Création de nouvelles cartes PFL distincte du rafraîchissement des cartes existantes. La règle du projet est de préserver les cartes existantes lors de la création.
+- `main` : commit `1498e253acb67475d7f687687c920ef27c263e3e`, intégrant notamment la PR #121 (référentiel des sources) et la PR #122 (fiabilité des dates UFC/PFL).
+- PR #109 : ouverte, en brouillon, à jour sur `main`, quatre contrôles CI réussis. Le code du publisher transactionnel PFL est donc testé en CI, mais la PR n'est pas intégrée.
+- La proposition SQL de #109 n'est pas appliquée à Supabase : le contrôle de production du 20 décembre confirme l'absence de la table de politique et de la fonction RPC attendues.
+- PR #119 : ouverte et en brouillon ; retrait de l'affichage public des anciens rapports PFL proposé, sans modification des permissions SQL.
 
-## Configuration et exécution : preuves disponibles
+## Priorités
 
-- Le relevé Supabase montre quatre politiques UFC actives, les deux politiques PFL de publication et de création d’événements actives, et `card_refresh_v1` désactivée. Les chiffres et l’historique des migrations sont dans [Supabase](SUPABASE.md).
-- Selon le résumé rapporté du run #169, le workflow quotidien lancé manuellement a réussi. Le volet cartes PFL avait les deux drapeaux actifs, mais aucun candidat et aucun appel SQL d’enregistrement. Cela ne confirme pas une publication de nouvelle carte de bout en bout.
-- Le run #169 signalait un refus UFC `Soiree non admissible` (`P0001`). La fonction de publication contrôle notamment que la date de la soirée n’est pas passée en UTC. La proposition visait la soirée Saudi du 5 décembre 2026, déjà passée lors de sa création le 6 décembre ; le refus est donc cohérent avec ce contrôle. La proposition était toujours en attente lors du relevé. La fréquence de répétition de cet avertissement n’a pas été vérifiée.
-- L’URL publique, la configuration GitHub Pages et les valeurs actuelles des variables Actions restent non vérifiées. Le job `browser` de `verify.yml` a terminé avec succès sur le commit `7987fe6` de la PR #93 le 10 décembre 2026. Ce résultat valide le check de la PR, pas le déploiement public.
+1. **Terminer la préparation de la PR #109 sans précipiter sa fusion.** Vérifier que `PFL_POSITION_PUBLISH` est absente ou désactivée, actualiser la description de la PR et terminer la revue des dépendances de production.
+2. **Traiter séparément le déploiement SQL du publisher PFL.** Comparer la proposition au schéma réel, vérifier le propriétaire et les droits effectifs, évaluer les verrous de table et demander une autorisation spécifique avant toute migration ou activation.
+3. **Reprendre la PR #119.** Vérifier son diff et ses contrôles, puis examiner séparément l'exposition SQL de la fonction de consultation des rapports PFL : le retrait de l'interface ne modifie pas les permissions de la base.
+4. **Poursuivre la fiabilité des données UFC/PFL.** Contrôler les effets réels de la politique des dates explicites intégrée par #122, puis traiter les propositions et les erreurs par événement.
+5. **Poursuivre les chantiers transversaux.** Permissions et migrations Supabase, registre d'identité canonique, provenance par champ, fraîcheur du fichier de secours et couverture quotidienne ARES/Hexagone.
 
-## À valider ou à développer
+## Repères historiques
 
-- Confirmer la chaîne PFL de création de cartes sur un candidat réel jusqu’à l’affichage public, et traiter séparément la décision d’activer ou non le rafraîchissement des cartes existantes.
-- Examiner le refus UFC et distinguer les propositions en attente de traitement de celles destinées uniquement à la veille.
-- Rapprocher et versionner l’historique SQL manquant après comparaison des contenus, sans réappliquer des migrations déjà enregistrées.
-- Évaluer une collecte dédiée ARES et Hexagone : les organisations sont présentes en base, mais aucun workflow dédié n’a été trouvé.
-- Évaluer l’extension de la vérification des palmarès au-delà du workflow manuel PFL, le regroupement des diagnostics historiques et des tests navigateur indépendants de l’horloge réelle.
+- L'interface statique, les collecteurs UFC/PFL, les mécanismes de propositions et les exports de secours sont présents dans le dépôt. Leur présence ne prouve pas que toutes les voies publient effectivement des données.
+- Le relevé du 10 décembre signalait quatre politiques UFC actives, les politiques PFL de publication et de création d'événements actives, et `card_refresh_v1` désactivée. Ces valeurs sont historiques et doivent être revérifiées avant toute décision.
+- Le run #169 avait réussi au niveau du workflow mais n'avait trouvé aucun candidat de création de carte PFL et n'avait effectué aucun appel SQL d'enregistrement de carte. Il ne prouve pas une publication de bout en bout.
+- Les écarts historiques entre l'historique des migrations Supabase et les fichiers versionnés dans Git restent à inventorier et à comparer par contenu avant toute tentative de reconstruction.
