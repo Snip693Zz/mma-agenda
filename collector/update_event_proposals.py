@@ -4,8 +4,8 @@ Compare les dates officielles observees sur les pages PFL aux evenements en base
 rapport ``update_event_proposal_report``. Ce module ne publie rien et n'ecrit pas en base : le rapport
 est enregistre par ``record_update_event_report_v1`` puis publie par ``publish_update_event_v1``.
 
-Regles : la date officielle la plus recente remplace l'ancienne ; une date provisoire, passee, ou
-eloignee de plus de 60 jours de l'existante n'est jamais proposee (revue humaine). Seule la date est
+Regles : la date officielle la plus recente remplace l'ancienne ; une date provisoire reste une proposition de revue
+mais n'est jamais publiee automatiquement ; une date passee ou eloignee de plus de 60 jours est ignoree. Seule la date est
 proposee ; titre et lieu restent inchanges. Un evenement futur explicitement non officiel
 (``official`` faux) dont la page officielle confirme la meme date est propose tel quel : la publication
 le passera a ``official=true`` sans toucher a la date.
