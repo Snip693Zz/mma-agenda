@@ -82,7 +82,7 @@ def extract_fights(html: str) -> list[dict]:
 
 
 def extract_event_date(html: str, source_url: str = '') -> str | None:
-    """Date officielle visible dans le contenu principal ; ambiguïté signifie inconnu."""
+    """Date complète visible dans la fiche ; aucune année n'est déduite du calendrier ou du slug."""
     if not isinstance(html, str):
         return None
     tree = TextTree(html)
@@ -102,17 +102,31 @@ def extract_event_date(html: str, source_url: str = '') -> str | None:
     nodes = list(visible(scope))
     if sum(n.tag == 'h1' for n in nodes) != 1:
         return None
-    dates = set()
-    french_weekdays = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
+
+    weekdays_en = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
+    weekdays_fr = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
+
+    def slug_year_conflicts(candidate: dt.date) -> bool:
+        slug = urlsplit(source_url or '').path.rstrip('/').split('/')[-1]
+        match = re.search(r'-(20\d{2})$', slug)
+        return bool(match and int(match.group(1)) != candidate.year)
+
+    french_dates = set()
     for node in nodes:
         for weekday, day, month, year in DATE_RE.findall(getattr(node, 'text', '')):
             try:
                 candidate = dt.date(int(year), MONTHS[month.lower()], int(day))
             except (ValueError, KeyError):
                 return None
-            if weekday and french_weekdays[candidate.weekday()] != weekday.lower():
+            if weekday and weekdays_fr[candidate.weekday()] != weekday.lower():
                 return None
-            dates.add(candidate.isoformat())
+            french_dates.add(candidate)
+    if len(french_dates) == 1:
+        candidate = next(iter(french_dates))
+        return None if slug_year_conflicts(candidate) else candidate.isoformat()
+    if len(french_dates) > 1:
+        return None
+
     english_dates = set()
     for node in nodes:
         for weekday, month_text, day_text, year_text in EN_DATE_RE.findall(getattr(node, 'text', '')):
@@ -121,10 +135,6 @@ def extract_event_date(html: str, source_url: str = '') -> str | None:
                 continue
             year = int(year_text) if year_text else None
             english_dates.add((weekday.upper(), month, int(day_text), year))
-    if len(dates) == 1:
-        return next(iter(dates))
-    if len(dates) > 1:
-        return None
     if len(english_dates) != 1:
         return None
     weekday, month, day, year = next(iter(english_dates))
@@ -134,12 +144,11 @@ def extract_event_date(html: str, source_url: str = '') -> str | None:
         candidate = dt.date(year, month, day)
     except ValueError:
         return None
-    slug = urlsplit(source_url or '').path.rstrip('/').split('/')[-1]
-    slug_year = re.search(r'-(20\d{2})$', slug)
-    if weekday and weekdays[candidate.weekday()] != weekday:
+    if weekday and weekdays_en[candidate.weekday()] != weekday:
+        return None
+    if slug_year_conflicts(candidate):
         return None
     return candidate.isoformat()
-
 
 def extract_event_identity(html: str, event: dict) -> bool:
     return primary_identity_matches(html, event)
