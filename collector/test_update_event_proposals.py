@@ -63,11 +63,11 @@ class UpdateProposalTests(unittest.TestCase):
         self.assertEqual(proposal['expected_current'], {'event_date': '2026-12-19'})
         self.assertEqual(proposal['date_status'], 'official')
 
-    def test_unofficial_event_with_provisional_same_date_is_skipped(self):
+    def test_unofficial_event_with_provisional_same_date_remains_a_review_proposal(self):
         existing = [dict(EXISTING[0], official=False)]
         report = build(cand('pfl-lyon', '2026-12-19', 'url_year', '<p>no weekday here</p>'), existing=existing)
-        self.assertEqual(report['proposals'], [])
-        self.assertEqual(reasons(report), ['date_provisoire'])
+        self.assertEqual(len(report['proposals']), 1)
+        self.assertEqual(report['proposals'][0]['date_status'], 'provisional')
 
     def test_unofficial_past_event_with_same_date_is_left_alone(self):
         existing = [dict(EXISTING[1], official=False)]
@@ -83,15 +83,15 @@ class UpdateProposalTests(unittest.TestCase):
         report = build(cand('pfl-lyon', '2026-12-20'), existing=existing)
         self.assertEqual((report['proposals'], report['skipped']), ([], []))
 
-    def test_provisional_date_is_never_proposed(self):
+    def test_provisional_date_remains_a_review_proposal(self):
         report = build(cand('pfl-lyon', '2026-12-20', 'url_year', '<p>no weekday here</p>'))
-        self.assertEqual(report['proposals'], [])
-        self.assertEqual(reasons(report), ['date_provisoire'])
+        self.assertEqual(len(report['proposals']), 1)
+        self.assertEqual(report['proposals'][0]['date_status'], 'provisional')
 
     def test_inferred_year_confirmed_by_weekday_remains_provisional(self):
         report = build(cand('pfl-lyon', '2026-12-20', 'url_year', '<p>SUN DEC 20</p>'))
-        self.assertEqual(report['proposals'], [])
-        self.assertEqual(reasons(report), ['date_provisoire'])
+        self.assertEqual(len(report['proposals']), 1)
+        self.assertEqual(report['proposals'][0]['date_status'], 'provisional')
 
     def test_gap_over_60_days_goes_to_review(self):
         report = build(cand('pfl-lyon', '2027-03-01'))
