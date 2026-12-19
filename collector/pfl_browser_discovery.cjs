@@ -47,7 +47,7 @@ function extractDate(text, eventUrl) {
   const year = Number(match[4]);
   const day = Number(match[3]);
   if (!month || year < 2000 || year > 2100) return {date: '', source: 'explicit_date_invalid'};
-  const urlYearMatch = String(eventUrl || '').match(/-(20\\d{2})$/);
+  const urlYearMatch = String(eventUrl || '').match(/-(20\d{2})$/);
   if (urlYearMatch && Number(urlYearMatch[1]) !== year) return {date: '', source: 'explicit_date_invalid'};
   const candidate = new Date(Date.UTC(year, month - 1, day));
   const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
