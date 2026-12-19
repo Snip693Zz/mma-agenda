@@ -1,10 +1,10 @@
 # Gestion des sources et réconciliation multi-sources
 
-Dernière vérification documentaire : 19 décembre 2026. Référence du dépôt : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`.
+Dernière vérification documentaire : 19 décembre 2026. Référence du code audité : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`. Compléments : audit des workflows et journaux GitHub Actions du 19 décembre ; relevé Supabase agrégé communiqué par Perplexity, non intégralement revérifié indépendamment.
 
 Ce document est le référentiel détaillé de la gestion des sources de MMA Agenda. Il complète [AI_CONTEXT.md](AI_CONTEXT.md), qui contient les règles durables du propriétaire, et [PROJECT_STATUS.md](PROJECT_STATUS.md), qui décrit l'état réel et le point de reprise. Il distingue systématiquement les capacités observées dans le code, les usages historiques, les pistes envisagées et l'architecture cible.
 
-> **Règle de lecture :** la présence d'une URL, d'un nom de source ou d'un champ de provenance ne prouve pas qu'un adaptateur fonctionne, qu'une collecte est planifiée ou qu'une publication a lieu. Les statuts ci-dessous sont limités aux preuves relevées dans le dépôt au commit indiqué.
+> **Règle de lecture :** la présence d'une URL, d'un nom de source ou d'un champ de provenance ne prouve pas qu'un adaptateur fonctionne, qu'une collecte est planifiée ou qu'une publication a lieu. Les statuts ci-dessous sont limités aux preuves relevées dans le dépôt au commit indiqué et, lorsque cela est précisé, aux journaux GitHub Actions consultés le 19 décembre. Les comptages Supabase fournis par Perplexity sont identifiés comme tels lorsqu'ils n'ont pas été revérifiés indépendamment.
 
 ## 1. Objectif et principes directeurs
 
@@ -254,3 +254,113 @@ Les PR #109 et #119 étaient ouvertes et en brouillon au moment de la vérificat
 ---
 
 **Statut de ce document :** référentiel initial fondé sur le code et la documentation disponibles au commit indiqué. Ce n'est pas encore l'inventaire exhaustif de toutes les sources ni une spécification technique approuvée pour développement. Toute nouvelle capacité doit être ajoutée avec sa preuve, son statut d'intégration et sa date de vérification.
+
+
+## 14. Compléments de l'audit indépendant — état au 19 décembre 2026
+
+Cette section complète et, lorsqu'il existe une divergence, précise les sections précédentes. Le code a été relu sur `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`. Les journaux cités correspondent aux exécutions GitHub Actions du 19 décembre examinées pendant l'audit. Aucun workflow n'a été lancé manuellement dans cette mission.
+
+### 14.1 Chaîne UFC : collecte, journalisation et publication
+
+La chaîne UFC ne se limite pas au rapport quotidien en lecture seule. Les éléments suivants ont été examinés : `daily_refresh_readonly.py`, `ufc_proposals.py`, `ufc_event_details.py`, `journal_ufc_report.py`, `publisher_control.py`, `publisher_run.py`, ainsi que les workflows `daily-refresh.yml` et `daily-refresh-write.yml`.
+
+- `daily_refresh_readonly.py` lit l'état Supabase et construit des propositions de suivi. Les entrées du rapport sont forcées à `requires_review=true` et `auto_publishable=false` : ce rapport ne publie pas directement les propositions.
+- `journal_ufc_report.py` enregistre le rapport de collecte dans le journal prévu à cet effet. Cette journalisation n'est pas une publication dans les tables de l'agenda.
+- `publisher_run.py` constitue une étape distincte : il recherche les propositions admissibles et appelle les fonctions RPC de publication correspondantes, proposition par proposition. Le code prévoit donc une voie de publication UFC raccordée.
+- Le workflow manuel `daily-refresh-write.yml` appelle lui aussi la chaîne de rapport, de journalisation, de contrôle et de publieur. Son nom ne signifie pas que `daily_refresh.py` est exécuté.
+- `collector/daily_refresh.py` contient une ancienne voie d'application directe (`--apply`) qui peut effectuer des écritures, mais aucun appel à ce fichier n'a été retrouvé dans les workflows examinés ni dans la recherche de ses usages. Ne pas le présenter comme le moteur actuel du workflow quotidien.
+- `ufc_proposals.py` reçoit dans le chemin quotidien un instantané des événements chargé depuis Supabase, alors que certaines descriptions internes du module évoquent `mma-data.json` comme référence. Cette différence entre commentaire/documentation et paramètre effectivement transmis doit être clarifiée dans un chantier de code distinct.
+
+**Exécution observée le 19 décembre :** le run UFC #192 a terminé avec succès. Son rapport indique six événements inchangés, deux événements en surveillance et aucune erreur. Le rapport a été journalisé. Le contrôle du publieur a retourné `disabled_verified`. Le publieur a ensuite été exécuté et a retourné `no_eligible_proposals` : zéro proposition publiée et zéro échec de publication. Cela prouve que le chemin du publieur a été atteint, mais pas qu'une publication métier a eu lieu. Le statut `disabled_verified` concerne le contrôle ciblé effectué par `publisher_control.py` ; il ne suffit pas à démontrer que toutes les fonctions RPC de publication UFC sont globalement désactivées.
+
+**Conclusion UFC :** la capacité technique de publication existe dans le code et est raccordée à la chaîne ; son activité effective dépend de l'existence de propositions admissibles et des garde-fous SQL. Il faut distinguer rapport, journalisation, contrôle du publieur, tentative de publication et écriture effective.
+
+### 14.2 Déclencheurs et activité des workflows
+
+Les workflows examinés confirment les déclencheurs suivants dans les fichiers de configuration au commit de référence :
+
+- `daily-refresh.yml` : déclenchement planifié et déclenchement sur certains changements poussés sur `main`, notamment sous `collector/**` et sur des fichiers de tests UFC ciblés.
+- `ufc-reconciliation.yml` et `pfl-reconciliation.yml` : déclencheurs planifiés distincts.
+- `pfl-news-refresh-simulation.yml` : exécution planifiée de la simulation des communiqués PFL.
+- `discovery-dry-run.yml` et `fighter-records.yml` : aucun déclencheur cron n'a été relevé dans les fichiers examinés ; ne pas les décrire comme des collectes quotidiennes.
+
+Les exécutions automatiques observées après la fusion de la PR #112 sont temporellement proches de cette fusion. Le lien causal est plausible au regard du déclencheur sur push, mais ne doit pas être présenté comme démontré sans contrôler l'événement et le SHA de chaque run.
+
+### 14.3 Découverte et rapprochement PFL : couverture et limites observées
+
+Les journaux du workflow quotidien PFL du 19 décembre montrent :
+
+- 145 liens d'événements détectés dans la découverte ;
+- 50 fiches consultées, correspondant au plafond du collecteur ;
+- 95 liens non inspectés pendant cette exécution ;
+- 23 candidats avec métadonnées trouvées ;
+- 19 nouveaux candidats, cinq événements existants identifiés, 26 candidats à revoir et un événement à venir dans les catégories du rapport.
+
+Ces catégories décrivent les sorties du rapport et ne doivent pas être additionnées comme si elles représentaient nécessairement des ensembles disjoints. Le plafond de 50 fiches implique une couverture incomplète du listing lors de cette exécution.
+
+Le rapprochement PFL peut construire un rapport et journaliser les observations sans publier de combats dans l'agenda. Les étapes de création, de mise à jour et de création de cartes sont conditionnées par des variables de workflow et doivent être décrites séparément de la découverte.
+
+### 14.4 Dates PFL : comportement réellement observé
+
+Le code PFL contient deux traitements qui ne sont pas cohérents entre eux :
+
+- `pfl_browser_discovery.cjs` : `extractDate` peut refuser une date passée sans année comme ambiguë ; un bloc de secours ultérieur peut néanmoins lui attribuer l'année courante via `current_year_for_past_date`.
+- `pfl_reconciliation.py` : `extract_event_date` renvoie une date inconnue pour une date passée sans année lorsque l'année ne peut pas être établie par le lien.
+- Les journaux de découverte du 19 décembre contiennent effectivement des dates produites avec `current_year_for_past_date`, notamment pour des candidats PFL MENA 12, PFL Dubai et PFL Chicago 2. Cela confirme l'utilisation réelle du mécanisme, sans démontrer à lui seul que chacune des dates obtenues est fausse.
+
+Côté UFC, `ufc_event_details.py`, fonction `instant`, utilise l'année courante lorsque l'horodatage manque, puis l'année suivante si la date reconstruite est passée de plus d'un jour. Cette voie de secours ne réalise pas de corroboration multi-sources.
+
+Dans `create_event_proposals.py`, `weekday_confirms` contrôle la concordance du jour de semaine, du jour et du mois. Pour certaines sources dont l'année est déduite, cette concordance suffit à classer la date comme `official`. Le jour de semaine est donc utilisé comme critère de qualification, et pas seulement comme contrôle secondaire. Ce comportement est contraire à la règle cible de la section 7.
+
+La date BoxeMag extraite est conservée comme observation complémentaire ; l'identité de l'événement et l'année doivent être vérifiées avant de l'utiliser pour résoudre une ambiguïté. La présence d'une date BoxeMag ne démontre pas à elle seule une corroboration indépendante.
+
+### 14.5 Publication PFL et simulation des communiqués
+
+- `pfl_publisher.py` retourne systématiquement `blocked_by_guardrails`, y compris lorsque son option de publication est demandée. Il ne constitue donc pas une voie de publication opérationnelle des combats PFL sur le commit examiné.
+- `pfl_news_refresh.py`, appelé par `pfl-news-refresh-simulation.yml`, lit les données nécessaires et produit un plan/rapport local. Le script examiné ne réalise pas d'insertion, de mise à jour ou de suppression Supabase.
+- Le workflow de simulation transmet néanmoins `SUPABASE_SERVICE_ROLE_KEY` au processus. Cette clé n'est pas nécessairement utilisée par le script pour écrire, mais son exposition au processus est un écart de moindre privilège à examiner. Il faut étudier un accès de lecture limité compatible avec les politiques et droits SQL actuels. Aucun secret n'a été lu ni modifié pendant cet audit.
+- Les propositions de création PFL et le rapprochement doivent rester distingués des écritures de cartes et de la publication des combats. Les rapports et journaux ne sont pas des preuves de publication dans l'agenda.
+
+### 14.6 Erreurs de réconciliation PFL et portée du blocage
+
+Dans `pfl_reconciliation.py`, le traitement construit le rapport à partir des candidats et conserve les erreurs rencontrées. Lorsque l'option `--apply` est demandée, l'enregistrement du rapport est conditionné à l'absence d'erreurs dans le rapport et à une couverture déclarée complète.
+
+Une erreur liée à un événement peut donc empêcher l'enregistrement du rapport global, même si d'autres événements ont été examinés. Cela ne signifie pas nécessairement que le traitement des autres événements s'arrête immédiatement : les résultats peuvent être présents dans le rapport local. Le blocage établi concerne la sauvegarde globale, et non la preuve d'un arrêt immédiat de toute la boucle. Une évolution devra isoler les erreurs par événement tout en préservant l'atomicité et l'intégrité des écritures.
+
+### 14.7 Fichier de secours et comptages de production
+
+La relecture de `mma-data.json` au commit de référence confirme :
+
+- 19 événements ;
+- 32 cartes ;
+- 30 cartes au niveau `official` et deux au niveau `secondary` ;
+- plusieurs sources de cartes sont des URL officielles ou des mentions textuelles de relevés antérieurs ;
+- trois cartes conservent une mention de provenance signalant leur absence d'un relevé ou d'une fiche UFC plus récente, tout en restant au niveau `official`.
+
+Ces éléments décrivent le fichier de secours, pas une requête directe sur l'ensemble des tables Supabase.
+
+Perplexity a communiqué un relevé agrégé Supabase du 19 décembre comprenant notamment 373 propositions et 89 combattants, ainsi que des répartitions par source et des compteurs de journaux. Ces nombres ne sont pas revérifiés indépendamment dans cet audit et doivent rester explicitement attribués au relevé de Perplexity, avec sa date et son périmètre. Ils ne doivent pas être présentés comme des comptages calculés à partir de `mma-data.json`.
+
+### 14.8 Sources historiques et statut de provenance
+
+L'audit indépendant confirme que des références Sherdog, CageGrid et LDLC Arena existent dans les données historiques ou de secours, mais qu'elles ne démontrent pas l'existence d'adaptateurs actifs :
+
+- Sherdog apparaît dans des références de combattants et de cartes ; aucun adaptateur actif n'a été identifié.
+- CageGrid apparaît comme source « à vérifier » pour un combattant et comme lien de comparaison ; aucun code ne l'interroge.
+- Une carte du fichier de secours utilise le site de LDLC Arena comme source avec un niveau `official`. Un site de salle n'est pas, par lui-même, une source officielle de la promotion ; cette qualification doit être réexaminée.
+- Tapology reste connue mais non intégrée dans les adaptateurs identifiés.
+
+La présence de ces références doit être documentée comme provenance historique ou à vérifier, et non comme collecte automatisée.
+
+### 14.9 Conséquences et chantiers séparés
+
+Les constats suivants nécessitent des chantiers techniques distincts de cette PR documentaire :
+
+1. Harmoniser la reconstruction des dates UFC et PFL, supprimer les inférences non corroborées et ajouter des tests de bascule d'année avec horloge injectable.
+2. Examiner les permissions nécessaires au workflow de simulation PFL News et remplacer, si possible, la clé de service par un accès de lecture limité.
+3. Définir une isolation des erreurs de réconciliation PFL par événement sans compromettre l'atomicité.
+4. Clarifier la voie UFC ancienne `daily_refresh.py` et la provenance déclarée dans `ufc_proposals.py`.
+5. Requalifier les références de provenance historiques Sherdog, CageGrid et LDLC Arena.
+6. Vérifier séparément les comptages Supabase agrégés communiqués par Perplexity si leur exactitude est nécessaire à une décision opérationnelle.
+
+Aucune de ces évolutions de code, de workflow, de permissions ou de données n'est réalisée par le présent document.
