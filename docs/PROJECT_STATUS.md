@@ -617,7 +617,7 @@ Les contrôles en lecture seule ont relevé des permissions atypiques sur certai
 
 
 
-## 22. Référentiel des sources — première consolidation documentaire (19 décembre 2026)
+## 23. Référentiel des sources — première consolidation documentaire (19 décembre 2026)
 
 ### Référence GitHub vérifiée
 
