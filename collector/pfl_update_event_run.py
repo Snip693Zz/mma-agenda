@@ -73,12 +73,15 @@ def _valid_date(value) -> bool:
     return True
 
 
-def expectations(report: dict) -> dict:
-    """Attentes par evenement, calculees sur le rapport envoye (avant tout appel RPC).
+def expectations(report: dict, existing: list[dict]) -> dict:
+    """Attentes liees a l'etat officiel relu avant l'enregistrement.
 
-    {event_id: {'source_url': ..., 'changes': {champ: (avant, apres)}}}. source_url est celle du rapport construit (et non
-    l'URL brute de la decouverte) : c'est la valeur que l'enregistrement stocke dans proposals.source_url.
+    Chaque entree contient source_url, changes et promote_official. L'etat officiel doit etre un booleen :
+    la fonction SQL ecrit official=true meme lorsque sa reponse n'ajoute pas de transition explicite pour NULL.
     """
+    if not isinstance(existing, list):
+        raise contract.ReportShapeError('existing_events_not_a_list')
+    existing_by_id = {event.get('id'): event for event in existing if isinstance(event, dict)}
     proposals = report.get('proposals') if isinstance(report, dict) else None
     if not isinstance(proposals, list):
         raise contract.ReportShapeError('proposals_not_a_list')
@@ -91,6 +94,9 @@ def expectations(report: dict) -> dict:
             raise contract.ReportShapeError('event_id_missing_or_duplicated')
         if not contract.is_text(item.get('source_url')):
             raise contract.ReportShapeError('source_url_missing')
+        event = existing_by_id.get(event_id)
+        if event is None or not isinstance(event.get('official'), bool):
+            raise contract.ReportShapeError('existing_event_official_invalid')
         if not (isinstance(updates, list) and 1 <= len(updates) <= len(REPORT_FIELDS) and isinstance(current, dict)):
             raise contract.ReportShapeError('updates_or_expected_current_invalid')
         wanted = {}
@@ -101,7 +107,8 @@ def expectations(report: dict) -> dict:
             wanted[field] = value.strip(' ')
         expected[event_id] = {'source_url': item['source_url'],
                               'changes': {field: (current.get(field), value) for field, value in wanted.items()
-                                          if current.get(field) != value}}
+                                          if current.get(field) != value},
+                              'promote_official': event['official'] is False}
     return expected
 
 
@@ -125,11 +132,14 @@ def _applied_problem(applied, entry) -> str:
         if field == 'event_date' and not (_valid_date(before) and _valid_date(after)):
             return 'published_updates_invalid'
     if entry is not None:
-        applied_fields = {item['field']: item for item in applied if item['field'] != 'official'}
-        if set(applied_fields) != set(entry['changes']):
+        applied_fields = {item['field']: item for item in applied}
+        expected_fields = set(entry['changes'])
+        if entry['promote_official']:
+            expected_fields.add('official')
+        if set(applied_fields) != expected_fields:
             return 'published_updates_mismatch'
         for field, item in applied_fields.items():
-            if (item['from'], item['to']) != entry['changes'][field]:
+            if field != 'official' and (item['from'], item['to']) != entry['changes'][field]:
                 return 'published_updates_mismatch'
     return ''
 
@@ -137,7 +147,7 @@ def _applied_problem(applied, entry) -> str:
 def inspect_outcome(outcome, proposal_id=None, expected=None, mapping=None) -> tuple:
     """(classification, probleme) ; classification : published | already_done | review_required | disabled | indeterminate.
 
-    expected : resultat de expectations(report) ; permet de verifier que l'evenement retourne et les changements
+    expected : resultat de expectations(report, existing) ; permet de verifier que l'evenement retourne et les changements
     annonces sont bien ceux du rapport enregistre. mapping : {proposal_id: event_id} issu de la relecture de proposals ;
     l'evenement retourne doit etre celui de la proposition publiee. Une reponse hors contrat est indeterminate, jamais
     published.
@@ -191,7 +201,7 @@ def run(client, discovery: dict, existing: list, *, record: bool, publish: bool,
         trace['partial_result'] = result
     if not record or not report['proposals']:
         return report, result
-    expected = expectations(report)  # rapport inexploitable : arret ici, avant tout appel RPC
+    expected = expectations(report, existing)  # rapport inexploitable : arret ici, avant tout appel RPC
     query = client.rpc(RECORD_FUNCTION, {'p_report': report})  # construction : aucune requete n'est encore emise
     contract.arm_launch(trace, checkpoint, 'record', None)  # checkpoint sauvegarde avant l'envoi, sinon CheckpointError
     if trace is not None:

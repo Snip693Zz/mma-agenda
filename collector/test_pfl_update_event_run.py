@@ -9,8 +9,8 @@ c = r.contract
 NOW = dt.datetime(2026, 12, 5, 6, 0, tzinfo=dt.timezone.utc)
 UNSET = object()
 OTHER_RUN = '11111111-2222-4333-8444-555555555555'
-EXISTING = [{'id': 'pfl-lyon', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-lyon', 'official_card_url': '', 'event_date': '2026-12-19'},
-            {'id': 'pfl-card', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-card-only', 'official_card_url': '', 'event_date': '2027-01-16'}]
+EXISTING = [{'id': 'pfl-lyon', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-lyon', 'official_card_url': '', 'event_date': '2026-12-19', 'official': True},
+            {'id': 'pfl-card', 'org': 'PFL', 'url': 'https://pflmma.com/event/pfl-card-only', 'official_card_url': '', 'event_date': '2027-01-16', 'official': True}]
 
 
 def uid(index):
@@ -69,6 +69,7 @@ class FakeClient:
         self.calls, self.fail_on, self.report, self.log = [], fail_on, None, []
         self.lookups, self.lookup_rows, self.lookup_error = 0, UNSET, None
         self.record_data, self.outcomes = UNSET, {}
+        self.event_official = {}
 
     def proposal_row(self, proposal_id):
         proposal = self.report['proposals'][int(proposal_id[-12:])]
@@ -95,10 +96,14 @@ class FakeClient:
         self.log.append(name)
         proposal = self.report['proposals'][int(params['p_proposal_id'][-12:])]
         update = proposal['updates'][0]
+        applied = [{'field': 'event_date', 'from': proposal['expected_current']['event_date'],
+                    'to': update['proposed_value']}]
+        official = self.event_official.get(proposal['event_id'],
+                                            next(item['official'] for item in EXISTING if item['id'] == proposal['event_id']))
+        if official is False:
+            applied.append({'field': 'official', 'from': 'false', 'to': 'true'})
         default = {'status': 'published', 'proposal_id': params['p_proposal_id'], 'event_id': proposal['event_id'],
-                   'applied_updates': [{'field': 'event_date', 'from': proposal['expected_current']['event_date'],
-                                        'to': update['proposed_value']}],
-                   'agenda_writes': True, 'journal_writes': True}
+                   'applied_updates': applied, 'agenda_writes': True, 'journal_writes': True}
         override = self.outcomes.get(params['p_proposal_id'], UNSET)
         return Result(default if override is UNSET else (override(default) if callable(override) else override))
 
@@ -273,6 +278,59 @@ class LookupBeforePublicationTests(unittest.TestCase):
         self.assertEqual(client.log, ['record_update_event_report_v1', 'lookup', 'publish_update_event_v1'])
         self.assertEqual([p['proposal_id'] for p in result['published']], [uid(1)])
 
+    def test_official_promotion_is_required_when_the_existing_event_is_unofficial(self):
+        existing = [dict(item) for item in EXISTING]
+        existing[1]['official'] = False
+        client = FakeClient()
+        client.event_official['pfl-card'] = False
+        _, result = r.run(client, discovery(), existing, record=True, publish=True, now=NOW)
+        self.assertEqual(result['published'][0]['classification'], 'published')
+        self.assertIn({'field': 'official', 'from': 'false', 'to': 'true'}, result['published'][0]['result']['applied_updates'])
+
+        missing = FakeClient()
+        missing.event_official['pfl-card'] = False
+        missing.outcomes[uid(0)] = lambda outcome: {**outcome, 'applied_updates': [
+            item for item in outcome['applied_updates'] if item['field'] != 'official']}
+        _, result = r.run(missing, discovery(), existing, record=True, publish=True, now=NOW)
+        self.assertEqual([item['classification'] for item in result['published']], ['indeterminate', 'not_attempted'])
+        self.assertEqual(result['published'][0]['failure_kind'], 'published_updates_mismatch')
+        self.assertEqual(missing.publications(), 1)
+
+    def test_an_incorrect_official_transition_is_rejected(self):
+        existing = [dict(item) for item in EXISTING]
+        existing[1]['official'] = False
+        client = FakeClient()
+        client.event_official['pfl-card'] = False
+        client.outcomes[uid(0)] = lambda outcome: {**outcome, 'applied_updates': [
+            {**item, 'to': 'false'} if item['field'] == 'official' else item
+            for item in outcome['applied_updates']]}
+        _, result = r.run(client, discovery(), existing, record=True, publish=True, now=NOW)
+        self.assertEqual([item['classification'] for item in result['published']], ['indeterminate', 'not_attempted'])
+        self.assertEqual(result['published'][0]['failure_kind'], 'published_updates_invalid')
+        self.assertEqual(client.publications(), 1)
+
+    def test_an_unexpected_official_promotion_is_rejected_for_an_already_official_event(self):
+        client = FakeClient()
+        client.outcomes[uid(0)] = lambda outcome: {**outcome, 'applied_updates': outcome['applied_updates'] + [
+            {'field': 'official', 'from': 'false', 'to': 'true'}]}
+        _, result = r.run(client, discovery(), EXISTING, record=True, publish=True, now=NOW)
+        self.assertEqual([item['classification'] for item in result['published']], ['indeterminate', 'not_attempted'])
+        self.assertEqual(result['published'][0]['failure_kind'], 'published_updates_mismatch')
+        self.assertEqual(client.publications(), 1)
+
+    def test_existing_event_without_a_boolean_official_state_is_rejected_before_recording(self):
+        for value in (UNSET, None, 'false', 0):
+            with self.subTest(value=value):
+                existing = [dict(item) for item in EXISTING]
+                if value is UNSET:
+                    del existing[0]['official']
+                else:
+                    existing[0]['official'] = value
+                client = FakeClient()
+                with self.assertRaises(c.ReportShapeError):
+                    r.run(client, discovery(), existing, record=True, publish=True, now=NOW)
+                self.assertEqual(client.calls, [])
+
     def test_the_source_url_of_the_report_is_used_and_not_the_raw_discovery_url(self):
         stored = 'https://pflmma.com/event/pfl-lyon-2026'
         raw = 'https://pflmma.com/event/pfl-lyon'
@@ -281,7 +339,7 @@ class LookupBeforePublicationTests(unittest.TestCase):
         report, result = r.run(client, discovery(), existing, record=True, publish=True, now=NOW)
         urls = {p['event_id']: p['source_url'] for p in report['proposals']}
         self.assertEqual((urls['pfl-lyon'], raw in urls.values()), (stored, False))
-        self.assertEqual(r.expectations(report)['pfl-lyon']['source_url'], stored)
+        self.assertEqual(r.expectations(report, existing)['pfl-lyon']['source_url'], stored)
         self.assertEqual([p['classification'] for p in result['published']], ['published', 'published'])
         blocked = FakeClient()
         blocked.lookup_rows = lambda cl: [dict(row, source_url=raw) if row['event_id'] == 'pfl-lyon' else row

@@ -250,6 +250,18 @@ class EndToEndContractTests(unittest.TestCase):
         self.assertEqual(result['publication_summary']['published'], 1)
         self.assertEqual(result['published'][0]['result']['applied_updates'], [{'field': 'official', 'from': 'false', 'to': 'true'}])
 
+    def test_missing_official_promotion_confirmation_is_indeterminate_and_stops_the_batch(self):
+        sql = SqlEmulator(two_events(NOW.date()), NOW.date())
+        sql.events['pfl-card-only']['official'] = False
+        sql.tamper[FIRST_ID] = lambda outcome: {**outcome, 'applied_updates': [
+            item for item in outcome['applied_updates'] if item['field'] != 'official']}
+        existing = sql.execute().data
+        _, result = r.run(sql, discovery(changes(NOW.date())), existing, record=True, publish=True, now=NOW)
+        self.assertEqual([item['classification'] for item in result['published']], ['indeterminate', 'not_attempted'])
+        self.assertEqual(result['published'][0]['failure_kind'], 'published_updates_mismatch')
+        self.assertEqual(sql.calls.count('publish_update_event_v1'), 1)
+        self.assertTrue(sql.events['pfl-card-only']['official'])  # l'emulation a ecrit, mais la reponse ne confirme pas la promotion
+
     def test_explicit_refusals_are_answered_without_failure(self):
         self.sql.policy_enabled = False
         trace = c.new_trace()
