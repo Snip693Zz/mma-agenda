@@ -128,3 +128,20 @@ Contrôle en lecture seule du projet de production `mma-agenda` (PostgreSQL 17.1
 - La valeur GitHub Actions `PFL_POSITION_PUBLISH` n'a pas été vérifiée. Elle doit rester absente ou désactivée tant que la migration n'a pas fait l'objet d'une revue distincte et d'une autorisation d'application.
 
 Ce contrôle ne constitue pas un audit général des permissions Supabase, ni une validation de la migration proposée. Il porte uniquement sur l'existence des deux objets requis par le publisher de positions.
+
+
+## Reconstitution des migrations historiques manquantes — 20 décembre 2026
+
+Un contrôle en lecture seule du projet de production a établi que les 23 versions précédemment absentes de `supabase/migrations/` conservent leur instruction SQL dans `supabase_migrations.schema_migrations.statements[1]`. Les 23 entrées ont chacune une instruction, un nom et une version cohérents avec l'historique Supabase ; aucune ne possède de valeur de rollback enregistrée.
+
+La branche `chore/restore-remote-migrations-20261220` propose de rétablir les 23 fichiers à partir de ces instructions SQL enregistrées en production. La source de restauration est donc l'historique de la base, et non un fichier GitHub historique retrouvé. Les fichiers sont conservés avec leurs versions et noms enregistrés ; leur contenu n'est pas réécrit ni modernisé.
+
+### Portée et limites
+
+- Cette restauration complète la couverture documentaire des versions : 23 fichiers sont ajoutés aux 12 déjà présents. Elle ne constitue pas une preuve que l'ensemble de la base peut être reconstruit de zéro sans vérifications complémentaires.
+- Les 23 migrations sont déjà enregistrées comme appliquées en production. Les fichiers restaurés sont destinés à rétablir l'historique du dépôt ; ils ne doivent pas être réappliqués à la production.
+- Les 23 enregistrements ne contiennent aucune instruction de rollback. Ne pas inventer de procédure de retour arrière.
+- Une comparaison des 12 fichiers déjà présents avec les instructions enregistrées montre 8 correspondances octet pour octet. Les quatre autres présentent uniquement des différences de présentation : deux différences de fin de ligne / mise en forme et deux ajouts de commentaires sur des lignes entières. Après neutralisation de ces différences de présentation, les 12 instructions SQL correspondent. Aucun de ces 12 fichiers n'est remplacé par cette branche. Cette comparaison textuelle ne remplace pas un test d'exécution PostgreSQL.
+- Aucun `db push`, `migration repair`, `apply_migration` ou autre changement Supabase n'a été exécuté pendant cette reconstitution. Aucune donnée ni aucun objet de production n'a été modifié.
+
+Avant toute opération future de synchronisation, vérifier à nouveau la liste des migrations locales et distantes, examiner les quatre divergences des fichiers existants, puis obtenir une autorisation distincte pour toute opération sur la base.
