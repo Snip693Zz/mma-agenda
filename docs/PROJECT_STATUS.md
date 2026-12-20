@@ -800,16 +800,16 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 ### Vérifications et limites
 
 - Le diff de la migration a été relu après modification et les quatre zones de validation (snapshot cartes, positions cibles, snapshot courant, acquisition des verrous) ont été contrôlées.
-- Un test de contrat pytest a été ajouté dans collector/test_pfl_position_migration_contract.py. Il vérifie la présence du validateur strict, son utilisation sur les snapshots et le fait que les verrous globaux ne sont pris qu'en mode apply. Ce test statique ne remplace pas une exécution PostgreSQL.
-- Aucun serveur PostgreSQL de test ni environnement Supabase local n'a été utilisé dans cette étape. Les cas fractionnaires, négatifs, hors plage et la concurrence multi-session ne sont donc pas encore validés par exécution.
+- Un test de contrat pytest a été ajouté dans collector/test_pfl_position_migration_contract.py. Il vérifie la présence du validateur strict, son utilisation sur les snapshots et le fait que les verrous globaux ne sont pris qu'en mode apply. Le fixture PostgreSQL vérifie aussi l'absence de verrou global en prévisualisation et la présence des six verrous en mode apply.
+- Un fixture PostgreSQL jetable a été ajouté dans tests/postgres/pfl_position_migration.sql. Il exécute directement la migration versionnée (et non la copie de proposition historique), reprend la suite d'intégration PFL existante et ajoute des cas fractionnaires, négatifs, hors plage et de type incorrect pour les snapshots de cartes, positions cibles et snapshots courants.
+- Le workflow collector-tests.yml démarre PostgreSQL 17 comme service CI isolé, sans secret de production ni connexion Supabase, puis exécute ce fixture. Le résultat de cette exécution sur la tête courante est encore attendu.
 - Les workflows PostgreSQL de la PR #109 ne sont pas automatiquement déclenchés par une modification limitée à la migration et à la documentation dans #125. Les checks de la PR #109 ne doivent pas être présentés comme une validation de cette version corrigée.
 - La stratégie de verrouillage en mode publication n'est pas considérée comme définitivement validée : un test multi-session représentatif reste requis avant application en production.
 - Aucune migration n'a été appliquée, aucun SQL n'a été exécuté sur Supabase, aucune variable ou secret n'a été lu ou modifié et aucune publication métier n'a été déclenchée.
 
 ### Point de reprise
 
-1. Ajouter ou raccorder des tests PostgreSQL exécutant la migration corrigée et couvrant les valeurs fractionnaires, négatives, hors plage et les scénarios de concurrence.
-2. Examiner le workflow Python déclenché par le test de contrat ajouté dans collector/ ; vérifier son résultat sur la tête actuelle.
-3. Ajouter ou raccorder des tests PostgreSQL exécutant la migration corrigée et couvrant les valeurs fractionnaires, négatives, hors plage et les scénarios de concurrence.
+1. Vérifier le résultat du workflow PostgreSQL 17 sur la tête courante et corriger toute erreur du fixture ou de la migration.
+2. Ajouter un véritable test de contention multi-session, ou documenter précisément les limites si ce test ne peut pas être exécuté dans le workflow isolé.
 4. Réaliser une revue finale du diff et de la description de la PR.
 5. Garder la fusion GitHub, l'application de la migration en production et l'activation de PFL_POSITION_PUBLISH comme trois décisions distinctes nécessitant des autorisations explicites.
