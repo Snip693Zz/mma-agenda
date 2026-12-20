@@ -837,7 +837,8 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 
 ### État de validation
 
-- Les tests du fixture PostgreSQL vérifient désormais l'absence du verrou de table `ingest_runs` en prévisualisation et sa présence en publication, en plus des six verrous de l'agenda.
-- Les nouveaux tests multi-session du workflow doivent réussir sur PostgreSQL 17 avant que la correction soit considérée comme validée.
+- Les tests du fixture PostgreSQL vérifient l'absence des verrous de table de publication en prévisualisation et la présence du verrou `SHARE` sur `ingest_runs` en publication, en plus des six verrous de l'agenda.
+- Sur la tête de code `ca677c1f1dfc21ba1df2437f9cf4d7be6aef74cd`, les quatre workflows GitHub Actions ont réussi : « Vérifier l'agenda » (run `50567724986`), « PFL selector regressions » (`50567724992`), « Tests PFL isolés sans secrets » (`50567724993`) et « Vérifier les modules Python du collecteur » (`50567724731`).
+- Le fixture complet a réussi sur PostgreSQL 17.12. Le test multi-session confirme que les écritures concurrentes sur la politique, `events`, `fights` et `ingest_runs` passent pendant une prévisualisation ouverte ; en mode publication, l'écriture sur `fights` et l'insertion d'un nouveau rapport sont bloquées par `lock_timeout`.
 - Aucun SQL n'a été exécuté sur Supabase de production. Aucune migration n'a été appliquée, aucune variable/permission/donnée n'a été modifiée et aucune publication PFL n'a été activée.
 - La PR #128 reste ouverte en brouillon. La fusion GitHub, l'application de la migration et l'activation de la publication restent trois décisions distinctes.
