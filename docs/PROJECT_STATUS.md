@@ -781,35 +781,37 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 6. Aucune mise à jour d'`AI_CONTEXT.md` n'est requise par cette mission : aucune règle durable nouvelle n'a été décidée. Réexaminer ce besoin uniquement si le contrôle de collaboration révèle une lacune de règle ou de procédure.
 7. La prochaine modification documentaire ne doit être intégrée à `main` qu'après revue de cette PR dédiée et autorisation explicite de fusion.
 
-## 27. Corrections de validation SQL et préparation de la revue #125 — 20 décembre 2026
+## 27. Corrections SQL, tests PostgreSQL et état de la PR #125 — 20 décembre 2026
 
-### Référence GitHub
+### Références GitHub
 
-- Référence main utilisée pour la synchronisation : 21b68234cb2608a3fb22f4f60bc622f73c7bfbdf (après fusion de #127).
-- PR #125 : branche feat/pfl-position-reconciliation-migration-20261220. La migration 20261219235512_pfl_position_reconciliation_v1.sql a été corrigée sur cette branche ; aucune fusion n'a été effectuée.
-- La documentation reprend désormais l'état de #127 et ne conserve pas l'ancienne section 26 de la branche divergente.
+- `main` est au commit `21b68234cb2608a3fb22f4f60bc622f73c7bfbdf`, après fusion de #127.
+- La branche `feat/pfl-position-reconciliation-migration-20261220` est synchronisée avec `main` : comparaison directe `main...branche` = 0 commit de retard.
+- Le dernier commit de code/workflow validé est `c154d17955282a512b93876f9663c21fa440cf1f`. Le commit `e3ba146619a72add991d8a1775e45082288b228b` ne modifie que cette documentation.
+- La comparaison directe avec le `main` actuel ne montre que cinq fichiers modifiés/ajoutés : workflow de tests, test Python de contrat, PROJECT_STATUS, migration SQL PFL et fixture PostgreSQL PFL.
+- **Écart de métadonnées PR à surveiller :** l'objet GitHub de la PR #125 conserve comme base SHA historique `bb681522ea2bb28f6b96debae43c7f2ebf47de3a`, antérieure à #126/#127. L'endpoint des fichiers de la PR affiche donc encore 29 fichiers, dont 23 migrations historiques et `docs/SUPABASE.md`, tandis que la comparaison explicite avec le `main` courant n'en montre que cinq. Les 23 migrations historiques sont déjà présentes sur `main` ; elles ne font pas partie du diff net actuel. Ne pas fusionner tant que cet affichage divergent n'a pas été clarifié dans l'interface GitHub ou par une revue explicite du diff net.
 
-### Corrections effectuées dans la migration
+### Corrections de la migration
 
-- Une fonction SQL dédiée, pfl_position_is_int32_v1(jsonb), contrôle les positions comme nombres JSON entiers exacts, non négatifs et dans la plage d'un entier PostgreSQL signé 32 bits. Son CASE protège le cast numeric lorsque le type JSON est incorrect.
-- Les positions du snapshot courant des combats sont soumises au même contrôle. Les positions du snapshot des cartes actives sont également validées avant conversion.
-- Les snapshots de cartes actives, les positions cibles et les positions du snapshot courant utilisent tous ce validateur avant conversion en integer ; les valeurs fractionnaires, négatives, hors plage ou d'un type JSON incorrect sont refusées.
-- Les verrous globaux SHARE ROW EXCLUSIVE sur les six tables sont désormais conditionnés à p_apply = true. Une prévisualisation SQL (p_apply = false) ne prend plus ces verrous.
-- En mode publication, les verrous globaux restent conservés pendant la transaction. Ils protègent le déplacement temporaire des positions et les écritures atomiques, mais peuvent toujours bloquer des écritures concurrentes d'autres organisations.
+- Ajout de `pfl_position_is_int32_v1(jsonb)`, qui n'accepte que les nombres JSON entiers exacts, non négatifs et compris entre 0 et 2147483647.
+- Le validateur est appliqué aux positions des snapshots de cartes actives, aux positions cibles et aux positions courantes des combats avant toute conversion en `integer`.
+- Les verrous globaux `SHARE ROW EXCLUSIVE` sur six tables ne sont désormais pris qu'en mode `p_apply = true`. Une prévisualisation SQL ne les acquiert pas.
+- En mode publication, les verrous restent détenus jusqu'à la fin de la transaction pour protéger le déplacement temporaire des positions et les écritures atomiques. Le test de concurrence confirme qu'ils bloquent effectivement une écriture concurrente sur `fights`.
 
-### Vérifications et limites
+### Tests et résultats
 
-- Le diff de la migration a été relu après modification et les quatre zones de validation (snapshot cartes, positions cibles, snapshot courant, acquisition des verrous) ont été contrôlées.
-- Un test de contrat pytest a été ajouté dans collector/test_pfl_position_migration_contract.py. Il vérifie la présence du validateur strict, son utilisation sur les snapshots et le fait que les verrous globaux ne sont pris qu'en mode apply. Le fixture PostgreSQL vérifie aussi l'absence de verrou global en prévisualisation et la présence des six verrous en mode apply.
-- Un fixture PostgreSQL jetable a été ajouté dans tests/postgres/pfl_position_migration.sql. Il exécute directement la migration versionnée (et non la copie de proposition historique), reprend la suite d'intégration PFL existante et ajoute des cas fractionnaires, négatifs, hors plage et de type incorrect pour les snapshots de cartes, positions cibles et snapshots courants.
-- Le workflow collector-tests.yml démarre PostgreSQL 17 comme service CI isolé, sans secret de production ni connexion Supabase, puis exécute ce fixture. Le résultat de cette exécution sur la tête courante est encore attendu.
-- Les workflows PostgreSQL de la PR #109 ne sont pas automatiquement déclenchés par une modification limitée à la migration et à la documentation dans #125. Les checks de la PR #109 ne doivent pas être présentés comme une validation de cette version corrigée.
-- La stratégie de verrouillage en mode publication n'est pas considérée comme définitivement validée : un test multi-session représentatif reste requis avant application en production.
-- Aucune migration n'a été appliquée, aucun SQL n'a été exécuté sur Supabase, aucune variable ou secret n'a été lu ou modifié et aucune publication métier n'a été déclenchée.
+- Le fixture `tests/postgres/pfl_position_migration.sql` importe directement la migration versionnée, et non la copie de proposition historique.
+- Il reprend les tests d'intégration PFL existants et ajoute les refus de positions fractionnaires, négatives, hors plage et de types JSON incorrects sur les snapshots de cartes, positions cibles et snapshots courants.
+- Il vérifie qu'une prévisualisation n'acquiert aucun des six verrous et qu'une publication en mode apply les conserve pendant la transaction.
+- Le workflow `.github/workflows/collector-tests.yml` démarre PostgreSQL 17 jetable, sans secret de production ni connexion Supabase. Un second processus `psql` vérifie la contention réelle entre deux sessions indépendantes.
+- Sur le commit `c154d179`, les quatre workflows CI ont réussi : vérification de l'agenda, tests Python du collecteur, tests PFL isolés sans secrets et régressions du sélecteur.
+- Le fixture PostgreSQL 17 a réussi ; le journal CI confirme que l'écriture concurrente a été annulée par `lock_timeout`.
+- Ces tests portent exclusivement sur une base CI jetable. Ils ne constituent pas une application ou un test sur la base de production Supabase.
 
-### Point de reprise
+### Garde-fous et point de reprise
 
-1. Vérifier le résultat du workflow PostgreSQL 17 sur la tête courante et corriger toute erreur du fixture ou de la migration.
-2. Examiner le résultat du test de contention multi-session et confirmer le blocage attendu de l'écriture concurrente.
-4. Réaliser une revue finale du diff et de la description de la PR.
-5. Garder la fusion GitHub, l'application de la migration en production et l'activation de PFL_POSITION_PUBLISH comme trois décisions distinctes nécessitant des autorisations explicites.
+- Aucune migration n'a été appliquée sur Supabase ; aucune donnée, permission, variable ou secret n'a été modifié. Aucune publication métier n'a été déclenchée.
+- Aucune valeur de `PFL_POSITION_PUBLISH` n'a été lue ou exposée.
+- La PR #109 reste distincte et non fusionnée.
+- La PR #125 reste ouverte et en brouillon. La migration n'est pas déclarée prête à être déployée tant que l'écart de diff GitHub ci-dessus n'est pas résolu.
+- La fusion GitHub, l'application de la migration en production et l'activation de la publication restent trois décisions distinctes nécessitant des autorisations explicites.
