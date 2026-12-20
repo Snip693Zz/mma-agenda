@@ -817,3 +817,27 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 - La PR #109 reste distincte et non fusionnée.
 - La PR #125 est fermée sans fusion ; la PR #128 est la PR de remplacement, ouverte en brouillon et soumise à revue.
 - La fusion GitHub, l'application de la migration en production et l'activation de la publication restent trois décisions distinctes nécessitant des autorisations explicites.
+
+## 27.1. Corrections après revue des verrous de la PR #128 — 20 décembre 2026
+
+### Prévisualisation réellement non bloquante
+
+- En mode `p_apply = false`, la fonction ne prend plus de verrou de ligne sur `events`, `ingest_runs` ou les combats actifs de `fights`.
+- En mode `p_apply = true`, les verrous de lignes nécessaires sont pris explicitement avant la comparaison et la modification des combats.
+- La prévisualisation ne prend ni les six verrous globaux de publication ni le verrou de table de `ingest_runs`.
+- Le workflow CI ajoute un test multi-session : pendant qu'une prévisualisation conserve sa transaction ouverte, des écritures concurrentes sur `events`, `fights` et `ingest_runs` doivent réussir sous un `lock_timeout` court.
+
+### Protection contre l'arrivée d'un rapport plus récent
+
+- En mode publication uniquement, la fonction prend `LOCK TABLE public.ingest_runs IN SHARE MODE` avant les verrous des tables de l'agenda et avant la lecture du rapport.
+- Ce verrou empêche une insertion concurrente dans `ingest_runs` entre la vérification du rapport le plus récent et la fin de la transaction de publication. Il ferme la fenêtre de concurrence identifiée lors de la revue.
+- Le verrou est global à la table : il peut retarder temporairement l'enregistrement de rapports de collecte, même pour d'autres organisations. Il ne bloque pas les lectures ordinaires. La transaction de publication doit donc rester courte.
+- L'ordre de verrouillage commence par `ingest_runs`, puis les tables de l'agenda, conformément au chemin des fonctions d'enregistrement des rapports qui créent leur ligne `ingest_runs` avant de traiter les propositions.
+- Le workflow CI ajoute un test multi-session qui vérifie que l'insertion concurrente d'un nouveau rapport est effectivement bloquée par `lock_timeout`, tandis que les écritures concurrentes sur l'agenda restent protégées par les six verrous existants.
+
+### État de validation
+
+- Les tests du fixture PostgreSQL vérifient désormais l'absence du verrou de table `ingest_runs` en prévisualisation et sa présence en publication, en plus des six verrous de l'agenda.
+- Les nouveaux tests multi-session du workflow doivent réussir sur PostgreSQL 17 avant que la correction soit considérée comme validée.
+- Aucun SQL n'a été exécuté sur Supabase de production. Aucune migration n'a été appliquée, aucune variable/permission/donnée n'a été modifiée et aucune publication PFL n'a été activée.
+- La PR #128 reste ouverte en brouillon. La fusion GitHub, l'application de la migration et l'activation de la publication restent trois décisions distinctes.
