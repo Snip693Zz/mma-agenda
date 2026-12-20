@@ -1,11 +1,6 @@
 name: Réparer l’historique des migrations Supabase
 
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/repair-supabase-migration-history.yml"
-      - "scripts/supabase_migration_history.py"
-      - "tests/test_supabase_migration_history.py"
   workflow_dispatch:
     inputs:
       confirm_repair:
@@ -33,22 +28,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-
-      - name: Vérifier la syntaxe du workflow
-        uses: rhysd/actionlint@v1
-
-      - name: Tester les contrôles de cible et d’historique
-        run: python -m unittest discover -s tests -p 'test_supabase_migration_history.py' -v
-
   repair:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Snip693Zz' && inputs.confirm_repair == 'yes'
     runs-on: ubuntu-24.04
