@@ -1062,6 +1062,9 @@ BEGIN
   END IF;
 END $$;
 
+DROP TRIGGER test_fail_publication_log ON public.publication_log;
+DROP FUNCTION public.test_fail_publication_log();
+
 -- J : une publication en base jetable prend les six verrous attendus jusqu'à la fin
 -- de la transaction appelante. Ce test vérifie l'acquisition, pas encore la contention
 -- entre deux sessions indépendantes.
