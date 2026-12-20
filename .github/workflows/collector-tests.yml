@@ -6,6 +6,8 @@ on:
     branches: [main, fix/pfl-source-validation]
     paths:
       - 'collector/**'
+      - 'tests/postgres/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/collector-tests.yml'
   pull_request:
     branches: [main]
@@ -43,6 +45,17 @@ jobs:
           exit "$status"
       - name: Tester l'extraction des dates PFL du navigateur
         run: node --test collector/test_pfl_browser_dates.cjs
+      - name: Exécuter les tests PostgreSQL de la migration PFL (base jetable)
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: mma_agenda_test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -f tests/postgres/pfl_position_migration.sql
       - name: Préparer le rapport de diagnostic
         if: always()
         run: |
