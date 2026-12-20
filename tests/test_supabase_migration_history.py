@@ -13,6 +13,22 @@ def table(local: str, remote: str) -> str:
     return f"┌──────────────────────────────────────┐\n│ Local          │ Remote         │\n├──────────────────────────────────────┤\n{rows}\n└──────────────────────────────────────┘"
 
 
+def cli_v3_remote_table(local: str, remote: str) -> str:
+    remote_versions = remote.splitlines() if remote else [""]
+    rows = "\n".join(
+        f"│ {local} │ {version} │ 2026-12-20 02:07:26 │"
+        for version in remote_versions
+    )
+    return (
+        "Target: custom Postgres (aws-0-eu-central-1.pooler.supabase.com:5432)\n"
+        "┌──────────────────┬──────────────────┬──────────────────────┐\n"
+        "│     LOCAL DB     │      REMOTE      │      TIME (UTC)      │\n"
+        "├──────────────────┼──────────────────┼──────────────────────┤\n"
+        f"{rows}\n"
+        "└──────────────────┴──────────────────┴──────────────────────┘\n"
+    )
+
+
 class MigrationHistoryTests(unittest.TestCase):
     def test_old_version_only(self):
         self.assertEqual(classify_history(table("20261219235512", "20261220020726")), "old_only")
@@ -27,6 +43,18 @@ class MigrationHistoryTests(unittest.TestCase):
         self.assertEqual(
             classify_history(table("20261219235512", "20261220020726\n20261219235512")),
             "conflict",
+        )
+
+    def test_cli_v3_local_db_header_and_time_column(self):
+        self.assertEqual(
+            classify_history(cli_v3_remote_table("20261219235512", "20261220020726")),
+            "old_only",
+        )
+
+    def test_cli_v3_empty_remote_cell(self):
+        self.assertEqual(
+            classify_history(cli_v3_remote_table("20261219235512", "")),
+            "neither",
         )
 
     def test_missing_local_file_fails(self):
