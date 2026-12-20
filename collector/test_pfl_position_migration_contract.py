@@ -41,4 +41,4 @@ def test_global_table_locks_are_only_taken_for_apply_mode():
     second_lock = sql.index("LOCK TABLE public.proposals")
 
     assert apply_guard < first_lock < second_lock
-    assert "Une prévisualisation SQL" in sql
+    assert "Une prévisualisation est strictement en lecture seule" in sql
