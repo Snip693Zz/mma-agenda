@@ -1040,7 +1040,7 @@ SELECT public.test_expect_position_refusal(
 
 -- I : une prévisualisation ne prend aucun verrou de table de publication.
 SELECT public.test_seed_event('pfl-test-preview-locks','00000000-0000-0000-0000-000000000029');
-DO $$
+DO $preview_lock$
 DECLARE r jsonb;
 BEGIN
   r := public.publish_pfl_position_reconciliation_v1(
@@ -1063,7 +1063,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Preview unexpectedly acquired a publication table lock';
   END IF;
-END $;
+END $preview_lock$;
 
 DROP TRIGGER test_fail_publication_log ON public.publication_log;
 DROP FUNCTION public.test_fail_publication_log();
