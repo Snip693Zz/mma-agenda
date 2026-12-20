@@ -842,3 +842,52 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 - Le fixture complet a réussi sur PostgreSQL 17.12. Le test multi-session confirme que les écritures concurrentes sur la politique, `events`, `fights` et `ingest_runs` passent pendant une prévisualisation ouverte ; en mode publication, l'écriture sur `fights` et l'insertion d'un nouveau rapport sont bloquées par `lock_timeout`.
 - Aucun SQL n'a été exécuté sur Supabase de production. Aucune migration n'a été appliquée, aucune variable/permission/donnée n'a été modifiée et aucune publication PFL n'a été activée.
 - La PR #128 reste ouverte en brouillon. La fusion GitHub, l'application de la migration et l'activation de la publication restent trois décisions distinctes.
+
+
+## 28. Vérifié — reprise documentaire après les PR #127 à #132 (20 décembre 2026)
+
+### Référence GitHub
+
+- Le commit de référence de `main` est `62f0bf855a3076a73e0fd5cedb785629e936ed23`, issu de la fusion squash de la PR #132.
+- Les PR #127 à #132 sont fusionnées :
+  - #127 — actualisation documentaire après la restauration des migrations ; commit de fusion `21b68234cb2608a3fb22f4f60bc622f73c7bfbdf`.
+  - #128 — migration de publication atomique des positions PFL ; commit `a1b0ca46e451199a848b9621b3805cb175907fce`.
+  - #129 — workflow de réparation manuelle de l'historique des migrations ; commit `da50e76d75c46df137f798eb51eb2f4ab15d9ed0`.
+  - #130 — compatibilité avec l'en-tête LOCAL DB de Supabase CLI v3 ; commit `ab0908d9c124bdbd8f10a2dab44a565e8d285c79`.
+  - #131 — lecture de l'historique Supabase au format JSON ; commit `d3717aadde32a9847cf20818c5ea2689fb29001a`.
+  - #132 — renforcement des garde-fous de réparation ; commit `62f0bf855a3076a73e0fd5cedb785629e936ed23`.
+- Les deux PR applicatives ouvertes retournées par le contrôle GitHub sont #109 et #119. Elles sont toutes deux en brouillon et non fusionnées. La PR documentaire #133 est également ouverte en brouillon pour revue de cette actualisation.
+
+### Migration PFL — présence en production
+
+- Le projet Supabase `mma-agenda` (`wxrxjwfktdviiasixupk`) est `ACTIVE_HEALTHY`, PostgreSQL 17.11, lors du contrôle du 20 décembre.
+- La liste des migrations de production contient la version `20261219235512`, nommée `pfl_position_reconciliation_v1`. Cette version correspond à la migration ajoutée par la PR #128, fusionnée le 20 décembre.
+- Ce constat confirme la présence de l'entrée de migration dans l'historique Supabase. Il ne constitue pas, à lui seul, un test fonctionnel de publication PFL ni une preuve que le publisher applicatif de la PR #109 est intégré.
+- La publication PFL n'est pas déclarée activée. La valeur de `PFL_POSITION_PUBLISH` n'a pas été lue et ne doit pas être déduite de la présence de la migration.
+
+### Réparation de l'historique des migrations
+
+- Le workflow manuel `Réparer l’historique des migrations Supabase`, run `50580351112`, a été déclenché sur `main` au commit `62f0bf8` le 20 décembre ; conclusion GitHub : `success`.
+- Son job unique `repair` est terminé avec succès. Les étapes de contrôle avant réparation, de retrait de l'entrée incorrecte, d'enregistrement de la version réelle et de vérification de l'alignement final ont réussi.
+- L'étape conditionnelle signalant une reprise nécessaire si l'historique est incomplet a été ignorée (`skipped`). Ce statut est cohérent avec le chemin normal de réparation et ne constitue pas un échec.
+- La lecture ultérieure de la liste des migrations Supabase confirme la présence de la version `20261219235512`. Aucun secret ni contenu de variable n'a été lu ou consigné dans ce contrôle.
+
+### PR encore ouvertes — état comparé au `main` courant
+
+- **PR #109**, publisher applicatif PFL atomique : ouverte, en brouillon, non fusionnée. Sa branche `feat/pfl-atomic-position-publisher-20261211` est divergente du `main` courant : 62 commits en avance et 8 en retard ; base commune `1498e253acb67475d7f687687c920ef27c263e3e`. Elle contient le code applicatif, les tests et une ancienne proposition SQL. La migration de production a depuis été versionnée séparément par #128. La fusion de #109 ne doit pas être considérée comme prête : son écart avec `main`, ses dépendances et le recouvrement avec la migration déjà intégrée nécessitent une nouvelle revue.
+- **PR #119**, retrait de l'interface des anciens rapports PFL : ouverte, en brouillon, non fusionnée. Sa branche est divergente du `main` courant : 1 commit en avance et 13 en retard ; base commune `6a0cd7a784674b7e17b8980259dc1036a1c1f653`. Elle retire l'affichage et l'appel navigateur, mais ne modifie pas les permissions SQL de `pfl_reconciliation_reports_v1()`. Le contrôle antérieur des permissions reste à reprendre sur l'état actuel de production avant toute décision.
+
+### Limites et précautions
+
+- Les métadonnées GitHub et la liste des migrations Supabase ont été relues directement. Les rapports d'exécution ne doivent pas être confondus avec un test fonctionnel de la chaîne de publication.
+- Aucun test de publication PFL réelle, aucune lecture de la valeur de `PFL_POSITION_PUBLISH` et aucune conclusion sur son activation ne sont établis ici.
+- Aucune nouvelle écriture Supabase n'a été effectuée pendant cette actualisation documentaire.
+- Les anciennes sections datées de ce fichier restent des relevés historiques ; les informations de la présente section les remplacent lorsqu'elles décrivent le même état à une date ultérieure.
+
+### Point de reprise
+
+1. Reprendre #109 en lecture seule : analyser le diff complet sur sa base commune, les 8 commits de retard, les changements déjà intégrés par #128 et les dépendances du publisher. Ne pas synchroniser la branche ni fusionner sans autorisation distincte.
+2. Reprendre #119 en lecture seule et réexaminer séparément l'exposition API de `pfl_reconciliation_reports_v1()` et ses droits effectifs.
+3. Auditer ensuite les exécutions quotidiennes, les publications et les exports de secours, puis la couverture ARES/Hexagone et la qualité des données.
+4. Poursuivre les chantiers d'architecture : registre canonique des combattants, provenance par champ, permissions et comparaison du contenu des migrations historiques.
+5. Conserver `AI_CONTEXT.md` sans modification : aucune nouvelle règle durable n'a été décidée pendant cette mission.
