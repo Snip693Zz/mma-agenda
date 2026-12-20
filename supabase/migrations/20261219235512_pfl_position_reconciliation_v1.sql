@@ -3,6 +3,24 @@
 -- La politique est créée désactivée par défaut. Aucune publication métier n'est déclenchée ici.
 -- qui entrent en collision avec la clé primaire (event_id, card_position, position).
 
+-- Validation stricte des positions JSON avant toute conversion vers integer.
+-- Le CASE empêche de caster une valeur JSON d'un autre type en numeric.
+CREATE OR REPLACE FUNCTION public.pfl_position_is_int32_v1(p jsonb)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $function$
+  SELECT CASE
+    WHEN jsonb_typeof(p) = 'number' THEN
+      (p::text)::numeric = trunc((p::text)::numeric)
+      AND (p::text)::numeric BETWEEN 0 AND 2147483647
+    ELSE false
+  END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.pfl_position_is_int32_v1(jsonb) FROM PUBLIC, anon, authenticated, service_role;
+
 -- Reproduit exactement normalize_name() côté Python : NFKD, suppression des caractères
 -- non ASCII (sans translitération), minuscules ASCII, puis séparateurs alphanumériques.
 CREATE OR REPLACE FUNCTION public.pfl_position_pair_v1(p jsonb)
@@ -356,10 +374,7 @@ BEGIN
                               'agenda_writes', false);
   END IF;
   FOR v_desired IN SELECT value FROM jsonb_array_elements(v_plan->'card_snapshot') LOOP
-    IF jsonb_typeof(v_desired->'position') IS DISTINCT FROM 'number'
-       OR (v_desired->>'position')::numeric <> trunc((v_desired->>'position')::numeric)
-       OR (v_desired->>'position')::numeric < 0
-       OR (v_desired->>'position')::numeric > 2147483647
+    IF NOT public.pfl_position_is_int32_v1(v_desired->'position')
        OR jsonb_typeof(v_desired->'name') IS DISTINCT FROM 'string'
        OR v_desired->'is_active' IS DISTINCT FROM 'true'::jsonb THEN
       RETURN jsonb_build_object('status', 'review_required', 'reason', 'active_card_snapshot_invalid',
@@ -409,14 +424,8 @@ BEGIN
     FROM jsonb_array_elements(v_plan->'desired_fights') AS item(value)
     WHERE public.pfl_position_pair_v1(item.value) = v_token;
 
-    IF jsonb_typeof(v_desired->'card_position') IS DISTINCT FROM 'number'
-       OR jsonb_typeof(v_desired->'position') IS DISTINCT FROM 'number'
-       OR (v_desired->>'card_position')::numeric <> trunc((v_desired->>'card_position')::numeric)
-       OR (v_desired->>'position')::numeric <> trunc((v_desired->>'position')::numeric)
-       OR (v_desired->>'card_position')::numeric < 0
-       OR (v_desired->>'card_position')::numeric > 2147483647
-       OR (v_desired->>'position')::numeric < 0
-       OR (v_desired->>'position')::numeric > 2147483647
+    IF NOT public.pfl_position_is_int32_v1(v_desired->'card_position')
+       OR NOT public.pfl_position_is_int32_v1(v_desired->'position')
        OR jsonb_typeof(v_desired->'existing') IS DISTINCT FROM 'boolean' THEN
       RETURN jsonb_build_object('status', 'review_required', 'reason', 'desired_position_invalid',
                                 'agenda_writes', false);
@@ -441,14 +450,8 @@ BEGIN
     IF (v_desired->>'existing')::boolean THEN
       v_existing_count := v_existing_count + 1;
       IF jsonb_typeof(v_desired->'current') IS DISTINCT FROM 'object'
-         OR jsonb_typeof(v_desired#>'{current,card_position}') IS DISTINCT FROM 'number'
-         OR jsonb_typeof(v_desired#>'{current,position}') IS DISTINCT FROM 'number'
-         OR (v_desired#>>'{current,card_position}')::numeric <> trunc((v_desired#>>'{current,card_position}')::numeric)
-         OR (v_desired#>>'{current,position}')::numeric <> trunc((v_desired#>>'{current,position}')::numeric)
-         OR (v_desired#>>'{current,card_position}')::numeric < 0
-         OR (v_desired#>>'{current,card_position}')::numeric > 2147483647
-         OR (v_desired#>>'{current,position}')::numeric < 0
-         OR (v_desired#>>'{current,position}')::numeric > 2147483647 THEN
+         OR NOT public.pfl_position_is_int32_v1(v_desired#>'{current,card_position}')
+         OR NOT public.pfl_position_is_int32_v1(v_desired#>'{current,position}') THEN
         RETURN jsonb_build_object('status', 'review_required', 'reason', 'existing_fight_snapshot_missing',
                                   'agenda_writes', false);
       END IF;
