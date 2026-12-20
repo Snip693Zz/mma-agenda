@@ -90,7 +90,7 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
-          supabase migration repair 20261220020726 --status reverted --yes --remote=wxrxjwfktdviiasixupk --password "$SUPABASE_DB_PASSWORD"
+          supabase migration repair 20261220020726 --status reverted --yes --password "$SUPABASE_DB_PASSWORD" --remote=wxrxjwfktdviiasixupk
 
       - name: Enregistrer la version réelle du fichier comme appliquée
         if: steps.preflight.outcome == 'success' && steps.preflight.outputs.already_repaired != 'true'
@@ -98,7 +98,7 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
-          supabase migration repair 20261219235512 --status applied --yes --remote=wxrxjwfktdviiasixupk --password "$SUPABASE_DB_PASSWORD"
+          supabase migration repair 20261219235512 --status applied --yes --password "$SUPABASE_DB_PASSWORD" --remote=wxrxjwfktdviiasixupk
 
       - name: Vérifier l’alignement final
         env:
