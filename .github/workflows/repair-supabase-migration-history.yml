@@ -84,7 +84,7 @@ jobs:
           supabase migration list --remote="$SUPABASE_DB_URL" --output-format json > "$RUNNER_TEMP/migrations-after.json"
           python scripts/supabase_migration_history.py classify "$RUNNER_TEMP/migrations-after.json" > "$RUNNER_TEMP/final-state.txt"
           test "$(cat "$RUNNER_TEMP/final-state.txt")" = "correct_only"
-          echo "Vérification réussie : fichier local et historique distant alignés."
+          echo "Vérification réussie : la migration attendue est présente localement et à distance, et l’ancienne version est absente à distance."
 
 # Recovery guardrail:
 # If the first repair command succeeded but the second failed, the remote history

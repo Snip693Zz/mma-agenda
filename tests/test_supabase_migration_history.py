@@ -177,10 +177,34 @@ class MigrationHistoryTests(unittest.TestCase):
     def test_pooler_project_uri(self):
         self.assertEqual(
             parse_database_url(
-                "postgres://postgres.wxrxjwfktdviiasixupk:secret@aws-0-eu-west-1.pooler.supabase.com:6543/postgres"
+                "postgres://postgres.wxrxjwfktdviiasixupk:secret@aws-0-eu-west-1.pooler.supabase.com:5432/postgres"
             ),
-            ("pooler", "aws-0-eu-west-1.pooler.supabase.com", 6543),
+            ("pooler", "aws-0-eu-west-1.pooler.supabase.com", 5432),
         )
+
+    def test_pooler_transaction_port_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "validated port 5432"):
+            parse_database_url(
+                "postgres://postgres.wxrxjwfktdviiasixupk:secret@aws-0-eu-west-1.pooler.supabase.com:6543/postgres"
+            )
+
+    def test_uri_query_parameters_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "query parameters or a fragment"):
+            parse_database_url(
+                "postgres://postgres.wxrxjwfktdviiasixupk:secret@aws-0-eu-west-1.pooler.supabase.com:5432/postgres?host=other.example.com"
+            )
+
+    def test_uri_fragment_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "query parameters or a fragment"):
+            parse_database_url(
+                "postgres://postgres.wxrxjwfktdviiasixupk:secret@aws-0-eu-west-1.pooler.supabase.com:5432/postgres#other"
+            )
+
+    def test_version_with_surrounding_spaces_is_rejected(self):
+        value = json.loads(payload())
+        value["migrations"][0]["remote"] = " 20261220020726 "
+        with self.assertRaisesRegex(ValueError, "invalid version"):
+            classify(json.dumps(value))
 
     def test_wrong_project_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -195,7 +219,7 @@ class MigrationHistoryTests(unittest.TestCase):
             )
 
     def test_missing_port_is_rejected(self):
-        with self.assertRaisesRegex(ValueError, "explicit port"):
+        with self.assertRaisesRegex(ValueError, "validated port 5432"):
             parse_database_url(
                 "postgres://postgres:secret@db.wxrxjwfktdviiasixupk.supabase.co/postgres"
             )

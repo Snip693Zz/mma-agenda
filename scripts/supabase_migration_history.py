@@ -31,10 +31,12 @@ def parse_database_url(raw_url: str) -> tuple[str, str, int]:
 
     if parsed.scheme not in ("postgres", "postgresql") or not hostname:
         raise ValueError("URI must be a valid PostgreSQL connection URI.")
+    if parsed.query or parsed.fragment:
+        raise ValueError("PostgreSQL URI must not contain query parameters or a fragment.")
     if parsed.path != "/postgres":
         raise ValueError("PostgreSQL URI must target the postgres database.")
-    if port is None or not 1 <= port <= 65535:
-        raise ValueError("PostgreSQL URI must contain a valid explicit port.")
+    if port != 5432:
+        raise ValueError("PostgreSQL URI must use the validated port 5432.")
 
     if hostname == f"db.{PROJECT_REF}.supabase.co" and username == "postgres":
         return "direct", hostname, port
@@ -106,7 +108,7 @@ def parse_migration_json(
             value = item.get(key)
             if not isinstance(value, str):
                 raise ValueError("Migration list contains a malformed row.")
-            row[key] = value.strip()
+            row[key] = value
         rows.append(row)
 
     return _collect(rows)
