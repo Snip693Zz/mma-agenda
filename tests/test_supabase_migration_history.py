@@ -219,7 +219,7 @@ class MigrationHistoryTests(unittest.TestCase):
             )
 
     def test_missing_port_is_rejected(self):
-        with self.assertRaisesRegex(ValueError, "explicit port"):
+        with self.assertRaisesRegex(ValueError, "validated port 5432"):
             parse_database_url(
                 "postgres://postgres:secret@db.wxrxjwfktdviiasixupk.supabase.co/postgres"
             )
