@@ -107,7 +107,7 @@ def main() -> int:
             output = os.environ.get("GITHUB_OUTPUT")
             if output:
                 with open(output, "a", encoding="utf-8") as handle:
-                    handle.write(f"history_state={state}\\n")
+                    handle.write(f"history_state={state}\n")
     except (OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
