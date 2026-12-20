@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   repair:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_repair == 'yes'
+    if: github.ref == 'refs/heads/main' && github.actor == 'Snip693Zz' && inputs.confirm_repair == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -42,6 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_DB_URL" || { echo "::error::Secret SUPABASE_DB_URL manquant."; exit 1; }
+          case "$SUPABASE_DB_URL" in *wxrxjwfktdviiasixupk*) ;; *) echo "::error::L’URI ne correspond pas au projet MMA Agenda attendu."; exit 1 ;; esac
 
       - name: Contrôler strictement l’état avant réparation
         id: preflight
