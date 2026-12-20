@@ -156,8 +156,13 @@ BEGIN
   END IF;
 
   -- Même ordre de verrouillage que les publieurs déjà présents. Aucun accès réseau sous verrou.
-  LOCK TABLE public.events, public.event_cards, public.fights IN SHARE ROW EXCLUSIVE MODE;
-  LOCK TABLE public.proposals, public.proposal_decisions, public.publication_log IN SHARE ROW EXCLUSIVE MODE;
+  -- Une prévisualisation est strictement en lecture seule : elle ne prend pas les verrous globaux.
+  -- En mode apply, les verrous restent conservés jusqu'à la fin de la transaction pour protéger
+  -- le déplacement temporaire des positions et les écritures du journal.
+  IF p_apply THEN
+    LOCK TABLE public.events, public.event_cards, public.fights IN SHARE ROW EXCLUSIVE MODE;
+    LOCK TABLE public.proposals, public.proposal_decisions, public.publication_log IN SHARE ROW EXCLUSIVE MODE;
+  END IF;
 
   SELECT * INTO v_event FROM public.events WHERE id = p_event_id FOR UPDATE;
   IF NOT FOUND OR v_event.org IS DISTINCT FROM 'PFL' OR NOT v_event.official THEN
@@ -352,6 +357,9 @@ BEGIN
   END IF;
   FOR v_desired IN SELECT value FROM jsonb_array_elements(v_plan->'card_snapshot') LOOP
     IF jsonb_typeof(v_desired->'position') IS DISTINCT FROM 'number'
+       OR (v_desired->>'position')::numeric <> trunc((v_desired->>'position')::numeric)
+       OR (v_desired->>'position')::numeric < 0
+       OR (v_desired->>'position')::numeric > 2147483647
        OR jsonb_typeof(v_desired->'name') IS DISTINCT FROM 'string'
        OR v_desired->'is_active' IS DISTINCT FROM 'true'::jsonb THEN
       RETURN jsonb_build_object('status', 'review_required', 'reason', 'active_card_snapshot_invalid',
@@ -403,8 +411,12 @@ BEGIN
 
     IF jsonb_typeof(v_desired->'card_position') IS DISTINCT FROM 'number'
        OR jsonb_typeof(v_desired->'position') IS DISTINCT FROM 'number'
-       OR (v_desired->>'card_position')::integer < 0
-       OR (v_desired->>'position')::integer < 0
+       OR (v_desired->>'card_position')::numeric <> trunc((v_desired->>'card_position')::numeric)
+       OR (v_desired->>'position')::numeric <> trunc((v_desired->>'position')::numeric)
+       OR (v_desired->>'card_position')::numeric < 0
+       OR (v_desired->>'card_position')::numeric > 2147483647
+       OR (v_desired->>'position')::numeric < 0
+       OR (v_desired->>'position')::numeric > 2147483647
        OR jsonb_typeof(v_desired->'existing') IS DISTINCT FROM 'boolean' THEN
       RETURN jsonb_build_object('status', 'review_required', 'reason', 'desired_position_invalid',
                                 'agenda_writes', false);
@@ -430,7 +442,13 @@ BEGIN
       v_existing_count := v_existing_count + 1;
       IF jsonb_typeof(v_desired->'current') IS DISTINCT FROM 'object'
          OR jsonb_typeof(v_desired#>'{current,card_position}') IS DISTINCT FROM 'number'
-         OR jsonb_typeof(v_desired#>'{current,position}') IS DISTINCT FROM 'number' THEN
+         OR jsonb_typeof(v_desired#>'{current,position}') IS DISTINCT FROM 'number'
+         OR (v_desired#>>'{current,card_position}')::numeric <> trunc((v_desired#>>'{current,card_position}')::numeric)
+         OR (v_desired#>>'{current,position}')::numeric <> trunc((v_desired#>>'{current,position}')::numeric)
+         OR (v_desired#>>'{current,card_position}')::numeric < 0
+         OR (v_desired#>>'{current,card_position}')::numeric > 2147483647
+         OR (v_desired#>>'{current,position}')::numeric < 0
+         OR (v_desired#>>'{current,position}')::numeric > 2147483647 THEN
         RETURN jsonb_build_object('status', 'review_required', 'reason', 'existing_fight_snapshot_missing',
                                   'agenda_writes', false);
       END IF;
