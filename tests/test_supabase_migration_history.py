@@ -9,8 +9,8 @@ from scripts.supabase_migration_history import (
 
 def table(local: str, remote: str) -> str:
     remote_versions = remote.splitlines() if remote else [""]
-    rows = "\\n".join(f"│ {local} │ {version} │" for version in remote_versions)
-    return f"┌──────────────────────────────────────┐\\n│ Local          │ Remote         │\\n├──────────────────────────────────────┤\\n{rows}\\n└──────────────────────────────────────┘"
+    rows = "\n".join(f"│ {local} │ {version} │" for version in remote_versions)
+    return f"┌──────────────────────────────────────┐\n│ Local          │ Remote         │\n├──────────────────────────────────────┤\n{rows}\n└──────────────────────────────────────┘"
 
 
 class MigrationHistoryTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class MigrationHistoryTests(unittest.TestCase):
 
     def test_conflicting_versions_fail_closed(self):
         self.assertEqual(
-            classify_history(table("20261219235512", "20261220020726\\n20261219235512")),
+            classify_history(table("20261219235512", "20261220020726\n20261219235512")),
             "conflict",
         )
 
@@ -38,7 +38,7 @@ class MigrationHistoryTests(unittest.TestCase):
             parse_migration_table("Supabase CLI changed its output format")
 
     def test_malformed_migration_row_fails_closed(self):
-        malformed = "┌────┐\\n│ LOCAL │ REMOTE │\\n├────┤\\n│ 20261219235512 │ unexpected │\\n└────┘"
+        malformed = "┌────┐\n│ LOCAL │ REMOTE │\n├────┤\n│ 20261219235512 │ unexpected │\n└────┘"
         with self.assertRaisesRegex(ValueError, "Unrecognized row"):
             parse_migration_table(malformed)
 
