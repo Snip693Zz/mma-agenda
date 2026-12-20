@@ -56,3 +56,12 @@ def test_preview_does_not_take_event_or_fight_row_locks_and_apply_guards_new_run
     assert "IF p_apply THEN" in sql[fight_lock - 100:fight_lock]
     assert "FOR UPDATE OF f" not in sql[fight_loop:fight_loop + 300]
     assert preview_run > preview_event
+
+
+
+def test_preview_does_not_lock_publication_policy_row():
+    sql = MIGRATION.read_text(encoding="utf-8")
+    policy_branch = sql[sql.index("IF p_apply THEN"):sql.index("IF NOT FOUND THEN")]
+    assert "FOR SHARE;" in policy_branch
+    assert "WHERE policy_key = 'position_reconciliation_v1';" in policy_branch
+    assert "WHERE policy_key = 'position_reconciliation_v1'\n    FOR SHARE;" in policy_branch
