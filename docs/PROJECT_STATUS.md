@@ -822,10 +822,10 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 
 ### Prévisualisation réellement non bloquante
 
-- En mode `p_apply = false`, la fonction ne prend plus de verrou de ligne sur `events`, `ingest_runs` ou les combats actifs de `fights`.
+- En mode `p_apply = false`, la fonction ne prend plus de verrou de ligne sur la politique de publication, `events`, `ingest_runs` ou les combats actifs de `fights`.
 - En mode `p_apply = true`, les verrous de lignes nécessaires sont pris explicitement avant la comparaison et la modification des combats.
-- La prévisualisation ne prend ni les six verrous globaux de publication ni le verrou de table de `ingest_runs`.
-- Le workflow CI ajoute un test multi-session : pendant qu'une prévisualisation conserve sa transaction ouverte, des écritures concurrentes sur `events`, `fights` et `ingest_runs` doivent réussir sous un `lock_timeout` court.
+- La prévisualisation ne prend ni les verrous de ligne sur la politique et les données métier, ni les six verrous globaux de publication, ni le verrou de table de `ingest_runs`.
+- Le workflow CI ajoute un test multi-session : pendant qu'une prévisualisation conserve sa transaction ouverte, des écritures concurrentes sur `events`, `fights`, `ingest_runs` et la politique de publication doivent réussir sous un `lock_timeout` court.
 
 ### Protection contre l'arrivée d'un rapport plus récent
 
