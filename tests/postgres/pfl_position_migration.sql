@@ -1038,7 +1038,7 @@ SELECT public.test_expect_position_refusal(
   ARRAY['report','reports','0','position_reconciliation','desired_fights','0','current','card_position'],
   '"1"'::jsonb,'existing_fight_snapshot_missing');
 
--- I : une prévisualisation ne prend aucun verrou global SHARE ROW EXCLUSIVE.
+-- I : une prévisualisation ne prend aucun verrou de table de publication.
 SELECT public.test_seed_event('pfl-test-preview-locks','00000000-0000-0000-0000-000000000029');
 DO $$
 DECLARE r jsonb;
