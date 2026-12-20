@@ -42,9 +42,9 @@ class MigrationHistoryTests(unittest.TestCase):
         self.assertEqual(classify(payload("")), "neither")
 
     def test_conflicting_versions_fail_closed(self):
-        value = json.loads(payload())
+        value = json.loads(payload("20261219235512"))
         value["migrations"].append(
-            {"local": "", "remote": "20261219235512", "time": ""}
+            {"local": "", "remote": "20261220020726", "time": "2026-12-20"}
         )
         self.assertEqual(classify(json.dumps(value)), "conflict")
 
