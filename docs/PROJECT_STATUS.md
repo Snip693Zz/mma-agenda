@@ -856,7 +856,7 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
   - #130 — compatibilité avec l'en-tête LOCAL DB de Supabase CLI v3 ; commit `ab0908d9c124bdbd8f10a2dab44a565e8d285c79`.
   - #131 — lecture de l'historique Supabase au format JSON ; commit `d3717aadde32a9847cf20818c5ea2689fb29001a`.
   - #132 — renforcement des garde-fous de réparation ; commit `62f0bf855a3076a73e0fd5cedb785629e936ed23`.
-- Les seules PR ouvertes retournées par le contrôle GitHub sont #109 et #119. Elles sont toutes deux en brouillon et non fusionnées.
+- Les deux PR applicatives ouvertes retournées par le contrôle GitHub sont #109 et #119. Elles sont toutes deux en brouillon et non fusionnées. La PR documentaire #133 est également ouverte en brouillon pour revue de cette actualisation.
 
 ### Migration PFL — présence en production
 
