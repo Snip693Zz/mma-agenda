@@ -149,6 +149,7 @@ class MigrationHistoryTests(unittest.TestCase):
 
     def test_different_versions_in_same_row_fail_closed(self):
         value = json.loads(payload())
+        value["migrations"][0]["local"] = "20261219235512"
         value["migrations"][0]["remote"] = "20261201000000"
         with self.assertRaisesRegex(ValueError, "different local and remote"):
             classify(json.dumps(value))
