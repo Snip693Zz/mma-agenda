@@ -36,9 +36,8 @@ jobs:
         with:
           version: 3.5.0
 
-      - name: Vérifier les prérequis et authentifier le projet ciblé
+      - name: Vérifier le secret de connexion à la base ciblée
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
