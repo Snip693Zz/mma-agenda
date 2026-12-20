@@ -26,7 +26,7 @@ jobs:
           node --check month-nav.js
           node --check supabase-sync.js
       - name: Vérifier la syntaxe des workflows GitHub Actions
-        uses: rhysd/actionlint@v1
+        uses: reviewdog/action-actionlint@v1
       - name: Tests des contrôles de migration Supabase
         run: python -m unittest discover -s tests -p 'test_supabase_migration_history.py' -v
       - name: Tests navigateur
