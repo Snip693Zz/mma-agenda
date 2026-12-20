@@ -39,20 +39,18 @@ jobs:
       - name: Vérifier les prérequis et authentifier le projet ciblé
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Secret SUPABASE_ACCESS_TOKEN manquant."; exit 1; }
-          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Secret SUPABASE_DB_PASSWORD manquant."; exit 1; }
-          supabase login --token "$SUPABASE_ACCESS_TOKEN"
+          test -n "$SUPABASE_DB_URL" || { echo "::error::Secret SUPABASE_DB_URL manquant."; exit 1; }
 
       - name: Contrôler strictement l’état avant réparation
         id: preflight
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          supabase migration list --remote=wxrxjwfktdviiasixupk --password "$SUPABASE_DB_PASSWORD" > "$RUNNER_TEMP/migrations-before.txt"
+          supabase migration list --remote="$SUPABASE_DB_URL" > "$RUNNER_TEMP/migrations-before.txt"
           python - "$RUNNER_TEMP/migrations-before.txt" <<'PY'
           import sys
           from pathlib import Path
@@ -87,25 +85,25 @@ jobs:
       - name: Retirer uniquement l’entrée de version incorrecte
         if: steps.preflight.outcome == 'success' && steps.preflight.outputs.already_repaired != 'true'
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          supabase migration repair 20261220020726 --status reverted --yes --password "$SUPABASE_DB_PASSWORD" --remote=wxrxjwfktdviiasixupk
+          supabase migration repair 20261220020726 --status reverted --yes --remote="$SUPABASE_DB_URL"
 
       - name: Enregistrer la version réelle du fichier comme appliquée
         if: steps.preflight.outcome == 'success' && steps.preflight.outputs.already_repaired != 'true'
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          supabase migration repair 20261219235512 --status applied --yes --password "$SUPABASE_DB_PASSWORD" --remote=wxrxjwfktdviiasixupk
+          supabase migration repair 20261219235512 --status applied --yes --remote="$SUPABASE_DB_URL"
 
       - name: Vérifier l’alignement final
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          supabase migration list --remote=wxrxjwfktdviiasixupk --password "$SUPABASE_DB_PASSWORD" > "$RUNNER_TEMP/migrations-after.txt"
+          supabase migration list --remote="$SUPABASE_DB_URL" > "$RUNNER_TEMP/migrations-after.txt"
           python - "$RUNNER_TEMP/migrations-after.txt" <<'PY'
           import sys
           from pathlib import Path
