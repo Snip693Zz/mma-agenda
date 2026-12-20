@@ -97,7 +97,7 @@ jobs:
             echo "La session de prévisualisation n'est pas restée active."
             exit 1
           fi
-          PGOPTIONS="-c lock_timeout=250ms" psql -v ON_ERROR_STOP=1 -c "UPDATE public.events SET updated_at=updated_at WHERE id='pfl-test-preview-locks'; UPDATE public.fights SET position=position WHERE event_id='pfl-test-preview-locks'; UPDATE public.ingest_runs SET status=status WHERE id='00000000-0000-0000-0000-000000000029';"
+          PGOPTIONS="-c lock_timeout=250ms" psql -v ON_ERROR_STOP=1 -c "UPDATE public.events SET updated_at=updated_at WHERE id='pfl-test-preview-locks'; UPDATE public.fights SET position=position WHERE event_id='pfl-test-preview-locks'; UPDATE public.ingest_runs SET status=status WHERE id='00000000-0000-0000-0000-000000000029'; UPDATE public.pfl_position_publication_policy SET updated_at=updated_at WHERE policy_key='position_reconciliation_v1';"
           wait "$preview_pid"
           echo "Prévisualisation confirmée non bloquante pour events, fights et ingest_runs."
 
