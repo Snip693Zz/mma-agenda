@@ -742,3 +742,41 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 3. Traiter séparément la migration SQL : comparaison au schéma réel, vérification du propriétaire et des droits effectifs, revue du verrouillage global et autorisation explicite avant toute application.
 4. Mettre à jour la description de la PR #109 pour qu'elle cite la tête `987d8b89` et les résultats actuels.
 5. Reprendre ensuite la revue de la PR #119 et les autres chantiers de la feuille de route. Ne pas confondre l'intégration de #121 et #122 avec la fusion de #109 ou #119.
+
+
+## 26. Vérifié — état après fusion de la PR #126 et reprise du chantier PFL (20 décembre 2026)
+
+### Référence GitHub et restauration des migrations
+
+- `main` pointe sur le commit `d6fbd78c0cdcb03a4d25fc061e2a96e066aa6b78`, issu de la fusion de la PR #126 (« db: restaurer les 23 migrations historiques manquantes »).
+- La PR #126 a restauré 23 fichiers SQL historiques et actualisé `docs/SUPABASE.md`. Elle est fusionnée ; cette section consigne son état après contrôle.
+- Contrôle croisé en lecture seule : 35 fichiers `supabase/migrations/*.sql` sur `main` et 35 migrations enregistrées en production. Versions et noms correspondent exactement (35/35).
+- Les migrations historiques restaurées étaient déjà enregistrées en production. Aucune migration n'a été réappliquée pendant cette mission ; aucun `db push`, `migration repair`, `apply_migration` ou SQL d'écriture n'a été exécuté. Le schéma, les données, les permissions et la configuration Supabase n'ont pas été modifiés.
+- Cette concordance vérifie l'inventaire des versions et des noms, pas la réexécution des 23 scripts ni leur comportement sur une base vierge.
+- Le commit de fusion #126 n'a pas donné lieu à un run GitHub Actions `push` post-fusion identifié lors du contrôle. Les checks PR antérieurs ne doivent pas être présentés comme des tests post-fusion.
+
+### PR ouvertes — état contrôlé après #126
+
+- **PR #109**, publication atomique des positions PFL : ouverte et en brouillon, tête `987d8b89b4707a98cdce04d1cbf1fa53ce5f227c`. Comparaison à `main` : branche divergente, 62 commits en avance et 2 en retard ; base commune `1498e253acb67475d7f687687c920ef27c263e3e`. Elle porte des changements de collecte, d'identité, de rapprochement, de publication, de workflow et de tests. La proposition SQL est dans `docs/proposals/`, pas dans les migrations de `main`. La fonction SQL de publication et sa table de politique n'existent pas dans le catalogue Supabase de production lors du contrôle en lecture seule du 20 décembre décrit à la section 25. La valeur de `PFL_POSITION_PUBLISH` reste non vérifiée. Ne pas fusionner, appliquer le SQL ou activer la publication sans revues et autorisations distinctes.
+- **PR #125**, migration dédiée de publication atomique PFL : ouverte et en brouillon, tête `e64904ae37a51dfd6b80b676b5001ad532838229`, base enregistrée `bb681522ea2bb28f6b96debae43c7f2ebf47de3a`. Comparaison à `main` : branche divergente, 2 commits en avance et 1 en retard. Elle ajoute `supabase/migrations/20261219235512_pfl_position_reconciliation_v1.sql` et une mise à jour documentaire de 33 lignes. Le SQL est identique au corps de la proposition de la PR #109 après les trois lignes d'en-tête propres à la migration. La migration `20261219235512` n'est pas enregistrée en production et n'a pas été exécutée. Le contrôle retrouvé sur la tête de cette branche est le workflow « Vérifier l'agenda », job `browser` réussi ; aucun test d'exécution de cette migration PostgreSQL n'est établi. La description et le statut documentaire de la branche doivent être actualisés après #126 avant toute décision.
+- **Risque SQL commun aux PR #109 et #125** : la fonction proposée prend des verrous de table `SHARE ROW EXCLUSIVE` sur six tables partagées (`events`, `event_cards`, `fights`, `proposals`, `proposal_decisions`, `publication_log`). Ces verrous peuvent bloquer temporairement des écritures concurrentes d'autres organisations, dont UFC. Le délai de trois secondes borne l'attente d'acquisition, pas la durée de détention des verrous. Le risque doit être évalué avant toute application en production.
+- **PR #119**, retrait de l'interface publique des rapports PFL : ouverte et en brouillon, tête `fd0d5dac35020f6181aa0784c6b89f542f0b15dc`. Comparaison à `main` : branche divergente, 1 commit en avance et 7 en retard. Elle retire l'affichage et l'appel navigateur, mais ne modifie pas les droits SQL. Le contrôle Supabase en lecture seule antérieur a trouvé la fonction `public.pfl_reconciliation_reports_v1()` exécutable par `anon` et `authenticated`. Le retrait de l'interface ne supprime donc pas l'accès API direct. La portée et la sensibilité de ce retour restent à traiter séparément ; aucune vulnérabilité exploitable n'est affirmée sur ce seul constat.
+- Les PR #109, #119 et #125 ne sont pas fusionnées. Les comparaisons ci-dessus sont des constats ponctuels sur le `main` au commit `d6fbd78` ; elles doivent être refaites avant toute décision.
+
+### Périmètre des vérifications et limites
+
+- Contrôles effectués en lecture seule sur GitHub et Supabase pour la référence de `main`, les PR, les comparaisons de branches, l'inventaire des migrations et le catalogue SQL.
+- La comparaison du SQL #125 avec la proposition #109 confirme l'identité du corps du texte, pas sa validité d'exécution PostgreSQL ni sa sûreté en concurrence.
+- Aucun code applicatif, workflow, migration, fonction SQL, variable, secret, permission, donnée Supabase ou publication métier n'a été modifié.
+- La variable `PFL_POSITION_PUBLISH` n'a pas été lue. Ne jamais demander ni consigner sa valeur secrète ou tout autre secret ; son état peut être contrôlé sans révéler de valeur dans un rapport.
+- Aucune conclusion de déploiement public ou de publication PFL effective ne découle de ces vérifications.
+
+### Point de reprise actualisé
+
+1. Reprendre la PR #125 en lecture seule sur la base de `main` au commit `d6fbd78` : examiner les conflits potentiels, le diff documentaire, le SQL et le risque des verrous globaux. Ne pas synchroniser la branche ni modifier son contenu sans autorisation distincte.
+2. Déterminer si la stratégie de verrouillage de la publication PFL doit être limitée aux lignes ou événements concernés, ou si un autre mécanisme transactionnel est préférable. Toute proposition doit être justifiée par des tests de concurrence représentatifs avant application.
+3. Reprendre la PR #109 après clarification de sa dépendance SQL et de son grand écart avec `main`. Ne pas confondre l'intégration du code Python avec l'installation de la fonction SQL en production.
+4. Resynchroniser et revoir la PR #119 ; traiter séparément les droits de la fonction de consultation PFL.
+5. Contrôler avec Perplexity qu'il utilise les versions actuelles de `AI_CONTEXT.md` et `PROJECT_STATUS.md` depuis `main`, et lui demander un état de reprise qui cite les commits, PR et preuves consultés. La lecture correcte des documents doit être démontrée dans sa réponse ; elle ne peut pas être déduite de leur seule présence dans son espace de travail.
+6. Aucune mise à jour d'`AI_CONTEXT.md` n'est requise par cette mission : aucune règle durable nouvelle n'a été décidée. Réexaminer ce besoin uniquement si le contrôle de collaboration révèle une lacune de règle ou de procédure.
+7. La prochaine modification documentaire ne doit être intégrée à `main` qu'après revue de cette PR dédiée et autorisation explicite de fusion.
