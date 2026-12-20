@@ -15,16 +15,40 @@ PROJECT_REF = "wxrxjwfktdviiasixupk"
 
 
 def parse_migration_table(text: str) -> tuple[set[str], set[str]]:
-    """Extract local and remote versions from Supabase CLI's Unicode table."""
-    rows: list[tuple[str, str]] = []
+    """Parse only a recognizable Supabase LOCAL/REMOTE table; reject unknown output."""
+    header_found = False
+    local: set[str] = set()
+    remote: set[str] = set()
+    data_rows = 0
+
     for line in text.splitlines():
         if "│" not in line:
             continue
         columns = [part.strip() for part in line.split("│")]
-        if len(columns) >= 3:
-            rows.append((columns[1], columns[2]))
-    local = {left for left, _ in rows if left.isdigit()}
-    remote = {right for _, right in rows if right.isdigit()}
+        if len(columns) < 3:
+            continue
+        left, right = columns[1], columns[2]
+        if left.upper() == "LOCAL" and right.upper() == "REMOTE":
+            if header_found:
+                raise ValueError("Unexpected duplicate migration-list table header.")
+            header_found = True
+            continue
+        if not header_found:
+            continue
+        if not left and not right:
+            continue
+        if (left and not left.isdigit()) or (right and not right.isdigit()):
+            raise ValueError("Unrecognized row in Supabase migration-list output.")
+        data_rows += 1
+        if left:
+            local.add(left)
+        if right:
+            remote.add(right)
+
+    if not header_found:
+        raise ValueError("Supabase migration-list output has no recognizable LOCAL/REMOTE header.")
+    if data_rows == 0:
+        raise ValueError("Supabase migration-list output contains no migration rows.")
     return local, remote
 
 
@@ -57,6 +81,8 @@ def validate_database_url(raw_url: str) -> str:
 
     if parsed.scheme not in ("postgres", "postgresql") or not hostname:
         raise ValueError("URI must be a valid PostgreSQL connection URI.")
+    if parsed.path != "/postgres":
+        raise ValueError("PostgreSQL URI must target the postgres database.")
     if hostname == f"db.{PROJECT_REF}.supabase.co" and username == "postgres":
         return "direct"
     if hostname.endswith(".pooler.supabase.com") and username == f"postgres.{PROJECT_REF}":
@@ -81,7 +107,7 @@ def main() -> int:
             output = os.environ.get("GITHUB_OUTPUT")
             if output:
                 with open(output, "a", encoding="utf-8") as handle:
-                    handle.write(f"history_state={state}\n")
+                    handle.write(f"history_state={state}\\n")
     except (OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
