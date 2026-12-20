@@ -1088,4 +1088,40 @@ BEGIN
   END IF;
 END $$;
 
+
+-- K : contention réelle entre deux sessions indépendantes.
+-- Le publieur distant conserve ses verrous jusqu'au ROLLBACK explicite ; une écriture
+-- locale sur fights doit alors échouer rapidement sur lock_timeout.
+CREATE EXTENSION IF NOT EXISTS dblink;
+SELECT public.test_seed_event('pfl-test-contention','00000000-0000-0000-0000-00000000002b');
+SELECT dblink_connect(
+  'pfl_lock_test',
+  'host=127.0.0.1 port=5432 dbname=' || current_database() ||
+  ' user=' || current_user || ' password=postgres'
+);
+SELECT dblink_exec('pfl_lock_test','BEGIN');
+SELECT result FROM dblink(
+  'pfl_lock_test',
+  $SELECT public.publish_pfl_position_reconciliation_v1(
+      '00000000-0000-0000-0000-00000000002b',
+      'pfl-test-contention',true)$
+) AS remote_result(result jsonb);
+DO $
+DECLARE
+  v_blocked boolean := false;
+BEGIN
+  PERFORM set_config('lock_timeout','250ms',true);
+  BEGIN
+    UPDATE public.fights SET position = position
+    WHERE event_id = 'pfl-test-contention';
+  EXCEPTION WHEN lock_not_available THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Concurrent write was not blocked by the publication transaction';
+  END IF;
+END $;
+SELECT dblink_exec('pfl_lock_test','ROLLBACK');
+SELECT dblink_disconnect('pfl_lock_test');
+
 SELECT 'PFL migration PostgreSQL integration tests passed' AS result;
