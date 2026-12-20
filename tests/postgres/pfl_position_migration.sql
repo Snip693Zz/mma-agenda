@@ -1107,7 +1107,7 @@ SELECT result FROM dblink(
   'pfl_lock_test',
   'SELECT public.publish_pfl_position_reconciliation_v1(''00000000-0000-0000-0000-00000000002b'',''pfl-test-contention'',true)'
 ) AS remote_result(result jsonb);
-DO '
+DO LANGUAGE plpgsql '
 DECLARE
   v_blocked boolean := false;
 BEGIN
@@ -1121,7 +1121,7 @@ BEGIN
   IF NOT v_blocked THEN
     RAISE EXCEPTION ''Concurrent write was not blocked by the publication transaction'';
   END IF;
-END' LANGUAGE plpgsql;
+END';
 SELECT dblink_exec('pfl_lock_test','ROLLBACK');
 SELECT dblink_disconnect('pfl_lock_test');
 
