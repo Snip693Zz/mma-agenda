@@ -1107,21 +1107,21 @@ SELECT result FROM dblink(
   'pfl_lock_test',
   'SELECT public.publish_pfl_position_reconciliation_v1(''00000000-0000-0000-0000-00000000002b'',''pfl-test-contention'',true)'
 ) AS remote_result(result jsonb);
-DO $
+DO '
 DECLARE
   v_blocked boolean := false;
 BEGIN
-  PERFORM set_config('lock_timeout','250ms',true);
+  PERFORM set_config(''lock_timeout'',''250ms'',true);
   BEGIN
     UPDATE public.fights SET position = position
-    WHERE event_id = 'pfl-test-contention';
+    WHERE event_id = ''pfl-test-contention'';
   EXCEPTION WHEN lock_not_available THEN
     v_blocked := true;
   END;
   IF NOT v_blocked THEN
-    RAISE EXCEPTION 'Concurrent write was not blocked by the publication transaction';
+    RAISE EXCEPTION ''Concurrent write was not blocked by the publication transaction'';
   END IF;
-END $;
+END' LANGUAGE plpgsql;
 SELECT dblink_exec('pfl_lock_test','ROLLBACK');
 SELECT dblink_disconnect('pfl_lock_test');
 
