@@ -12,23 +12,30 @@ PORT = 5432
 
 
 def payload(remote_version: str = "20261220020726", **overrides) -> str:
+    migrations = []
+    if remote_version == "20261219235512":
+        migrations.append(
+            {
+                "local": "20261219235512",
+                "remote": "20261219235512",
+                "time": "2026-12-19 23:55:12",
+            }
+        )
+    else:
+        migrations.append(
+            {"local": "", "remote": remote_version, "time": "2026-12-20 02:07:26"}
+        )
+        migrations.append(
+            {"local": "20261219235512", "remote": "", "time": "2026-12-19 23:55:12"}
+        )
+
     value = {
         "message": "Migrations listed",
         "target": {"kind": "db-url", "host": HOST, "port": PORT},
-        "migrations": [
-            {
-                "local": "20261219235512" if remote_version == "20261219235512" else "",
-                "remote": remote_version,
-                "time": "2026-12-20 02:07:26",
-            },
-            *([] if remote_version == "20261219235512" else [
-                {"local": "20261219235512", "remote": "", "time": "2026-12-19"}
-            ]),
-        ],
+        "migrations": migrations,
     }
     value.update(overrides)
     return json.dumps(value)
-
 
 def classify(value: str) -> str:
     return classify_history(value, HOST, PORT)
