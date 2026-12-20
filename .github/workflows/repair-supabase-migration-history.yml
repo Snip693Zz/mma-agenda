@@ -1,10 +1,23 @@
 name: Réparer l’historique des migrations Supabase
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/repair-supabase-migration-history.yml"
+      - "scripts/supabase_migration_history.py"
+      - "tests/test_supabase_migration_history.py"
   workflow_dispatch:
     inputs:
       confirm_repair:
         description: "Confirmer la correction ciblée de l’historique de production"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+      confirm_recovery:
+        description: "Autoriser la reprise si seule l’étape de retrait a réussi lors d’une exécution précédente"
         required: true
         type: choice
         options:
@@ -20,8 +33,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Vérifier la syntaxe du workflow
+        uses: rhysd/actionlint@v1
+
+      - name: Tester les contrôles de cible et d’historique
+        run: python -m unittest discover -s tests -p 'test_supabase_migration_history.py' -v
+
   repair:
-    if: github.ref == 'refs/heads/main' && github.actor == 'Snip693Zz' && inputs.confirm_repair == 'yes'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Snip693Zz' && inputs.confirm_repair == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -39,39 +68,7 @@ jobs:
       - name: Vérifier strictement l’URI de connexion à la base ciblée
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import os
-          import sys
-          from urllib.parse import unquote, urlsplit
-
-          project_ref = "wxrxjwfktdviiasixupk"
-          raw_url = os.environ.get("SUPABASE_DB_URL", "")
-          if not raw_url:
-              raise SystemExit("Secret SUPABASE_DB_URL manquant.")
-
-          try:
-              parsed = urlsplit(raw_url)
-              hostname = (parsed.hostname or "").lower()
-              username = unquote(parsed.username or "")
-              # Force validation of malformed ports without printing the URI.
-              _ = parsed.port
-          except ValueError:
-              raise SystemExit("URI PostgreSQL invalide.")
-
-          if parsed.scheme not in ("postgres", "postgresql") or not hostname:
-              raise SystemExit("Arrêt : l’URI doit être une URI PostgreSQL valide.")
-
-          direct_host = f"db.{project_ref}.supabase.co"
-          pooler_suffix = ".pooler.supabase.com"
-          if hostname == direct_host and username == "postgres":
-              print("Cible vérifiée : hôte direct du projet MMA Agenda.")
-          elif hostname.endswith(pooler_suffix) and username == f"postgres.{project_ref}":
-              print("Cible vérifiée : pooler Supabase avec identifiant du projet MMA Agenda.")
-          else:
-              raise SystemExit("Arrêt : hôte ou identifiant PostgreSQL ne correspondant pas exactement au projet MMA Agenda.")
-          PY
+        run: python scripts/supabase_migration_history.py validate-url
 
       - name: Contrôler strictement l’état avant réparation
         id: preflight
@@ -80,53 +77,25 @@ jobs:
         run: |
           set -euo pipefail
           supabase migration list --remote="$SUPABASE_DB_URL" > "$RUNNER_TEMP/migrations-before.txt"
-          python - "$RUNNER_TEMP/migrations-before.txt" <<'PY'
-          import os
-          import sys
-          from pathlib import Path
-
-          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
-          rows = []
-          for line in lines:
-              if "│" not in line:
-                  continue
-              columns = [part.strip() for part in line.split("│")]
-              if len(columns) >= 3:
-                  rows.append((columns[1], columns[2]))
-
-          local_versions = {local for local, _ in rows if local.isdigit()}
-          remote_versions = {remote for _, remote in rows if remote.isdigit()}
-          expected_local = "20261219235512"
-          incorrect_remote = "20261220020726"
-          expected_remote = "20261219235512"
-
-          if expected_local not in local_versions:
-              raise SystemExit("Arrêt : le fichier local attendu 20261219235512 est absent de la liste.")
-          if incorrect_remote in remote_versions and expected_remote not in remote_versions:
-              print("État préliminaire exact confirmé : ancienne version distante présente, version attendue absente.")
-          elif expected_remote in remote_versions and incorrect_remote not in remote_versions:
-              print("Historique déjà corrigé : aucune modification nécessaire.")
-              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("already_repaired=true\n")
-          else:
-              raise SystemExit("Arrêt : l’historique distant ne correspond à aucun des deux états autorisés.")
-          PY
+          python scripts/supabase_migration_history.py classify "$RUNNER_TEMP/migrations-before.txt"
 
       - name: Retirer uniquement l’entrée de version incorrecte
-        if: steps.preflight.outcome == 'success' && steps.preflight.outputs.already_repaired != 'true'
+        if: steps.preflight.outputs.history_state == 'old_only'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          set -euo pipefail
-          supabase migration repair 20261220020726 --status reverted --yes --remote="$SUPABASE_DB_URL"
+        run: supabase migration repair 20261220020726 --status reverted --yes --remote="$SUPABASE_DB_URL"
 
-      - name: Enregistrer la version réelle du fichier comme appliquée
-        if: steps.preflight.outcome == 'success' && steps.preflight.outputs.already_repaired != 'true'
+      - name: Enregistrer la version réelle après retrait normal ou reprise explicitement autorisée
+        if: (steps.preflight.outputs.history_state == 'old_only' || steps.preflight.outputs.history_state == 'neither') && (steps.preflight.outputs.history_state != 'neither' || inputs.confirm_recovery == 'yes')
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase migration repair 20261219235512 --status applied --yes --remote="$SUPABASE_DB_URL"
+
+      - name: Signaler une reprise nécessaire si l’historique est incomplet
+        if: steps.preflight.outputs.history_state == 'neither' && inputs.confirm_recovery != 'yes'
         run: |
-          set -euo pipefail
-          supabase migration repair 20261219235512 --status applied --yes --remote="$SUPABASE_DB_URL"
+          echo "::error::Historique intermédiaire détecté. Vérifier que le SQL de la migration est déjà installé, puis relancer avec confirm_recovery=yes pour enregistrer uniquement la version attendue."
+          exit 1
 
       - name: Vérifier l’alignement final
         env:
@@ -134,28 +103,14 @@ jobs:
         run: |
           set -euo pipefail
           supabase migration list --remote="$SUPABASE_DB_URL" > "$RUNNER_TEMP/migrations-after.txt"
-          python - "$RUNNER_TEMP/migrations-after.txt" <<'PY'
-          import sys
-          from pathlib import Path
+          python scripts/supabase_migration_history.py classify "$RUNNER_TEMP/migrations-after.txt" > "$RUNNER_TEMP/final-state.txt"
+          test "$(cat "$RUNNER_TEMP/final-state.txt")" = "correct_only"
+          echo "Vérification réussie : fichier local et historique distant alignés."
 
-          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
-          rows = []
-          for line in lines:
-              if "│" not in line:
-                  continue
-              columns = [part.strip() for part in line.split("│")]
-              if len(columns) >= 3:
-                  rows.append((columns[1], columns[2]))
-
-          local_versions = {local for local, _ in rows if local.isdigit()}
-          remote_versions = {remote for _, remote in rows if remote.isdigit()}
-
-          if "20261219235512" not in local_versions:
-              raise SystemExit("Échec : le fichier de migration attendu n’est pas présent localement.")
-          if "20261219235512" not in remote_versions:
-              raise SystemExit("Échec : la version attendue n’est pas enregistrée à distance.")
-          if "20261220020726" in remote_versions:
-              raise SystemExit("Échec : l’ancienne version incorrecte est toujours enregistrée à distance.")
-
-          print("Vérification réussie : fichier local et historique distant alignés.")
-          PY
+# Recovery guardrail:
+# If the first repair command succeeded but the second failed, the remote history
+# contains neither version. Confirm the migration SQL is already installed (the
+# migration was applied before this workflow was introduced), then rerun manually
+# with confirm_repair=yes AND confirm_recovery=yes. That path only inserts the
+# expected history row; it does not rerun SQL. Never use recovery if SQL presence
+# has not been independently verified.
