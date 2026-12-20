@@ -6,11 +6,15 @@ on:
     branches: [main, fix/pfl-source-validation]
     paths:
       - 'collector/**'
+      - 'tests/postgres/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/collector-tests.yml'
   pull_request:
     branches: [main]
     paths:
       - 'collector/**'
+      - 'tests/postgres/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/collector-tests.yml'
 
 permissions:
@@ -19,7 +23,21 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mma_agenda_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mma_agenda_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -43,6 +61,86 @@ jobs:
           exit "$status"
       - name: Tester l'extraction des dates PFL du navigateur
         run: node --test collector/test_pfl_browser_dates.cjs
+      - name: Exécuter les tests PostgreSQL de la migration PFL (base jetable)
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: mma_agenda_test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -f tests/postgres/pfl_position_migration.sql
+      - name: Tester la contention des verrous et la prévisualisation non bloquante
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: mma_agenda_test
+        run: |
+          set -euo pipefail
+
+          # Une prévisualisation doit laisser les écritures concurrentes passer.
+          PGAPPNAME=pfl-preview-session psql -v ON_ERROR_STOP=1 -c "BEGIN; SELECT public.publish_pfl_position_reconciliation_v1('00000000-0000-0000-0000-000000000029','pfl-test-preview-locks',false); SELECT pg_sleep(3); COMMIT;" > /tmp/pfl-preview-session.log 2>&1 &
+          preview_pid=$!
+          preview_active=0
+          for attempt in $(seq 1 50); do
+            preview_active=$(psql -Atqc "SELECT count(*) FROM pg_stat_activity WHERE application_name='pfl-preview-session' AND state='active';")
+            if [ "$preview_active" = "1" ]; then break; fi
+            sleep 0.1
+          done
+          if [ "$preview_active" != "1" ]; then
+            cat /tmp/pfl-preview-session.log
+            wait "$preview_pid" || true
+            echo "La session de prévisualisation n'est pas restée active."
+            exit 1
+          fi
+          PGOPTIONS="-c lock_timeout=250ms" psql -v ON_ERROR_STOP=1 -c "UPDATE public.events SET updated_at=updated_at WHERE id='pfl-test-preview-locks'; UPDATE public.fights SET position=position WHERE event_id='pfl-test-preview-locks'; UPDATE public.ingest_runs SET status=status WHERE id='00000000-0000-0000-0000-000000000029'; UPDATE public.pfl_position_publication_policy SET updated_at=updated_at WHERE policy_key='position_reconciliation_v1';"
+          wait "$preview_pid"
+          echo "Prévisualisation confirmée non bloquante pour events, fights et ingest_runs."
+
+          # Une publication doit protéger le rapport contre toute insertion concurrente plus récente.
+          psql -v ON_ERROR_STOP=1 -c "SELECT public.test_seed_event('pfl-test-contention','00000000-0000-0000-0000-00000000002b');"
+          PGAPPNAME=pfl-publisher-session psql -v ON_ERROR_STOP=1 -c "BEGIN; SELECT public.publish_pfl_position_reconciliation_v1('00000000-0000-0000-0000-00000000002b','pfl-test-contention',true); SELECT pg_sleep(3); COMMIT;" > /tmp/pfl-publisher-session.log 2>&1 &
+          publisher_pid=$!
+          locks=0
+          for attempt in $(seq 1 50); do
+            locks=$(psql -Atqc "SELECT (SELECT count(*) FROM pg_locks WHERE pid <> pg_backend_pid() AND relation = ANY (ARRAY['public.events'::regclass,'public.event_cards'::regclass,'public.fights'::regclass,'public.proposals'::regclass,'public.proposal_decisions'::regclass,'public.publication_log'::regclass]) AND mode = 'ShareRowExclusiveLock' AND granted) + (SELECT count(*) FROM pg_locks WHERE pid <> pg_backend_pid() AND relation='public.ingest_runs'::regclass AND mode='ShareLock' AND granted);")
+            if [ "$locks" = "7" ]; then break; fi
+            sleep 0.1
+          done
+          if [ "$locks" != "7" ]; then
+            cat /tmp/pfl-publisher-session.log
+            wait "$publisher_pid" || true
+            echo "La publication n'a pas conservé les six verrous agenda et le verrou de fraîcheur ingest_runs."
+            exit 1
+          fi
+          if PGOPTIONS="-c lock_timeout=250ms" psql -v ON_ERROR_STOP=1 -c "UPDATE public.fights SET position=position WHERE event_id='pfl-test-contention';" > /tmp/pfl-concurrent-writer.log 2>&1; then
+            echo "L'écriture concurrente sur fights n'a pas été bloquée."
+            wait "$publisher_pid" || true
+            exit 1
+          fi
+          if ! grep -q "canceling statement due to lock timeout" /tmp/pfl-concurrent-writer.log; then
+            cat /tmp/pfl-concurrent-writer.log
+            wait "$publisher_pid" || true
+            echo "L'écriture fights a échoué pour une raison autre que le verrou attendu."
+            exit 1
+          fi
+          if PGOPTIONS="-c lock_timeout=250ms" psql -v ON_ERROR_STOP=1 -c "INSERT INTO public.ingest_runs(id,status,source_report,extra,source_sha256,started_at) VALUES ('00000000-0000-0000-0000-00000000002c','success','concurrent_test','{}','test-hash',clock_timestamp());" > /tmp/pfl-concurrent-run.log 2>&1; then
+            echo "L'insertion concurrente d'un nouveau rapport n'a pas été bloquée."
+            wait "$publisher_pid" || true
+            exit 1
+          fi
+          if ! grep -q "canceling statement due to lock timeout" /tmp/pfl-concurrent-run.log; then
+            cat /tmp/pfl-concurrent-run.log
+            wait "$publisher_pid" || true
+            echo "L'insertion ingest_runs a échoué pour une raison autre que le verrou attendu."
+            exit 1
+          fi
+          wait "$publisher_pid"
+          echo "Publication confirmée : les écritures agenda et les nouveaux rapports sont bloqués pendant la transaction."
       - name: Préparer le rapport de diagnostic
         if: always()
         run: |

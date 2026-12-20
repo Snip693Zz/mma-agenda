@@ -780,3 +780,65 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 5. Contrôler avec Perplexity qu'il utilise les versions actuelles de `AI_CONTEXT.md` et `PROJECT_STATUS.md` depuis `main`, et lui demander un état de reprise qui cite les commits, PR et preuves consultés. La lecture correcte des documents doit être démontrée dans sa réponse ; elle ne peut pas être déduite de leur seule présence dans son espace de travail.
 6. Aucune mise à jour d'`AI_CONTEXT.md` n'est requise par cette mission : aucune règle durable nouvelle n'a été décidée. Réexaminer ce besoin uniquement si le contrôle de collaboration révèle une lacune de règle ou de procédure.
 7. La prochaine modification documentaire ne doit être intégrée à `main` qu'après revue de cette PR dédiée et autorisation explicite de fusion.
+
+## 27. Corrections SQL, tests PostgreSQL et remplacement de la PR #125 par #128 — 20 décembre 2026
+
+### Références GitHub
+
+- `main` est au commit `21b68234cb2608a3fb22f4f60bc622f73c7bfbdf`, après fusion de #127.
+- La PR #125 a été fermée sans fusion après constat d'un diff GitHub incohérent : son objet conservait une base SHA historique `bb681522ea2bb28f6b96debae43c7f2ebf47de3a` et affichait 29 fichiers, alors que la comparaison avec le `main` courant en montrait cinq.
+- Pour éliminer cette ambiguïté, la branche propre `feat/pfl-position-reconciliation-clean-20261220` a été créée directement depuis `main` au commit `21b68234`. Son commit initial est `e04870fb4a5ae6666208c77801b1e4eb82bd1dc8`.
+- La PR #128, « db(pfl): ajouter la migration de publication atomique des positions », remplace #125. Elle est ouverte et en brouillon, ciblée sur `main`, avec une base SHA égale à `21b68234`.
+- Contrôle croisé de la PR #128 : l'objet GitHub annonce cinq fichiers modifiés ; la liste de fichiers de la PR et la comparaison explicite `main...branche` concordent exactement. Aucun commit de retard ; la branche propre contient un commit au-dessus de `main`.
+- Les cinq fichiers sont : `.github/workflows/collector-tests.yml`, `collector/test_pfl_position_migration_contract.py`, `docs/PROJECT_STATUS.md`, `supabase/migrations/20261219235512_pfl_position_reconciliation_v1.sql` et `tests/postgres/pfl_position_migration.sql`.
+- Les 23 migrations historiques restaurées dans #126 ne figurent pas dans le diff de #128.
+
+### Corrections de la migration
+
+- Ajout de `pfl_position_is_int32_v1(jsonb)`, qui n'accepte que les nombres JSON entiers exacts, non négatifs et compris entre 0 et 2147483647.
+- Le validateur est appliqué aux positions des snapshots de cartes actives, aux positions cibles et aux positions courantes des combats avant toute conversion en `integer`.
+- Les verrous globaux `SHARE ROW EXCLUSIVE` sur six tables ne sont désormais pris qu'en mode `p_apply = true`. Une prévisualisation SQL ne les acquiert pas.
+- En mode publication, les verrous restent détenus jusqu'à la fin de la transaction pour protéger le déplacement temporaire des positions et les écritures atomiques. Le test de concurrence confirme qu'ils bloquent effectivement une écriture concurrente sur `fights`.
+
+### Tests et résultats
+
+- Le fixture `tests/postgres/pfl_position_migration.sql` importe directement la migration versionnée, et non la copie de proposition historique.
+- Il reprend les tests d'intégration PFL existants et ajoute les refus de positions fractionnaires, négatives, hors plage et de types JSON incorrects sur les snapshots de cartes, positions cibles et snapshots courants.
+- Il vérifie qu'une prévisualisation n'acquiert aucun des six verrous et qu'une publication en mode apply les conserve pendant la transaction.
+- Le workflow `.github/workflows/collector-tests.yml` démarre PostgreSQL 17 jetable, sans secret de production ni connexion Supabase. Un second processus `psql` vérifie la contention réelle entre deux sessions indépendantes.
+- Sur le commit de code/workflow `c154d17955282a512b93876f9663c21fa440cf1f`, les quatre workflows CI ont réussi : vérification de l'agenda, tests Python du collecteur, tests PFL isolés sans secrets et régressions du sélecteur. Les nouveaux checks propres à la PR #128 doivent être examinés avant toute fusion.
+- Le fixture PostgreSQL 17 a réussi ; le journal CI confirme que l'écriture concurrente a été annulée par `lock_timeout`.
+- Ces tests portent exclusivement sur une base CI jetable. Ils ne constituent pas une application ou un test sur la base de production Supabase.
+
+### Garde-fous et point de reprise
+
+- Aucune migration n'a été appliquée sur Supabase ; aucune donnée, permission, variable ou secret n'a été modifié. Aucune publication métier n'a été déclenchée.
+- Aucune valeur de `PFL_POSITION_PUBLISH` n'a été lue ou exposée.
+- La PR #109 reste distincte et non fusionnée.
+- La PR #125 est fermée sans fusion ; la PR #128 est la PR de remplacement, ouverte en brouillon et soumise à revue.
+- La fusion GitHub, l'application de la migration en production et l'activation de la publication restent trois décisions distinctes nécessitant des autorisations explicites.
+
+## 27.1. Corrections après revue des verrous de la PR #128 — 20 décembre 2026
+
+### Prévisualisation réellement non bloquante
+
+- En mode `p_apply = false`, la fonction ne prend plus de verrou de ligne sur la politique de publication, `events`, `ingest_runs` ou les combats actifs de `fights`.
+- En mode `p_apply = true`, les verrous de lignes nécessaires sont pris explicitement avant la comparaison et la modification des combats.
+- La prévisualisation ne prend ni les verrous de ligne sur la politique et les données métier, ni les six verrous globaux de publication, ni le verrou de table de `ingest_runs`.
+- Le workflow CI ajoute un test multi-session : pendant qu'une prévisualisation conserve sa transaction ouverte, des écritures concurrentes sur `events`, `fights`, `ingest_runs` et la politique de publication doivent réussir sous un `lock_timeout` court.
+
+### Protection contre l'arrivée d'un rapport plus récent
+
+- En mode publication uniquement, la fonction prend `LOCK TABLE public.ingest_runs IN SHARE MODE` avant les verrous des tables de l'agenda et avant la lecture du rapport.
+- Ce verrou empêche une insertion concurrente dans `ingest_runs` entre la vérification du rapport le plus récent et la fin de la transaction de publication. Il ferme la fenêtre de concurrence identifiée lors de la revue.
+- Le verrou est global à la table : il peut retarder temporairement l'enregistrement de rapports de collecte, même pour d'autres organisations. Il ne bloque pas les lectures ordinaires. La transaction de publication doit donc rester courte.
+- L'ordre de verrouillage commence par `ingest_runs`, puis les tables de l'agenda, conformément au chemin des fonctions d'enregistrement des rapports qui créent leur ligne `ingest_runs` avant de traiter les propositions.
+- Le workflow CI ajoute un test multi-session qui vérifie que l'insertion concurrente d'un nouveau rapport est effectivement bloquée par `lock_timeout`, tandis que les écritures concurrentes sur l'agenda restent protégées par les six verrous existants.
+
+### État de validation
+
+- Les tests du fixture PostgreSQL vérifient l'absence des verrous de table de publication en prévisualisation et la présence du verrou `SHARE` sur `ingest_runs` en publication, en plus des six verrous de l'agenda.
+- Sur la tête de code `ca677c1f1dfc21ba1df2437f9cf4d7be6aef74cd`, les quatre workflows GitHub Actions ont réussi : « Vérifier l'agenda » (run `50567724986`), « PFL selector regressions » (`50567724992`), « Tests PFL isolés sans secrets » (`50567724993`) et « Vérifier les modules Python du collecteur » (`50567724731`).
+- Le fixture complet a réussi sur PostgreSQL 17.12. Le test multi-session confirme que les écritures concurrentes sur la politique, `events`, `fights` et `ingest_runs` passent pendant une prévisualisation ouverte ; en mode publication, l'écriture sur `fights` et l'insertion d'un nouveau rapport sont bloquées par `lock_timeout`.
+- Aucun SQL n'a été exécuté sur Supabase de production. Aucune migration n'a été appliquée, aucune variable/permission/donnée n'a été modifiée et aucune publication PFL n'a été activée.
+- La PR #128 reste ouverte en brouillon. La fusion GitHub, l'application de la migration et l'activation de la publication restent trois décisions distinctes.
