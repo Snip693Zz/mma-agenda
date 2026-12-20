@@ -1,0 +1,95 @@
+name: Réparer l’historique des migrations Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_repair:
+        description: "Confirmer la correction ciblée de l’historique de production"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+      confirm_recovery:
+        description: "Autoriser la reprise si seule l’étape de retrait a réussi lors d’une exécution précédente"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migration-history-repair-production
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Snip693Zz' && inputs.confirm_repair == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout du commit main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Installer Supabase CLI (version stable épinglée)
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Vérifier strictement l’URI de connexion à la base ciblée
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python scripts/supabase_migration_history.py validate-url
+
+      - name: Contrôler strictement l’état avant réparation
+        id: preflight
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          supabase migration list --remote="$SUPABASE_DB_URL" > "$RUNNER_TEMP/migrations-before.txt"
+          python scripts/supabase_migration_history.py classify "$RUNNER_TEMP/migrations-before.txt"
+
+      - name: Retirer uniquement l’entrée de version incorrecte
+        if: steps.preflight.outputs.history_state == 'old_only'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase migration repair 20261220020726 --status reverted --yes --remote="$SUPABASE_DB_URL"
+
+      - name: Enregistrer la version réelle après retrait normal ou reprise explicitement autorisée
+        if: (steps.preflight.outputs.history_state == 'old_only' || steps.preflight.outputs.history_state == 'neither') && (steps.preflight.outputs.history_state != 'neither' || inputs.confirm_recovery == 'yes')
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase migration repair 20261219235512 --status applied --yes --remote="$SUPABASE_DB_URL"
+
+      - name: Signaler une reprise nécessaire si l’historique est incomplet
+        if: steps.preflight.outputs.history_state == 'neither' && inputs.confirm_recovery != 'yes'
+        run: |
+          echo "::error::Historique intermédiaire détecté. Vérifier que le SQL de la migration est déjà installé, puis relancer avec confirm_recovery=yes pour enregistrer uniquement la version attendue."
+          exit 1
+
+      - name: Vérifier l’alignement final
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          supabase migration list --remote="$SUPABASE_DB_URL" > "$RUNNER_TEMP/migrations-after.txt"
+          python scripts/supabase_migration_history.py classify "$RUNNER_TEMP/migrations-after.txt" > "$RUNNER_TEMP/final-state.txt"
+          test "$(cat "$RUNNER_TEMP/final-state.txt")" = "correct_only"
+          echo "Vérification réussie : fichier local et historique distant alignés."
+
+# Recovery guardrail:
+# If the first repair command succeeded but the second failed, the remote history
+# contains neither version. Confirm the migration SQL is already installed (the
+# migration was applied before this workflow was introduced), then rerun manually
+# with confirm_repair=yes AND confirm_recovery=yes. That path only inserts the
+# expected history row; it does not rerun SQL. Never use recovery if SQL presence
+# has not been independently verified.
