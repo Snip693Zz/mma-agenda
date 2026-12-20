@@ -1,104 +1,193 @@
+import json
 import unittest
 
 from scripts.supabase_migration_history import (
     classify_history,
-    parse_migration_table,
-    validate_database_url,
+    parse_migration_json,
+    parse_database_url,
 )
 
-
-def table(local: str, remote: str) -> str:
-    remote_versions = remote.splitlines() if remote else [""]
-    rows = "\n".join(f"│ {local} │ {version} │" for version in remote_versions)
-    return f"┌──────────────────────────────────────┐\n│ Local          │ Remote         │\n├──────────────────────────────────────┤\n{rows}\n└──────────────────────────────────────┘"
+HOST = "aws-0-eu-central-1.pooler.supabase.com"
+PORT = 5432
 
 
-def cli_v3_remote_table(local: str, remote: str) -> str:
-    remote_versions = remote.splitlines() if remote else [""]
-    rows = "\n".join(
-        f"│ {local} │ {version} │ 2026-12-20 02:07:26 │"
-        for version in remote_versions
-    )
-    return (
-        "Target: custom Postgres (aws-0-eu-central-1.pooler.supabase.com:5432)\n"
-        "┌──────────────────┬──────────────────┬──────────────────────┐\n"
-        "│     LOCAL DB     │      REMOTE      │      TIME (UTC)      │\n"
-        "├──────────────────┼──────────────────┼──────────────────────┤\n"
-        f"{rows}\n"
-        "└──────────────────┴──────────────────┴──────────────────────┘\n"
-    )
+def payload(remote_version: str = "20261220020726", **overrides) -> str:
+    value = {
+        "message": "Migrations listed",
+        "target": {"kind": "db-url", "host": HOST, "port": PORT},
+        "migrations": [
+            {
+                "local": "20261219235512",
+                "remote": remote_version,
+                "time": "2026-12-20 02:07:26",
+            }
+        ],
+    }
+    value.update(overrides)
+    return json.dumps(value)
+
+
+def classify(value: str) -> str:
+    return classify_history(value, HOST, PORT)
 
 
 class MigrationHistoryTests(unittest.TestCase):
     def test_old_version_only(self):
-        self.assertEqual(classify_history(table("20261219235512", "20261220020726")), "old_only")
+        self.assertEqual(classify(payload()), "old_only")
 
     def test_correct_version_only(self):
-        self.assertEqual(classify_history(table("20261219235512", "20261219235512")), "correct_only")
+        self.assertEqual(classify(payload("20261219235512")), "correct_only")
 
     def test_interrupted_repair_state(self):
-        self.assertEqual(classify_history(table("20261219235512", "")), "neither")
+        self.assertEqual(classify(payload("")), "neither")
 
     def test_conflicting_versions_fail_closed(self):
-        self.assertEqual(
-            classify_history(table("20261219235512", "20261220020726\n20261219235512")),
-            "conflict",
+        value = json.loads(payload())
+        value["migrations"].append(
+            {"local": "", "remote": "20261219235512", "time": ""}
         )
+        self.assertEqual(classify(json.dumps(value)), "conflict")
 
-    def test_cli_v3_local_db_header_and_time_column(self):
-        self.assertEqual(
-            classify_history(cli_v3_remote_table("20261219235512", "20261220020726")),
-            "old_only",
-        )
+    def test_cli_json_rows_with_local_only_and_remote_only(self):
+        value = {
+            "message": "Migrations listed",
+            "target": {"kind": "db-url", "host": HOST, "port": PORT},
+            "migrations": [
+                {"local": "20261219235512", "remote": "", "time": ""},
+                {"local": "", "remote": "20261220020726", "time": "2026-12-20"},
+            ],
+        }
+        self.assertEqual(classify(json.dumps(value)), "old_only")
 
-    def test_cli_v3_empty_remote_cell(self):
-        self.assertEqual(
-            classify_history(cli_v3_remote_table("20261219235512", "")),
-            "neither",
-        )
-
-    def test_missing_local_file_fails(self):
+    def test_missing_local_migration_fails(self):
+        value = json.loads(payload())
+        value["migrations"][0]["local"] = "20261201000000"
         with self.assertRaisesRegex(ValueError, "Local migration"):
-            classify_history(table("", "20261220020726"))
+            classify(json.dumps(value))
 
-    def test_unrecognized_cli_output_fails_closed(self):
-        with self.assertRaisesRegex(ValueError, "recognizable LOCAL/REMOTE header"):
-            parse_migration_table("Supabase CLI changed its output format")
+    def test_incorrect_version_in_local_fails(self):
+        value = json.loads(payload())
+        value["migrations"].append(
+            {"local": "20261220020726", "remote": "", "time": ""}
+        )
+        with self.assertRaisesRegex(ValueError, "Unexpected local migration"):
+            classify(json.dumps(value))
 
-    def test_malformed_migration_row_fails_closed(self):
-        malformed = "┌────┐\n│ LOCAL │ REMOTE │\n├────┤\n│ 20261219235512 │ unexpected │\n└────┘"
-        with self.assertRaisesRegex(ValueError, "Unrecognized row"):
-            parse_migration_table(malformed)
+    def test_invalid_json_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "not valid JSON"):
+            classify("Local | Remote")
+
+    def test_wrong_envelope_fails_closed(self):
+        value = json.loads(payload())
+        value["message"] = "Unexpected"
+        with self.assertRaisesRegex(ValueError, "envelope"):
+            classify(json.dumps(value))
+
+    def test_missing_target_fails_closed(self):
+        value = json.loads(payload())
+        del value["target"]
+        with self.assertRaisesRegex(ValueError, "custom database URL"):
+            classify(json.dumps(value))
+
+    def test_wrong_target_kind_fails_closed(self):
+        value = json.loads(payload())
+        value["target"]["kind"] = "linked"
+        with self.assertRaisesRegex(ValueError, "custom database URL"):
+            classify(json.dumps(value))
+
+    def test_missing_target_host_fails_closed(self):
+        value = json.loads(payload())
+        del value["target"]["host"]
+        with self.assertRaisesRegex(ValueError, "target host"):
+            classify(json.dumps(value))
+
+    def test_wrong_target_host_fails_closed(self):
+        value = json.loads(payload())
+        value["target"]["host"] = "db.other.supabase.co"
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            classify(json.dumps(value))
+
+    def test_wrong_target_port_fails_closed(self):
+        value = json.loads(payload())
+        value["target"]["port"] = 6543
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            classify(json.dumps(value))
+
+    def test_malformed_row_fails_closed(self):
+        value = json.loads(payload())
+        value["migrations"][0]["remote"] = None
+        with self.assertRaisesRegex(ValueError, "malformed row"):
+            classify(json.dumps(value))
+
+    def test_invalid_version_fails_closed(self):
+        value = json.loads(payload())
+        value["migrations"][0]["remote"] = "not-a-version"
+        with self.assertRaisesRegex(ValueError, "invalid version"):
+            classify(json.dumps(value))
+
+    def test_duplicate_local_version_fails_closed(self):
+        value = json.loads(payload())
+        value["migrations"].append(
+            {"local": "20261219235512", "remote": "", "time": ""}
+        )
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            classify(json.dumps(value))
+
+    def test_different_versions_in_same_row_fail_closed(self):
+        value = json.loads(payload())
+        value["migrations"][0]["remote"] = "20261201000000"
+        with self.assertRaisesRegex(ValueError, "different local and remote"):
+            classify(json.dumps(value))
+
+    def test_empty_row_fails_closed(self):
+        value = json.loads(payload())
+        value["migrations"][0] = {"local": "", "remote": "", "time": ""}
+        with self.assertRaisesRegex(ValueError, "empty row"):
+            classify(json.dumps(value))
+
+    def test_empty_migrations_fails_closed(self):
+        value = json.loads(payload())
+        value["migrations"] = []
+        with self.assertRaisesRegex(ValueError, "no migration rows"):
+            classify(json.dumps(value))
 
     def test_direct_project_uri(self):
         self.assertEqual(
-            validate_database_url(
+            parse_database_url(
                 "postgresql://postgres:secret@db.wxrxjwfktdviiasixupk.supabase.co:5432/postgres"
             ),
-            "direct",
+            ("direct", "db.wxrxjwfktdviiasixupk.supabase.co", 5432),
         )
 
     def test_pooler_project_uri(self):
         self.assertEqual(
-            validate_database_url(
+            parse_database_url(
                 "postgres://postgres.wxrxjwfktdviiasixupk:secret@aws-0-eu-west-1.pooler.supabase.com:6543/postgres"
             ),
-            "pooler",
+            ("pooler", "aws-0-eu-west-1.pooler.supabase.com", 6543),
         )
 
     def test_wrong_project_is_rejected(self):
         with self.assertRaises(ValueError):
-            validate_database_url("postgres://postgres:secret@db.other.supabase.co:5432/postgres")
+            parse_database_url(
+                "postgres://postgres:secret@db.other.supabase.co:5432/postgres"
+            )
 
     def test_wrong_database_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "postgres database"):
-            validate_database_url(
+            parse_database_url(
                 "postgres://postgres:secret@db.wxrxjwfktdviiasixupk.supabase.co:5432/other"
+            )
+
+    def test_missing_port_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "explicit port"):
+            parse_database_url(
+                "postgres://postgres:secret@db.wxrxjwfktdviiasixupk.supabase.co/postgres"
             )
 
     def test_missing_secret_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "missing"):
-            validate_database_url("")
+            parse_database_url("")
 
 
 if __name__ == "__main__":
