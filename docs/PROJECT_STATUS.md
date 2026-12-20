@@ -810,6 +810,6 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 ### Point de reprise
 
 1. Vérifier le résultat du workflow PostgreSQL 17 sur la tête courante et corriger toute erreur du fixture ou de la migration.
-2. Ajouter un véritable test de contention multi-session, ou documenter précisément les limites si ce test ne peut pas être exécuté dans le workflow isolé.
+2. Examiner le résultat du test de contention multi-session et confirmer le blocage attendu de l'écriture concurrente.
 4. Réaliser une revue finale du diff et de la description de la PR.
 5. Garder la fusion GitHub, l'application de la migration en production et l'activation de PFL_POSITION_PUBLISH comme trois décisions distinctes nécessitant des autorisations explicites.
