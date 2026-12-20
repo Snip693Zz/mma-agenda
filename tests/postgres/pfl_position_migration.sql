@@ -1051,16 +1051,19 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_locks
     WHERE pid = pg_backend_pid()
-      AND relation = ANY (ARRAY[
-        'public.events'::regclass,'public.event_cards'::regclass,'public.fights'::regclass,
-        'public.proposals'::regclass,'public.proposal_decisions'::regclass,
-        'public.publication_log'::regclass
-      ])
-      AND mode = 'ShareRowExclusiveLock' AND granted
+      AND (
+        (relation = ANY (ARRAY[
+          'public.events'::regclass,'public.event_cards'::regclass,'public.fights'::regclass,
+          'public.proposals'::regclass,'public.proposal_decisions'::regclass,
+          'public.publication_log'::regclass
+        ]) AND mode = 'ShareRowExclusiveLock')
+        OR (relation = 'public.ingest_runs'::regclass AND mode = 'ShareLock')
+      )
+      AND granted
   ) THEN
-    RAISE EXCEPTION 'Preview unexpectedly acquired a global ShareRowExclusiveLock';
+    RAISE EXCEPTION 'Preview unexpectedly acquired a publication table lock';
   END IF;
-END $$;
+END $;
 
 DROP TRIGGER test_fail_publication_log ON public.publication_log;
 DROP FUNCTION public.test_fail_publication_log();
@@ -1086,8 +1089,12 @@ BEGIN
         'public.publication_log'::regclass
       ])
       AND mode = 'ShareRowExclusiveLock' AND granted
-  ) <> 6 THEN
-    RAISE EXCEPTION 'Apply did not retain all six expected global locks';
+  ) <> 6 OR NOT EXISTS (
+    SELECT 1 FROM pg_locks
+    WHERE pid = pg_backend_pid() AND relation = 'public.ingest_runs'::regclass
+      AND mode = 'ShareLock' AND granted
+  ) THEN
+    RAISE EXCEPTION 'Apply did not retain the six agenda locks and ingest_runs freshness lock';
   END IF;
 END $$;
 
