@@ -1,0 +1,134 @@
+name: Réparer l’historique des migrations Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_repair:
+        description: "Confirmer la correction ciblée de l’historique de production"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migration-history-repair-production
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_repair == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout du commit main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Installer Supabase CLI (version stable épinglée)
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Vérifier les prérequis et lier le projet ciblé
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Secret SUPABASE_ACCESS_TOKEN manquant."; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Secret SUPABASE_DB_PASSWORD manquant."; exit 1; }
+          supabase login --token "$SUPABASE_ACCESS_TOKEN"
+          supabase link --project-ref wxrxjwfktdviiasixupk --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Contrôler strictement l’état avant réparation
+        id: preflight
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          supabase migration list --remote --password "$SUPABASE_DB_PASSWORD" > "$RUNNER_TEMP/migrations-before.txt"
+          python - "$RUNNER_TEMP/migrations-before.txt" <<'PY'
+          import sys
+          from pathlib import Path
+
+          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+          rows = []
+          for line in lines:
+              if "│" not in line:
+                  continue
+              columns = [part.strip() for part in line.split("│")]
+              if len(columns) >= 3:
+                  rows.append((columns[0], columns[1]))
+
+          local_versions = {local for local, _ in rows if local.isdigit()}
+          remote_versions = {remote for _, remote in rows if remote.isdigit()}
+          expected_local = "20261219235512"
+          incorrect_remote = "20261220020726"
+          expected_remote = "20261219235512"
+
+          if expected_local not in local_versions:
+              raise SystemExit("Arrêt : le fichier local attendu 20261219235512 est absent de la liste.")
+          if incorrect_remote in remote_versions and expected_remote not in remote_versions:
+              print("État préliminaire exact confirmé : ancienne version distante présente, version attendue absente.")
+          elif expected_remote in remote_versions and incorrect_remote not in remote_versions:
+              print("Historique déjà corrigé : aucune modification nécessaire.")
+              with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("already_repaired=true\n")
+          else:
+              raise SystemExit("Arrêt : l’historique distant ne correspond à aucun des deux états autorisés.")
+          PY
+
+      - name: Retirer uniquement l’entrée de version incorrecte
+        if: steps.preflight.outcome == 'success' && steps.preflight.outputs.already_repaired != 'true'
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          supabase migration repair 20261220020726 --status reverted --yes --remote --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Enregistrer la version réelle du fichier comme appliquée
+        if: steps.preflight.outcome == 'success' && steps.preflight.outputs.already_repaired != 'true'
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          supabase migration repair 20261219235512 --status applied --yes --remote --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Vérifier l’alignement final
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          supabase migration list --remote --password "$SUPABASE_DB_PASSWORD" > "$RUNNER_TEMP/migrations-after.txt"
+          python - "$RUNNER_TEMP/migrations-after.txt" <<'PY'
+          import sys
+          from pathlib import Path
+
+          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+          rows = []
+          for line in lines:
+              if "│" not in line:
+                  continue
+              columns = [part.strip() for part in line.split("│")]
+              if len(columns) >= 3:
+                  rows.append((columns[0], columns[1]))
+
+          local_versions = {local for local, _ in rows if local.isdigit()}
+          remote_versions = {remote for _, remote in rows if remote.isdigit()}
+
+          if "20261219235512" not in local_versions:
+              raise SystemExit("Échec : le fichier de migration attendu n’est pas présent localement.")
+          if "20261219235512" not in remote_versions:
+              raise SystemExit("Échec : la version attendue n’est pas enregistrée à distance.")
+          if "20261220020726" in remote_versions:
+              raise SystemExit("Échec : l’ancienne version incorrecte est toujours enregistrée à distance.")
+
+          print("Vérification réussie : fichier local et historique distant alignés.")
+          PY
