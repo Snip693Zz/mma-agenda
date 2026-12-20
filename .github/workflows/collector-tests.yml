@@ -108,7 +108,7 @@ jobs:
             exit 1
           fi
           wait "$publisher_pid"
-          echo "Contestion PostgreSQL confirmée : l'écriture concurrente a été bloquée par les verrous de publication."
+          echo "Contention PostgreSQL confirmée : l'écriture concurrente a été bloquée par les verrous de publication."
       - name: Préparer le rapport de diagnostic
         if: always()
         run: |
