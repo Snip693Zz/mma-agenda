@@ -787,7 +787,7 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 
 - `main` est au commit `21b68234cb2608a3fb22f4f60bc622f73c7bfbdf`, après fusion de #127.
 - La branche `feat/pfl-position-reconciliation-migration-20261220` est synchronisée avec `main` : comparaison directe `main...branche` = 0 commit de retard.
-- Le dernier commit de code/workflow validé est `c154d17955282a512b93876f9663c21fa440cf1f`. Le commit documentaire courant `e39bf046b1a8a77360d3779d9fc81472061e17b4` ne modifie que cette documentation.
+- Le dernier commit de code/workflow validé est `c154d17955282a512b93876f9663c21fa440cf1f`. Le commit documentaire précédent `e39bf046b1a8a77360d3779d9fc81472061e17b4` ne modifiait que cette documentation ; le présent relevé corrige sa référence de commit.
 - La comparaison directe avec le `main` actuel ne montre que cinq fichiers modifiés/ajoutés : workflow de tests, test Python de contrat, PROJECT_STATUS, migration SQL PFL et fixture PostgreSQL PFL.
 - **Écart de métadonnées PR à surveiller :** l'objet GitHub de la PR #125 conserve comme base SHA historique `bb681522ea2bb28f6b96debae43c7f2ebf47de3a`, antérieure à #126/#127. L'endpoint des fichiers de la PR affiche donc encore 29 fichiers, dont 23 migrations historiques et `docs/SUPABASE.md`, tandis que la comparaison explicite avec le `main` courant n'en montre que cinq. Les 23 migrations historiques sont déjà présentes sur `main` ; elles ne font pas partie du diff net actuel. Ne pas fusionner tant que cet affichage divergent n'a pas été clarifié dans l'interface GitHub ou par une revue explicite du diff net.
 
