@@ -21,10 +21,14 @@ def payload(remote_version: str = "20261220020726", **overrides) -> str:
                 "time": "2026-12-19 23:55:12",
             }
         )
-    else:
+    elif remote_version:
         migrations.append(
             {"local": "", "remote": remote_version, "time": "2026-12-20 02:07:26"}
         )
+        migrations.append(
+            {"local": "20261219235512", "remote": "", "time": "2026-12-19 23:55:12"}
+        )
+    else:
         migrations.append(
             {"local": "20261219235512", "remote": "", "time": "2026-12-19 23:55:12"}
         )
