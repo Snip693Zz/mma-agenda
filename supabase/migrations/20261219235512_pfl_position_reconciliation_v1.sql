@@ -178,11 +178,19 @@ BEGIN
   -- En mode apply, les verrous restent conservés jusqu'à la fin de la transaction pour protéger
   -- le déplacement temporaire des positions et les écritures du journal.
   IF p_apply THEN
+    -- Bloque les insertions de nouveaux rapports pendant la validation et la publication.
+    -- Ce verrou global peut retarder les collectes : la transaction doit rester courte.
+    -- Il est pris avant les verrous de l'agenda pour éviter un ordre inversé avec les collecteurs.
+    LOCK TABLE public.ingest_runs IN SHARE MODE;
     LOCK TABLE public.events, public.event_cards, public.fights IN SHARE ROW EXCLUSIVE MODE;
     LOCK TABLE public.proposals, public.proposal_decisions, public.publication_log IN SHARE ROW EXCLUSIVE MODE;
+    SELECT * INTO v_event FROM public.events WHERE id = p_event_id FOR UPDATE;
+    SELECT * INTO v_run FROM public.ingest_runs WHERE id = p_run_id FOR SHARE;
+  ELSE
+    -- Une prévisualisation ne prend aucun verrou de ligne sur les données métier.
+    SELECT * INTO v_event FROM public.events WHERE id = p_event_id;
+    SELECT * INTO v_run FROM public.ingest_runs WHERE id = p_run_id;
   END IF;
-
-  SELECT * INTO v_event FROM public.events WHERE id = p_event_id FOR UPDATE;
   IF NOT FOUND OR v_event.org IS DISTINCT FROM 'PFL' OR NOT v_event.official THEN
     RETURN jsonb_build_object('status', 'review_required', 'reason', 'event_missing_or_not_official_pfl',
                               'agenda_writes', false);
@@ -192,7 +200,6 @@ BEGIN
                               'agenda_writes', false);
   END IF;
 
-  SELECT * INTO v_run FROM public.ingest_runs WHERE id = p_run_id FOR SHARE;
   IF NOT FOUND OR v_run.status IS DISTINCT FROM 'success'
      OR v_run.source_report IS DISTINCT FROM 'pfl_reconciliation_journal_v2' THEN
     RETURN jsonb_build_object('status', 'review_required', 'reason', 'successful_pfl_reconciliation_run_required',
@@ -507,6 +514,17 @@ BEGIN
                               'agenda_writes', false);
   END IF;
 
+  -- En publication, verrouiller les combats avant de comparer leur snapshot.
+  -- En prévisualisation, la lecture reste non bloquante et ne prend aucun verrou de ligne.
+  IF p_apply THEN
+    PERFORM 1
+    FROM public.fights f
+    JOIN public.event_cards c
+      ON c.event_id = f.event_id AND c.position = f.card_position AND c.is_active
+    WHERE f.event_id = p_event_id
+    FOR UPDATE OF f;
+  END IF;
+
   -- Comparer le snapshot courant de tous les combats actifs avec les positions de départ du plan.
   FOR v_current IN
     SELECT to_jsonb(f)
@@ -514,7 +532,6 @@ BEGIN
     JOIN public.event_cards c
       ON c.event_id = f.event_id AND c.position = f.card_position AND c.is_active
     WHERE f.event_id = p_event_id
-    FOR UPDATE OF f
   LOOP
     v_token := public.pfl_position_pair_v1(v_current);
     SELECT item.value INTO v_desired
