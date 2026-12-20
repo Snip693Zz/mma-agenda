@@ -159,10 +159,16 @@ BEGIN
     RAISE EXCEPTION 'Missing or invalid arguments';
   END IF;
 
-  SELECT * INTO v_policy
-  FROM public.pfl_position_publication_policy
-  WHERE policy_key = 'position_reconciliation_v1'
-  FOR SHARE;
+  IF p_apply THEN
+    SELECT * INTO v_policy
+    FROM public.pfl_position_publication_policy
+    WHERE policy_key = 'position_reconciliation_v1'
+    FOR SHARE;
+  ELSE
+    SELECT * INTO v_policy
+    FROM public.pfl_position_publication_policy
+    WHERE policy_key = 'position_reconciliation_v1';
+  END IF;
 
   IF NOT FOUND THEN
     RETURN jsonb_build_object('status', 'disabled', 'reason', 'publication_policy_missing',
