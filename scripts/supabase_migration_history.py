@@ -15,7 +15,7 @@ PROJECT_REF = "wxrxjwfktdviiasixupk"
 
 
 def parse_migration_table(text: str) -> tuple[set[str], set[str]]:
-    """Parse only a recognizable Supabase LOCAL/REMOTE table; reject unknown output."""
+    """Parse recognized Supabase LOCAL/LOCAL DB and REMOTE tables; reject unknown output."""
     header_found = False
     local: set[str] = set()
     remote: set[str] = set()
@@ -28,7 +28,7 @@ def parse_migration_table(text: str) -> tuple[set[str], set[str]]:
         if len(columns) < 3:
             continue
         left, right = columns[1], columns[2]
-        if left.upper() == "LOCAL" and right.upper() == "REMOTE":
+        if left.upper() in {"LOCAL", "LOCAL DB"} and right.upper() == "REMOTE":
             if header_found:
                 raise ValueError("Unexpected duplicate migration-list table header.")
             header_found = True
