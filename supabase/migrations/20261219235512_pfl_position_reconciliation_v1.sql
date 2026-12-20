@@ -185,11 +185,9 @@ BEGIN
     LOCK TABLE public.events, public.event_cards, public.fights IN SHARE ROW EXCLUSIVE MODE;
     LOCK TABLE public.proposals, public.proposal_decisions, public.publication_log IN SHARE ROW EXCLUSIVE MODE;
     SELECT * INTO v_event FROM public.events WHERE id = p_event_id FOR UPDATE;
-    SELECT * INTO v_run FROM public.ingest_runs WHERE id = p_run_id FOR SHARE;
   ELSE
     -- Une prévisualisation ne prend aucun verrou de ligne sur les données métier.
     SELECT * INTO v_event FROM public.events WHERE id = p_event_id;
-    SELECT * INTO v_run FROM public.ingest_runs WHERE id = p_run_id;
   END IF;
   IF NOT FOUND OR v_event.org IS DISTINCT FROM 'PFL' OR NOT v_event.official THEN
     RETURN jsonb_build_object('status', 'review_required', 'reason', 'event_missing_or_not_official_pfl',
@@ -200,6 +198,11 @@ BEGIN
                               'agenda_writes', false);
   END IF;
 
+  IF p_apply THEN
+    SELECT * INTO v_run FROM public.ingest_runs WHERE id = p_run_id FOR SHARE;
+  ELSE
+    SELECT * INTO v_run FROM public.ingest_runs WHERE id = p_run_id;
+  END IF;
   IF NOT FOUND OR v_run.status IS DISTINCT FROM 'success'
      OR v_run.source_report IS DISTINCT FROM 'pfl_reconciliation_journal_v2' THEN
     RETURN jsonb_build_object('status', 'review_required', 'reason', 'successful_pfl_reconciliation_run_required',
