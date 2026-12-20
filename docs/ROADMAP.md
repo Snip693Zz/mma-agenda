@@ -11,7 +11,7 @@ Le point de reprise détaillé et les preuves datées sont dans [PROJECT_STATUS.
 - La migration PFL `20261219235512_pfl_position_reconciliation_v1.sql`, ajoutée par #128, est présente dans l'historique des migrations du projet Supabase de production.
 - Le workflow manuel de réparation de l'historique, run `50580351112`, est terminé avec succès. Les étapes de contrôle, de retrait de l'entrée incorrecte, d'enregistrement de la version réelle et de contrôle final ont réussi.
 - La publication PFL n'est pas déclarée activée. La valeur de `PFL_POSITION_PUBLISH` n'a pas été lue ; ne pas conclure à son état.
-- Deux PR restent ouvertes, toutes deux en brouillon : #109 et #119.
+- Deux PR applicatives restent ouvertes, toutes deux en brouillon : #109 et #119. La PR documentaire #133 porte cette actualisation et reste ouverte en brouillon pour revue.
 
 ## Priorités de travail
 
