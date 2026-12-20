@@ -780,3 +780,34 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 5. Contrôler avec Perplexity qu'il utilise les versions actuelles de `AI_CONTEXT.md` et `PROJECT_STATUS.md` depuis `main`, et lui demander un état de reprise qui cite les commits, PR et preuves consultés. La lecture correcte des documents doit être démontrée dans sa réponse ; elle ne peut pas être déduite de leur seule présence dans son espace de travail.
 6. Aucune mise à jour d'`AI_CONTEXT.md` n'est requise par cette mission : aucune règle durable nouvelle n'a été décidée. Réexaminer ce besoin uniquement si le contrôle de collaboration révèle une lacune de règle ou de procédure.
 7. La prochaine modification documentaire ne doit être intégrée à `main` qu'après revue de cette PR dédiée et autorisation explicite de fusion.
+
+## 27. Corrections de validation SQL et préparation de la revue #125 — 20 décembre 2026
+
+### Référence GitHub
+
+- Référence main utilisée pour la synchronisation : 21b68234cb2608a3fb22f4f60bc622f73c7bfbdf (après fusion de #127).
+- PR #125 : branche feat/pfl-position-reconciliation-migration-20261220. La migration 20261219235512_pfl_position_reconciliation_v1.sql a été corrigée sur cette branche ; aucune fusion n'a été effectuée.
+- La documentation reprend désormais l'état de #127 et ne conserve pas l'ancienne section 26 de la branche divergente.
+
+### Corrections effectuées dans la migration
+
+- Les positions de carte et de combat issues du plan JSON sont maintenant contrôlées comme nombres entiers exacts, non négatifs et dans la plage d'un entier PostgreSQL signé 32 bits avant toute conversion en integer.
+- Les positions du snapshot courant des combats sont soumises au même contrôle. Les positions du snapshot des cartes actives sont également validées avant conversion.
+- Les conversions directes qui pouvaient arrondir une valeur fractionnaire ne sont donc plus atteignables pour ces champs si les validations passent.
+- Les verrous globaux SHARE ROW EXCLUSIVE sur les six tables sont désormais conditionnés à p_apply = true. Une prévisualisation SQL (p_apply = false) ne prend plus ces verrous.
+- En mode publication, les verrous globaux restent conservés pendant la transaction. Ils protègent le déplacement temporaire des positions et les écritures atomiques, mais peuvent toujours bloquer des écritures concurrentes d'autres organisations.
+
+### Vérifications et limites
+
+- Le diff de la migration a été relu après modification et les quatre zones de validation (snapshot cartes, positions cibles, snapshot courant, acquisition des verrous) ont été contrôlées.
+- Aucun serveur PostgreSQL de test ni environnement Supabase local n'a été utilisé dans cette étape. Les cas fractionnaires, négatifs, hors plage et la concurrence multi-session ne sont donc pas encore validés par exécution.
+- Les workflows PostgreSQL de la PR #109 ne sont pas automatiquement déclenchés par une modification limitée à la migration et à la documentation dans #125. Les checks de la PR #109 ne doivent pas être présentés comme une validation de cette version corrigée.
+- La stratégie de verrouillage en mode publication n'est pas considérée comme définitivement validée : un test multi-session représentatif reste requis avant application en production.
+- Aucune migration n'a été appliquée, aucun SQL n'a été exécuté sur Supabase, aucune variable ou secret n'a été lu ou modifié et aucune publication métier n'a été déclenchée.
+
+### Point de reprise
+
+1. Ajouter ou raccorder des tests PostgreSQL exécutant la migration corrigée et couvrant les valeurs fractionnaires, négatives, hors plage et les scénarios de concurrence.
+2. Examiner les checks déclenchés par la PR #125 après synchronisation avec main.
+3. Réaliser une revue finale du diff et de la description de la PR.
+4. Garder la fusion GitHub, l'application de la migration en production et l'activation de PFL_POSITION_PUBLISH comme trois décisions distinctes nécessitant des autorisations explicites.
