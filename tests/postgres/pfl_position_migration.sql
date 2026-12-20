@@ -1105,9 +1105,7 @@ SELECT dblink_connect(
 SELECT dblink_exec('pfl_lock_test','BEGIN');
 SELECT result FROM dblink(
   'pfl_lock_test',
-  $SELECT public.publish_pfl_position_reconciliation_v1(
-      '00000000-0000-0000-0000-00000000002b',
-      'pfl-test-contention',true)$
+  'SELECT public.publish_pfl_position_reconciliation_v1(''00000000-0000-0000-0000-00000000002b'',''pfl-test-contention'',true)'
 ) AS remote_result(result jsonb);
 DO $
 DECLARE
