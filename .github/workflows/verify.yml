@@ -1,7 +1,7 @@
 name: Vérifier l'agenda
 on:
   push:
-    paths: ['**/*.html', '**/*.js', '**/*.css', 'mma-data.json', 'tests/**', '.github/workflows/verify.yml']
+    paths: ['**/*.html', '**/*.js', '**/*.css', 'mma-data.json', 'tests/**', 'scripts/**', '.github/workflows/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -25,6 +25,10 @@ jobs:
           node --check app.js
           node --check month-nav.js
           node --check supabase-sync.js
+      - name: Vérifier la syntaxe des workflows GitHub Actions
+        uses: rhysd/actionlint@v1
+      - name: Tests des contrôles de migration Supabase
+        run: python -m unittest discover -s tests -p 'test_supabase_migration_history.py' -v
       - name: Tests navigateur
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.56.1
