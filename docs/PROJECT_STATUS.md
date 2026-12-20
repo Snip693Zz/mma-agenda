@@ -781,15 +781,17 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 6. Aucune mise à jour d'`AI_CONTEXT.md` n'est requise par cette mission : aucune règle durable nouvelle n'a été décidée. Réexaminer ce besoin uniquement si le contrôle de collaboration révèle une lacune de règle ou de procédure.
 7. La prochaine modification documentaire ne doit être intégrée à `main` qu'après revue de cette PR dédiée et autorisation explicite de fusion.
 
-## 27. Corrections SQL, tests PostgreSQL et état de la PR #125 — 20 décembre 2026
+## 27. Corrections SQL, tests PostgreSQL et remplacement de la PR #125 par #128 — 20 décembre 2026
 
 ### Références GitHub
 
 - `main` est au commit `21b68234cb2608a3fb22f4f60bc622f73c7bfbdf`, après fusion de #127.
-- La branche `feat/pfl-position-reconciliation-migration-20261220` est synchronisée avec `main` : comparaison directe `main...branche` = 0 commit de retard.
-- Le dernier commit de code/workflow validé est `c154d17955282a512b93876f9663c21fa440cf1f`. Le commit documentaire précédent `e39bf046b1a8a77360d3779d9fc81472061e17b4` ne modifiait que cette documentation ; le présent relevé corrige sa référence de commit.
-- La comparaison directe avec le `main` actuel ne montre que cinq fichiers modifiés/ajoutés : workflow de tests, test Python de contrat, PROJECT_STATUS, migration SQL PFL et fixture PostgreSQL PFL.
-- **Écart de métadonnées PR à surveiller :** l'objet GitHub de la PR #125 conserve comme base SHA historique `bb681522ea2bb28f6b96debae43c7f2ebf47de3a`, antérieure à #126/#127. L'endpoint des fichiers de la PR affiche donc encore 29 fichiers, dont 23 migrations historiques et `docs/SUPABASE.md`, tandis que la comparaison explicite avec le `main` courant n'en montre que cinq. Les 23 migrations historiques sont déjà présentes sur `main` ; elles ne font pas partie du diff net actuel. Ne pas fusionner tant que cet affichage divergent n'a pas été clarifié dans l'interface GitHub ou par une revue explicite du diff net.
+- La PR #125 a été fermée sans fusion après constat d'un diff GitHub incohérent : son objet conservait une base SHA historique `bb681522ea2bb28f6b96debae43c7f2ebf47de3a` et affichait 29 fichiers, alors que la comparaison avec le `main` courant en montrait cinq.
+- Pour éliminer cette ambiguïté, la branche propre `feat/pfl-position-reconciliation-clean-20261220` a été créée directement depuis `main` au commit `21b68234`. Son commit initial est `e04870fb4a5ae6666208c77801b1e4eb82bd1dc8`.
+- La PR #128, « db(pfl): ajouter la migration de publication atomique des positions », remplace #125. Elle est ouverte et en brouillon, ciblée sur `main`, avec une base SHA égale à `21b68234`.
+- Contrôle croisé de la PR #128 : l'objet GitHub annonce cinq fichiers modifiés ; la liste de fichiers de la PR et la comparaison explicite `main...branche` concordent exactement. Aucun commit de retard ; la branche propre contient un commit au-dessus de `main`.
+- Les cinq fichiers sont : `.github/workflows/collector-tests.yml`, `collector/test_pfl_position_migration_contract.py`, `docs/PROJECT_STATUS.md`, `supabase/migrations/20261219235512_pfl_position_reconciliation_v1.sql` et `tests/postgres/pfl_position_migration.sql`.
+- Les 23 migrations historiques restaurées dans #126 ne figurent pas dans le diff de #128.
 
 ### Corrections de la migration
 
@@ -804,7 +806,7 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 - Il reprend les tests d'intégration PFL existants et ajoute les refus de positions fractionnaires, négatives, hors plage et de types JSON incorrects sur les snapshots de cartes, positions cibles et snapshots courants.
 - Il vérifie qu'une prévisualisation n'acquiert aucun des six verrous et qu'une publication en mode apply les conserve pendant la transaction.
 - Le workflow `.github/workflows/collector-tests.yml` démarre PostgreSQL 17 jetable, sans secret de production ni connexion Supabase. Un second processus `psql` vérifie la contention réelle entre deux sessions indépendantes.
-- Sur le commit `c154d179`, les quatre workflows CI ont réussi : vérification de l'agenda, tests Python du collecteur, tests PFL isolés sans secrets et régressions du sélecteur.
+- Sur le commit de code/workflow `c154d17955282a512b93876f9663c21fa440cf1f`, les quatre workflows CI ont réussi : vérification de l'agenda, tests Python du collecteur, tests PFL isolés sans secrets et régressions du sélecteur. Les nouveaux checks propres à la PR #128 doivent être examinés avant toute fusion.
 - Le fixture PostgreSQL 17 a réussi ; le journal CI confirme que l'écriture concurrente a été annulée par `lock_timeout`.
 - Ces tests portent exclusivement sur une base CI jetable. Ils ne constituent pas une application ou un test sur la base de production Supabase.
 
@@ -813,5 +815,5 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 - Aucune migration n'a été appliquée sur Supabase ; aucune donnée, permission, variable ou secret n'a été modifié. Aucune publication métier n'a été déclenchée.
 - Aucune valeur de `PFL_POSITION_PUBLISH` n'a été lue ou exposée.
 - La PR #109 reste distincte et non fusionnée.
-- La PR #125 reste ouverte et en brouillon. La migration n'est pas déclarée prête à être déployée tant que l'écart de diff GitHub ci-dessus n'est pas résolu.
+- La PR #125 est fermée sans fusion ; la PR #128 est la PR de remplacement, ouverte en brouillon et soumise à revue.
 - La fusion GitHub, l'application de la migration en production et l'activation de la publication restent trois décisions distinctes nécessitant des autorisations explicites.
