@@ -17,10 +17,13 @@ def payload(remote_version: str = "20261220020726", **overrides) -> str:
         "target": {"kind": "db-url", "host": HOST, "port": PORT},
         "migrations": [
             {
-                "local": "20261219235512",
+                "local": "20261219235512" if remote_version == "20261219235512" else "",
                 "remote": remote_version,
                 "time": "2026-12-20 02:07:26",
-            }
+            },
+            *([] if remote_version == "20261219235512" else [
+                {"local": "20261219235512", "remote": "", "time": "2026-12-19"}
+            ]),
         ],
     }
     value.update(overrides)
@@ -61,14 +64,14 @@ class MigrationHistoryTests(unittest.TestCase):
 
     def test_missing_local_migration_fails(self):
         value = json.loads(payload())
-        value["migrations"][0]["local"] = "20261201000000"
+        value["migrations"][1]["local"] = "20261201000000"
         with self.assertRaisesRegex(ValueError, "Local migration"):
             classify(json.dumps(value))
 
     def test_incorrect_version_in_local_fails(self):
         value = json.loads(payload())
         value["migrations"].append(
-            {"local": "20261220020726", "remote": "", "time": ""}
+            {"local": "20261220020726", "remote": "", "time": "2026-12-20"}
         )
         with self.assertRaisesRegex(ValueError, "Unexpected local migration"):
             classify(json.dumps(value))
@@ -128,7 +131,7 @@ class MigrationHistoryTests(unittest.TestCase):
     def test_duplicate_local_version_fails_closed(self):
         value = json.loads(payload())
         value["migrations"].append(
-            {"local": "20261219235512", "remote": "", "time": ""}
+            {"local": "20261219235512", "remote": "", "time": "2026-12-19"}
         )
         with self.assertRaisesRegex(ValueError, "duplicate"):
             classify(json.dumps(value))
