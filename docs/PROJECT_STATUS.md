@@ -899,7 +899,7 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 
 - `main` a été relu directement au commit `c322ac85fef27350529687e82ae2345fee960220`, issu de la fusion de la PR #109 le 21 décembre 2026 à 02:34 UTC.
 - La PR #109 — publisher applicatif PFL et publication atomique des positions — est intégrée à `main`. Les anciennes sections qui la décrivent comme ouverte sont des relevés historiques.
-- La seule PR ouverte retournée par le contrôle effectué pour cette mise à jour est la **PR #119**, en brouillon et non fusionnée : retrait de l'affichage public des anciens rapports PFL. Elle ne modifie pas les permissions SQL de la fonction de rapport.
+- Au moment du contrôle précédant la création de la présente PR #134, la **PR #119** était la seule autre PR ouverte ; elle était en brouillon et non fusionnée. Elle concerne le retrait de l'affichage public des anciens rapports PFL et ne modifie pas les permissions SQL de la fonction de rapport.
 - La présente actualisation documentaire est préparée sur une branche dédiée à partir de ce commit ; elle reste soumise à revue dans sa PR et n'est pas fusionnée.
 
 ### Décisions durables du propriétaire
