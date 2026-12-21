@@ -2,7 +2,7 @@
 
 Dernière révision : 21 décembre 2026 (périmètre des organisations et priorités de sources).
 
-Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Le [README](../README.md) et les guides techniques décrivent le projet ; ce fichier ne les remplace pas.
+Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
 ## 1. Sources de référence
 
@@ -48,6 +48,14 @@ La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et He
 
 1. **Intégration de sources secondaires supplémentaires** : UFCalendar (pilote ICS), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, et Fight Forensics ultérieurement pour l'enrichissement historique/statistique. Les sources et les champs conservent leur qualification secondaire ; la facilité de collecte ne transforme jamais une donnée en information officielle ou confirmée.
 2. **Simplification des collectes officielles** : étudier un flux JSON CloudFront UFC, l'appel AJAX PFL sans navigateur, les pages ARES par compétition et l'API WordPress Hexagone MMA. Une méthode candidate doit être comparée au collecteur existant et testée avant tout remplacement.
+
+**Règle permanente — meilleure méthode de collecte**
+
+Pour chaque source, officielle ou secondaire, rechercher systématiquement la méthode de collecte la plus rapide, simple, fiable et maintenable. Vérifier en priorité l'existence d'une API gratuite adaptée, puis les flux structurés (JSON, ICS, XML ou équivalent), les interfaces ou endpoints publics utilisables dans les règles, l'extraction HTML directe et enfin l'automatisation d'un navigateur si elle est réellement nécessaire. Cet ordre guide l'investigation ; il ne rend pas une API automatiquement préférable. Comparer couverture, fraîcheur, qualité des champs, stabilité, dépendances, quotas, coût total nul, conditions d'utilisation, droits de stockage/réutilisation et facilité de maintenance. Refaire cette vérification périodiquement, car les interfaces des fournisseurs évoluent.
+
+Ne jamais contourner authentification, quotas, contrôles d'accès, protections anti-automatisation ou conditions d'utilisation. Ne pas remplacer un collecteur existant avant comparaison documentée, tests de non-régression, solution de retour arrière et autorisation explicite. Une méthode plus rapide ne doit pas dégrader la couverture, la provenance, la qualification officielle/secondaire ni l'intégrité des données.
+
+Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md).
 
 **Limites de mise en œuvre**
 
