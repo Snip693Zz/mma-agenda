@@ -46,7 +46,7 @@ La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et He
 
 **Deux chantiers prioritaires validés**
 
-1. **Intégration de sources secondaires supplémentaires** : UFCalendar (pilote ICS), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, et Fight Forensics ultérieurement pour l'enrichissement historique/statistique. Les sources et les champs conservent leur qualification secondaire ; la facilité de collecte ne transforme jamais une donnée en information officielle ou confirmée.
+1. **Intégration de sources secondaires supplémentaires** : UFCalendar (premier pilote secondaire, avec comparaison de l’API gratuite et du flux ICS, en mode rapport uniquement), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, et Fight Forensics ultérieurement pour l'enrichissement historique/statistique. Les sources et les champs conservent leur qualification secondaire ; la facilité de collecte ne transforme jamais une donnée en information officielle ou confirmée.
 2. **Simplification des collectes officielles** : étudier un flux JSON CloudFront UFC, l'appel AJAX PFL sans navigateur, les pages ARES par compétition et l'API WordPress Hexagone MMA. Une méthode candidate doit être comparée au collecteur existant et testée avant tout remplacement.
 
 **Règle permanente — meilleure méthode de collecte**
