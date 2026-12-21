@@ -141,6 +141,15 @@ jobs:
           fi
           wait "$publisher_pid"
           echo "Publication confirmée : les écritures agenda et les nouveaux rapports sont bloqués pendant la transaction."
+      - name: Exécuter les tests PostgreSQL du publisher PFL contre la migration versionnée
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb -h "$PGHOST" -U "$PGUSER" mma_agenda_publisher_test
+          PGDATABASE=mma_agenda_publisher_test psql -v ON_ERROR_STOP=1 -f tests/postgres/pfl_position_publisher.sql
       - name: Préparer le rapport de diagnostic
         if: always()
         run: |

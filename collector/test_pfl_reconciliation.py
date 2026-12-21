@@ -301,10 +301,23 @@ def test_kigali_plan_reindexes_existing_fights_and_detects_insert_collisions():
     assert plan['write_implemented'] is False
     assert plan['requires_atomic_transaction'] is True
     assert plan['final_positions_unique'] is True
+    assert plan['card_snapshot'] == [
+        {'position': 0, 'name': 'Early Card', 'is_active': True},
+        {'position': 1, 'name': 'Carte principale', 'is_active': True},
+    ]
     assert len(plan['desired_fights']) == 13
     assert len(plan['position_updates']) == 4
     assert len(plan['new_fights']) == 8
     assert len(plan['occupied_target_collisions']) == 4
+
+    desired_by_pair = {
+        (item['fighter_a'], item['fighter_b']): item
+        for item in plan['desired_fights']
+    }
+    assert desired_by_pair[('Dwight Joseph', 'Raphael Uchegbu')]['current'] == {
+        'card_position': 1, 'position': 1,
+    }
+    assert desired_by_pair[('Patrick Ocheme', 'Hussain Al Kurdi')]['current'] is None
 
     updates = {
         (item['fighter_a'], item['fighter_b']): (item['from'], item['to'])
