@@ -7,7 +7,7 @@ Le point de reprise détaillé et les preuves datées sont dans [PROJECT_STATUS.
 ## État vérifié au 21 décembre 2026
 
 - `main` : commit `c322ac85fef27350529687e82ae2345fee960220`, issu de la fusion de la PR #109.
-- La PR #109 est intégrée. La seule PR ouverte retournée par le contrôle effectué pour cette actualisation est la #119, en brouillon et non fusionnée.
+- La PR #109 est intégrée. Lors du contrôle effectué avant l'ouverture de la présente PR #134, la PR #119 était la seule autre PR ouverte ; elle était en brouillon et non fusionnée.
 - La PR #119 retire l'affichage public des rapports PFL obsolètes, mais ne modifie pas les permissions SQL de la fonction de rapport.
 - Les nouveaux tests de sources secondaires et les méthodes candidates de simplification officielle sont des pistes documentées ; aucun adaptateur UFCalendar, Next Fight ou Fight Forensics n'a été identifié sur le commit de référence.
 - Le rapport Perplexity du 21 décembre décrit des tests ponctuels de calendriers ICS et de l'API BoxeMag. Ces résultats restent attribués à Perplexity tant qu'ils ne sont pas reproduits indépendamment.
