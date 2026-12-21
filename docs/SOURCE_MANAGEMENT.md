@@ -249,7 +249,7 @@ Référence de code : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255
 - `docs/AI_CONTEXT.md` : règles durables de fiabilité, de provenance et de publication progressive.
 - `docs/ARCHITECTURE.md`, `docs/AUTOMATION.md` et `docs/SUPABASE.md` : architecture, workflows et état documenté de la base.
 
-Les PR #109 et #119 étaient ouvertes et en brouillon au moment de la vérification du 19 décembre. Leurs changements ne font pas partie de `main`. Elles doivent être examinées séparément avant de conclure sur l'architecture de publication ou le comportement public.
+Au 21 décembre 2026, la PR #109 est intégrée à `main` au commit `c322ac85`. La PR #119 reste ouverte en brouillon et doit être examinée séparément avant de conclure sur le comportement public et les droits SQL de la fonction de rapports.
 
 ---
 
@@ -364,3 +364,52 @@ Les constats suivants nécessitent des chantiers techniques distincts de cette P
 6. Vérifier séparément les comptages Supabase agrégés communiqués par Perplexity si leur exactitude est nécessaire à une décision opérationnelle.
 
 Aucune de ces évolutions de code, de workflow, de permissions ou de données n'est réalisée par le présent document.
+
+
+## 15. Décision de périmètre — organisations admissibles (21 décembre 2026)
+
+Le propriétaire a confirmé que MMA Agenda ne retient que les organisations exclusivement consacrées au MMA. Les organisations multisports de combat sont exclues, même lorsqu'elles organisent aussi des événements MMA (exemples explicitement cités : ONE Championship, BKFC et RIZIN).
+
+Cette règle s'applique à toutes les sources, officielles ou secondaires, au niveau de l'organisation. Une source généraliste peut contenir des événements de plusieurs disciplines ou promotions ; seuls les enregistrements rattachés à une organisation admissible peuvent être retenus. Ne pas confondre « événement contenant du MMA » et « organisation MMA exclusivement ». En cas de doute sur le périmètre d'une organisation, classer l'élément comme non résolu plutôt que de l'intégrer par approximation.
+
+## 16. Nouvelles sources et méthodes candidates — état au 21 décembre 2026
+
+Cette section distingue les décisions du propriétaire, les tests rapportés par Perplexity et les constats de code examinés. Les tests ponctuels ne prouvent ni la stabilité d'une API, ni la couverture complète, ni l'intégration dans MMA Agenda.
+
+### 16.1 Sources secondaires — ordre de travail validé
+
+| Source | Usage envisagé | État rapporté / établi | Vérifications encore nécessaires |
+|---|---|---|---|
+| UFCalendar ICS | Premier pilote secondaire, calendrier d'événements et cartes | Perplexity rapporte deux flux ICS UFC/PFL valides, avec 17 événements UFC et 4 PFL dans l'échantillon testé. Aucun adaptateur n'a été identifié dans le code examiné. | Reproduire les tests, vérifier couverture et fraîcheur, interpréter UID/SEQUENCE/LAST-MODIFIED/statuts, parser les cartes, contrôler les règles d'accès et filtrer les organisations admissibles. |
+| Next Fight ICS | Deuxième source calendrier secondaire | Perplexity rapporte des flux ICS UFC/PFL valides et 12 événements UFC dans l'échantillon. Les descriptions sont du texte libre. Aucun adaptateur n'a été identifié dans le code examiné. | Vérifier couverture hors UFC/PFL, stabilité, parsing des combats et sections, changements et annulations, indépendance vis-à-vis d'UFCalendar. |
+| BoxeMag WordPress API | Enrichissement d'événements et possible remplacement du fallback Playwright de date | Le code actuel utilise déjà BoxeMag comme complément de date dans le chemin PFL. Perplexity rapporte que `/wp-json/wp/v2/evenement` renvoie des objets JSON et des champs événementiels. L'intégration générale de l'API n'est pas établie. | Résoudre les taxonomies d'organisation, examiner `event_fights`, tester le filtre MMA, vérifier pagination et champs, exclure les organisations multisports et comparer au fallback actuel. |
+| Fight Forensics | Enrichissement historique et statistique, plus tard | Perplexity rapporte un HTTP 401 sur `/api/v1/events` sans clé. L'obtention d'une clé et l'éligibilité du projet ne sont pas établies. | Clarifier les conditions d'accès et l'éligibilité ; ne pas contourner l'authentification. Définir les champs historiques utiles et leur provenance avant toute intégration. |
+
+**Mode du premier pilote : rapport uniquement.** Le pilote UFCalendar peut produire un relevé local ou un rapport comparatif, mais ne doit effectuer aucune écriture Supabase ni publication. Toute extension de ce périmètre nécessitera une autorisation distincte. Cette restriction de pilote ne modifie pas la politique globale de publication progressive définie dans `AI_CONTEXT.md`.
+
+Les résultats chiffrés et les détails de réponse ci-dessus proviennent du rapport Perplexity du 21 décembre 2026 (tests annoncés entre 06h30 et 06h40, heure de Paris) ; ils n'ont pas tous été reproduits indépendamment. Le rapport indique que les calendriers comportent des UID et des métadonnées de mise à jour, mais les formats doivent être vérifiés à nouveau avant développement.
+
+### 16.2 Simplification des collectes officielles — pistes validées à étudier
+
+| Organisation | Méthode candidate | État / preuve disponible | Contrôle avant remplacement |
+|---|---|---|---|
+| UFC | Flux JSON CloudFront `/api/v3/event/live/{event_fmid}.json`, avec identifiant lu dans la page officielle | Piste issue de la lecture indépendante du code : la page officielle expose `drupalSettings.eventLiveStats.event_fmid`. Le flux candidat n'est pas documenté officiellement. | Comparer les événements et combats au collecteur actuel, tester événements sans flux, erreurs HTTP, structure JSON et changements de format. |
+| PFL | Appel direct HTTP à `/ajax/get_fight_card_component` avec `event_tag` et `is_mobile` | Le code actuel utilise Playwright et autorise cet appel POST dans le navigateur. Un test direct sans navigateur n'est pas établi. | Identifier les paramètres, en-têtes et éventuels cookies strictement nécessaires ; comparer le HTML et les cartes au résultat Playwright ; ne pas contourner de contrôle d'accès. |
+| ARES | Pages officielles de compétition via `?competition={id}`, parsing HTML direct | Les pages de compétition semblent présenter les cartes et résultats ; la voie de parsing spécialisée reste à tester. | Comparer listing, fiches et cartes ; tester plusieurs compétitions, pagination, événements incomplets et changements de structure. |
+| Hexagone MMA | API WordPress officielle | Perplexity rapporte que les types `hexagone-mma-event` et `combattant` sont visibles via l'API des types ; les champs détaillés ne sont pas encore établis. | Examiner les champs exposés, les relations événement/combattants, la pagination et la couverture ; comparer au parsing HTML actuel. |
+
+Aucune de ces méthodes candidates ne doit remplacer le collecteur existant avant une comparaison documentée, des tests de non-régression et une autorisation distincte. Le but est de réduire la complexité et la dépendance au navigateur sans perdre de couverture ni de provenance.
+
+### 16.3 Autres observations du rapport Perplexity
+
+- Le listing PFL `pflmma.com/events` aurait répondu HTTP 500 pendant le test du 21 décembre. La cause n'a pas été établie ; ne pas conclure à une panne durable.
+- Perplexity indique que son investigation n'a entraîné aucune modification GitHub ou Supabase. Cette déclaration est rapportée, pas vérifiée indépendamment par le présent document.
+- Les limites de robots.txt, les règles d'accès, les conditions d'utilisation, la stabilité des formats et la couverture réelle restent à vérifier pour chaque source et méthode. Une réponse HTTP ponctuelle ne vaut pas autorisation générale d'automatisation.
+- Ne pas introduire d'API payante, d'abonnement ou de crédits supplémentaires dans ces chantiers sans décision expresse du propriétaire.
+
+### 16.4 Règles communes de normalisation et de contrôle
+
+Les adaptateurs candidats devront, si leur format le permet, conserver au minimum : source, identifiant stable de l'observation, URL, organisation, titre, date UTC, lieu, pays, statut, date de modification, combats et sections, résultat, empreinte du contenu et date de collecte.
+
+Le rapprochement doit rester conservateur : organisation admissible, date et identité d'événement, puis identité des combattants. Un rapprochement incertain doit être rapporté comme tel ; il ne doit pas créer artificiellement une confirmation. Les données secondaires restent qualifiées comme secondaires même lorsqu'elles sont structurées ou collectées automatiquement.
+

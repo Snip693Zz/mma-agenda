@@ -1,6 +1,6 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
-Dernière révision : 18 décembre 2026 (publication progressive, tolérance aux erreurs temporaires et vérification multi-sources).
+Dernière révision : 21 décembre 2026 (périmètre des organisations et priorités de sources).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Le [README](../README.md) et les guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -34,6 +34,28 @@ Les garde-fous doivent être automatisés eux aussi : ils qualifient les donnée
 Les automatisations existantes continuent uniquement dans leur périmètre déjà autorisé. Cette règle d’objectif ne donne pas à l’IA le droit d’activer une nouvelle voie d’écriture, d’élargir des permissions, de changer une politique, un déclencheur, une variable ou un workflow, ni de contourner un garde-fou. Toute modification de cette nature exige l’accord préalable du propriétaire. Une mission documentaire autorisée ne vaut pas autorisation de modifier le code, les workflows ou Supabase.
 
 La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et Hexagone — et doit s’étendre aux sources supplémentaires retenues par le projet. Les écarts de couverture doivent être explicitement suivis dans `PROJECT_STATUS.md` et la feuille de route.
+
+## 3.1. Périmètre des organisations et priorités de sources — décision du propriétaire du 21 décembre 2026
+
+**Admissibilité des organisations**
+
+- MMA Agenda ne retient que les organisations exclusivement consacrées au MMA.
+- Exclure les organisations multisports de combat, même lorsqu'elles organisent aussi des combats de MMA (notamment ONE Championship, BKFC et RIZIN).
+- Appliquer ce filtre au niveau de l'organisation avant de retenir les événements issus d'une source. Une source secondaire généraliste peut être consultée, mais seules les données relatives à des organisations admissibles peuvent entrer dans le périmètre du projet.
+- Ne pas déduire l'admissibilité d'une organisation du seul fait qu'un événement contient des combats de MMA. En cas d'identité ou de périmètre incertain, conserver le point comme non résolu et ne pas l'intégrer avant vérification.
+
+**Deux chantiers prioritaires validés**
+
+1. **Intégration de sources secondaires supplémentaires** : UFCalendar (pilote ICS), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, et Fight Forensics ultérieurement pour l'enrichissement historique/statistique. Les sources et les champs conservent leur qualification secondaire ; la facilité de collecte ne transforme jamais une donnée en information officielle ou confirmée.
+2. **Simplification des collectes officielles** : étudier un flux JSON CloudFront UFC, l'appel AJAX PFL sans navigateur, les pages ARES par compétition et l'API WordPress Hexagone MMA. Une méthode candidate doit être comparée au collecteur existant et testée avant tout remplacement.
+
+**Limites de mise en œuvre**
+
+- Le premier pilote UFCalendar est limité au mode rapport : observations et divergences documentées, sans écriture Supabase ni publication. Toute évolution au-delà de ce périmètre exige une autorisation distincte du propriétaire.
+- Cette limite de pilote ne modifie pas la politique générale de publication progressive des sources secondaires déjà définie en section 4. Elle ne constitue pas une interdiction globale de publication des données secondaires.
+- Aucune méthode candidate ne remplace un collecteur existant avant comparaison de couverture, tests de non-régression et autorisation explicite.
+- Privilégier les interfaces publiques et les méthodes d'accès compatibles avec les règles des sources. Ne pas contourner les contrôles d'accès, limitations ou protections anti-automatisation.
+- Aucun service payant, abonnement, API payante ou crédit supplémentaire ne doit être introduit sans décision expresse du propriétaire.
 
 ## 4. Qualité, provenance et publication des données
 
