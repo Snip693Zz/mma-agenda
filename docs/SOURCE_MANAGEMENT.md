@@ -376,29 +376,33 @@ Cette règle s'applique à toutes les sources, officielles ou secondaires, au ni
 
 Cette section distingue les décisions du propriétaire, les tests rapportés par Perplexity et les constats de code examinés. Les tests ponctuels ne prouvent ni la stabilité d'une API, ni la couverture complète, ni l'intégration dans MMA Agenda.
 
-### 16.1 Sources secondaires — ordre de travail validé
+### 16.1 Sources secondaires — état et méthode d'évaluation
 
-| Source | Usage envisagé | État rapporté / établi | Vérifications encore nécessaires |
+Le détail opérationnel est dans [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). La stratégie est API-first, sans préférence automatique pour une API : examiner d'abord les API gratuites adaptées, puis les flux structurés (ICS/JSON/XML), les interfaces publiques directes et enfin le HTML ou le navigateur si nécessaire. Pour chaque méthode, documenter couverture, champs, fraîcheur, fiabilité, quota, clé/compte, coût total, conditions d'utilisation, droits de stockage/réutilisation et méthode de secours.
+
+| Source | Piste structurée identifiée | État à distinguer | Priorité / prochaine vérification |
 |---|---|---|---|
-| UFCalendar ICS | Premier pilote secondaire, calendrier d'événements et cartes | Perplexity rapporte deux flux ICS UFC/PFL valides, avec 17 événements UFC et 4 PFL dans l'échantillon testé. Aucun adaptateur n'a été identifié dans le code examiné. | Reproduire les tests, vérifier couverture et fraîcheur, interpréter UID/SEQUENCE/LAST-MODIFIED/statuts, parser les cartes, contrôler les règles d'accès et filtrer les organisations admissibles. |
-| Next Fight ICS | Deuxième source calendrier secondaire | Perplexity rapporte des flux ICS UFC/PFL valides et 12 événements UFC dans l'échantillon. Les descriptions sont du texte libre. Aucun adaptateur n'a été identifié dans le code examiné. | Vérifier couverture hors UFC/PFL, stabilité, parsing des combats et sections, changements et annulations, indépendance vis-à-vis d'UFCalendar. |
-| BoxeMag WordPress API | Enrichissement d'événements et possible remplacement du fallback Playwright de date | Le code actuel utilise déjà BoxeMag comme complément de date dans le chemin PFL. Perplexity rapporte que `/wp-json/wp/v2/evenement` renvoie des objets JSON et des champs événementiels. L'intégration générale de l'API n'est pas établie. | Résoudre les taxonomies d'organisation, examiner `event_fights`, tester le filtre MMA, vérifier pagination et champs, exclure les organisations multisports et comparer au fallback actuel. |
-| Fight Forensics | Enrichissement historique et statistique, plus tard | Perplexity rapporte un HTTP 401 sur `/api/v1/events` sans clé. L'obtention d'une clé et l'éligibilité du projet ne sont pas établies. | Clarifier les conditions d'accès et l'éligibilité ; ne pas contourner l'authentification. Définir les champs historiques utiles et leur provenance avant toute intégration. |
+| UFCalendar | API REST JSON annoncée avec offre gratuite limitée ; flux ICS également rapporté | Documentation publique consultée le 21 décembre 2026 ; quotas et conditions à revalider. Aucun adaptateur identifié dans le dépôt examiné. | Premier pilote, rapport uniquement. Comparer API et ICS sur couverture admissible, champs, fraîcheur, quota et droits. |
+| Next Fight | Flux ICS gratuits, par organisation et global ; aucune API REST JSON gratuite identifiée dans les recherches disponibles | Flux ICS rapportés accessibles sans compte. L'absence d'API REST publique n'est pas démontrée. | Après UFCalendar : confirmer couverture admissible, structure des cartes et changements/annulations. |
+| BoxeMag | API WordPress REST publique techniquement exposée (/wp-json/wp/v2/evenement) | L'existence d'un endpoint JSON ne démontre ni une offre développeur gratuite ni un droit de réutilisation automatisée. | Pas d'intégration générale avant autorisation expresse et résolution des taxonomies/relations de combats. Examiner séparément le complément de date PFL existant. |
+| Fight Forensics | API JSON en lecture seule (/api/v1), clé gratuite annoncée sur demande | Documentation consultée le 21 décembre 2026 ; ancien test Perplexity sans clé : HTTP 401, cohérent avec l'authentification documentée. Aucun test avec clé ni adaptateur établi. | Phase ultérieure pour historique/statistiques ; confirmer éligibilité et filtrer les organisations admissibles. |
 
-**Mode du premier pilote : rapport uniquement.** Le pilote UFCalendar peut produire un relevé local ou un rapport comparatif, mais ne doit effectuer aucune écriture Supabase ni publication. Toute extension de ce périmètre nécessitera une autorisation distincte. Cette restriction de pilote ne modifie pas la politique globale de publication progressive définie dans `AI_CONTEXT.md`.
+Les indications commerciales et techniques ci-dessus sont des résultats de recherche documentaire datés du 21 décembre 2026, pas une preuve de test indépendant complet ni une garantie de disponibilité future. Revalider quotas, tarifs, conditions et formats avant intégration.
 
-Les résultats chiffrés et les détails de réponse ci-dessus proviennent du rapport Perplexity du 21 décembre 2026 (tests annoncés entre 06h30 et 06h40, heure de Paris) ; ils n'ont pas tous été reproduits indépendamment. Le rapport indique que les calendriers comportent des UID et des métadonnées de mise à jour, mais les formats doivent être vérifiés à nouveau avant développement.
+**Pilote UFCalendar :** rapport uniquement, sans écriture Supabase ni publication. Cette limite reste spécifique au pilote et ne modifie pas la politique générale de publication progressive.
 
-### 16.2 Simplification des collectes officielles — pistes validées à étudier
+### 16.2 Simplification des collectes officielles — pistes et méthode
+
+Le détail opérationnel est dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md). La même règle de meilleure méthode s'applique aux sources officielles : API officielle gratuite adaptée en priorité, puis flux structuré, endpoint public autorisé, HTML direct et navigateur en dernier recours. Une méthode candidate n'est pas réputée disponible, stable ou autorisée du seul fait qu'elle répond ponctuellement.
 
 | Organisation | Méthode candidate | État / preuve disponible | Contrôle avant remplacement |
 |---|---|---|---|
-| UFC | Flux JSON CloudFront `/api/v3/event/live/{event_fmid}.json`, avec identifiant lu dans la page officielle | Piste issue de la lecture indépendante du code : la page officielle expose `drupalSettings.eventLiveStats.event_fmid`. Le flux candidat n'est pas documenté officiellement. | Comparer les événements et combats au collecteur actuel, tester événements sans flux, erreurs HTTP, structure JSON et changements de format. |
-| PFL | Appel direct HTTP à `/ajax/get_fight_card_component` avec `event_tag` et `is_mobile` | Le code actuel utilise Playwright et autorise cet appel POST dans le navigateur. Un test direct sans navigateur n'est pas établi. | Identifier les paramètres, en-têtes et éventuels cookies strictement nécessaires ; comparer le HTML et les cartes au résultat Playwright ; ne pas contourner de contrôle d'accès. |
-| ARES | Pages officielles de compétition via `?competition={id}`, parsing HTML direct | Les pages de compétition semblent présenter les cartes et résultats ; la voie de parsing spécialisée reste à tester. | Comparer listing, fiches et cartes ; tester plusieurs compétitions, pagination, événements incomplets et changements de structure. |
-| Hexagone MMA | API WordPress officielle | Perplexity rapporte que les types `hexagone-mma-event` et `combattant` sont visibles via l'API des types ; les champs détaillés ne sont pas encore établis. | Examiner les champs exposés, les relations événement/combattants, la pagination et la couverture ; comparer au parsing HTML actuel. |
+| UFC | JSON CloudFront /api/v3/event/live/{event_fmid}.json, identifiant lu dans la page officielle | Piste identifiée dans la lecture du code et de la page ; endpoint non documenté officiellement. | Tester présence, couverture, schéma, erreurs et correspondance complète avec le collecteur actuel. |
+| PFL | Appel HTTP direct à /ajax/get_fight_card_component avec event_tag et is_mobile | Appel utilisé dans le chemin Playwright ; appel autonome sans navigateur non établi. | Déterminer les paramètres strictement nécessaires et comparer les cartes au résultat Playwright sans contourner de contrôle d'accès. |
+| ARES | Pages officielles filtrées par ?competition={id} et parsing HTML direct | Piste d'extraction à tester ; couverture complète non établie. | Comparer listings, fiches, cartes et résultats sur plusieurs compétitions et cas limites. |
+| Hexagone MMA | API WordPress officielle | Types de contenu hexagone-mma-event et combattant rapportés comme visibles ; schéma des champs et relations à établir. | Examiner champs, relations, pagination et couverture ; comparer au collecteur existant. |
 
-Aucune de ces méthodes candidates ne doit remplacer le collecteur existant avant une comparaison documentée, des tests de non-régression et une autorisation distincte. Le but est de réduire la complexité et la dépendance au navigateur sans perdre de couverture ni de provenance.
+Aucune méthode candidate ne remplace le collecteur actuel avant comparaison documentée, tests de non-régression, retour arrière possible et autorisation explicite. Voir la fiche officielle pour les critères d'arrêt et le protocole de validation.
 
 ### 16.3 Autres observations du rapport Perplexity
 
