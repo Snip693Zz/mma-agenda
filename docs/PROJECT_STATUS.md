@@ -938,3 +938,23 @@ Le rapport Perplexity du 21 décembre (tests annoncés entre 06h30 et 06h40, heu
 4. Étudier séparément les quatre optimisations officielles (UFC, PFL, ARES, Hexagone), comparer leurs sorties au collecteur actuel et tester les erreurs, les changements de format et la couverture avant toute décision de remplacement.
 5. Reprendre la PR #119 en lecture seule : vérifier son diff et ses contrôles, puis examiner séparément l'exposition API et les permissions effectives de la fonction SQL concernée.
 6. Ne lancer aucune écriture Supabase, publication ou activation d'une nouvelle automatisation dans le cadre des pilotes sans autorisation explicite distincte.
+
+
+## 30. Mise à jour documentaire — méthode optimale de collecte et fiches dédiées (21 décembre 2026)
+
+### Décision durable précisée par le propriétaire
+
+Le propriétaire confirme que la recherche de la méthode de collecte la plus rapide, simple, fiable et maintenable doit être un réflexe permanent pour toutes les sources, officielles comme secondaires. Rechercher périodiquement les API gratuites adaptées, puis les flux structurés et accès directs autorisés, avant de recourir à l'extraction HTML ou au navigateur. Comparer systématiquement couverture, fraîcheur, qualité, stabilité, quotas, coût total, conditions d'utilisation, droits de stockage/réutilisation et facilité de maintenance. Une API n'est pas automatiquement préférable si elle est moins complète, moins fiable ou juridiquement inadaptée.
+
+Aucun collecteur existant ne doit être remplacé sans comparaison documentée, tests de non-régression, retour arrière possible et autorisation explicite. Cette règle ne permet aucun contournement de protections ou de conditions d'accès.
+
+### Documents ajoutés dans la présente PR
+
+- docs/CHANTIER_SOURCES_OFFICIELLES.md : méthode d'évaluation et pistes UFC, PFL, ARES et Hexagone MMA.
+- docs/CHANTIER_SOURCES_SECONDAIRES.md : stratégie API-first, UFCalendar, Next Fight, BoxeMag et Fight Forensics, quotas/conditions rapportés et pilote UFCalendar en mode rapport uniquement.
+
+Les résultats commerciaux, quotas et conditions de fournisseurs sont datés du 21 décembre 2026 et doivent être revalidés avant intégration. Ils ne constituent pas une preuve de test authentifié complet ou de disponibilité durable.
+
+### Portée de la mission
+
+Mise à jour documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. La PR est laissée ouverte et non fusionnée pour revue.
