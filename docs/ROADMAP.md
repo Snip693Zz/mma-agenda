@@ -2,7 +2,7 @@
 
 État documentaire au 21 décembre 2026. `main` est la référence pour ce qui est intégré. Une PR ouverte, un test de source ponctuel, une migration enregistrée, un workflow configuré ou des tests CI réussis ne prouvent pas à eux seuls une publication métier de bout en bout.
 
-Le point de reprise détaillé et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'organisation de la collaboration dans [AI_COLLABORATION.md](AI_COLLABORATION.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
+Le point de reprise détaillé et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'organisation de la collaboration dans [AI_COLLABORATION.md](AI_COLLABORATION.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), les méthodes détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
 
 ## État vérifié au 21 décembre 2026
 
@@ -13,6 +13,8 @@ Le point de reprise détaillé et les preuves datées sont dans [PROJECT_STATUS.
 - Le rapport Perplexity du 21 décembre décrit des tests ponctuels de calendriers ICS et de l'API BoxeMag. Ces résultats restent attribués à Perplexity tant qu'ils ne sont pas reproduits indépendamment.
 
 ## Priorités de travail
+
+**Principe transversal :** vérifier systématiquement la méthode de collecte la plus rapide, simple, fiable et maintenable pour chaque source officielle ou secondaire. Rechercher une API gratuite adaptée, puis les flux structurés et accès directs autorisés avant de recourir à l'extraction HTML ou au navigateur. Comparer couverture, fraîcheur, stabilité, quotas, conditions d'utilisation et coût nul ; ne remplacer aucun collecteur sans tests et autorisation. Voir les fiches [sources officielles](CHANTIER_SOURCES_OFFICIELLES.md) et [sources secondaires](CHANTIER_SOURCES_SECONDAIRES.md).
 
 1. **Piloter l'intégration de sources secondaires, en commençant par UFCalendar ICS.** Démarrer en mode rapport uniquement, sans écriture Supabase ni publication. Vérifier la couverture, les formats, la fraîcheur, les doublons, les divergences, les conditions d'accès et le filtre strict des organisations exclusivement MMA. Conserver chaque observation comme secondaire ; ne pas modifier la politique générale de publication progressive.
 2. **Étendre ensuite les sources secondaires par étapes.** Évaluer Next Fight ICS après le pilote UFCalendar, puis l'API WordPress BoxeMag (notamment le filtre de discipline, la résolution des taxonomies et l'extraction des combats). Étudier Fight Forensics plus tard pour l'enrichissement historique/statistique, après clarification de ses conditions d'accès et de l'éligibilité du projet.
