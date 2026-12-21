@@ -891,3 +891,50 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 3. Auditer ensuite les exécutions quotidiennes, les publications et les exports de secours, puis la couverture ARES/Hexagone et la qualité des données.
 4. Poursuivre les chantiers d'architecture : registre canonique des combattants, provenance par champ, permissions et comparaison du contenu des migrations historiques.
 5. Conserver `AI_CONTEXT.md` sans modification : aucune nouvelle règle durable n'a été décidée pendant cette mission.
+
+
+## 29. Décisions et nouveaux chantiers prioritaires — état au 21 décembre 2026
+
+### Référence GitHub vérifiée
+
+- `main` a été relu directement au commit `c322ac85fef27350529687e82ae2345fee960220`, issu de la fusion de la PR #109 le 21 décembre 2026 à 02:34 UTC.
+- La PR #109 — publisher applicatif PFL et publication atomique des positions — est intégrée à `main`. Les anciennes sections qui la décrivent comme ouverte sont des relevés historiques.
+- La seule PR ouverte retournée par le contrôle effectué pour cette mise à jour est la **PR #119**, en brouillon et non fusionnée : retrait de l'affichage public des anciens rapports PFL. Elle ne modifie pas les permissions SQL de la fonction de rapport.
+- La présente actualisation documentaire est préparée sur une branche dédiée à partir de ce commit ; elle reste soumise à revue dans sa PR et n'est pas fusionnée.
+
+### Décisions durables du propriétaire
+
+- Le projet ne retient que les organisations exclusivement consacrées au MMA. Les organisations multisports de combat sont exclues, même si elles organisent des événements MMA (ex. ONE Championship, BKFC et RIZIN).
+- Deux chantiers deviennent prioritaires :
+  1. **Nouvelles sources secondaires** : UFCalendar ICS en premier pilote, Next Fight ICS ensuite, API WordPress BoxeMag après vérification, puis Fight Forensics pour un enrichissement historique/statistique.
+  2. **Simplification des collectes officielles** : UFC JSON CloudFront, appel AJAX PFL sans navigateur, pages ARES par compétition, API WordPress Hexagone MMA.
+- Le pilote UFCalendar commence en mode rapport uniquement : aucune écriture Supabase ni publication. Cette limite est propre au pilote et ne modifie pas la politique générale de publication progressive des sources secondaires définie dans `AI_CONTEXT.md`.
+- Une méthode officielle candidate ne remplace pas le collecteur existant avant comparaison, tests et autorisation distincte. Aucune nouvelle source ne doit être présentée comme intégrée tant qu'un adaptateur n'est pas réellement présent sur `main`.
+- Les organisations multisports sont exclues au niveau de l'organisation, y compris lorsque la source secondaire est généraliste.
+
+### État des sources — éléments rapportés par Perplexity, non revérifiés indépendamment ici
+
+Le rapport Perplexity du 21 décembre (tests annoncés entre 06h30 et 06h40, heure de Paris) rapporte les observations suivantes. Elles sont consignées comme pistes de travail et non comme preuves d'intégration ou de disponibilité durable :
+
+- **UFCalendar** : deux calendriers ICS auraient répondu, avec 17 événements UFC et 4 PFL dans l'échantillon. Le rapport décrit des UID, dates de modification, statuts, lieux, cartes et résultats dans les descriptions. La couverture complète, la stabilité et les conditions d'utilisation restent à contrôler.
+- **Next Fight** : les calendriers ICS UFC et PFL auraient répondu ; 12 événements UFC auraient été présents dans l'échantillon. Les descriptions contiennent du texte libre et nécessitent une extraction prudente. La couverture d'autres organisations n'est pas établie.
+- **BoxeMag** : l'API WordPress `/wp-json/wp/v2/evenement` aurait renvoyé du JSON avec des champs de date, d'organisation, de pays, de combats, d'annulation et de mise à jour. Les identifiants de taxonomie ne sont pas résolus, le contenu de `event_fights` n'a pas été analysé et le filtre de discipline MMA n'est pas démontré.
+- **Fight Forensics** : `/api/v1/events` aurait répondu 401 sans clé. Les conditions d'obtention d'une clé et l'éligibilité du projet ne sont pas établies ; la source est envisagée plus tard pour l'historique et les statistiques.
+- **PFL** : `pflmma.com/events` aurait renvoyé HTTP 500 pendant le test rapporté. Le rapport ne contient pas d'analyse de journaux permettant d'en établir la cause.
+- Perplexity indique n'avoir effectué aucune modification GitHub ou Supabase pendant ces tests. Cette déclaration n'a pas fait l'objet d'un contrôle indépendant des opérations de son environnement.
+
+### État des intégrations établi par la lecture du dépôt
+
+- Au commit de référence, BoxeMag est utilisé dans le code comme complément de date dans le chemin de découverte PFL ; cela ne prouve pas l'intégration générale de son API WordPress.
+- Aucun adaptateur UFCalendar, Next Fight ou Fight Forensics n'a été identifié dans le code examiné.
+- Les méthodes UFC JSON CloudFront, PFL AJAX direct, ARES par page de compétition et API WordPress Hexagone restent des pistes d'optimisation, pas des remplacements livrés.
+- Aucun nouveau schéma Supabase, aucune migration, aucune table et aucune voie de publication ne sont autorisés ou réalisés par ces décisions documentaires.
+
+### Point de reprise
+
+1. Définir et réaliser le pilote UFCalendar en mode rapport uniquement, après vérification de la couverture, des formats, de l'admissibilité des organisations et des règles d'accès.
+2. Évaluer ensuite Next Fight ICS, puis BoxeMag WordPress API ; garder Fight Forensics en phase ultérieure et sous réserve de ses conditions d'accès.
+3. Pour chaque source secondaire, mesurer les événements couverts, les champs réellement exploitables, les doublons, les divergences et l'indépendance vis-à-vis des autres sources. Conserver la provenance et le statut secondaire.
+4. Étudier séparément les quatre optimisations officielles (UFC, PFL, ARES, Hexagone), comparer leurs sorties au collecteur actuel et tester les erreurs, les changements de format et la couverture avant toute décision de remplacement.
+5. Reprendre la PR #119 en lecture seule : vérifier son diff et ses contrôles, puis examiner séparément l'exposition API et les permissions effectives de la fonction SQL concernée.
+6. Ne lancer aucune écriture Supabase, publication ou activation d'une nouvelle automatisation dans le cadre des pilotes sans autorisation explicite distincte.

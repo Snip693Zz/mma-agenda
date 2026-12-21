@@ -1,34 +1,44 @@
 # Feuille de route
 
-État documentaire au 20 décembre 2026. `main` est la référence pour ce qui est intégré. Une PR ouverte, une migration enregistrée, un workflow configuré ou des tests CI réussis ne prouvent pas à eux seuls une publication métier de bout en bout.
+État documentaire au 21 décembre 2026. `main` est la référence pour ce qui est intégré. Une PR ouverte, un test de source ponctuel, une migration enregistrée, un workflow configuré ou des tests CI réussis ne prouvent pas à eux seuls une publication métier de bout en bout.
 
 Le point de reprise détaillé et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'organisation de la collaboration dans [AI_COLLABORATION.md](AI_COLLABORATION.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
 
-## État vérifié au 20 décembre 2026
+## État vérifié au 21 décembre 2026
 
-- `main` : commit `62f0bf855a3076a73e0fd5cedb785629e936ed23`, issu de la fusion de la PR #132.
-- Les PR #127, #128, #129, #130, #131 et #132 sont fusionnées.
-- La migration PFL `20261219235512_pfl_position_reconciliation_v1.sql`, ajoutée par #128, est présente dans l'historique des migrations du projet Supabase de production.
-- Le workflow manuel de réparation de l'historique, run `50580351112`, est terminé avec succès. Les étapes de contrôle, de retrait de l'entrée incorrecte, d'enregistrement de la version réelle et de contrôle final ont réussi.
-- La publication PFL n'est pas déclarée activée. La valeur de `PFL_POSITION_PUBLISH` n'a pas été lue ; ne pas conclure à son état.
-- Deux PR applicatives restent ouvertes, toutes deux en brouillon : #109 et #119. La PR documentaire #133 porte cette actualisation et reste ouverte en brouillon pour revue.
+- `main` : commit `c322ac85fef27350529687e82ae2345fee960220`, issu de la fusion de la PR #109.
+- La PR #109 est intégrée. La seule PR ouverte retournée par le contrôle effectué pour cette actualisation est la #119, en brouillon et non fusionnée.
+- La PR #119 retire l'affichage public des rapports PFL obsolètes, mais ne modifie pas les permissions SQL de la fonction de rapport.
+- Les nouveaux tests de sources secondaires et les méthodes candidates de simplification officielle sont des pistes documentées ; aucun adaptateur UFCalendar, Next Fight ou Fight Forensics n'a été identifié sur le commit de référence.
+- Le rapport Perplexity du 21 décembre décrit des tests ponctuels de calendriers ICS et de l'API BoxeMag. Ces résultats restent attribués à Perplexity tant qu'ils ne sont pas reproduits indépendamment.
 
 ## Priorités de travail
 
-1. **Reprendre la PR #109 — publisher applicatif PFL.** Faire une revue indépendante du diff complet sur le `main` courant. La branche est divergente, avec 62 commits en avance et 8 en retard, et sa base commune est `1498e253`. Examiner les changements déjà intégrés par #128, les dépendances entre le publisher Python et la migration désormais présente, les tests et les garde-fous. Ne pas synchroniser, fusionner ou activer la publication avant revue et autorisations distinctes.
-2. **Reprendre la PR #119 — rapports PFL.** Revoir son diff et ses contrôles sur le `main` courant (branche divergente : 1 commit en avance, 13 en retard). Analyser séparément les droits effectifs de `pfl_reconciliation_reports_v1()` : le retrait de l'interface ne retire pas l'accès API direct. Ne pas modifier les permissions sans décision explicite.
-3. **Auditer les automatisations de bout en bout.** Vérifier les déclencheurs planifiés, les exécutions réelles, les publications journalisées et les données effectivement servies sur le site. Contrôler les interactions entre workflows, les arrêts après résultats incertains et la fraîcheur de `mma-data.json`.
-4. **Compléter la couverture des organisations.** Établir précisément la chaîne quotidienne de collecte, qualification, publication et export pour UFC, PFL, ARES et Hexagone. Priorité aux voies ARES et Hexagone dont la couverture quotidienne complète reste à démontrer.
-5. **Améliorer la qualité des données.** Auditer événements, cartes, combats, dates, horaires, identités, doublons, palmarès de substitution et propositions expirées. Conserver la provenance et le niveau de fiabilité champ par champ ; ne jamais déduire une information non publiée.
-6. **Poursuivre les chantiers d'architecture et de sécurité.** Reprendre le registre canonique des combattants, la provenance par champ, les permissions Supabase, la comparaison du contenu des migrations historiques et les tests de concurrence. La concordance des noms et versions des migrations ne prouve pas l'identité de leur contenu.
+1. **Piloter l'intégration de sources secondaires, en commençant par UFCalendar ICS.** Démarrer en mode rapport uniquement, sans écriture Supabase ni publication. Vérifier la couverture, les formats, la fraîcheur, les doublons, les divergences, les conditions d'accès et le filtre strict des organisations exclusivement MMA. Conserver chaque observation comme secondaire ; ne pas modifier la politique générale de publication progressive.
+2. **Étendre ensuite les sources secondaires par étapes.** Évaluer Next Fight ICS après le pilote UFCalendar, puis l'API WordPress BoxeMag (notamment le filtre de discipline, la résolution des taxonomies et l'extraction des combats). Étudier Fight Forensics plus tard pour l'enrichissement historique/statistique, après clarification de ses conditions d'accès et de l'éligibilité du projet.
+3. **Simplifier les collectes officielles sans remplacer prématurément les méthodes actuelles.**
+   - UFC : étudier le flux JSON CloudFront lié à l'identifiant d'événement présent dans la page officielle.
+   - PFL : tester l'appel AJAX de carte directement en HTTP, sans navigateur, avec les paramètres et preuves nécessaires.
+   - ARES : analyser les pages officielles filtrées par compétition (`?competition=`) et tester une extraction HTML directe.
+   - Hexagone MMA : examiner l'API WordPress officielle et les champs réellement exposés.
+   Pour chaque méthode, comparer couverture et données au collecteur existant, ajouter des tests de non-régression et conserver un retour arrière possible avant toute proposition de remplacement.
+4. **Reprendre la PR #119.** Revoir son diff et ses contrôles sur le `main` courant. Examiner séparément les droits effectifs de la fonction SQL de rapports PFL : le retrait de l'interface ne retire pas l'accès API direct. Ne pas modifier les permissions sans décision explicite.
+5. **Auditer les automatisations de bout en bout.** Vérifier les déclencheurs planifiés, les exécutions réelles, les publications journalisées et les données effectivement servies sur le site. Contrôler les interactions entre workflows, les arrêts après résultats incertains et la fraîcheur de `mma-data.json`.
+6. **Améliorer la qualité et la couverture des données.** Auditer événements, cartes, combats, dates, horaires, identités, doublons, palmarès de substitution et propositions expirées. Conserver la provenance et le niveau de fiabilité champ par champ ; ne jamais déduire une information non publiée.
+7. **Poursuivre les chantiers d'architecture et de sécurité.** Reprendre le registre canonique des combattants, la provenance par champ, les permissions Supabase, la comparaison du contenu des migrations historiques et les tests de concurrence.
 
 ## Garde-fous de pilotage
 
+- Seules les organisations exclusivement consacrées au MMA sont admissibles. Exclure les organisations multisports de combat, même lorsqu'elles organisent des combats MMA.
+- Une source secondaire généraliste peut être consultée, mais les événements d'organisations exclues ne doivent pas entrer dans MMA Agenda.
+- Le pilote UFCalendar est en mode rapport uniquement. Aucune écriture Supabase ni publication n'est comprise dans ce périmètre.
+- La limite du pilote n'annule pas la politique générale de publication progressive des sources secondaires déjà décidée.
 - La fusion d'une PR, l'application d'une migration en production et l'activation d'une politique ou d'une variable de publication sont des décisions distinctes.
 - Ne pas considérer une migration présente dans l'historique Supabase comme une preuve de publication applicative effective.
 - Ne pas déduire l'état d'une variable GitHub Actions de son nom, du code ou du résultat d'un workflow. Vérifier son état sans exposer sa valeur uniquement si cela devient nécessaire et autorisé.
 - Commencer les audits en lecture seule. Définir avant chaque mission son objectif, son périmètre, ses risques, ses vérifications attendues et ses critères d'arrêt.
 - Préserver les données existantes en cas d'incertitude ; privilégier des changements limités, testables et réversibles.
+- N'introduire aucun service payant, abonnement, API payante ou crédit supplémentaire sans décision expresse.
 
 ## Repères historiques
 
