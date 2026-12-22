@@ -1,5 +1,19 @@
 # Gestion des sources et réconciliation multi-sources
 
+## RÈGLE MÉTIER PRIORITAIRE — ENRICHISSEMENT ET AFFICHAGE
+
+**Décision du propriétaire du 22 décembre 2026.** Cette règle complète et prévaut sur toute formulation générale ou antérieure incompatible de ce référentiel.
+
+- Tous les champs sont traités indépendamment : événement, titre, date, lieu, salle, horaires, cartes, sections, combats, positions, combattants, palmarès, statistiques, résultats, etc.
+- Pour chaque champ, rechercher d'abord la source officielle pertinente ; si la donnée manque ou n'est pas exploitable, utiliser la meilleure source secondaire admissible selon sa fiabilité pour ce champ. Conserver provenance, niveau de fiabilité et historique propres à chaque champ.
+- Une donnée secondaire exploitable peut être affichée avec son indication de provenance/fiabilité. Une donnée officielle pertinente et actuelle remplace automatiquement la valeur secondaire du même champ, sans requalifier ni écraser les autres champs.
+- **Un événement n'est visible dans le calendrier public que s'il possède un titre exploitable ET une date exploitable.** Ces deux valeurs peuvent être officielles ou provenir de sources secondaires admissibles. Si l'une manque, l'événement reste suivi en interne et n'est pas affiché dans le calendrier.
+- Une fois titre et date disponibles, l'absence des autres informations ne bloque pas à elle seule l'affichage. Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.
+- Cette condition titre + date vise l'événement dans le calendrier, pas les critères de visibilité des fiches de combattants ou d'autres entités.
+
+---
+
+
 Dernière vérification documentaire : 19 décembre 2026. Référence du code audité : `main` au commit `421951961ee9816f8f4a1d0a90b2ad547a9e9255`. Compléments : audit des workflows et journaux GitHub Actions du 19 décembre ; relevé Supabase agrégé communiqué par Perplexity, non intégralement revérifié indépendamment.
 
 Ce document est le référentiel détaillé de la gestion des sources de MMA Agenda. Il complète [AI_CONTEXT.md](AI_CONTEXT.md), qui contient les règles durables du propriétaire, et [PROJECT_STATUS.md](PROJECT_STATUS.md), qui décrit l'état réel et le point de reprise. Il distingue systématiquement les capacités observées dans le code, les usages historiques, les pistes envisagées et l'architecture cible.
@@ -172,7 +186,18 @@ Les règles détaillées d'identité PFL et les limites de normalisation sont do
 
 La fiabilité et l'admissibilité à la publication sont deux décisions distinctes.
 
-- Une information officielle, confirmée ou secondaire reconnue peut avoir vocation à être publiée avec sa qualification explicite, conformément à `AI_CONTEXT.md`.
+**Application opérationnelle de la règle prioritaire ci-dessus :**
+
+- Appliquer le processus de collecte, de résolution, de qualification et de remplacement indépendamment à chaque champ, pour les événements, cartes, sections, combats, combattants, palmarès, statistiques et résultats.
+- Interroger d'abord la source officielle pertinente pour le champ. En son absence, retenir la meilleure observation issue d'une source secondaire admissible, en tenant compte de la fiabilité propre à ce champ, de la fraîcheur, de l'indépendance et de la preuve disponible.
+- Conserver provenance, niveau de fiabilité et historique au niveau du champ. Une valeur officielle ne requalifie jamais les autres champs par contagion.
+- Une valeur secondaire exploitable peut être publiée avec son marqueur explicite. Une valeur officielle ultérieure remplace automatiquement la valeur secondaire correspondante ; elle ne modifie aucun autre champ qu'elle ne documente pas.
+- Pour l'affichage d'un événement dans le calendrier public, le titre et la date sont les deux seuls champs de contenu obligatoires. Ils peuvent chacun être officiels ou secondaires admissibles. Si l'un des deux manque, l'événement reste suivi en interne et n'est pas affiché publiquement. Cette condition prévaut sur les formulations générales des sections suivantes.
+- Dès que le titre et la date sont exploitables, les autres champs manquants ne bloquent pas à eux seuls l'affichage de l'événement. Ils restent inconnus jusqu'à obtention d'une observation exploitable. Les contrôles d'identité, de cohérence et d'intégrité demeurent obligatoires.
+- Cette condition d'affichage concerne les événements du calendrier ; les critères de visibilité des fiches de combattants ou d'autres entités ne sont pas redéfinis ici.
+
+
+- Une information officielle, confirmée ou secondaire reconnue peut avoir vocation à être publiée avec sa qualification explicite, conformément à `AI_CONTEXT.md` et sous réserve des conditions minimales applicables à l'entité : pour un événement du calendrier, titre et date exploitables.
 - Une information manquante (par exemple section inconnue) ne doit pas être inventée. Si le produit et le schéma le permettent, elle peut être publiée avec un état « à confirmer » ou « répartition à confirmer ».
 - Une contradiction de contenu doit être conservée et rendue visible dans la qualification appropriée ; elle ne doit pas être maquillée en confirmation.
 - Les contrôles d'intégrité (doublon, collision, identité impossible à rapprocher de façon sûre, écriture concurrente non maîtrisée, preuve invalide) restent distincts et peuvent bloquer l'écriture concernée.
@@ -189,7 +214,7 @@ La cible doit pouvoir :
 - détecter une nouvelle annonce, une modification, un report, une annulation ou un résultat ;
 - comparer une observation à la dernière valeur connue du même champ ;
 - mettre à jour une proposition encore admissible et non décidée plutôt que créer indéfiniment des propositions équivalentes ;
-- ne jamais écraser une décision publiée, rejetée ou bloquée par une simple collecte ;
+- ne jamais écraser une décision publiée, rejetée ou bloquée par une simple collecte. Cette protection des décisions et de leur historique n'empêche pas la résolution automatique de la valeur courante d'un champ selon les règles de priorité : une information officielle pertinente et actuelle peut remplacer la valeur secondaire de ce champ, après les contrôles requis. Le remplacement doit conserver l'ancienne valeur, sa provenance et la trace de la décision ; il ne doit pas réécrire ou effacer rétroactivement une décision historique publiée, rejetée ou bloquée ;
 - conserver la valeur précédente, la nouvelle valeur, les sources et la raison du changement ;
 - éviter les oscillations lorsque deux sources changent à des moments différents ;
 - réessayer automatiquement les erreurs temporaires et les données manquantes ;

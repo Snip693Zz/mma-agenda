@@ -1,5 +1,12 @@
 # État du projet MMA Agenda
 
+## Décision métier prioritaire — publication progressive (22 décembre 2026)
+
+Pour le calendrier public, **un événement doit obligatoirement avoir un titre exploitable ET une date exploitable**. Chacun peut provenir de la source officielle ou, si elle manque, de la meilleure source secondaire admissible. Si l'un des deux manque, l'événement reste suivi en interne et n'est pas affiché. Tous les autres champs (lieu, horaires, salle, cartes, combats, combattants, palmarès, statistiques, résultats, etc.) sont enrichis indépendamment et ne bloquent pas à eux seuls l'affichage. Chaque champ conserve sa provenance, son niveau de fiabilité et son historique ; une information officielle ultérieure remplace uniquement le champ secondaire correspondant. Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.
+
+Cette décision a été formalisée dans la PR documentaire #137 du 22 décembre 2026 ; l'état de son intégration à `main` est établi par l'historique GitHub et le commit de fusion. Voir [AI_CONTEXT.md](AI_CONTEXT.md) pour la règle durable complète et [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) pour son application opérationnelle.
+
+
 Ce fichier est la référence de l'avancement et du point de reprise. Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md). Les travaux de fond sont détaillés dans la [feuille de route](ROADMAP.md).
 
 ## Comment lire ce fichier
@@ -433,7 +440,7 @@ Prochaines étapes proposées :
 
 ## 18. Décision métier — publication progressive des événements (15 décembre 2026)
 
-Le propriétaire a validé le 15 décembre 2026 la publication progressive comme règle métier prioritaire. Un événement suffisamment crédible peut être publié sans confirmation officielle préalable. La confiance dans son existence et la fiabilité de chacune de ses informations sont évaluées séparément. La règle durable figure dans [AI_CONTEXT.md](AI_CONTEXT.md), section 4, et guide les futures décisions d'architecture, de développement et d'évolution de la base.
+Le propriétaire a validé le 15 décembre 2026 la publication progressive comme règle métier prioritaire : un événement suffisamment crédible peut être publié sans confirmation officielle préalable, et la confiance dans son existence est distincte de la fiabilité de ses champs. **Précision prioritaire du 22 décembre 2026 : pour être affiché dans le calendrier public, l'événement doit aussi avoir un titre et une date exploitables, officiels ou secondaires admissibles.** Les autres champs restent enrichissables indépendamment. Voir la règle prioritaire placée en tête de ce document et dans [AI_CONTEXT.md](AI_CONTEXT.md).
 
 Une étude préparatoire en lecture seule a examiné le rapprochement multi-sources. Elle ne constitue ni une architecture technique validée ni une mise en œuvre. Aucune modification du code, des workflows ou de Supabase n'a été effectuée dans le cadre de cette étude.
 
@@ -551,7 +558,7 @@ Le propriétaire a indiqué que `PFL_UPDATE_PUBLISH=true` a été ajouté le 18 
 
 Pendant la phase de test, le propriétaire privilégie la publication et l'actualisation des informations plutôt que le blocage en attente d'une certitude parfaite. Les erreurs temporaires de contenu — événements, dates, lieux, cartes, combats et rattachements combat/événement — sont acceptées si elles peuvent être repérées et corrigées progressivement.
 
-Lorsqu'un doute existe sur le rattachement d'un combat à un événement, le système doit consulter les autres sources disponibles. Si une autre source inscrit le combat à cet événement, le rapprochement est accepté. Si les sources ne permettent pas de trancher ou se contredisent, le doute doit rester visible dans la provenance et le niveau de fiabilité ; il ne bloque pas à lui seul la publication pendant cette phase de test. Une information éventuellement erronée pourra être corrigée à la collecte suivante.
+Lorsqu'un doute existe sur le rattachement d'un combat à un événement, le système doit consulter les autres sources disponibles. Si une autre source inscrit le combat à cet événement, le rapprochement est accepté. Si les sources ne permettent pas de trancher ou se contredisent, le doute doit rester visible dans la provenance et le niveau de fiabilité ; il ne bloque pas à lui seul la publication du champ pendant cette phase de test, **sous réserve que l'événement satisfasse les prérequis titre + date pour son affichage dans le calendrier public**. Une information éventuellement erronée pourra être corrigée à la collecte suivante.
 
 Cette tolérance ne concerne pas l'intégrité technique : corruption, perte de données, écritures incohérentes, doublons techniques non maîtrisés, perte d'historique ou opérations partielles difficiles à réparer restent des risques à prévenir. Elle ne constitue pas non plus une autorisation de fusionner une PR, d'appliquer une migration, de modifier les workflows, les variables, les permissions ou les données de production.
 
@@ -999,3 +1006,24 @@ Mise à jour documentaire uniquement : aucun code, workflow, secret, paramètre 
 - Prochain contrôle pertinent : reprendre en lecture seule les droits effectifs de `pfl_reconciliation_reports_v1()`, distinguer son exposition API de son ancien affichage dans le site, puis présenter les options et leurs conséquences avant toute modification.
 - La fusion de la PR #109 a intégré le publisher applicatif PFL, mais ne prouve toujours pas que la publication PFL est activée en production. Ne pas déduire l'état de `PFL_POSITION_PUBLISH` de la présence du code ou de la migration.
 - Les chantiers prioritaires sur les sources secondaires et la simplification des collecteurs officiels restent ceux décrits dans les sections 29 et 30 et dans les fiches dédiées.
+
+
+## 32. Décision métier — enrichissement universel champ par champ et conditions d'affichage (22 décembre 2026)
+
+### Décision du propriétaire
+
+La publication progressive est explicitement étendue à toutes les catégories d'informations de MMA Agenda : événements, dates, lieux, salles, horaires, cartes, sections, combats, positions, combattants, palmarès, statistiques, résultats et autres champs pertinents.
+
+- Chaque champ est recherché d'abord auprès de la source officielle pertinente. Si la donnée officielle manque ou n'est pas exploitable, les sources secondaires admissibles sont consultées et la meilleure observation disponible est retenue selon sa fiabilité pour ce champ, sa fraîcheur, son indépendance et la qualité de sa preuve.
+- Chaque champ conserve sa propre provenance, son niveau de fiabilité et son historique. La confirmation ou le caractère officiel d'un champ ne se propage pas aux autres.
+- Une donnée secondaire exploitable peut être publiée avec une indication claire de sa provenance et de sa fiabilité. Une donnée officielle ultérieure remplace automatiquement la valeur secondaire du même champ, sans écraser les autres champs non documentés.
+- **Un événement n'est visible dans le calendrier public que s'il possède un titre exploitable et une date exploitable.** Ces deux champs peuvent provenir d'une source officielle ou, à défaut, d'une source secondaire admissible.
+- Si le titre ou la date manque dans toutes les sources, l'événement reste conservé dans le suivi interne et n'est pas affiché dans le calendrier public.
+- Une fois le titre et la date exploitables, les autres champs manquants (lieu, horaires, salle, carte, combats, combattants, palmarès, statistiques, résultats, etc.) ne bloquent pas à eux seuls l'affichage. Ils restent inconnus jusqu'à leur enrichissement. Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.
+- Cette condition titre + date concerne l'événement dans le calendrier public ; elle ne définit pas les critères de visibilité des fiches combattants ou d'autres entités.
+
+### Portée et état de mise en œuvre
+
+Cette décision est intégrée à la documentation de référence dans la présente PR. Elle définit le comportement cible et les exigences pour les prochaines évolutions ; elle ne prouve pas que le code, le schéma Supabase, les collecteurs ou l'interface appliquent déjà toutes ces règles.
+
+Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Le commit de départ vérifié sur main était b18eef31a4063e8e9446720f9798bf635fd3e0e6, après la fusion de la PR #136. Au moment de la rédaction initiale de cette section, le 22 décembre 2026, la PR documentaire #137 était ouverte pour revue et non fusionnée.
