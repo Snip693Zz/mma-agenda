@@ -100,6 +100,7 @@ for (const mode of ['valide', 'refuse', 'incoherent', 'vide', 'pagination']) {
       return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', 'content-range': `${part.length ? offset + '-' + (offset + part.length - 1) : '*'}/${rows.length}` }, body: JSON.stringify(part) });
     });
     await page.goto(base);
+    await expect(page.locator('#pflReports')).toHaveCount(0);
     await page.addScriptTag({ url: base + '/supabase-sync.js' });
     const result = await page.evaluate(() => window.mmaSupabaseSync);
     const success = ['valide', 'pagination'].includes(mode);
@@ -121,7 +122,7 @@ for (const mode of ['valide', 'refuse', 'incoherent', 'vide', 'pagination']) {
       await expect(page.locator('#eventList')).not.toContainText('TEST SUPABASE');
     }
     expect(requests.length).toBeGreaterThanOrEqual(mode === 'pagination' ? 5 : 4);
-    expect(requests.every(r => r.method === 'GET' || (r.method === 'POST' && r.table === 'pfl_reconciliation_reports_v1'))).toBe(true);
+    expect(requests.every(r => r.method === 'GET')).toBe(true);
     expect(errors).toEqual([]);
   });
 }
