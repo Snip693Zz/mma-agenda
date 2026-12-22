@@ -440,7 +440,7 @@ Prochaines étapes proposées :
 
 ## 18. Décision métier — publication progressive des événements (15 décembre 2026)
 
-Le propriétaire a validé le 15 décembre 2026 la publication progressive comme règle métier prioritaire. Un événement suffisamment crédible peut être publié sans confirmation officielle préalable. La confiance dans son existence et la fiabilité de chacune de ses informations sont évaluées séparément. La règle durable figure dans [AI_CONTEXT.md](AI_CONTEXT.md), section 4, et guide les futures décisions d'architecture, de développement et d'évolution de la base.
+Le propriétaire a validé le 15 décembre 2026 la publication progressive comme règle métier prioritaire : un événement suffisamment crédible peut être publié sans confirmation officielle préalable, et la confiance dans son existence est distincte de la fiabilité de ses champs. **Précision prioritaire du 22 décembre 2026 : pour être affiché dans le calendrier public, l'événement doit aussi avoir un titre et une date exploitables, officiels ou secondaires admissibles.** Les autres champs restent enrichissables indépendamment. Voir la règle prioritaire placée en tête de ce document et dans [AI_CONTEXT.md](AI_CONTEXT.md).
 
 Une étude préparatoire en lecture seule a examiné le rapprochement multi-sources. Elle ne constitue ni une architecture technique validée ni une mise en œuvre. Aucune modification du code, des workflows ou de Supabase n'a été effectuée dans le cadre de cette étude.
 
@@ -558,7 +558,7 @@ Le propriétaire a indiqué que `PFL_UPDATE_PUBLISH=true` a été ajouté le 18 
 
 Pendant la phase de test, le propriétaire privilégie la publication et l'actualisation des informations plutôt que le blocage en attente d'une certitude parfaite. Les erreurs temporaires de contenu — événements, dates, lieux, cartes, combats et rattachements combat/événement — sont acceptées si elles peuvent être repérées et corrigées progressivement.
 
-Lorsqu'un doute existe sur le rattachement d'un combat à un événement, le système doit consulter les autres sources disponibles. Si une autre source inscrit le combat à cet événement, le rapprochement est accepté. Si les sources ne permettent pas de trancher ou se contredisent, le doute doit rester visible dans la provenance et le niveau de fiabilité ; il ne bloque pas à lui seul la publication pendant cette phase de test. Une information éventuellement erronée pourra être corrigée à la collecte suivante.
+Lorsqu'un doute existe sur le rattachement d'un combat à un événement, le système doit consulter les autres sources disponibles. Si une autre source inscrit le combat à cet événement, le rapprochement est accepté. Si les sources ne permettent pas de trancher ou se contredisent, le doute doit rester visible dans la provenance et le niveau de fiabilité ; il ne bloque pas à lui seul la publication du champ pendant cette phase de test, **sous réserve que l'événement satisfasse les prérequis titre + date pour son affichage dans le calendrier public**. Une information éventuellement erronée pourra être corrigée à la collecte suivante.
 
 Cette tolérance ne concerne pas l'intégrité technique : corruption, perte de données, écritures incohérentes, doublons techniques non maîtrisés, perte d'historique ou opérations partielles difficiles à réparer restent des risques à prévenir. Elle ne constitue pas non plus une autorisation de fusionner une PR, d'appliquer une migration, de modifier les workflows, les variables, les permissions ou les données de production.
 
