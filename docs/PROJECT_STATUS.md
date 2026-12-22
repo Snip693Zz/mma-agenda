@@ -999,3 +999,24 @@ Mise à jour documentaire uniquement : aucun code, workflow, secret, paramètre 
 - Prochain contrôle pertinent : reprendre en lecture seule les droits effectifs de `pfl_reconciliation_reports_v1()`, distinguer son exposition API de son ancien affichage dans le site, puis présenter les options et leurs conséquences avant toute modification.
 - La fusion de la PR #109 a intégré le publisher applicatif PFL, mais ne prouve toujours pas que la publication PFL est activée en production. Ne pas déduire l'état de `PFL_POSITION_PUBLISH` de la présence du code ou de la migration.
 - Les chantiers prioritaires sur les sources secondaires et la simplification des collecteurs officiels restent ceux décrits dans les sections 29 et 30 et dans les fiches dédiées.
+
+
+## 32. Décision métier — enrichissement universel champ par champ et conditions d'affichage (22 décembre 2026)
+
+### Décision du propriétaire
+
+La publication progressive est explicitement étendue à toutes les catégories d'informations de MMA Agenda : événements, dates, lieux, salles, horaires, cartes, sections, combats, positions, combattants, palmarès, statistiques, résultats et autres champs pertinents.
+
+- Chaque champ est recherché d'abord auprès de la source officielle pertinente. Si la donnée officielle manque ou n'est pas exploitable, les sources secondaires admissibles sont consultées et la meilleure observation disponible est retenue selon sa fiabilité pour ce champ, sa fraîcheur, son indépendance et la qualité de sa preuve.
+- Chaque champ conserve sa propre provenance, son niveau de fiabilité et son historique. La confirmation ou le caractère officiel d'un champ ne se propage pas aux autres.
+- Une donnée secondaire exploitable peut être publiée avec une indication claire de sa provenance et de sa fiabilité. Une donnée officielle ultérieure remplace automatiquement la valeur secondaire du même champ, sans écraser les autres champs non documentés.
+- **Un événement n'est visible dans le calendrier public que s'il possède un titre exploitable et une date exploitable.** Ces deux champs peuvent provenir d'une source officielle ou, à défaut, d'une source secondaire admissible.
+- Si le titre ou la date manque dans toutes les sources, l'événement reste conservé dans le suivi interne et n'est pas affiché dans le calendrier public.
+- Une fois le titre et la date exploitables, les autres champs manquants (lieu, horaires, salle, carte, combats, combattants, palmarès, statistiques, résultats, etc.) ne bloquent pas à eux seuls l'affichage. Ils restent inconnus jusqu'à leur enrichissement. Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.
+- Cette condition titre + date concerne l'événement dans le calendrier public ; elle ne définit pas les critères de visibilité des fiches combattants ou d'autres entités.
+
+### Portée et état de mise en œuvre
+
+Cette décision est intégrée à la documentation de référence dans la présente PR. Elle définit le comportement cible et les exigences pour les prochaines évolutions ; elle ne prouve pas que le code, le schéma Supabase, les collecteurs ou l'interface appliquent déjà toutes ces règles.
+
+Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Le commit de départ vérifié sur main était b18eef31a4063e8e9446720f9798bf635fd3e0e6, après la fusion de la PR #136. La PR documentaire #137 est ouverte pour revue et laissée non fusionnée.

@@ -172,6 +172,17 @@ Les règles détaillées d'identité PFL et les limites de normalisation sont do
 
 La fiabilité et l'admissibilité à la publication sont deux décisions distinctes.
 
+**Règle opérationnelle consolidée — décision du propriétaire du 22 décembre 2026 :**
+
+- Appliquer le processus de collecte, de résolution, de qualification et de remplacement indépendamment à chaque champ, pour les événements, cartes, sections, combats, combattants, palmarès, statistiques et résultats.
+- Interroger d'abord la source officielle pertinente pour le champ. En son absence, retenir la meilleure observation issue d'une source secondaire admissible, en tenant compte de la fiabilité propre à ce champ, de la fraîcheur, de l'indépendance et de la preuve disponible.
+- Conserver provenance, niveau de fiabilité et historique au niveau du champ. Une valeur officielle ne requalifie jamais les autres champs par contagion.
+- Une valeur secondaire exploitable peut être publiée avec son marqueur explicite. Une valeur officielle ultérieure remplace automatiquement la valeur secondaire correspondante ; elle ne modifie aucun autre champ qu'elle ne documente pas.
+- Pour l'affichage d'un événement dans le calendrier public, le titre et la date sont les deux seuls champs de contenu obligatoires. Ils peuvent chacun être officiels ou secondaires admissibles. Si l'un des deux manque, l'événement reste suivi en interne et n'est pas affiché publiquement.
+- Dès que le titre et la date sont exploitables, les autres champs manquants ne bloquent pas à eux seuls l'affichage de l'événement. Ils restent inconnus jusqu'à obtention d'une observation exploitable. Les contrôles d'identité, de cohérence et d'intégrité demeurent obligatoires.
+- Cette condition d'affichage concerne les événements du calendrier ; les critères de visibilité des fiches de combattants ou d'autres entités ne sont pas redéfinis ici.
+
+
 - Une information officielle, confirmée ou secondaire reconnue peut avoir vocation à être publiée avec sa qualification explicite, conformément à `AI_CONTEXT.md`.
 - Une information manquante (par exemple section inconnue) ne doit pas être inventée. Si le produit et le schéma le permettent, elle peut être publiée avec un état « à confirmer » ou « répartition à confirmer ».
 - Une contradiction de contenu doit être conservée et rendue visible dans la qualification appropriée ; elle ne doit pas être maquillée en confirmation.
