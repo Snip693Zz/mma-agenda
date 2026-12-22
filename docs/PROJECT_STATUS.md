@@ -4,7 +4,7 @@
 
 Pour le calendrier public, **un événement doit obligatoirement avoir un titre exploitable ET une date exploitable**. Chacun peut provenir de la source officielle ou, si elle manque, de la meilleure source secondaire admissible. Si l'un des deux manque, l'événement reste suivi en interne et n'est pas affiché. Tous les autres champs (lieu, horaires, salle, cartes, combats, combattants, palmarès, statistiques, résultats, etc.) sont enrichis indépendamment et ne bloquent pas à eux seuls l'affichage. Chaque champ conserve sa provenance, son niveau de fiabilité et son historique ; une information officielle ultérieure remplace uniquement le champ secondaire correspondant. Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.
 
-Cette décision est formalisée dans la PR documentaire #137 en cours de revue ; tant qu'elle n'est pas fusionnée, elle n'est pas encore intégrée à `main`. Voir [AI_CONTEXT.md](AI_CONTEXT.md) pour la règle durable complète et [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) pour son application opérationnelle.
+Cette décision a été formalisée dans la PR documentaire #137 du 22 décembre 2026 ; l'état de son intégration à `main` est établi par l'historique GitHub et le commit de fusion. Voir [AI_CONTEXT.md](AI_CONTEXT.md) pour la règle durable complète et [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) pour son application opérationnelle.
 
 
 Ce fichier est la référence de l'avancement et du point de reprise. Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md). Les travaux de fond sont détaillés dans la [feuille de route](ROADMAP.md).
@@ -1026,4 +1026,4 @@ La publication progressive est explicitement étendue à toutes les catégories 
 
 Cette décision est intégrée à la documentation de référence dans la présente PR. Elle définit le comportement cible et les exigences pour les prochaines évolutions ; elle ne prouve pas que le code, le schéma Supabase, les collecteurs ou l'interface appliquent déjà toutes ces règles.
 
-Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Le commit de départ vérifié sur main était b18eef31a4063e8e9446720f9798bf635fd3e0e6, après la fusion de la PR #136. La PR documentaire #137 est ouverte pour revue et laissée non fusionnée.
+Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Le commit de départ vérifié sur main était b18eef31a4063e8e9446720f9798bf635fd3e0e6, après la fusion de la PR #136. Au moment de la rédaction initiale de cette section, le 22 décembre 2026, la PR documentaire #137 était ouverte pour revue et non fusionnée.
