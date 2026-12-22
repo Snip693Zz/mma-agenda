@@ -1071,6 +1071,8 @@ Cette préférence ne permet pas de contourner une authentification, un CAPTCHA,
 6. Poursuivre les comparaisons des méthodes officielles UFC, PFL, ARES et Hexagone sans remplacer les collecteurs actuels.
 7. Garder toute nouvelle source secondaire en mode rapport tant qu'une autorisation distincte n'a pas été donnée pour une intégration ou une écriture.
 
+- La mise à jour documentaire est proposée dans la [PR #138](https://github.com/Snip693Zz/mma-agenda/pull/138), branche `docs/free-source-access-policy-20261222`. La PR est ouverte et non fusionnée ; sa tête initiale était `b777fd81545aedce8812509db2f967018504416b`.
+
 ### Portée de la présente mise à jour
 
 Mise à jour documentaire uniquement. Aucun code, workflow, configuration, secret, variable, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Les annonces de fournisseurs et les rapports de Perplexity sont identifiés comme tels ; aucun compte ni aucune clé n'ont été créés ou obtenus dans cette mission.
