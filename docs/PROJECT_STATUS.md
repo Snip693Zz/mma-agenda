@@ -958,3 +958,44 @@ Les résultats commerciaux, quotas et conditions de fournisseurs sont datés du 
 ### Portée de la mission
 
 Mise à jour documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. La PR est laissée ouverte et non fusionnée pour revue.
+
+
+## 31. Vérifié — fusion de la PR #119 et actualisation du point de reprise (22 décembre 2026)
+
+### Référence GitHub
+
+- Avant la présente mise à jour documentaire, `main` était au commit `279e997a43b810ca1031ade5f4302c8dfcfaa00a`, issu de la fusion squash de la PR #119.
+- La PR #119, « chore(site): retirer l'affichage public des rapports PFL obsolètes », a été fusionnée le 22 décembre 2026 à 04:36:03 UTC. Son commit de fusion est `279e997a43b810ca1031ade5f4302c8dfcfaa00a` ; GitHub confirme que ce commit est signé et vérifié.
+- La tête fusionnée était `36c42449db1d060708af59e32c7c4f8d176cc4bf`. La PR comportait quatre fichiers modifiés : `index.html`, `supabase-sync.js`, `tests/agenda.spec.cjs` et `docs/ARCHITECTURE.md`.
+- Les PR documentaires #134 et #135 sont également fusionnées : #134 au commit `d6c2559653de0afb5aaeadab6113fb8ade4534f5`, puis #135 au commit `384de72ac42ee6e739e0b37703e9b84ccb9297ce`. Elles ont respectivement modifié quatre et six fichiers Markdown.
+- La lecture de la liste GitHub des PR ouvertes a retourné une liste vide au moment du contrôle du 22 décembre 2026.
+
+### Retrait des anciens rapports PFL de l'interface
+
+- `index.html` ne contient plus la section « Rapports PFL » ni sa fenêtre d'historique.
+- `supabase-sync.js` ne contient plus l'appel navigateur POST à `pfl_reconciliation_reports_v1`, ni les fonctions de chargement et d'affichage des rapports.
+- Le test navigateur vérifie l'absence de `#pflReports` et exige que les requêtes REST observées soient des GET.
+- Le paramètre de version du script est passé de `?v=4e6bc75` à `?v=fd0d5dac` afin d'invalider le cache du navigateur après la modification de `supabase-sync.js`.
+- La documentation d'architecture précise que le navigateur n'interroge plus le rapport PFL et que la fonction RPC reste distincte de l'interface.
+
+### Vérification CI
+
+- Le workflow « Vérifier l'agenda », run #478 (ID `50973196812`), a terminé avec `status=completed` et `conclusion=success` sur la tête `36c42449db1d060708af59e32c7c4f8d176cc4bf`.
+- Les contrôles de syntaxe/fichiers, de syntaxe des workflows, des migrations Supabase et les tests navigateur ont réussi. L'étape de dépôt d'artefact a été ignorée (`skipped`), sans empêcher le succès du workflow.
+- Ce résultat valide les contrôles CI exécutés sur la tête de PR ; il ne constitue pas un test de production ou un contrôle des permissions Supabase.
+
+### Limites Supabase et sécurité
+
+- Aucune migration, requête d'écriture, modification de fonction, de permission, de variable ou de donnée Supabase n'a été effectuée dans le cadre de la PR #119.
+- La fonction SQL `public.pfl_reconciliation_reports_v1()` reste présente : la PR retire uniquement son utilisation dans l'interface navigateur. Elle ne rend pas la fonction privée et ne change pas ses droits d'exécution.
+- Un relevé antérieur en lecture seule avait constaté que les rôles `anon` et `authenticated` disposaient du droit `EXECUTE` sur cette fonction. Ce constat est historique et n'a pas été revérifié pendant la fusion de #119 ; ne pas le présenter comme un relevé actuel.
+- Le retrait de l'appel navigateur ne constitue donc pas une correction des permissions SQL. L'exposition directe de cette RPC reste un sujet distinct à réexaminer en lecture seule avant toute proposition de restriction.
+
+### État documentaire et point de reprise
+
+- `docs/PROJECT_STATUS.md` est le seul document à actualiser pour consigner cette fusion et le nouvel état de reprise.
+- `docs/AI_CONTEXT.md` reste inchangé : aucune nouvelle règle durable ni décision de fonctionnement n'a été introduite par la PR #119.
+- Aucune modification de code ou de données n'est autorisée par la présente actualisation documentaire.
+- Prochain contrôle pertinent : reprendre en lecture seule les droits effectifs de `pfl_reconciliation_reports_v1()`, distinguer son exposition API de son ancien affichage dans le site, puis présenter les options et leurs conséquences avant toute modification.
+- La fusion de la PR #109 a intégré le publisher applicatif PFL, mais ne prouve toujours pas que la publication PFL est activée en production. Ne pas déduire l'état de `PFL_POSITION_PUBLISH` de la présence du code ou de la migration.
+- Les chantiers prioritaires sur les sources secondaires et la simplification des collecteurs officiels restent ceux décrits dans les sections 29 et 30 et dans les fiches dédiées.
