@@ -1049,7 +1049,7 @@ Cette préférence ne permet pas de contourner une authentification, un CAPTCHA,
 - **UFCalendar** : la page développeurs annonce un plan gratuit permanent de 100 requêtes/mois et 10/minute, sans carte. L'OpenAPI consultée par Perplexity indique un plan actif ou un essai gratuit d'un jour de 100 requêtes. Perplexity rapporte une version des conditions datée du 13 octobre indiquant « no free tier », tandis qu'une vérification web antérieure de ChatGPT avait relevé une version modifiée le 2 décembre annonçant le plan gratuit. Contradiction non résolue. La page de compte est dynamique et n'a pas été vérifiée sans connexion. Aucun compte, aucune clé et aucun test authentifié établis. Le pilote reste rapport uniquement.
 - **Next Fight** : flux ICS par organisation et global précédemment identifiés. La récupération du flux PFL a échoué avec l'outil Perplexity le 22 décembre ; l'investigation a été arrêtée sans insister. Cet échec isolé ne prouve pas une indisponibilité générale.
 - **BoxeMag** : endpoint WordPress `/wp-json/wp/v2/evenement` rapporté lors d'un test antérieur. L'outil Perplexity n'a pas pu le récupérer le 22 décembre. Taxonomies et relations des combats non résolues. Un complément de date existe déjà dans le chemin PFL ; aucune intégration générale de l'API n'est démontrée.
-- **Fight Forensics** : API lecture seule avec clé gratuite annoncée sur demande. Le fournisseur exige un lien visible vers Fight Forensics sur le site pour accorder la clé. Le propriétaire n'a pas encore décidé s'il accepte cette attribution. Aucun test avec clé ; aucune demande effectuée.
+- **Fight Forensics** : API lecture seule avec clé gratuite annoncée sur demande. Le fournisseur exige un lien visible vers Fight Forensics sur le site pour accorder la clé. Le propriétaire accepte cette attribution visible. La clé n'a pas encore été demandée ni obtenue ; aucun test authentifié n'est établi.
 - **Cito API** : offre gratuite annoncée de 500 appels/mois et 10/minute ; clé de démonstration de 50 appels/jour rapportée dans la documentation. Module UFC annoncé, mais couverture PFL/ARES non démontrée. La limite historique de 30 jours n'est pas confirmée par une source fournisseur suffisamment claire. Aucun compte, clé ou test réel.
 - **Organisations** : BKFC et RIZIN restent exclues. OKTAGON et KSW ne doivent pas être intégrées avant vérification de leur admissibilité au regard du périmètre MMA-only.
 
@@ -1063,9 +1063,9 @@ Cette préférence ne permet pas de contourner une authentification, un CAPTCHA,
 
 ### Démarches et prochaines étapes
 
-1. Clarifier les contradictions sur l'offre gratuite UFCalendar avant d'obtenir une clé ; comparer ensuite API et ICS dans le pilote rapport uniquement.
+1. Le propriétaire va obtenir une clé UFCalendar par le parcours normal ; tester ensemble les fonctionnalités et limites réellement accessibles, notamment le fonctionnement de l'offre gratuite. Les contradictions documentaires restent ouvertes jusqu'au test. Comparer ensuite API et ICS dans le pilote rapport uniquement.
 2. Retester normalement les flux Next Fight et l'endpoint BoxeMag, sans insister après un refus.
-3. Décider si l'affichage d'un crédit visible Fight Forensics est acceptable avant toute demande de clé.
+3. Préparer la demande de clé gratuite Fight Forensics par le parcours normal du fournisseur avec le crédit/lien visible accepté par le propriétaire ; vérifier les endpoints et la couverture avant toute intégration.
 4. Vérifier la couverture réelle de Cito, en commençant par UFC ; ne pas supposer PFL/ARES.
 5. Vérifier l'admissibilité d'OKTAGON et KSW avant toute collecte retenue.
 6. Poursuivre les comparaisons des méthodes officielles UFC, PFL, ARES et Hexagone sans remplacer les collecteurs actuels.

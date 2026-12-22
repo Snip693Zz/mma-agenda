@@ -74,7 +74,7 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 - Aucun test authentifié ni adaptateur UFCalendar n'est établi dans le dépôt.
 
 **Décision de pilote**
-- Conserver UFCalendar comme candidat prioritaire, mais clarifier d'abord l'accès gratuit réel et comparer API et ICS.
+- Le propriétaire prévoit d'obtenir lui-même une clé UFCalendar par le parcours normal du fournisseur. Nous testerons ensemble les fonctionnalités et limites réellement accessibles avec cette clé, notamment le fonctionnement de l'offre gratuite. Les contradictions documentaires restent ouvertes jusqu'au test ; ne pas présumer que l'accès gratuit est confirmé.
 - Mesurer couverture, champs, fraîcheur, changements, doublons, divergences et limites de quota sur des organisations admissibles.
 - Prévoir cache et requêtes parcimonieuses si le quota annoncé de 100/mois est confirmé.
 - Produire un rapport uniquement. Aucune écriture Supabase et aucune publication.
@@ -132,12 +132,12 @@ Conditions : https://www.ufcalendar.com/developers/terms
 - Selon la page de demande de clé, les clés sont réservées aux sites qui affichent un lien visible vers Fight Forensics.
 - Le fournisseur demande d'indiquer où ce crédit sera affiché.
 - Aucun test avec clé n'est établi ; le test antérieur sans clé ayant renvoyé HTTP 401 est cohérent avec l'authentification documentée.
-- Le propriétaire n'a pas encore décidé s'il accepte l'affichage du crédit sur le site public. Ne pas demander de clé avant cette décision.
+- Le propriétaire accepte d'afficher le crédit/lien visible demandé par le fournisseur sur le site public en échange de la clé gratuite. La demande de clé pourra être préparée par le parcours normal du fournisseur ; aucune clé n'a encore été demandée ni obtenue. Ne jamais placer la clé dans le dépôt ou une conversation.
 
 Documentation : https://fightforensics.com/docs  
 Demande de clé : https://fightforensics.com/api-access
 
-**Priorité :** phase ultérieure, principalement pour l'enrichissement historique/statistique, après décision sur l'attribution et vérification de la couverture admissible.
+**Priorité :** préparer la demande de clé gratuite par le parcours normal du fournisseur avec le crédit visible accepté par le propriétaire, puis vérifier les endpoints et la couverture admissible. L'intégration éventuelle reste une décision distincte.
 
 ### 4.5 Cito API — piste non validée
 
