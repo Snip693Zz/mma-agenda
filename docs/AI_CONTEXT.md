@@ -14,6 +14,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 6. **Tous les autres champs sont facultatifs pour l'affichage initial de l'événement.** L'absence du lieu, de la salle, d'un horaire, d'une carte, d'un combat, d'un combattant, d'un palmarès ou d'une statistique ne bloque pas à elle seule l'affichage, dès lors que le titre et la date sont exploitables.
 7. **Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.** Ne jamais inventer une donnée, une année, un horaire, un combat ou un palmarès. Une incertitude de contenu ne bloque pas à elle seule les informations publiables, mais elle ne permet jamais de contourner le prérequis titre + date pour un événement du calendrier.
 8. Cette condition titre + date concerne l'affichage des événements dans le calendrier ; elle ne définit pas les critères de visibilité propres aux fiches de combattants ou aux autres entités. Cette règle décrit le comportement cible et ne prouve pas qu'il est déjà entièrement implémenté dans le code ou Supabase.
+9. Cette règle ne rend pas admissible une source qui ne l'est pas, ne modifie pas les conditions d'utilisation ou les limites propres à une source (notamment le pilote UFCalendar en mode rapport uniquement) et ne constitue aucune autorisation de modifier le code, les workflows ou Supabase.
 
 ---
 
