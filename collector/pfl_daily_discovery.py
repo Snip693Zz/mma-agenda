@@ -18,6 +18,8 @@ except ImportError:
 
 LISTING_URL = 'https://pflmma.com/events'
 MAX_BYTES = 5_000_000
+# Preuves de collecte produites par pfl_browser_discovery.cjs : transmises telles quelles, jamais recalculées.
+EVIDENCE_FIELDS = ('card_html_sha256', 'page_html_sha256', 'http_status', 'fetched_at')
 
 
 def fetch_page(url: str, opener=None) -> str:
@@ -156,6 +158,7 @@ def run_browser_discovery(client, browser_report_path: str, today: str, limit: i
             'extraction_status': item.get('extraction_status') or 'not_available',
             'card_html': item.get('card_html') or '',
             'page_html': item.get('page_html') or '',
+            **{field: item[field] for field in EVIDENCE_FIELDS if field in item},
             **classification,
         })
         if item.get('error'):
@@ -172,7 +175,7 @@ def run_browser_discovery(client, browser_report_path: str, today: str, limit: i
         'not_inspected': browser_report.get('summary', {}).get('not_inspected', max(0, browser_report.get('summary', {}).get('event_links', 0) - len(browser_report['candidates'][:limit]))),
         'truncated': browser_report.get('summary', {}).get('truncated', len(browser_report['candidates'][:limit]) < browser_report.get('summary', {}).get('event_links', 0)),
     }
-    return {
+    report = {
         'schema_version': 1,
         'mode': 'pfl_browser_discovery_report',
         'automatic_publication': False,
@@ -184,6 +187,9 @@ def run_browser_discovery(client, browser_report_path: str, today: str, limit: i
         'baseline': {'events': existing_events},
         'summary': summary,
     }
+    if 'html_fingerprint_algorithm' in browser_report:
+        report['html_fingerprint_algorithm'] = browser_report['html_fingerprint_algorithm']
+    return report
 
 
 def main() -> int:

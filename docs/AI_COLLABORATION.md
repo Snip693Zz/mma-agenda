@@ -1,6 +1,6 @@
 # Collaboration IA — MMA Agenda
 
-Dernière vérification : 11 décembre 2026.
+Dernière vérification documentaire : 20 décembre 2026. Capacités Perplexity : dernier relevé indépendant du 11 décembre 2026.
 
 Ce document définit l’organisation durable du travail entre le propriétaire, ChatGPT, Perplexity, GitHub Actions et Supabase. Il complète [AI_CONTEXT.md](AI_CONTEXT.md), qui contient les règles générales du projet, et [PROJECT_STATUS.md](PROJECT_STATUS.md), qui décrit son état courant. En cas de conflit, les règles de `AI_CONTEXT.md` restent prioritaires.
 
@@ -35,6 +35,15 @@ L’existence d’un outil ne prouve pas qu’une capacité fonctionne. Les capa
 ### ChatGPT (relevé du 11 décembre 2026)
 
 ChatGPT a consulté des fichiers, des PR, des exécutions (runs), des jobs, des étapes, des journaux et des artefacts GitHub. Il a téléchargé et lu un artefact PFL. Ces constats sont rapportés à partir de sa session ; Perplexity ne les a pas reproduits.
+
+
+### ChatGPT — vérification complémentaire du 20 décembre 2026
+
+- Vérifié en pratique dans cette session : lecture du commit et des fichiers de `main`, lecture des métadonnées et descriptions de PR, comparaison de branches avec décompte des commits en avance/en retard, lecture des métadonnées d'un run et de ses jobs GitHub Actions, lecture de l'état du projet Supabase et de la liste des migrations.
+- Ces vérifications ont notamment permis de confirmer le commit `62f0bf8`, les fusions #127 à #132, le run `50580351112` et la présence de la migration PFL `20261219235512` dans l'historique Supabase.
+- Non testé dans cette session : écriture GitHub, fusion de PR, application de migration, modification de données ou de permissions, lancement ou relance d'un workflow.
+- Non vérifié dans cette session : capacités actuelles de Perplexity, valeur des variables/secrets GitHub, accès aux journaux détaillés du run et comportement réel de publication PFL.
+- Ce relevé décrit uniquement les capacités observées côté ChatGPT dans cette session ; il ne remplace pas un test des connecteurs de Perplexity.
 
 ### Perplexity (relevé du 11 décembre 2026)
 

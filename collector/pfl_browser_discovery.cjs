@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
+const crypto = require('node:crypto');
 
 function parseArgs(argv) {
   const args = {listingUrl: 'https://pflmma.com/events', output: 'reports/pfl-browser-discovery.json', limit: 50};
@@ -34,30 +35,33 @@ function redact(value) {
   return String(value).replace(/(['"])X-CSRF-TOKEN(['"])\s*:\s*(['"])[^'"]*/gi, '$1X-CSRF-TOKEN$2$3[redacted]');
 }
 
+// Empreinte SHA-256 (UTF-8) d'une chaîne telle qu'elle est stockée dans le rapport, après redact().
+function sha256Hex(value) {
+  return crypto.createHash('sha256').update(String(value), 'utf8').digest('hex');
+}
+
 function normalizeTitle(value) {
   return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
 function extractDate(text, eventUrl) {
-  const match = text.match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})\b/i);
+  const match = String(text || '').match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})(?:,?\s+(20\d{2}))?\b/i);
   if (!match) return {date: '', source: ''};
+  if (!match[4]) return {date: '', source: 'visible_date_year_missing'};
   const months = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
   const month = months[match[2].toUpperCase()];
-  if (!month) return {date: '', source: ''};
-  const day = String(Number(match[3])).padStart(2, '0');
-  const monthText = String(month).padStart(2, '0');
-  const urlYearMatch = String(eventUrl).match(/(?:^|[-\/])(20\d{2})(?:[-/]|$)/);
-  if (urlYearMatch) {
-    return {date: `${urlYearMatch[1]}-${monthText}-${day}`, source: 'url_year'};
+  const year = Number(match[4]);
+  const day = Number(match[3]);
+  if (!month || year < 2000 || year > 2100) return {date: '', source: 'explicit_date_invalid'};
+  const urlYearMatch = String(eventUrl || '').match(/-(20\d{2})$/);
+  if (urlYearMatch && Number(urlYearMatch[1]) !== year) return {date: '', source: 'explicit_date_invalid'};
+  const candidate = new Date(Date.UTC(year, month - 1, day));
+  const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month - 1 ||
+      candidate.getUTCDate() !== day || weekdays[candidate.getUTCDay()] !== match[1].toUpperCase()) {
+    return {date: '', source: 'explicit_date_invalid'};
   }
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const candidate = new Date(currentYear, month - 1, Number(day));
-  if (candidate >= today) {
-    return {date: `${currentYear}-${monthText}-${day}`, source: 'visible_date+current_year_for_future'};
-  }
-  return {date: '', source: 'past_date_year_ambiguous'};
+  return {date: candidate.toISOString().slice(0, 10), source: 'visible_date+explicit_year'};
 }
 
 function extractBoxemagDate(text) {
@@ -142,9 +146,10 @@ async function main() {
         if (!allowed(request.url(), request.method(), request.postData(), tag) || ['image', 'media', 'font'].includes(request.resourceType())) return route.abort();
         return route.continue();
       });
-      const candidate = {source_url: url, title: '', date: '', start_at: '', pairs: [], row_count: 0, extraction_status: 'not_available', date_found: false, date_source: '', text_excerpt: '', jsonld_found: false, jsonld_start_date: '', card_html: '', page_html: '', boxemag_date: '', boxemag_url: ''};
+      const candidate = {source_url: url, title: '', date: '', start_at: '', pairs: [], row_count: 0, extraction_status: 'not_available', date_found: false, date_source: '', text_excerpt: '', jsonld_found: false, jsonld_start_date: '', card_html: '', page_html: '', card_html_sha256: '', page_html_sha256: '', http_status: null, fetched_at: '', boxemag_date: '', boxemag_url: ''};
       try {
         const response = await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 45000});
+        candidate.http_status = response ? response.status() : null;
         if (!response || !response.ok()) throw new Error('Navigation PFL non reussie');
         try {
           await page.waitForFunction(() => /\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+[A-Z]{3}\s+\d{1,2}\b/i.test(document.body.innerText), null, {timeout: 15000});
@@ -177,12 +182,15 @@ async function main() {
             jsonld,
           };
         });
+        candidate.fetched_at = new Date().toISOString();
         candidate.title = snapshot.title;
         candidate.date_found = snapshot.dateFound;
         candidate.text_excerpt = snapshot.excerpt;
         candidate.row_count = snapshot.rowCount;
         candidate.card_html = redact(snapshot.html);
         candidate.page_html = redact(snapshot.pageHtml || '');
+        candidate.card_html_sha256 = candidate.card_html ? sha256Hex(candidate.card_html) : '';
+        candidate.page_html_sha256 = candidate.page_html ? sha256Hex(candidate.page_html) : '';
         const jsonldDate = extractJsonLdDate(snapshot.jsonld, url);
         if (jsonldDate) {
           candidate.jsonld_found = true;
@@ -254,22 +262,6 @@ async function main() {
             await boxemagPage.close();
           }
         }
-        if (!candidate.date) {
-          const now = new Date();
-          const currentYear = now.getFullYear();
-          const dateMatch = snapshot.text.match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+([A-Z]{3})\s+(\d{1,2})\b/i);
-          if (dateMatch) {
-            const months = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
-            const month = months[dateMatch[2].toUpperCase()];
-            if (month) {
-              const day = String(Number(dateMatch[3])).padStart(2, '0');
-              const monthText = String(month).padStart(2, '0');
-              candidate.date = `${currentYear}-${monthText}-${day}`;
-              candidate.start_at = candidate.date;
-              candidate.date_source = 'current_year_for_past_date';
-            }
-          }
-        }
         const extraction = spawnSync('python3', [
           '-c',
           'import sys,json; from collector.pfl_card_structure import extract_pairs; json.dump(extract_pairs(sys.stdin.read(), sys.argv[1]), sys.stdout)',
@@ -295,6 +287,10 @@ async function main() {
           jsonld_start_date: candidate.jsonld_start_date,
           row_count: candidate.row_count,
           extraction_status: candidate.extraction_status,
+          http_status: candidate.http_status,
+          fetched_at: candidate.fetched_at,
+          card_html_sha256: candidate.card_html_sha256,
+          page_html_sha256: candidate.page_html_sha256,
           boxemag_date: candidate.boxemag_date,
           boxemag_url: candidate.boxemag_url,
           error: candidate.error || null,
@@ -313,6 +309,7 @@ async function main() {
     generated_at: new Date().toISOString(),
     automatic_publication: false,
     database_writes: false,
+    html_fingerprint_algorithm: 'sha256_utf8_after_redact',
     summary: {
       event_links: eventLinks.length,
       pages_fetched: candidates.filter(item => !item.error).length,
@@ -328,7 +325,11 @@ async function main() {
   console.log(JSON.stringify(report.summary));
 }
 
-main().catch(error => {
-  console.error(redact(String(error)));
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch(error => {
+    console.error(redact(String(error)));
+    process.exitCode = 1;
+  });
+}
+
+module.exports = {extractDate};

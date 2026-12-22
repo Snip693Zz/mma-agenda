@@ -25,8 +25,8 @@ def cand(title, date, slug, source='', page='', proposal='new_candidate'):
 def discovery(extra=12):
     fillers = [cand('PFL Passe %d' % i, '2026-01-%02d' % (i + 1), 'pfl-passe-%d' % i, proposal='existing') for i in range(extra)]
     return {'candidates': fillers + [
-        cand('PFL MENA 12 | Professional Fighters League', '2026-12-11', 'pflmena-12', 'visible_date+current_year_for_future', '<p>FRI DEC 11</p>'),
-        cand('PFL Africa: Kigali | Professional Fighters League', '2026-12-12', 'pfl-africa-kigali-2026', 'url_year', '<p>SAT DEC 12</p>'),
+        cand('PFL MENA 12 | Professional Fighters League', '2026-12-11', 'pflmena-12', 'jsonld', '<p>FRI DEC 11, 2026</p>'),
+        cand('PFL Africa: Kigali | Professional Fighters League', '2026-12-12', 'pfl-africa-kigali-2026', 'jsonld', '<p>SAT DEC 12, 2026</p>'),
     ]}
 
 
@@ -127,6 +127,18 @@ class CreateEventRunTests(unittest.TestCase):
         self.assertEqual([p['proposal_id'] for p in result['published']], [uid(1), uid(2)])
         self.assertEqual([p['classification'] for p in result['published']], ['published', 'published'])
         self.assertEqual(report['generated_at'], NOW.isoformat())
+
+    def test_provisional_date_is_recorded_but_never_auto_published(self):
+        client = FakeClient()
+        disc = discovery()
+        disc['candidates'][-1]['metadata']['date_source'] = 'boxemag_date'
+        report, result = r.run(client, disc, LISTING, EXISTING, record=True, publish=True, now=NOW)
+        self.assertEqual(len(report['proposals']), 2)
+        self.assertEqual(sorted(p['date_status'] for p in report['proposals']), ['official', 'provisional'])
+        self.assertEqual(result['publication_skipped_provisional'], 1)
+        self.assertEqual(client.names(), ['record_create_event_report_v1', 'publish_create_event_v1'])
+        self.assertEqual(len(result['published']), 1)
+        self.assertEqual(result['publication_summary']['published'], 1)
 
     def test_a_request_that_cannot_be_built_is_a_definite_failure_and_does_not_block_the_next(self):
         client = FakeClient(build_error={uid(1): RuntimeError('boom')})

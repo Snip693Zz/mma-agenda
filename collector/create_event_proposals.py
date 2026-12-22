@@ -21,10 +21,10 @@ except ImportError:
 DATE_LINE = re.compile(r'^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), ([A-Z][a-z]{2}) (\d{1,2})$')
 MONTHS = {m: i for i, m in enumerate(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], 1)}
 SKIP = {'buy tickets', 'view results', 'matchups', 'where to watch', 'event highlights'}
-OFFICIAL_DATE_SOURCES = {'', 'jsonld', 'time_datetime', 'official_page'}
-INFERRED_YEAR_SOURCES = {'url_year', 'visible_date+current_year_for_future'}
-WEEKDAY_RE = re.compile(r'\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+(\d{1,2})\b', re.IGNORECASE)
-WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+OFFICIAL_DATE_SOURCES = {
+    'jsonld', 'time_datetime', 'official_page',
+    'html_time_datetime', 'scoped_html_explicit_year', 'visible_date+explicit_year', 'explicit_full_date',
+}
 ORG_PREFIX = {'PFL': 'pfl'}
 SITE_SUFFIX = re.compile(r'\s*[|\u2013\u2014-]\s*(?:Professional Fighters League|PFL(?: MMA)?)\s*$', re.IGNORECASE)
 SITE_NAMES = {'professional fighters league', 'pfl', 'pfl mma'}
@@ -70,24 +70,13 @@ def normalize_url(url: str | None) -> str:
     return re.sub(r'-20\d{2}$', '', (url or '').strip().rstrip('/').lower())
 
 
-def weekday_confirms(page_html: str, date: str) -> bool:
-    """Vrai si la page affiche un jour de semaine, un mois et un jour coherents avec la date calculee."""
-    day = dt.date.fromisoformat(date)
-    text = re.sub(r'<[^>]+>', ' ', page_html or '')
-    for weekday, month, number in WEEKDAY_RE.findall(text):
-        if (weekday.upper() == WEEKDAYS[day.weekday()] and MONTHS.get(month.title()) == day.month
-                and int(number) == day.day):
-            return True
-    return False
-
-
 def date_status(source: str, page_html: str, date: str) -> str:
-    """Date officielle, ou provisoire si l'annee est deduite sans jour de semaine concordant."""
-    if source in OFFICIAL_DATE_SOURCES:
-        return 'official'
-    if source in INFERRED_YEAR_SOURCES and weekday_confirms(page_html, date):
-        return 'official'
-    return 'provisional'
+    """Seule une date complète extraite d'une preuve explicite peut être officielle.
+
+    Le jour de semaine et l'année présente dans un slug ne sont pas des preuves
+    suffisantes pour compléter une date dont l'année manque.
+    """
+    return 'official' if source in OFFICIAL_DATE_SOURCES else 'provisional'
 
 
 def event_id(org: str, source_url: str) -> str:
