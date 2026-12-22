@@ -16,11 +16,11 @@ Pour chaque organisation et chaque type de donnée (événements, dates, cartes,
 
 1. API officielle gratuite, documentée et adaptée au besoin.
 2. Flux structuré fourni par la source (JSON, ICS, XML ou format équivalent).
-3. Endpoint public ou interface technique directement accessible et compatible avec les conditions de la source.
+3. Endpoint public ou interface technique accessible par un parcours normal ; consigner les conditions affichées et les incertitudes sans écarter automatiquement la piste pour ce seul motif.
 4. Extraction HTML directe par requête HTTP.
 5. Navigateur automatisé (Playwright ou équivalent), uniquement si les étapes précédentes ne permettent pas une collecte suffisante.
 
-Cet ordre est une priorité de recherche, pas une préférence aveugle. Une API incomplète, instable, payante ou assortie de droits incompatibles peut être moins pertinente qu'un HTML direct autorisé. Une méthode candidate ne doit jamais être considérée comme autorisée uniquement parce qu'elle est techniquement accessible.
+Cet ordre est une priorité de recherche, pas une préférence aveugle. Une API incomplète, instable ou payante peut être moins pertinente qu'une méthode plus directe. Les conditions affichées et les incertitudes doivent être consignées et présentées au propriétaire, sans abandon automatique de la piste pour ce seul motif. Une méthode candidate ne doit jamais être considérée comme juridiquement autorisée uniquement parce qu'elle est techniquement accessible.
 
 ## 3. Grille obligatoire de comparaison
 
@@ -84,13 +84,16 @@ Documenter les inconnues plutôt que les transformer en conclusions.
 ## 6. Critères d'arrêt
 
 Arrêter l'investigation ou ne pas retenir la méthode si :
-- les conditions d'utilisation ou les droits de stockage/réutilisation ne sont pas suffisamment clairs ;
+- l'organisation est multisports ou son admissibilité reste incertaine ;
 - la méthode nécessite un paiement, un abonnement ou des crédits supplémentaires ;
-- elle exige de contourner une authentification, une limite ou une protection ;
+- elle exige de contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage technique volontaire ;
+- elle provoque un refus ou un blocage technique : ne pas insister ni multiplier les tentatives ;
 - sa couverture est inférieure sans solution de secours acceptable ;
 - les résultats divergent sans explication ou la provenance ne peut pas être conservée ;
 - les erreurs ou changements de format ne peuvent pas être détectés de façon fiable ;
 - la comparaison ou les tests de non-régression ne sont pas concluants.
+
+Des conditions d'utilisation floues ou restrictives doivent être consignées et présentées au propriétaire ; elles ne constituent pas, à elles seules, un motif automatique d'abandon. L'accès technique ne prouve pas un droit de réutilisation. Les contrôles techniques ne doivent jamais être contournés.
 
 Une erreur temporaire de contenu n'est pas automatiquement un défaut d'intégrité. En revanche, tout risque de doublon, d'écriture incohérente, de perte d'historique ou de publication partielle non réparable impose l'arrêt.
 

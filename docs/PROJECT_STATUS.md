@@ -1027,3 +1027,50 @@ La publication progressive est explicitement étendue à toutes les catégories 
 Cette décision est intégrée à la documentation de référence dans la présente PR. Elle définit le comportement cible et les exigences pour les prochaines évolutions ; elle ne prouve pas que le code, le schéma Supabase, les collecteurs ou l'interface appliquent déjà toutes ces règles.
 
 Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Le commit de départ vérifié sur main était b18eef31a4063e8e9446720f9798bf635fd3e0e6, après la fusion de la PR #136. Au moment de la rédaction initiale de cette section, le 22 décembre 2026, la PR documentaire #137 était ouverte pour revue et non fusionnée.
+
+
+## 33. Vérifié — stratégie des accès gratuits et état des sources (22 décembre 2026)
+
+### Référence GitHub au début de la mission documentaire
+
+- `main` a été relu directement sur GitHub au commit `ac0863096a5d4fd8b4a7e9c704f53778f446e914`, issu de la fusion de la PR #137.
+- La liste des PR ouvertes était vide lors de ce contrôle.
+- Les documents de référence ont été récupérés intégralement depuis `main`, notamment `AI_CONTEXT.md`, `PROJECT_STATUS.md`, `ROADMAP.md`, `SOURCE_MANAGEMENT.md` et les deux fiches de chantier des sources.
+- Cette section consigne les résultats de l'investigation documentaire ; elle ne prouve aucun test authentifié ni aucune intégration de source.
+
+### Décision du propriétaire sur les conditions d'utilisation et les accès
+
+Le propriétaire a demandé de ne pas écarter automatiquement une source parce que ses conditions d'utilisation sont floues, restrictives ou difficiles à interpréter. Les conditions affichées, les incertitudes et les risques doivent être consignés et présentés, sans abandon automatique de la piste pour ce seul motif.
+
+Cette préférence ne permet pas de contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage technique volontaire. En cas de refus ou de blocage, ne pas insister. L'accessibilité technique ne prouve pas, à elle seule, une autorisation juridique.
+
+### État des sources secondaires — annonces et limites
+
+- **UFCalendar** : la page développeurs annonce un plan gratuit permanent de 100 requêtes/mois et 10/minute, sans carte. L'OpenAPI consultée par Perplexity indique un plan actif ou un essai gratuit d'un jour de 100 requêtes. Perplexity rapporte une version des conditions datée du 13 octobre indiquant « no free tier », tandis qu'une vérification web antérieure de ChatGPT avait relevé une version modifiée le 2 décembre annonçant le plan gratuit. Contradiction non résolue. La page de compte est dynamique et n'a pas été vérifiée sans connexion. Aucun compte, aucune clé et aucun test authentifié établis. Le pilote reste rapport uniquement.
+- **Next Fight** : flux ICS par organisation et global précédemment identifiés. La récupération du flux PFL a échoué avec l'outil Perplexity le 22 décembre ; l'investigation a été arrêtée sans insister. Cet échec isolé ne prouve pas une indisponibilité générale.
+- **BoxeMag** : endpoint WordPress `/wp-json/wp/v2/evenement` rapporté lors d'un test antérieur. L'outil Perplexity n'a pas pu le récupérer le 22 décembre. Taxonomies et relations des combats non résolues. Un complément de date existe déjà dans le chemin PFL ; aucune intégration générale de l'API n'est démontrée.
+- **Fight Forensics** : API lecture seule avec clé gratuite annoncée sur demande. Le fournisseur exige un lien visible vers Fight Forensics sur le site pour accorder la clé. Le propriétaire n'a pas encore décidé s'il accepte cette attribution. Aucun test avec clé ; aucune demande effectuée.
+- **Cito API** : offre gratuite annoncée de 500 appels/mois et 10/minute ; clé de démonstration de 50 appels/jour rapportée dans la documentation. Module UFC annoncé, mais couverture PFL/ARES non démontrée. La limite historique de 30 jours n'est pas confirmée par une source fournisseur suffisamment claire. Aucun compte, clé ou test réel.
+- **Organisations** : BKFC et RIZIN restent exclues. OKTAGON et KSW ne doivent pas être intégrées avant vérification de leur admissibilité au regard du périmètre MMA-only.
+
+### Accès officiels et pistes techniques
+
+- UFC : piste JSON CloudFront liée à `event_fmid`, non documentée comme API développeur officielle.
+- PFL : appel AJAX interne de carte à comparer en accès HTTP normal ; récupération autonome sans navigateur non démontrée.
+- ARES : pages officielles filtrées par `?competition=`, couverture à établir.
+- Hexagone MMA : piste WordPress officielle ; l'endpoint n'a pas pu être récupéré par l'outil Perplexity lors de cette passe.
+- Ces pistes restent des investigations, pas des collecteurs remplacés ou des intégrations nouvelles.
+
+### Démarches et prochaines étapes
+
+1. Clarifier les contradictions sur l'offre gratuite UFCalendar avant d'obtenir une clé ; comparer ensuite API et ICS dans le pilote rapport uniquement.
+2. Retester normalement les flux Next Fight et l'endpoint BoxeMag, sans insister après un refus.
+3. Décider si l'affichage d'un crédit visible Fight Forensics est acceptable avant toute demande de clé.
+4. Vérifier la couverture réelle de Cito, en commençant par UFC ; ne pas supposer PFL/ARES.
+5. Vérifier l'admissibilité d'OKTAGON et KSW avant toute collecte retenue.
+6. Poursuivre les comparaisons des méthodes officielles UFC, PFL, ARES et Hexagone sans remplacer les collecteurs actuels.
+7. Garder toute nouvelle source secondaire en mode rapport tant qu'une autorisation distincte n'a pas été donnée pour une intégration ou une écriture.
+
+### Portée de la présente mise à jour
+
+Mise à jour documentaire uniquement. Aucun code, workflow, configuration, secret, variable, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Les annonces de fournisseurs et les rapports de Perplexity sont identifiés comme tels ; aucun compte ni aucune clé n'ont été créés ou obtenus dans cette mission.
