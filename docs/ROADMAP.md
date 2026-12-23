@@ -1,49 +1,53 @@
 # Feuille de route
 
-État documentaire au 21 décembre 2026. `main` est la référence pour ce qui est intégré. Une PR ouverte, un test de source ponctuel, une migration enregistrée, un workflow configuré ou des tests CI réussis ne prouvent pas à eux seuls une publication métier de bout en bout.
+État documentaire au 23 décembre 2026. `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ouverte ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
 
-Le point de reprise détaillé et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'organisation de la collaboration dans [AI_COLLABORATION.md](AI_COLLABORATION.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), les méthodes détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
+Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'organisation de la collaboration dans [AI_COLLABORATION.md](AI_COLLABORATION.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), les méthodes détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
 
-## État vérifié au 21 décembre 2026
+## État vérifié au 22 décembre 2026
 
-- `main` : commit `c322ac85fef27350529687e82ae2345fee960220`, issu de la fusion de la PR #109.
-- La PR #109 est intégrée. Lors du contrôle effectué avant l'ouverture de la présente PR #134, la PR #119 était la seule autre PR ouverte ; elle était en brouillon et non fusionnée.
-- La PR #119 retire l'affichage public des rapports PFL obsolètes, mais ne modifie pas les permissions SQL de la fonction de rapport.
-- Les nouveaux tests de sources secondaires et les méthodes candidates de simplification officielle sont des pistes documentées ; aucun adaptateur UFCalendar, Next Fight ou Fight Forensics n'a été identifié sur le commit de référence.
-- Le rapport Perplexity du 21 décembre décrit des tests ponctuels de calendriers ICS et de l'API BoxeMag. Ces résultats restent attribués à Perplexity tant qu'ils ne sont pas reproduits indépendamment.
+- `main` : commit `ac0863096a5d4fd8b4a7e9c704f53778f446e914`, issu de la fusion squash de la PR #137.
+- Les PR #119, #134, #135, #136 et #137 sont fusionnées.
+- La liste GitHub des PR ouvertes était vide lors du contrôle précédant la préparation de la présente mise à jour documentaire.
+- Aucun adaptateur UFCalendar, Next Fight, Cito ou Fight Forensics n'a été établi sur le commit de référence. BoxeMag est utilisé comme complément de date dans le chemin PFL, ce qui ne prouve pas une intégration générale de son API WordPress.
+- Le propriétaire a obtenu un accès UFCalendar par le parcours normal et rapporte des tests API authentifiés réussis le 22 décembre 2026. Le compte affichait Free, 100 requêtes/mois et 10/minute. Les contradictions entre documentation et conditions UFCalendar restent à clarifier. Les clés Fight Forensics et Cito n'ont pas été obtenues ; aucun test authentifié n'est établi pour ces deux sources.
+- Les résultats d'audit de Perplexity du 22 décembre sont des déclarations rapportées, sauf lorsqu'ils ont été recoupés séparément. Les contradictions UFCalendar et les couvertures Cito restent ouvertes.
 
 ## Priorités de travail
 
-**Principe transversal :** vérifier systématiquement la méthode de collecte la plus rapide, simple, fiable et maintenable pour chaque source officielle ou secondaire. Rechercher une API gratuite adaptée, puis les flux structurés et accès directs autorisés avant de recourir à l'extraction HTML ou au navigateur. Comparer couverture, fraîcheur, stabilité, quotas, conditions d'utilisation et coût nul ; ne remplacer aucun collecteur sans tests et autorisation. Voir les fiches [sources officielles](CHANTIER_SOURCES_OFFICIELLES.md) et [sources secondaires](CHANTIER_SOURCES_SECONDAIRES.md).
+**Principe transversal :** rechercher la méthode de collecte la plus rapide, simple, fiable et maintenable pour chaque source officielle ou secondaire. Examiner les API gratuites, les flux structurés et les accès directs avant HTML ou navigateur. Comparer couverture, fraîcheur, stabilité, quotas, coût total nul, facilité de maintenance et risques d'accès. Les conditions d'utilisation floues ou restrictives sont consignées et présentées au propriétaire ; elles ne conduisent pas automatiquement à abandonner une piste. Aucun contournement d'authentification, CAPTCHA, protection anti-automatisation, quota, limitation de débit ou blocage volontaire.
 
-1. **Piloter l'intégration de sources secondaires, en commençant par le pilote UFCalendar, avec comparaison de l’API gratuite et du flux ICS.** Démarrer en mode rapport uniquement, sans écriture Supabase ni publication. Vérifier la couverture, les formats, la fraîcheur, les doublons, les divergences, les conditions d'accès et le filtre strict des organisations exclusivement MMA. Conserver chaque observation comme secondaire ; ne pas modifier la politique générale de publication progressive.
-2. **Étendre ensuite les sources secondaires par étapes.** Évaluer Next Fight ICS après le pilote UFCalendar, puis l'API WordPress BoxeMag (notamment le filtre de discipline, la résolution des taxonomies et l'extraction des combats). Étudier Fight Forensics plus tard pour l'enrichissement historique/statistique, après clarification de ses conditions d'accès et de l'éligibilité du projet.
-3. **Simplifier les collectes officielles sans remplacer prématurément les méthodes actuelles.**
-   - UFC : étudier le flux JSON CloudFront lié à l'identifiant d'événement présent dans la page officielle.
-   - PFL : tester l'appel AJAX de carte directement en HTTP, sans navigateur, avec les paramètres et preuves nécessaires.
-   - ARES : analyser les pages officielles filtrées par compétition (`?competition=`) et tester une extraction HTML directe.
-   - Hexagone MMA : examiner l'API WordPress officielle et les champs réellement exposés.
-   Pour chaque méthode, comparer couverture et données au collecteur existant, ajouter des tests de non-régression et conserver un retour arrière possible avant toute proposition de remplacement.
-4. **Reprendre la PR #119.** Revoir son diff et ses contrôles sur le `main` courant. Examiner séparément les droits effectifs de la fonction SQL de rapports PFL : le retrait de l'interface ne retire pas l'accès API direct. Ne pas modifier les permissions sans décision explicite.
-5. **Auditer les automatisations de bout en bout.** Vérifier les déclencheurs planifiés, les exécutions réelles, les publications journalisées et les données effectivement servies sur le site. Contrôler les interactions entre workflows, les arrêts après résultats incertains et la fraîcheur de `mma-data.json`.
-6. **Améliorer la qualité et la couverture des données.** Auditer événements, cartes, combats, dates, horaires, identités, doublons, palmarès de substitution et propositions expirées. Conserver la provenance et le niveau de fiabilité champ par champ ; ne jamais déduire une information non publiée.
-7. **Poursuivre les chantiers d'architecture et de sécurité.** Reprendre le registre canonique des combattants, la provenance par champ, les permissions Supabase, la comparaison du contenu des migrations historiques et les tests de concurrence.
+1. **Finaliser et maintenir le dossier des accès gratuits.** Conserver les contradictions documentaires UFCalendar comme points à clarifier ; distinguer le plan Free affiché dans le compte, les tests API rapportés par le propriétaire et les conditions contractuelles qui restent à examiner.
+2. **Comparer les méthodes UFCalendar déjà accessibles.** Comparer API REST et ICS en lecture seule, avec des requêtes parcimonieuses et uniquement sur les organisations admissibles. Ne jamais transmettre la clé dans une conversation ou la commiter. Le pilote reste en mode rapport uniquement ; aucune écriture Supabase ni publication.
+3. **Préparer le raccordement d'UFCalendar au moteur commun de collecte.** Définir le contrat de l'adaptateur, la normalisation, la conservation de la provenance et le rapport de collecte ; ne pas coder, écrire dans Supabase ni publier sans mission et autorisation distinctes.
+4. **Évaluer Next Fight ICS.** Reprendre les flux par organisation, analyser UID, dates de modification, annulations et cartes ; l'échec ponctuel de récupération PFL par l'outil de Perplexity ne prouve pas une indisponibilité générale.
+5. **Évaluer les autres sources secondaires.** BoxeMag WordPress et Cito restent des pistes à tester ; ne pas attribuer à Cito une couverture PFL/ARES non démontrée. Le propriétaire accepte le crédit/lien visible Fight Forensics demandé en échange de la clé gratuite ; préparer la demande par le parcours normal du fournisseur, puis vérifier la couverture avant toute intégration.
+6. **Optimiser les collecteurs officiels sans remplacement prématuré.**
+   - UFC : tester le JSON CloudFront lié à `event_fmid`.
+   - PFL : comparer l'appel AJAX direct aux résultats Playwright, sans contourner de contrôle.
+   - ARES : analyser les pages filtrées par `?competition=` et l'extraction HTML directe.
+   - Hexagone MMA : vérifier les endpoints WordPress et leur schéma.
+   Pour chaque méthode, comparer couverture et exactitude au collecteur actuel, tester les cas limites et prévoir un retour arrière.
+7. **Auditer la fiabilité des automatisations et des données.** Reprendre les exécutions PFL, la pagination, les dates, les erreurs isolées, les journaux, les publications effectives et la fraîcheur des données servies. Préserver les garde-fous d'intégrité.
+8. **Préparer l'architecture multi-sources et la provenance champ par champ.** Définir les observations, preuves, priorités de sources, conflits, historiques et projections avant toute migration ou modification de code/Supabase.
 
 ## Garde-fous de pilotage
 
 - Seules les organisations exclusivement consacrées au MMA sont admissibles. Exclure les organisations multisports de combat, même lorsqu'elles organisent des combats MMA.
-- Une source secondaire généraliste peut être consultée, mais les événements d'organisations exclues ne doivent pas entrer dans MMA Agenda.
-- Le pilote UFCalendar est en mode rapport uniquement. Aucune écriture Supabase ni publication n'est comprise dans ce périmètre.
-- La limite du pilote n'annule pas la politique générale de publication progressive des sources secondaires déjà décidée.
+- En cas de doute sur l'admissibilité d'une organisation, ne pas l'intégrer avant vérification.
+- Le pilote UFCalendar reste en mode rapport uniquement : aucune écriture Supabase ni publication.
+- Aucun service payant, abonnement, API payante ou crédit supplémentaire sans décision expresse.
+- Ne jamais inscrire une clé API, un secret ou un mot de passe dans le dépôt ou une conversation.
+- Les sources secondaires restent qualifiées comme secondaires, même lorsqu'elles fournissent une API structurée.
+- Les conditions d'utilisation floues ou restrictives sont consignées et présentées au propriétaire ; elles ne sont pas, à elles seules, un motif automatique d'abandon. L'accès technique ne prouve pas un droit de réutilisation.
+- Ne contourner aucune authentification, CAPTCHA, protection anti-automatisation, quota, limitation de débit ou blocage volontaire. En cas de refus ou de blocage, ne pas insister.
+- Une méthode candidate ne remplace pas un collecteur existant avant comparaison documentée, tests de non-régression, retour arrière possible et autorisation explicite.
 - La fusion d'une PR, l'application d'une migration en production et l'activation d'une politique ou d'une variable de publication sont des décisions distinctes.
-- Ne pas considérer une migration présente dans l'historique Supabase comme une preuve de publication applicative effective.
-- Ne pas déduire l'état d'une variable GitHub Actions de son nom, du code ou du résultat d'un workflow. Vérifier son état sans exposer sa valeur uniquement si cela devient nécessaire et autorisé.
 - Commencer les audits en lecture seule. Définir avant chaque mission son objectif, son périmètre, ses risques, ses vérifications attendues et ses critères d'arrêt.
 - Préserver les données existantes en cas d'incertitude ; privilégier des changements limités, testables et réversibles.
-- N'introduire aucun service payant, abonnement, API payante ou crédit supplémentaire sans décision expresse.
 
 ## Repères historiques
 
 - L'interface statique, les collecteurs UFC/PFL, les mécanismes de propositions et les exports de secours sont présents dans le dépôt. Leur présence ne prouve pas que toutes les voies publient effectivement des données.
-- Le run #169 avait réussi au niveau du workflow mais n'avait trouvé aucun candidat de création de carte PFL et n'avait effectué aucun appel SQL d'enregistrement de carte. Il ne prouve pas une publication de bout en bout.
-- Les relevés du 10 décembre sur les volumes de données et les politiques Supabase sont historiques. Ils doivent être refaits avant toute décision opérationnelle.
+- Le run PFL #199 du 22 décembre a rencontré une couverture incomplète et n'a publié aucun combat ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md) pour le compte rendu détaillé. Ce run ne justifie pas d'assouplir les garde-fous.
+- Les relevés anciens sur les volumes de données et les politiques Supabase sont historiques. Ils doivent être refaits avant toute décision opérationnelle.

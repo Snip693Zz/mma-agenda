@@ -1027,3 +1027,54 @@ La publication progressive est explicitement étendue à toutes les catégories 
 Cette décision est intégrée à la documentation de référence dans la présente PR. Elle définit le comportement cible et les exigences pour les prochaines évolutions ; elle ne prouve pas que le code, le schéma Supabase, les collecteurs ou l'interface appliquent déjà toutes ces règles.
 
 Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Le commit de départ vérifié sur main était b18eef31a4063e8e9446720f9798bf635fd3e0e6, après la fusion de la PR #136. Au moment de la rédaction initiale de cette section, le 22 décembre 2026, la PR documentaire #137 était ouverte pour revue et non fusionnée.
+
+
+## 33. Vérifié — stratégie des accès gratuits et état des sources (22 décembre 2026)
+
+Actualisation documentaire effectuée le 23 décembre 2026 : les tests manuels UFCalendar rapportés par le propriétaire ont été ajoutés au point de reprise, sans modifier le statut d'intégration dans le code.
+
+### Référence GitHub au début de la mission documentaire
+
+- `main` a été relu directement sur GitHub au commit `ac0863096a5d4fd8b4a7e9c704f53778f446e914`, issu de la fusion de la PR #137.
+- La liste des PR ouvertes était vide lors de ce contrôle.
+- Les documents de référence ont été récupérés intégralement depuis `main`, notamment `AI_CONTEXT.md`, `PROJECT_STATUS.md`, `ROADMAP.md`, `SOURCE_MANAGEMENT.md` et les deux fiches de chantier des sources.
+- Cette section consigne l'investigation documentaire et les tests API manuels rapportés par le propriétaire. Ces tests ne prouvent pas une intégration dans le dépôt, une automatisation, une alimentation Supabase ou une publication.
+
+### Décision du propriétaire sur les conditions d'utilisation et les accès
+
+Le propriétaire a demandé de ne pas écarter automatiquement une source parce que ses conditions d'utilisation sont floues, restrictives ou difficiles à interpréter. Les conditions affichées, les incertitudes et les risques doivent être consignés et présentés, sans abandon automatique de la piste pour ce seul motif.
+
+Cette préférence ne permet pas de contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage technique volontaire. En cas de refus ou de blocage, ne pas insister. L'accessibilité technique ne prouve pas, à elle seule, une autorisation juridique.
+
+### État des sources secondaires — annonces et limites
+
+- **UFCalendar** : le propriétaire indique que son compte affichait le plan « Free », avec 100 requêtes/mois et 10/minute, et qu'il a obtenu sa clé par le parcours normal du fournisseur. Tests API manuels rapportés le 22 décembre : `/v1/orgs` (HTTP 200), `/v1/coverage?org=ufc` et `/v1/coverage?org=pfl` (HTTP 200), `/v1/events?org=ufc&status=upcoming&limit=5` (HTTP 200, cinq événements et pagination), et `/v1/events/3554?include=eta` (HTTP 200, lieu et informations de carte retournés). La requête PFL `status=upcoming` a renvoyé une liste vide ; le propriétaire indique qu'il n'y a pas d'événement PFL futur actuellement et ne souhaite pas de test supplémentaire de fiche PFL. Ces résultats sont rapportés par le propriétaire, pas vérifiés indépendamment par ChatGPT. Les contradictions entre page développeurs, OpenAPI et versions des conditions restent ouvertes ; le compte Free et les tests établissent l'accès technique observé, pas une conclusion juridique. UFCalendar reste une source secondaire. Aucun adaptateur, automatisme, écriture Supabase ni publication n'est établi ; le pilote reste en mode rapport uniquement.
+- **Next Fight** : flux ICS par organisation et global précédemment identifiés. La récupération du flux PFL a échoué avec l'outil Perplexity le 22 décembre ; l'investigation a été arrêtée sans insister. Cet échec isolé ne prouve pas une indisponibilité générale.
+- **BoxeMag** : endpoint WordPress `/wp-json/wp/v2/evenement` rapporté lors d'un test antérieur. L'outil Perplexity n'a pas pu le récupérer le 22 décembre. Taxonomies et relations des combats non résolues. Un complément de date existe déjà dans le chemin PFL ; aucune intégration générale de l'API n'est démontrée.
+- **Fight Forensics** : API lecture seule avec clé gratuite annoncée sur demande. Le fournisseur exige un lien visible vers Fight Forensics sur le site pour accorder la clé. Le propriétaire accepte cette attribution visible. La clé n'a pas encore été demandée ni obtenue ; aucun test authentifié n'est établi.
+- **Cito API** : offre gratuite annoncée de 500 appels/mois et 10/minute ; clé de démonstration de 50 appels/jour rapportée dans la documentation. Module UFC annoncé, mais couverture PFL/ARES non démontrée. La limite historique de 30 jours n'est pas confirmée par une source fournisseur suffisamment claire. Aucun compte, clé ou test réel.
+- **Organisations** : BKFC et RIZIN restent exclues. OKTAGON et KSW ne doivent pas être intégrées avant vérification de leur admissibilité au regard du périmètre MMA-only.
+
+### Accès officiels et pistes techniques
+
+- UFC : piste JSON CloudFront liée à `event_fmid`, non documentée comme API développeur officielle.
+- PFL : appel AJAX interne de carte à comparer en accès HTTP normal ; récupération autonome sans navigateur non démontrée.
+- ARES : pages officielles filtrées par `?competition=`, couverture à établir.
+- Hexagone MMA : piste WordPress officielle ; l'endpoint n'a pas pu être récupéré par l'outil Perplexity lors de cette passe.
+- Ces pistes restent des investigations, pas des collecteurs remplacés ou des intégrations nouvelles.
+
+### Démarches et prochaines étapes
+
+1. Comparer l'API UFCalendar et le flux ICS en lecture seule sur les organisations admissibles, en s'appuyant sur les premiers tests manuels déjà réalisés. Définir ensuite l'adaptateur et son raccordement au moteur commun en mode rapport uniquement, sans écriture Supabase ni publication.
+2. Retester normalement les flux Next Fight et l'endpoint BoxeMag, sans insister après un refus.
+3. Préparer la demande de clé gratuite Fight Forensics par le parcours normal du fournisseur avec le crédit/lien visible accepté par le propriétaire ; vérifier les endpoints et la couverture avant toute intégration.
+4. Vérifier la couverture réelle de Cito, en commençant par UFC ; ne pas supposer PFL/ARES.
+5. Vérifier l'admissibilité d'OKTAGON et KSW avant toute collecte retenue.
+6. Poursuivre les comparaisons des méthodes officielles UFC, PFL, ARES et Hexagone sans remplacer les collecteurs actuels.
+7. Garder toute nouvelle source secondaire en mode rapport tant qu'une autorisation distincte n'a pas été donnée pour une intégration ou une écriture.
+
+- La mise à jour documentaire est proposée dans la [PR #138](https://github.com/Snip693Zz/mma-agenda/pull/138), branche `docs/free-source-access-policy-20261222`. La PR était initialement à la tête `56013de878775dacd1d39ce20c4d3b4684386895` avant les corrections UFCalendar décrites dans la présente actualisation ; vérifier la tête courante directement sur GitHub.
+
+### Portée de la présente mise à jour
+
+Mise à jour documentaire uniquement. Aucun code, workflow, configuration, secret, variable, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Les annonces des fournisseurs, les constats de code et les tests manuels rapportés par le propriétaire sont distingués. Cette mise à jour documentaire n'a créé ni demandé aucune clé ; l'accès UFCalendar avait été obtenu séparément par le propriétaire.

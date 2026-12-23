@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 22 décembre 2026 (publication progressive et enrichissement universel champ par champ).
+Dernière révision : 22 décembre 2026 (publication progressive, enrichissement universel champ par champ et règles d'évaluation des accès gratuits).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -65,14 +65,14 @@ La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et He
 
 **Deux chantiers prioritaires validés**
 
-1. **Intégration de sources secondaires supplémentaires** : UFCalendar (premier pilote secondaire, avec comparaison de l’API gratuite et du flux ICS, en mode rapport uniquement), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, et Fight Forensics ultérieurement pour l'enrichissement historique/statistique. Les sources et les champs conservent leur qualification secondaire ; la facilité de collecte ne transforme jamais une donnée en information officielle ou confirmée.
+1. **Intégration de sources secondaires supplémentaires** : UFCalendar (premier pilote secondaire, avec comparaison de l’API et du flux ICS, en mode rapport uniquement et sous réserve de clarifier les contradictions sur l'offre gratuite), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, Fight Forensics ultérieurement sous réserve de la condition d'attribution visible, et Cito comme piste non validée. Les sources et les champs conservent leur qualification secondaire ; la facilité de collecte ne transforme jamais une donnée en information officielle ou confirmée.
 2. **Simplification des collectes officielles** : étudier un flux JSON CloudFront UFC, l'appel AJAX PFL sans navigateur, les pages ARES par compétition et l'API WordPress Hexagone MMA. Une méthode candidate doit être comparée au collecteur existant et testée avant tout remplacement.
 
 **Règle permanente — meilleure méthode de collecte**
 
 Pour chaque source, officielle ou secondaire, rechercher systématiquement la méthode de collecte la plus rapide, simple, fiable et maintenable. Vérifier en priorité l'existence d'une API gratuite adaptée, puis les flux structurés (JSON, ICS, XML ou équivalent), les interfaces ou endpoints publics utilisables dans les règles, l'extraction HTML directe et enfin l'automatisation d'un navigateur si elle est réellement nécessaire. Cet ordre guide l'investigation ; il ne rend pas une API automatiquement préférable. Comparer couverture, fraîcheur, qualité des champs, stabilité, dépendances, quotas, coût total nul, conditions d'utilisation, droits de stockage/réutilisation et facilité de maintenance. Refaire cette vérification périodiquement, car les interfaces des fournisseurs évoluent.
 
-Ne jamais contourner authentification, quotas, contrôles d'accès, protections anti-automatisation ou conditions d'utilisation. Ne pas remplacer un collecteur existant avant comparaison documentée, tests de non-régression, solution de retour arrière et autorisation explicite. Une méthode plus rapide ne doit pas dégrader la couverture, la provenance, la qualification officielle/secondaire ni l'intégrité des données.
+Ne pas abandonner automatiquement une source ni interrompre son évaluation uniquement parce que ses conditions d'utilisation sont floues, restrictives ou difficiles à interpréter. Consigner les conditions affichées, les incertitudes et les risques, puis présenter les faits au propriétaire. Cette préférence ne constitue pas une autorisation juridique et l'accessibilité technique ne prouve pas, à elle seule, un droit de réutilisation. Ne jamais contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage technique volontaire ; ne pas multiplier les tentatives après un refus ou un blocage. Ne pas remplacer un collecteur existant avant comparaison documentée, tests de non-régression, solution de retour arrière et autorisation explicite. Une méthode plus rapide ne doit pas dégrader la couverture, la provenance, la qualification officielle/secondaire ni l'intégrité des données.
 
 Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md).
 
@@ -81,7 +81,7 @@ Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOUR
 - Le premier pilote UFCalendar est limité au mode rapport : observations et divergences documentées, sans écriture Supabase ni publication. Toute évolution au-delà de ce périmètre exige une autorisation distincte du propriétaire.
 - Cette limite de pilote ne modifie pas la politique générale de publication progressive des sources secondaires déjà définie en section 4. Elle ne constitue pas une interdiction globale de publication des données secondaires.
 - Aucune méthode candidate ne remplace un collecteur existant avant comparaison de couverture, tests de non-régression et autorisation explicite.
-- Privilégier les interfaces publiques et les méthodes d'accès compatibles avec les règles des sources. Ne pas contourner les contrôles d'accès, limitations ou protections anti-automatisation.
+- Privilégier les accès techniques gratuits accessibles par un parcours normal. Consigner les conditions et incertitudes sans écarter automatiquement une source pour ce seul motif ; ne jamais contourner les contrôles d'accès, CAPTCHA, quotas, protections anti-automatisation ou blocages volontaires.
 - Aucun service payant, abonnement, API payante ou crédit supplémentaire ne doit être introduit sans décision expresse du propriétaire.
 
 ## 4. Qualité, provenance et publication des données

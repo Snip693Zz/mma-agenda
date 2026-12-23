@@ -1,8 +1,8 @@
 # Chantier — intégration des sources secondaires
 
-Dernière mise à jour documentaire : 21 décembre 2026.
+Dernière mise à jour documentaire : 23 décembre 2026.
 
-Cette fiche organise l'évaluation et l'intégration éventuelle des sources secondaires. Elle distingue les capacités annoncées par les fournisseurs, les recherches documentaires, les tests ponctuels rapportés et les intégrations réellement présentes dans le dépôt.
+Cette fiche organise l'évaluation et l'intégration éventuelle des sources secondaires. Elle distingue les annonces des fournisseurs, les recherches documentaires, les tests ponctuels rapportés et les intégrations réellement présentes dans le dépôt. Les quotas, offres et endpoints peuvent évoluer : les revalider avant toute utilisation.
 
 ## 1. Objectif et règles métier
 
@@ -11,21 +11,25 @@ Les sources secondaires doivent améliorer la couverture, détecter plus tôt le
 Règles impératives :
 - MMA Agenda ne retient que les organisations exclusivement consacrées au MMA.
 - Exclure les organisations multisports de combat, même lorsqu'elles organisent des événements MMA (notamment ONE Championship, BKFC et RIZIN).
-- Une source secondaire généraliste peut être consultée, mais filtrer les données au niveau de l'organisation avant leur prise en compte.
-- En cas de doute sur l'organisation ou son périmètre, classer l'entrée comme non résolue et ne pas l'intégrer.
+- Appliquer ce filtre au niveau de l'organisation avant toute prise en compte des données.
+- En cas de doute sur l'organisation ou son périmètre, classer l'entrée comme non résolue et ne pas l'intégrer avant vérification.
 - Une API, un flux ICS ou une donnée structurée ne rend jamais une information officielle. La qualification secondaire est conservée champ par champ.
 - Le premier pilote UFCalendar reste en mode rapport uniquement : aucune écriture Supabase et aucune publication.
 
-## 2. Stratégie permanente API-first
+## 2. Stratégie permanente API-first et accès
 
 Pour chaque fournisseur, rechercher et évaluer dans cet ordre :
 1. API gratuite adaptée et documentée.
 2. Flux structuré gratuit (ICS, JSON, XML ou équivalent).
-3. Endpoint public ou interface technique utilisable dans le respect des conditions d'accès.
-4. Extraction HTML directe, si elle est autorisée et nécessaire.
+3. Endpoint public ou interface technique accessible par un parcours normal.
+4. Extraction HTML directe.
 5. Navigateur automatisé en dernier recours.
 
-Ce classement est une méthode de recherche, pas une règle absolue. Choisir la méthode qui présente le meilleur équilibre entre couverture, qualité, fraîcheur, fiabilité, simplicité, quotas, droits et maintenance. Une API publique techniquement accessible ne constitue pas automatiquement une autorisation de réutilisation.
+Ce classement guide la recherche ; il ne rend pas une API automatiquement préférable. Comparer couverture, qualité, fraîcheur, fiabilité, simplicité, quotas, coût total nul et maintenance.
+
+**Décision du propriétaire du 22 décembre 2026 sur les conditions d'utilisation :** ne pas abandonner automatiquement une source ni interrompre son évaluation uniquement parce que ses conditions d'utilisation sont floues, restrictives ou difficiles à interpréter. Consigner ce que le fournisseur annonce, les incertitudes et les risques éventuels, puis présenter les faits au propriétaire. L'incertitude sur les conditions n'est pas, à elle seule, un motif technique pour écarter une source.
+
+Cette décision ne permet pas de contourner un contrôle technique : ne pas contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage volontaire. Ne pas multiplier les tentatives après un refus ou un blocage. Une accessibilité technique ne prouve pas, à elle seule, une autorisation juridique. Ne jamais présenter une appréciation juridique comme un fait vérifié.
 
 ## 3. Fiche d'évaluation obligatoire par fournisseur
 
@@ -34,90 +38,134 @@ Pour chaque fournisseur, tenir à jour :
 - URL de la documentation et endpoint réellement testé ;
 - format et version (REST JSON, ICS, XML, HTML, autre) ;
 - quotas par mois, jour et minute, limites de pagination et politique de dépassement ;
-- clé ou compte nécessaire, modalités normales d'obtention ;
+- clé ou compte nécessaire et modalités normales d'obtention ;
 - coût total réel, y compris crédits et dépendances ;
-- conditions d'utilisation, attribution obligatoire, droits de stockage, mise en cache, affichage et réutilisation ;
+- conditions affichées par le fournisseur, attribution demandée, droits annoncés de stockage, cache, affichage et réutilisation, ainsi que les incertitudes ;
 - organisations admissibles couvertes et méthode de filtrage ;
 - champs réellement disponibles : événement, date, lieu, carte, combats, sections, résultats, historique, statistiques ;
 - fréquence de mise à jour et métadonnées de modification ;
 - stabilité, erreurs, limites connues et dépendances ;
 - méthode de secours et date de dernière vérification.
 
-Ne pas inscrire « gratuit » sans vérifier les limites et coûts indirects. Ne pas inscrire « autorisé » sans examiner les conditions applicables à l'usage envisagé.
+Distinguer systématiquement « annoncé par le fournisseur », « rapporté par un tiers », « testé sans clé », « testé avec clé », « intégré dans le dépôt » et « utilisé en production ». Ne pas inscrire « gratuit » comme fait établi lorsque les pages du fournisseur se contredisent.
 
 ## 4. Fournisseurs étudiés
 
-### 4.1 UFCalendar — premier pilote
+### 4.1 UFCalendar — premier pilote, accès API testé manuellement
 
 **Méthodes identifiées**
-- API REST JSON avec clé.
-- Offre gratuite permanente annoncée à 100 requêtes par mois et 10 requêtes par minute, sans carte bancaire ; une clé est nécessaire. Les comptes créés avant le 11 novembre 2026 conserveraient un quota supérieur annoncé de 1 000 requêtes mensuelles. Ces modalités sont susceptibles d'évoluer et doivent être revalidées.
-- Des flux ICS UFC/PFL ont également été rapportés comme accessibles. L'ICS reste une solution alternative ou de secours à comparer à l'API, et non une méthode automatiquement inférieure.
+- API REST JSON avec clé Bearer.
+- L'interface du compte du propriétaire affichait le 22 décembre 2026 un plan « Free », avec 100 requêtes par mois et 10 requêtes par minute. Il s'agit du quota affiché dans le compte, pas d'une vérification indépendante de tous les mécanismes de limitation.
+- La page développeurs annonce également un plan gratuit permanent de 100 requêtes par mois et 10 par minute, sans carte bancaire.
+- L'OpenAPI consultée par Perplexity indique au contraire qu'une clé nécessite un plan actif ou un essai gratuit d'un jour limité à 100 requêtes.
+- Perplexity rapporte avoir consulté le 21 décembre une version des conditions datée du 13 octobre indiquant « no free tier ». Une précédente vérification web de ChatGPT avait relevé une version des conditions modifiée le 2 décembre 2026 annonçant le plan gratuit permanent. Ces éléments restent contradictoires : le compte Free et les tests API réussis établissent l'accès technique observé par le propriétaire, mais ne résolvent pas à eux seuls les divergences des documents contractuels.
+- Un flux ICS API `/v1/calendar/{org}.ics` est documenté comme nécessitant une clé en paramètre `key` et comme ne devant pas être relu plus d'une fois par heure. Distinguer ce flux de tout autre ICS public éventuellement disponible : ne pas supposer qu'ils ont les mêmes conditions d'accès.
 
-**Données et couverture annoncées**
-- Événements, cartes, résultats, statistiques par round, carrières et classements selon les fonctions et limites de l'offre.
-- Le catalogue mentionne également des organisations multisports ou non admissibles ; filtrer strictement les organisations exclusivement MMA.
-- UFCalendar se présente comme fournisseur indépendant, sans affiliation ou licence officielle des promotions : ses données restent secondaires.
+**Couverture annoncée et filtre d'organisation**
+- UFC, PFL, OKTAGON, BKFC, RIZIN et KSW figurent dans les listes de promotions rapportées.
+- BKFC et RIZIN sont exclus par la règle MMA-only.
+- L'admissibilité d'OKTAGON et KSW reste à vérifier ; ne pas les intégrer avant cette vérification.
+- UFCalendar est un fournisseur indépendant et non une source officielle des promotions : ses données restent secondaires.
 
-**Conditions rapportées**
-- Les conditions consultées le 21 décembre 2026 indiquaient la possibilité d'utiliser les données dans son propre site/produit et de les stocker ou mettre en cache, y compris avec l'offre gratuite, tout en interdisant la redistribution brute sous forme d'API, dataset ou feed à des tiers.
-- Les images de combattants peuvent être soumises à des exigences distinctes d'attribution/licence. Ne pas intégrer les images sans vérifier leurs conditions propres.
-- Relire les conditions complètes au moment de l'intégration et vérifier qu'elles couvrent l'usage réel de MMA Agenda.
+**Tests API manuels rapportés par le propriétaire le 22 décembre 2026**
+- `GET /v1/orgs` : HTTP 200 ; liste des organisations retournée.
+- `GET /v1/coverage?org=ufc` et `GET /v1/coverage?org=pfl` : HTTP 200 ; données de couverture retournées.
+- `GET /v1/events?org=ufc&status=upcoming&limit=5` : HTTP 200 ; cinq événements UFC retournés, avec un curseur de pagination indiquant qu'il existe d'autres résultats.
+- `GET /v1/events/3554?include=eta` : HTTP 200 ; détails de l'événement retournés, notamment le lieu et des informations sur la carte de combats.
+- `GET /v1/events?org=pfl&status=upcoming&limit=5` n'a retourné aucun événement. Le propriétaire indique qu'il n'y a pas d'événement PFL futur à tester actuellement ; aucun test de fiche détaillée PFL supplémentaire n'est demandé.
+- Ces résultats sont des tests effectués par le propriétaire avec son propre accès. Ils ne sont pas présentés comme des tests exécutés indépendamment par Perplexity ou ChatGPT. Aucune clé ni valeur d'authentification n'est consignée ici.
 
-**Décision de pilote**
-- Comparer API et ICS sur un échantillon UFC/PFL et sur les autres organisations admissibles effectivement couvertes.
-- Mesurer la couverture des événements, cartes et combats, la fraîcheur, les changements, les doublons, les champs manquants et les divergences.
-- Gérer le quota par cache, synchronisation incrémentale et requêtes parcimonieuses ; ne pas supposer qu'une collecte fréquente est possible avec 100 requêtes mensuelles.
-- Produire un rapport local/comparatif uniquement. Aucun write Supabase et aucune publication.
+**État de l'intégration**
+- L'accès API et les premiers tests authentifiés sont établis par le compte et les essais manuels rapportés ci-dessus.
+- Aucun adaptateur UFCalendar n'est établi dans le dépôt ; l'API n'est pas encore intégrée à la collecte automatisée.
+- Aucune alimentation Supabase ni publication n'a été réalisée au titre de ce pilote.
 
-**État de preuve :** documentation fournisseur consultée et résultats de flux ICS rapportés le 21 décembre 2026 ; les résultats complets, la stabilité et la couverture doivent être reproduits indépendamment avant intégration.
+**Décision de pilote et suite**
+- Conserver le pilote en mode rapport uniquement : observations et divergences documentées, sans écriture Supabase ni publication.
+- Comparer l'API REST et le flux ICS sur les organisations admissibles, en commençant par un échantillon UFC pertinent et sans multiplier les appels inutiles.
+- Mesurer couverture, champs, fraîcheur, changements, doublons, divergences et limites réellement observées ; respecter le quota affiché de 100 requêtes mensuelles et 10 par minute.
+- Toute intégration automatisée, écriture Supabase ou publication nécessite une étape de conception, de vérification et une autorisation distincte.
 
-### 4.2 Next Fight — deuxième source calendrier
+Documentation : https://www.ufcalendar.com/developers  
+OpenAPI : https://api.ufcalendar.com/openapi.json  
+Compte / clé : https://www.ufcalendar.com/account/api?trial=1  
+Conditions : https://www.ufcalendar.com/developers/terms
+
+### 4.2 Next Fight — calendrier ICS
 
 **Méthode identifiée**
-- Flux ICS gratuits, par organisation et calendrier global, sans compte selon les informations consultées.
-- Exemples de formats observés dans la recherche documentaire : https://next-fight.com/api/calendar/ufc.ics?lang=fr et https://next-fight.com/api/calendar/all.ics.
-- Paramètres de langue et de sections rapportés ; vérifier leur comportement réel avant usage.
+- Flux ICS par organisation et calendrier global, annoncés comme gratuits et accessibles sans compte dans les recherches antérieures.
+- Exemples déjà identifiés :
+  - https://next-fight.com/api/calendar/ufc.ics?lang=fr
+  - https://next-fight.com/api/calendar/pfl.ics?lang=fr
+  - https://next-fight.com/api/calendar/all.ics?lang=fr
+- Aucune API REST JSON gratuite documentée n'a été identifiée ; cela ne prouve pas son inexistence.
 
-**API**
-- Aucune documentation publique d'API REST JSON gratuite n'a été identifiée dans les recherches du 21 décembre 2026.
-- Cela signifie « non identifiée », pas « inexistante ».
+**État des preuves et limites**
+- Les flux ont été rapportés comme accessibles lors de recherches antérieures.
+- Lors de l'audit de Perplexity du 22 décembre, la récupération du flux ICS PFL a échoué avec son outil de lecture. Perplexity n'a pas insisté ; cet échec isolé ne démontre ni une indisponibilité générale ni un blocage volontaire.
+- Les descriptions ICS peuvent contenir du texte libre ; parser prudemment et conserver le contenu brut nécessaire au diagnostic.
+- Vérifier UID, dates de modification, statuts, annulations, cartes, historique et indépendance vis-à-vis d'UFCalendar.
+- Le catalogue couvre des organisations multisports : appliquer le filtre MMA-only.
 
-**Couverture et limites**
-- Le fournisseur annonce plus de quinze organisations, dont des organisations multisports à exclure.
-- Les descriptions ICS peuvent contenir du texte libre ; parser prudemment et conserver le contenu brut pour diagnostic.
-- Vérifier les UID, dates de modification, statuts, annulations, cartes, historique et indépendance vis-à-vis d'UFCalendar.
-
-**Prochaine étape :** étudier après le pilote UFCalendar, en conservant ICS comme méthode structurée confirmée à comparer.
+**Prochaine étape :** retester les flux par un accès normal, sans insister en cas de refus, puis comparer leur couverture aux autres sources.
 
 ### 4.3 BoxeMag — API WordPress
 
 **Méthode identifiée**
-- Endpoint WordPress REST rapporté : https://boxemag.ouest-france.fr/wp-json/wp/v2/evenement.
-- La réponse JSON et des champs événementiels ont été rapportés lors d'un test ponctuel. La résolution des taxonomies, les relations event_fights et le filtre MMA ne sont pas établis.
-- Il s'agit d'une API technique WordPress exposée, pas nécessairement d'une API gratuite officiellement destinée aux développeurs.
+- Endpoint rapporté : https://boxemag.ouest-france.fr/wp-json/wp/v2/evenement.
+- Des réponses JSON et des champs événementiels ont été rapportés lors d'un test antérieur.
+- La récupération directe de l'endpoint n'a pas abouti avec l'outil de lecture utilisé lors de l'audit du 22 décembre.
+- La résolution des taxonomies, les relations `event_fights` et le filtre MMA ne sont pas établis.
+- Il s'agit d'une route WordPress techniquement exposée, pas nécessairement d'une API développeur formellement proposée.
 
-**Conditions et limites**
-- Les conditions du site consultées le 21 décembre 2026 indiquaient que les contenus sont protégés, que leur reproduction totale ou partielle nécessite une autorisation préalable expresse et que l'usage est limité dans les conditions affichées.
-- BoxeMag couvre plusieurs disciplines de sports de combat. Le filtre doit retenir uniquement les organisations exclusivement MMA admissibles.
-- Clarifier avec le fournisseur l'autorisation d'accès automatisé, de stockage, de réutilisation et d'affichage avant toute intégration générale.
+**État et limites**
+- BoxeMag couvre plusieurs disciplines de sports de combat ; ne retenir que les organisations exclusivement MMA admissibles.
+- Des conditions du site consultées précédemment indiquaient des restrictions sur la reproduction et la réutilisation des contenus. Conserver cette information et l'incertitude associée ; conformément à la décision du propriétaire du 22 décembre, ne pas abandonner automatiquement l'investigation sur ce seul motif.
+- Ne pas contourner une authentification, un blocage ou une protection technique.
+- Un complément de date BoxeMag existe dans le chemin de découverte PFL ; cela ne prouve pas une intégration générale de l'API WordPress.
 
-**Usage possible :** source complémentaire de date dans le chemin PFL, où une extraction BoxeMag existe déjà. Toute extension doit être évaluée séparément ; l'existence de ce complément ne prouve pas une intégration générale de l'API.
+**Prochaine étape :** réexaminer normalement la route REST, les taxonomies et relations, puis comparer les résultats aux pages sources. Aucun nouvel adaptateur n'est établi.
 
 ### 4.4 Fight Forensics — historique et statistiques
 
 **Méthode identifiée**
-- API JSON en lecture seule sous /api/v1, avec clé X-Api-Key.
-- Documentation consultée le 21 décembre 2026 : clé gratuite annoncée sur demande, quota annoncé de 120 requêtes/minute et 5 000/jour, limite de pagination profonde offset ≤ 1000, réponse 429 avec Retry-After.
-- API décrite comme exposant notamment statistiques du dataset, classements Career Elo, combattants, événements, organisations et cartes.
-- Le catalogue annoncé est très large (11 466 promotions rapportées) ; filtrage strict des organisations exclusivement MMA indispensable.
+- API JSON en lecture seule sous `/api/v1`, avec clé `X-Api-Key`.
+- Documentation consultée le 21 décembre : clé gratuite annoncée sur demande, quota annoncé de 120 requêtes/minute et 5 000/jour, pagination `offset ≤ 1000`, réponse 429 avec `Retry-After`.
+- Endpoints annoncés : statistiques, classements, combattants, événements et organisations.
+- Catalogue très large ; filtrage strict des organisations exclusivement MMA indispensable.
 
-**Limites**
-- Un test Perplexity sans clé aurait renvoyé HTTP 401, ce qui concorde avec l'exigence de clé documentée. Aucun test authentifié n'est établi.
-- Obtenir une clé uniquement par le processus normal du fournisseur. Ne pas contourner l'authentification.
-- Vérifier les conditions d'utilisation, l'attribution et le lien visible requis, la couverture réelle, la fraîcheur et les champs réellement accessibles.
+**Condition d'accès particulière**
+- Selon la page de demande de clé, les clés sont réservées aux sites qui affichent un lien visible vers Fight Forensics.
+- Le fournisseur demande d'indiquer où ce crédit sera affiché.
+- Aucun test avec clé n'est établi ; le test antérieur sans clé ayant renvoyé HTTP 401 est cohérent avec l'authentification documentée.
+- Le propriétaire accepte d'afficher le crédit/lien visible demandé par le fournisseur sur le site public en échange de la clé gratuite. La demande de clé pourra être préparée par le parcours normal du fournisseur ; aucune clé n'a encore été demandée ni obtenue. Ne jamais placer la clé dans le dépôt ou une conversation.
 
-**Priorité :** phase ultérieure, principalement pour l'enrichissement historique/statistique, après validation de l'éligibilité et des conditions.
+Documentation : https://fightforensics.com/docs  
+Demande de clé : https://fightforensics.com/api-access
+
+**Priorité :** préparer la demande de clé gratuite par le parcours normal du fournisseur avec le crédit visible accepté par le propriétaire, puis vérifier les endpoints et la couverture admissible. L'intégration éventuelle reste une décision distincte.
+
+### 4.5 Cito API — piste non validée
+
+**Informations annoncées ou rapportées**
+- Le site annonce une offre gratuite de 500 appels par mois et 10 par minute.
+- La documentation mentionne une clé de démonstration de 50 appels par jour, sans inscription, ainsi qu'une authentification par en-tête `x-api-key`.
+- Un module « UFC API » est décrit pour des données UFC (classements, combattants, statistiques de combat).
+- L'outil de Perplexity n'a pas établi la couverture PFL ou ARES. Les pages examinées présentent surtout Cito comme une API d'e-sport ; la couverture MMA ne doit donc pas être supposée.
+- La limite de 30 jours d'historique détaillé a été rapportée dans une comparaison tierce, mais n'a pas été confirmée par une documentation fournisseur suffisamment claire.
+- Les informations relatives au live et aux limites du plan gratuit restent à vérifier.
+
+**État**
+- Aucune clé ni aucun compte n'ont été obtenus.
+- Aucun test réel de l'API n'est établi dans cet audit.
+- Ne pas présenter Cito comme une source PFL/ARES ou comme une source historique validée.
+
+Site : https://www.citoapi.com/  
+Documentation : https://docs.citoapi.com/  
+Inscription : https://www.citoapi.com/signup/
+
+**Prochaine étape :** vérifier la documentation fournisseur et la couverture réelle, en commençant par UFC. Ne poursuivre vers PFL ou ARES que si les endpoints et données correspondants sont explicitement démontrés.
 
 ## 5. Comparaison et sélection de la méthode
 
@@ -126,37 +174,39 @@ Pour chaque fournisseur, comparer les méthodes disponibles sur le même échant
 - champs utiles réellement présents et exactitude ;
 - fraîcheur et détection des modifications/annulations ;
 - qualité des identifiants stables et possibilité de dédoublonnage ;
-- quota et coût total nul ;
-- autorisation de stockage, cache, affichage et réutilisation ;
-- simplicité d'intégration, nombre de dépendances et facilité de maintenance ;
+- quota, coût total nul et risque de dépassement ;
+- conditions affichées, attribution demandée et incertitudes de réutilisation ;
+- simplicité d'intégration, dépendances et maintenance ;
 - disponibilité d'une méthode de secours.
 
 Ne pas choisir une API uniquement parce qu'elle est structurée. Ne pas additionner des événements sans vérifier que les sources sont indépendantes : deux fournisseurs qui recopient la même annonce ne constituent pas deux confirmations indépendantes.
 
 ## 6. Protocole du pilote UFCalendar
 
-1. Vérifier à nouveau documentation, quota, clé, conditions et droits.
-2. Tester API et ICS en lecture seule, sans écriture Supabase ni publication.
-3. Constituer un échantillon représentatif d'événements futurs et passés, uniquement pour des organisations admissibles.
-4. Extraire les champs disponibles et conserver les réponses brutes nécessaires au diagnostic.
-5. Mesurer couverture, fraîcheur, doublons, changements, annulations, cartes, combats, champs manquants et divergences.
-6. Comparer les résultats API et ICS ; choisir le canal principal et le secours selon les preuves.
-7. Produire un rapport avec limites, inconnues et recommandation. Toute extension du pilote nécessite une autorisation distincte.
+1. Conserver les contradictions entre documentation, OpenAPI et conditions comme points à clarifier ; le plan Free affiché dans le compte et les tests réussis ne valent pas interprétation juridique des conditions.
+2. Utiliser uniquement la clé obtenue par le propriétaire via le parcours normal du fournisseur ; ne jamais la transmettre dans une conversation, un rapport ou le dépôt.
+3. Comparer API et ICS en lecture seule, sans écriture Supabase ni publication.
+4. Constituer un échantillon représentatif d'événements passés et futurs pour les seules organisations admissibles ; ne pas multiplier les requêtes et tenir compte du quota affiché.
+5. Extraire les champs disponibles et conserver les réponses brutes nécessaires au diagnostic, sans y inclure de secret.
+6. Mesurer couverture, fraîcheur, doublons, changements, annulations, cartes, combats, champs manquants et divergences.
+7. Produire un rapport avec limites, inconnues et recommandation. Toute intégration automatisée, écriture Supabase ou publication nécessite une autorisation distincte.
 
-## 7. Conditions d'arrêt
+## 7. Conditions d'arrêt et limites techniques
 
-Ne pas intégrer une source ou une méthode si :
-- l'organisation est multisports ou son admissibilité est incertaine ;
-- les conditions d'accès ou les droits de stockage/réutilisation ne couvrent pas clairement l'usage prévu ;
-- l'accès nécessite un paiement, un abonnement ou des crédits supplémentaires ;
-- l'authentification ne peut pas être obtenue par une voie normale ;
-- la couverture est insuffisante ou la fraîcheur trop faible sans méthode de secours ;
+Ne pas poursuivre une méthode si :
+- l'organisation est multisports ou son admissibilité reste incertaine ;
+- elle nécessite un paiement, un abonnement ou des crédits supplémentaires ;
+- elle exige de contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage volontaire ;
+- elle provoque des réponses de refus ou un blocage technique : ne pas insister ni multiplier les tentatives ;
+- la couverture est insuffisante sans méthode de secours acceptable ;
 - les données ne peuvent pas être rapprochées sans risque de faux doublons ou de fausses confirmations ;
-- la source ne permet pas de conserver une provenance exploitable.
+- la provenance ne peut pas être conservée.
+
+Des conditions d'utilisation floues ou restrictives doivent être consignées et présentées au propriétaire ; elles ne conduisent pas automatiquement à abandonner une source. Ne pas transformer une accessibilité technique en affirmation d'autorisation juridique.
 
 ## 8. Réévaluation périodique
 
-Rechercher régulièrement l'apparition d'une API gratuite, d'un flux structuré ou d'un accès direct plus simple. Revalider les quotas, tarifs, conditions et formats avant chaque changement important. Noter la date de vérification : une ancienne recherche ne prouve pas les conditions actuelles.
+Rechercher régulièrement l'apparition d'une API gratuite, d'un flux structuré ou d'un accès direct plus simple. Revalider quotas, tarifs, formats et conditions affichées avant chaque changement important. Noter la date de vérification : une ancienne recherche ne prouve pas les conditions actuelles.
 
 ## 9. Références de pilotage
 
