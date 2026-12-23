@@ -1,6 +1,6 @@
 # Feuille de route
 
-État documentaire au 22 décembre 2026. `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ouverte ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
+État documentaire au 23 décembre 2026. `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ouverte ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
 
 Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'organisation de la collaboration dans [AI_COLLABORATION.md](AI_COLLABORATION.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), les méthodes détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
 
@@ -19,7 +19,7 @@ Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT
 
 1. **Finaliser et maintenir le dossier des accès gratuits.** Conserver les contradictions documentaires UFCalendar comme points à clarifier ; distinguer le plan Free affiché dans le compte, les tests API rapportés par le propriétaire et les conditions contractuelles qui restent à examiner.
 2. **Comparer les méthodes UFCalendar déjà accessibles.** Comparer API REST et ICS en lecture seule, avec des requêtes parcimonieuses et uniquement sur les organisations admissibles. Ne jamais transmettre la clé dans une conversation ou la commiter. Le pilote reste en mode rapport uniquement ; aucune écriture Supabase ni publication.
-3. **Comparer UFCalendar API et ICS.** Mesurer couverture, champs, fraîcheur, changements, doublons, divergences, quota et limites, uniquement sur les organisations exclusivement MMA.
+3. **Préparer le raccordement d'UFCalendar au moteur commun de collecte.** Définir le contrat de l'adaptateur, la normalisation, la conservation de la provenance et le rapport de collecte ; ne pas coder, écrire dans Supabase ni publier sans mission et autorisation distinctes.
 4. **Évaluer Next Fight ICS.** Reprendre les flux par organisation, analyser UID, dates de modification, annulations et cartes ; l'échec ponctuel de récupération PFL par l'outil de Perplexity ne prouve pas une indisponibilité générale.
 5. **Évaluer les autres sources secondaires.** BoxeMag WordPress et Cito restent des pistes à tester ; ne pas attribuer à Cito une couverture PFL/ARES non démontrée. Le propriétaire accepte le crédit/lien visible Fight Forensics demandé en échange de la clé gratuite ; préparer la demande par le parcours normal du fournisseur, puis vérifier la couverture avant toute intégration.
 6. **Optimiser les collecteurs officiels sans remplacement prématuré.**
