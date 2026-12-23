@@ -51,33 +51,40 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 
 ## 4. Fournisseurs étudiés
 
-### 4.1 UFCalendar — premier pilote, accès gratuit à clarifier
+### 4.1 UFCalendar — premier pilote, accès API testé manuellement
 
 **Méthodes identifiées**
-- API REST JSON avec clé.
-- La page développeurs annonce un plan gratuit permanent : 100 requêtes par mois et 10 par minute, sans carte bancaire, avec clé obtenue après connexion.
+- API REST JSON avec clé Bearer.
+- L'interface du compte du propriétaire affichait le 22 décembre 2026 un plan « Free », avec 100 requêtes par mois et 10 requêtes par minute. Il s'agit du quota affiché dans le compte, pas d'une vérification indépendante de tous les mécanismes de limitation.
+- La page développeurs annonce également un plan gratuit permanent de 100 requêtes par mois et 10 par minute, sans carte bancaire.
 - L'OpenAPI consultée par Perplexity indique au contraire qu'une clé nécessite un plan actif ou un essai gratuit d'un jour limité à 100 requêtes.
-- Perplexity rapporte avoir consulté le 21 décembre une version des conditions datée du 13 octobre indiquant « no free tier ». Une précédente vérification web de ChatGPT avait relevé une version des conditions modifiée le 2 décembre 2026 annonçant le plan gratuit permanent. Ces éléments sont contradictoires ; aucune version ne doit être considérée comme définitivement déterminante sans nouvelle vérification.
-- La page de compte `/account/api?trial=1` est dynamique et n'a pas pu être vérifiée sans connexion.
+- Perplexity rapporte avoir consulté le 21 décembre une version des conditions datée du 13 octobre indiquant « no free tier ». Une précédente vérification web de ChatGPT avait relevé une version des conditions modifiée le 2 décembre 2026 annonçant le plan gratuit permanent. Ces éléments restent contradictoires : le compte Free et les tests API réussis établissent l'accès technique observé par le propriétaire, mais ne résolvent pas à eux seuls les divergences des documents contractuels.
 - Un flux ICS API `/v1/calendar/{org}.ics` est documenté comme nécessitant une clé en paramètre `key` et comme ne devant pas être relu plus d'une fois par heure. Distinguer ce flux de tout autre ICS public éventuellement disponible : ne pas supposer qu'ils ont les mêmes conditions d'accès.
 
-**Couverture annoncée**
+**Couverture annoncée et filtre d'organisation**
 - UFC, PFL, OKTAGON, BKFC, RIZIN et KSW figurent dans les listes de promotions rapportées.
 - BKFC et RIZIN sont exclus par la règle MMA-only.
 - L'admissibilité d'OKTAGON et KSW reste à vérifier ; ne pas les intégrer avant cette vérification.
 - UFCalendar est un fournisseur indépendant et non une source officielle des promotions : ses données restent secondaires.
 
-**État des preuves**
-- Documentation publique et annonces de quota consultées, mais contradictions non résolues.
-- Le test de l'endpoint `/v1/plans` a échoué avec l'outil de lecture de Perplexity ; cela ne prouve pas que l'endpoint est indisponible.
-- Aucun compte ni aucune clé n'ont été créés ou obtenus dans le cadre de l'audit.
-- Aucun test authentifié ni adaptateur UFCalendar n'est établi dans le dépôt.
+**Tests API manuels rapportés par le propriétaire le 22 décembre 2026**
+- `GET /v1/orgs` : HTTP 200 ; liste des organisations retournée.
+- `GET /v1/coverage?org=ufc` et `GET /v1/coverage?org=pfl` : HTTP 200 ; données de couverture retournées.
+- `GET /v1/events?org=ufc&status=upcoming&limit=5` : HTTP 200 ; cinq événements UFC retournés, avec un curseur de pagination indiquant qu'il existe d'autres résultats.
+- `GET /v1/events/3554?include=eta` : HTTP 200 ; détails de l'événement retournés, notamment le lieu et des informations sur la carte de combats.
+- `GET /v1/events?org=pfl&status=upcoming&limit=5` n'a retourné aucun événement. Le propriétaire indique qu'il n'y a pas d'événement PFL futur à tester actuellement ; aucun test de fiche détaillée PFL supplémentaire n'est demandé.
+- Ces résultats sont des tests effectués par le propriétaire avec son propre accès. Ils ne sont pas présentés comme des tests exécutés indépendamment par Perplexity ou ChatGPT. Aucune clé ni valeur d'authentification n'est consignée ici.
 
-**Décision de pilote**
-- Le propriétaire prévoit d'obtenir lui-même une clé UFCalendar par le parcours normal du fournisseur. Nous testerons ensemble les fonctionnalités et limites réellement accessibles avec cette clé, notamment le fonctionnement de l'offre gratuite. Les contradictions documentaires restent ouvertes jusqu'au test ; ne pas présumer que l'accès gratuit est confirmé.
-- Mesurer couverture, champs, fraîcheur, changements, doublons, divergences et limites de quota sur des organisations admissibles.
-- Prévoir cache et requêtes parcimonieuses si le quota annoncé de 100/mois est confirmé.
-- Produire un rapport uniquement. Aucune écriture Supabase et aucune publication.
+**État de l'intégration**
+- L'accès API et les premiers tests authentifiés sont établis par le compte et les essais manuels rapportés ci-dessus.
+- Aucun adaptateur UFCalendar n'est établi dans le dépôt ; l'API n'est pas encore intégrée à la collecte automatisée.
+- Aucune alimentation Supabase ni publication n'a été réalisée au titre de ce pilote.
+
+**Décision de pilote et suite**
+- Conserver le pilote en mode rapport uniquement : observations et divergences documentées, sans écriture Supabase ni publication.
+- Comparer l'API REST et le flux ICS sur les organisations admissibles, en commençant par un échantillon UFC pertinent et sans multiplier les appels inutiles.
+- Mesurer couverture, champs, fraîcheur, changements, doublons, divergences et limites réellement observées ; respecter le quota affiché de 100 requêtes mensuelles et 10 par minute.
+- Toute intégration automatisée, écriture Supabase ou publication nécessite une étape de conception, de vérification et une autorisation distincte.
 
 Documentation : https://www.ufcalendar.com/developers  
 OpenAPI : https://api.ufcalendar.com/openapi.json  
@@ -176,13 +183,13 @@ Ne pas choisir une API uniquement parce qu'elle est structurée. Ne pas addition
 
 ## 6. Protocole du pilote UFCalendar
 
-1. Revalider les différentes pages du fournisseur et documenter les contradictions sur l'offre gratuite, sans inventer de résolution.
-2. N'obtenir une clé que par le parcours normal du fournisseur et sans transmettre la clé dans une conversation ou dans le dépôt.
+1. Conserver les contradictions entre documentation, OpenAPI et conditions comme points à clarifier ; le plan Free affiché dans le compte et les tests réussis ne valent pas interprétation juridique des conditions.
+2. Utiliser uniquement la clé obtenue par le propriétaire via le parcours normal du fournisseur ; ne jamais la transmettre dans une conversation, un rapport ou le dépôt.
 3. Comparer API et ICS en lecture seule, sans écriture Supabase ni publication.
-4. Constituer un échantillon représentatif d'événements futurs et passés, uniquement pour des organisations admissibles.
-5. Extraire les champs disponibles et conserver les réponses brutes nécessaires au diagnostic.
+4. Constituer un échantillon représentatif d'événements passés et futurs pour les seules organisations admissibles ; ne pas multiplier les requêtes et tenir compte du quota affiché.
+5. Extraire les champs disponibles et conserver les réponses brutes nécessaires au diagnostic, sans y inclure de secret.
 6. Mesurer couverture, fraîcheur, doublons, changements, annulations, cartes, combats, champs manquants et divergences.
-7. Produire un rapport avec limites, inconnues et recommandation. Toute extension du pilote nécessite une autorisation distincte.
+7. Produire un rapport avec limites, inconnues et recommandation. Toute intégration automatisée, écriture Supabase ou publication nécessite une autorisation distincte.
 
 ## 7. Conditions d'arrêt et limites techniques
 
