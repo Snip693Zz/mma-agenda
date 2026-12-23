@@ -1,0 +1,55 @@
+name: Rapport pilote UFCalendar (manuel, rapport seul)
+
+# Lancement manuel uniquement. Aucune base de données lue ou écrite, aucune publication.
+# Le plafond de quatre appels est une protection locale, pas une limite globale du quota de la clé.
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Date de départ des changements (AAAA-MM-JJ). Vide = 7 derniers jours.'
+        required: false
+        default: ''
+      max_calls:
+        description: 'Nombre maximal d appels API (1 à 4)'
+        required: false
+        default: '4'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ufcalendar-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Tests hors ligne du pilote
+        run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
+      - name: Générer le rapport UFCalendar (rapport seul)
+        env:
+          UFCALENDAR_API_KEY: ${{ secrets.UFCALENDAR_API_KEY }}
+          INPUT_SINCE: ${{ inputs.since }}
+          INPUT_MAX_CALLS: ${{ inputs.max_calls }}
+        run: |
+          mkdir -p reports
+          args=(--output reports/ufcalendar-report.json --max-calls "$INPUT_MAX_CALLS")
+          if [[ -n "$INPUT_SINCE" ]]; then
+            args+=(--since "$INPUT_SINCE")
+          fi
+          python -m sources.ufcalendar "${args[@]}"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rapport-ufcalendar
+          path: reports/ufcalendar-report.json
+          if-no-files-found: warn
+          retention-days: 14
