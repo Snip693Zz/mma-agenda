@@ -1031,6 +1031,8 @@ Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHu
 
 ## 33. Vérifié — stratégie des accès gratuits et état des sources (22 décembre 2026)
 
+Actualisation documentaire effectuée le 23 décembre 2026 : les tests manuels UFCalendar rapportés par le propriétaire ont été ajoutés au point de reprise, sans modifier le statut d'intégration dans le code.
+
 ### Référence GitHub au début de la mission documentaire
 
 - `main` a été relu directement sur GitHub au commit `ac0863096a5d4fd8b4a7e9c704f53778f446e914`, issu de la fusion de la PR #137.
