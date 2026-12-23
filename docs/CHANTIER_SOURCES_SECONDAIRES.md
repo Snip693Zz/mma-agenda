@@ -1,6 +1,6 @@
 # Chantier — intégration des sources secondaires
 
-Dernière mise à jour documentaire : 22 décembre 2026.
+Dernière mise à jour documentaire : 23 décembre 2026.
 
 Cette fiche organise l'évaluation et l'intégration éventuelle des sources secondaires. Elle distingue les annonces des fournisseurs, les recherches documentaires, les tests ponctuels rapportés et les intégrations réellement présentes dans le dépôt. Les quotas, offres et endpoints peuvent évoluer : les revalider avant toute utilisation.
 
