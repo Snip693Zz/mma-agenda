@@ -1,0 +1,110 @@
+from sources.ufcalendar import adapter as ad
+from sources.ufcalendar.tests.support import OfflineCase, bout, card, ch, ev
+
+
+def fold(value):
+    return ' '.join(str(value).lower().replace('š', 's').replace('é', 'e').split())
+
+
+class OrganizationTests(OfflineCase):
+    def test_classification(self):
+        self.assertEqual([ad.classify_org(x) for x in ('ufc', 'UFC', ' pfl ')], ['admissible'] * 3)
+        self.assertEqual([ad.classify_org(x) for x in ('bkfc', 'rizin')], ['excluded'] * 2)
+        self.assertEqual([ad.classify_org(x) for x in ('oktagon', 'ksw')], ['pending'] * 2)
+        self.assertEqual([ad.classify_org(x) for x in (None, '', 'xyz', 'one')], ['unknown'] * 4)
+
+    def test_only_ufc_and_pfl_become_observations(self):
+        items = [ev(1), ev(2, 'pfl', 'PFL 1'), ev(3, 'bkfc', 'BKFC 80'), ev(4, 'oktagon', 'OKTAGON 90'), ev(5, 'rizin', 'RIZIN 50'), ev(6, 'xyz', 'UFC fake')]
+        obs, rejected, orgs, dup = ad.collect_events(items)
+        self.assertEqual([o['org'] for o in obs], ['UFC', 'PFL'])
+        self.assertEqual(rejected, [])
+        self.assertEqual(orgs, {'ufc': 1, 'pfl': 1, 'bkfc': 1, 'oktagon': 1, 'rizin': 1, 'xyz': 1})
+        self.assertNotIn('BKFC', repr(obs))
+
+
+class EventTests(OfflineCase):
+    def test_local_date_uses_venue_timezone(self):
+        self.assertEqual(ad.event_observation(ev(1))[0]['date'], '2027-01-16')
+        self.assertEqual(ad.event_observation(ev(2, 'pfl', 'PFL 2', starts='2027-02-20T19:30:00Z', tz='Europe/Paris'))[0]['date'], '2027-02-20')
+        self.assertEqual(ad.event_observation(ev(3, starts='2027-01-17T23:30:00Z', tz='Europe/Paris'))[0]['date'], '2027-01-18')
+
+    def test_missing_or_malformed_data_is_rejected_not_guessed(self):
+        cases = {'missing_or_invalid_timezone': [ev(1, tz=None), ev(2, tz='Mars/Phobos'), ev(3, tz='')],
+                 'missing_or_invalid_start': [ev(4, starts=None), ev(5, starts='demain'), ev(6, starts='2027-01-17T03:00:00')],
+                 'missing_id': [ev(None), ev(True), ev({'id': 3})], 'missing_title': [ev(7, title='  ')], 'malformed': ['x', 3, None]}
+        for reason, items in cases.items():
+            for item in items:
+                self.assertEqual(ad.event_observation(item), (None, reason), item)
+
+    def test_event_fields_and_provenance(self):
+        obs = ad.event_observation(ev(812, title='Fight Night: A vs B', venue={'name': 'Arena', 'city': 'Paris'}, updated_at='x'))[0]
+        self.assertEqual((obs['title'], obs['provider_title'], obs['title_org_prefixed']), ('UFC Fight Night: A vs B', 'Fight Night: A vs B', True))
+        self.assertEqual((obs['source_kind'], obs['method'], obs['provider'], obs['place']), ('secondary', 'ufcalendar_rest', 'ufcalendar', 'Arena, Paris'))
+        self.assertEqual((obs['provider_event_id'], obs['provider_slug'], obs['provider_org']), (812, 'evt-812', 'ufc'))
+        self.assertEqual(obs['source_url'], 'https://api.ufcalendar.com/v1/events/812')
+        self.assertNotIn('event_url', obs)
+        self.assertIsNone(ad.event_observation(ev(1))[0]['place'])
+        self.assertFalse(ad.event_observation(ev(2, title='UFC 320'))[0]['title_org_prefixed'])
+
+    def test_duplicates_by_provider_id(self):
+        obs, _, _, dup = ad.collect_events([ev(1), ev(1, slug='renamed'), ev('1'), ev(2)])
+        self.assertEqual((len(obs), dup), (2, 2))
+
+
+class ChangeTests(OfflineCase):
+    def test_multiple_changes_are_grouped_per_event(self):
+        entries = [ch(1, 'fight-added', 812, at='2026-12-22T10:00:00Z'), ch(2, 'fight_added', '812', at='2026-12-22T12:00:00Z'), ch(3, 'opponent-swapped', {'id': 812}, at='2026-12-21T09:00:00Z'),
+                   ch(4, 'date-moved', 900, at='2026-12-20T09:00:00Z')]
+        events, merges, skipped = ad.summarize_changes(entries)
+        self.assertEqual(sorted(events), ['812', '900'])
+        rec = events['812']
+        self.assertEqual((rec['count'], rec['kinds'], rec['card_affecting'], rec['date_changed']), (3, ['fight-added', 'opponent-swapped'], True, False))
+        self.assertEqual((rec['first_observed_at'], rec['last_observed_at']), ('2026-12-21T09:00:00Z', '2026-12-22T12:00:00Z'))
+        self.assertTrue(events['900']['date_changed'] and not events['900']['card_affecting'])
+        self.assertTrue(all('section' not in e for e in rec['entries']))
+
+    def test_cancellation_and_reinstatement_are_kept_in_order(self):
+        entries = [ch(3, 'event-reinstated', 5, at='2026-12-22T09:00:00Z'), ch(1, 'event-cancelled', 5, at='2026-12-20T09:00:00Z'), ch(2, 'event-cancelled', 5, at='2026-12-21T09:00:00Z')]
+        trail = ad.summarize_changes(entries)[0]['5']['status_trail']
+        self.assertEqual([t['status'] for t in trail], ['cancelled', 'cancelled', 'reinstated'])
+
+    def test_filtering_and_malformed_entries(self):
+        entries = [ch(1, 'fight-added', 1, org='bkfc'), ch(2, 'fight-added', None), 'x', ch(3, 'fight-added', 7, org=None), ch(4, 'fight-added', 8, org='pfl')]
+        events, _, skipped = ad.summarize_changes(entries)
+        self.assertEqual(sorted(events), ['7', '8'])
+        self.assertEqual(skipped, {'malformed': 1, 'no_event': 1, 'org_not_admissible': 1})
+
+    def test_fighter_merges_are_collected_even_without_event(self):
+        entries = [ch(1, 'fighter-merged', None, before={'id': 77}, after={'id': 78}), ch(2, 'fighter-merged', None, before=5, after=5)]
+        self.assertEqual(ad.summarize_changes(entries)[1], {'77': '78'})
+
+
+class CardTests(OfflineCase):
+    def test_section_only_when_explicit(self):
+        parsed = ad.parse_card(card(bout(1, 'A', 'B'), bout(2, 'C', 'D', section='prelims', order=3)))
+        self.assertEqual([b['section'] for b in parsed['bouts']], [None, 'prelims'])
+        self.assertEqual([b['order'] for b in parsed['bouts']], [None, 3])
+        self.assertEqual(parsed['bouts'][0]['provider_fight_id'], '1')
+
+    def test_corner_shapes_and_incomplete_bouts(self):
+        rows = [{'id': 1, 'red': {'fighter': {'id': 9, 'name': 'Red'}}, 'blue': 'Blue'}, {'id': 2, 'fighters': [{'name': 'X'}, {'name': 'Y'}]}, {'id': 3, 'fighter_a': {'name': 'Solo'}}, 'x']
+        parsed = ad.parse_card({'data': {'bouts': rows}})
+        self.assertEqual(len(parsed['bouts']), 2)
+        self.assertEqual([u['reason'] for u in parsed['unresolved']], ['incomplete_bout', 'incomplete_bout'])
+        self.assertEqual(parsed['bouts'][0]['fighters'][0]['id'], '9')
+
+    def test_missing_card_is_reported(self):
+        self.assertEqual(ad.parse_card({'data': {'id': 1}})['unresolved'], [{'reason': 'card_absent'}])
+
+    def test_merged_fighters_do_not_duplicate_bouts(self):
+        rows = [{'id': 1, 'fighter_a': {'id': '77', 'name': 'Old'}, 'fighter_b': {'id': '2', 'name': 'Z'}}, {'id': 2, 'fighter_a': {'id': '78', 'name': 'New'}, 'fighter_b': {'id': '2', 'name': 'Z'}}]
+        parsed = ad.parse_card({'data': {'fights': rows}}, {'77': '78'})
+        self.assertEqual((len(parsed['bouts']), parsed['duplicates_after_merge']), (1, ['2']))
+
+    def test_comparison_with_baseline(self):
+        base = {'cards': [{'fights': [['Alex Pereira', 'Jiri Prochazka'], ['Éric Mas', 'Bo Nickal']]}]}
+        bouts = ad.parse_card(card(bout(1, 'Jiri Prochazka', 'Alex Pereira'), bout(2, 'New One', 'Other')))['bouts']
+        result = ad.compare_card(bouts, base, fold)
+        self.assertEqual((result['common'], result['only_provider'], len(result['only_baseline'])), (1, ['New One vs Other'], 1))
+        self.assertEqual(ad.compare_card(bouts, {'cards': []}, fold), {'comparable': False, 'reason': 'baseline_without_card'})
+        self.assertEqual(ad.compare_card(bouts, None, fold)['comparable'], False)
