@@ -397,9 +397,9 @@ Le propriétaire a confirmé que MMA Agenda ne retient que les organisations exc
 
 Cette règle s'applique à toutes les sources, officielles ou secondaires, au niveau de l'organisation. Une source généraliste peut contenir des événements de plusieurs disciplines ou promotions ; seuls les enregistrements rattachés à une organisation admissible peuvent être retenus. Ne pas confondre « événement contenant du MMA » et « organisation MMA exclusivement ». En cas de doute sur le périmètre d'une organisation, classer l'élément comme non résolu plutôt que de l'intégrer par approximation.
 
-## 16. Nouvelles sources et méthodes candidates — état au 22 décembre 2026
+## 16. Nouvelles sources et méthodes candidates — état au 22 décembre, actualisé le 23 décembre 2026
 
-Cette section distingue les décisions du propriétaire, les tests rapportés par Perplexity et les constats de code examinés. Les tests ponctuels ne prouvent ni la stabilité d'une API, ni la couverture complète, ni l'intégration dans MMA Agenda.
+Cette section distingue les décisions du propriétaire, les tests rapportés par Perplexity ou effectués manuellement par le propriétaire, et les constats de code examinés. Les tests ponctuels ne prouvent ni la stabilité d'une API, ni la couverture complète, ni l'intégration dans MMA Agenda.
 
 ### 16.1 Sources secondaires — état et méthode d'évaluation
 
