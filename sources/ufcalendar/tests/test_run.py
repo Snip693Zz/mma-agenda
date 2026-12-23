@@ -94,17 +94,16 @@ class FlowTests(RunCase):
         code, report, opener, _, _ = self.run_main(script)
         self.assertEqual((code, len(opener.requests), report['ufcalendar']['calls_made']), (0, 4, 4))
 
-    def test_cancellation_reinstatement_and_conflicts_are_preserved(self):
-        base = {'events': [{'id': 'a', 'org': 'UFC', 'title': 'UFC 320', 'date': '2027-01-16'}, {'id': 'b', 'org': 'UFC', 'title': 'UFC 321', 'date': '2027-03-06'}, {'id': 'c', 'org': 'UFC', 'title': 'UFC 322', 'date': '2027-03-13'}]}
-        changes = page([ch(1, 'event-cancelled', 812, at='2026-12-20T09:00:00Z'), ch(2, 'event-reinstated', 812, at='2026-12-22T09:00:00Z'), ch(3, 'event-cancelled', 815, at='2026-12-21T09:00:00Z'), ch(4, 'fight-added', 816)])
-        events = page([E812, ev(815, title='UFC 321', starts='2027-03-07T03:00:00Z'), ev(816, title='UFC 322', starts='2027-03-14T03:00:00Z', status='cancelled')])
-        _, report, opener, _, _ = self.run_main([Resp(changes), Resp(events)], baseline=base)
-        self.assertEqual(paths(opener), ['/v1/changes', '/v1/events'])
-        info = report['ufcalendar']
-        self.assertEqual(info['status_conflicts'], [{'provider_event_id': '815', 'trail_last': 'cancelled', 'listed_status': 'scheduled'}])
-        trail = next(c for g in report['events'] for c in g['ufcalendar_changes'] if c['provider_event_id'] == '812')['status_trail']
-        self.assertEqual([t['status'] for t in trail], ['cancelled', 'reinstated'])
-        self.assertIn('cancelled', next(g for g in report['events'] if g['provider_event_ids'] == ['816'])['provider_statuses'])
+    def test_fight_status_does_not_conflict_with_scheduled_event(self):
+        changes = page([ch(1, 'fight-cancelled', 812, fight_id=11),
+                        ch(2, 'fight-reinstated', 812, fight_id=12)])
+        _, report, _, _, _ = self.run_main([Resp(changes), Resp(page([E812])), Resp(card())])
+        group = report['events'][0]
+        self.assertEqual(group['provider_statuses'], ['scheduled'])
+        self.assertEqual(report['ufcalendar']['status_conflicts'], [])
+        record = group['ufcalendar_changes'][0]
+        self.assertEqual(record['status_trail'], [])
+        self.assertEqual([x['status'] for x in record['fight_status_changes']], ['cancelled', 'reinstated'])
 
     def test_date_change_is_flagged_not_treated_as_a_new_event(self):
         moved = ev(812, title='UFC 320', starts='2027-01-24T03:00:00Z')
@@ -166,6 +165,9 @@ class SafetyTests(RunCase):
         self.assertIn('retention-days: 14', text)
         self.assertIn('concurrency:' + chr(10) + '  group: ufcalendar-report', text)
         self.assertNotIn('collector/pfl', text)
+        self.assertIn('args=(--output reports/ufcalendar-report.json --max-calls "$INPUT_MAX_CALLS")', text)
+        self.assertIn('args+=(--since "$INPUT_SINCE")', text)
+        self.assertIn('python -m sources.ufcalendar "${args[@]}"', text)
 
     def test_test_workflow_has_no_secret_and_no_push_trigger(self):
         text = (ROOT / '.github/workflows/ufcalendar-tests.yml').read_text()

@@ -41,7 +41,11 @@ jobs:
           INPUT_MAX_CALLS: ${{ inputs.max_calls }}
         run: |
           mkdir -p reports
-          python -m sources.ufcalendar --output reports/ufcalendar-report.json --max-calls ${INPUT_MAX_CALLS} ${INPUT_SINCE:+--since ${INPUT_SINCE}}
+          args=(--output reports/ufcalendar-report.json --max-calls "$INPUT_MAX_CALLS")
+          if [[ -n "$INPUT_SINCE" ]]; then
+            args+=(--since "$INPUT_SINCE")
+          fi
+          python -m sources.ufcalendar "${args[@]}"
       - uses: actions/upload-artifact@v6
         if: always()
         with:

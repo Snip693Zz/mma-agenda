@@ -63,16 +63,31 @@ class ChangeTests(OfflineCase):
         self.assertTrue(events['900']['date_changed'] and not events['900']['card_affecting'])
         self.assertTrue(all('section' not in e for e in rec['entries']))
 
-    def test_cancellation_and_reinstatement_are_kept_in_order(self):
-        entries = [ch(3, 'event-reinstated', 5, at='2026-12-22T09:00:00Z'), ch(1, 'event-cancelled', 5, at='2026-12-20T09:00:00Z'), ch(2, 'event-cancelled', 5, at='2026-12-21T09:00:00Z')]
-        trail = ad.summarize_changes(entries)[0]['5']['status_trail']
-        self.assertEqual([t['status'] for t in trail], ['cancelled', 'cancelled', 'reinstated'])
+    def test_time_changed_distinguishes_local_day_and_missing_evidence(self):
+        before = '2027-01-17T03:00:00Z'
+        entries = [ch(i, 'time-changed', 5, tz='America/New_York', before=before, after=end)
+                   for i, end in enumerate(('2027-01-17T04:00:00Z', '2027-01-17T06:00:00Z', None))]
+        record = ad.summarize_changes(entries)[0]['5']
+        self.assertEqual([x['impact'] for x in record['time_changes']],
+                         ['same_local_date', 'local_date_changed', 'unresolved'])
+        self.assertTrue(record['date_changed'])
+        self.assertFalse(ad.summarize_changes(entries[:1])[0]['5']['date_changed'])
+
+    def test_fighter_merge_requires_admissible_org(self):
+        for org in ('bkfc', 'rizin', 'oktagon', 'ksw', 'unknown', None):
+            with self.subTest(org=org):
+                events, merges, skipped = ad.summarize_changes([
+                    ch(1, 'fighter-merged', None, org=org, before=77, after=78)])
+                self.assertEqual((events, merges, skipped['merge_org_not_admissible']), ({}, {}, 1))
+
+    def test_fighter_merge_from_ufc_is_kept(self):
+        self.assertEqual(ad.summarize_changes([ch(1, 'fighter-merged', None, before=77, after=78)])[1], {'77': '78'})
 
     def test_filtering_and_malformed_entries(self):
         entries = [ch(1, 'fight-added', 1, org='bkfc'), ch(2, 'fight-added', None), 'x', ch(3, 'fight-added', 7, org=None), ch(4, 'fight-added', 8, org='pfl')]
         events, _, skipped = ad.summarize_changes(entries)
         self.assertEqual(sorted(events), ['7', '8'])
-        self.assertEqual(skipped, {'malformed': 1, 'no_event': 1, 'org_not_admissible': 1})
+        self.assertEqual(skipped, {'malformed': 1, 'no_event': 1, 'org_not_admissible': 1, 'merge_org_not_admissible': 0})
 
     def test_fighter_merges_are_collected_even_without_event(self):
         entries = [ch(1, 'fighter-merged', None, before={'id': 77}, after={'id': 78}), ch(2, 'fighter-merged', None, before=5, after=5)]

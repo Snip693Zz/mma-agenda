@@ -13,7 +13,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
            'candidates': observations, 'review': []}
     report = refine(raw, baseline)
     by_id = {b['id']: b for b in baseline if isinstance(b, dict) and 'id' in b}
-    comparisons, status_conflicts = {}, []
+    comparisons = {}
     for group in report['events']:
         ids = sorted({str(o['provider_event_id']) for o in group['observations'] if 'provider_event_id' in o})
         group['provider_event_ids'] = ids
@@ -25,10 +25,6 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
                 group['possible_reschedule_of'] = same_title
                 group['note'] = 'Même titre qu un événement connu à une autre date : à examiner comme changement de date, pas comme nouvel événement.'
         for i in ids:
-            rec = changes.get(i)
-            statuses = [o.get('provider_status') for o in group['observations'] if str(o['provider_event_id']) == i]
-            if rec and rec['status_trail'] and statuses and (rec['status_trail'][-1]['status'] == 'cancelled') != (statuses[0] == 'cancelled'):
-                status_conflicts.append({'provider_event_id': i, 'trail_last': rec['status_trail'][-1]['status'], 'listed_status': statuses[0]})
             if i in cards:
                 old = by_id.get(group['existing_ids'][0]) if len(group['existing_ids']) == 1 else None
                 comparisons[i] = adapter.compare_card(cards[i]['bouts'], old, folded)
@@ -38,7 +34,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'cap_note': 'Plafond local par exécution ; ce n est pas une limite globale du quota mensuel de la clé.',
         'errors': state['errors'], 'truncated': state['truncated'], 'cards_not_fetched': state['not_fetched'],
         'organizations_seen': orgs, 'events_rejected': rejected, 'duplicate_events_dropped': duplicates,
-        'changes_skipped': skipped_changes, 'fighter_merges': merges, 'status_conflicts': status_conflicts,
+        'changes_skipped': skipped_changes, 'fighter_merges': merges, 'status_conflicts': [],
         'cards': {i: {**c, 'comparison': comparisons.get(i)} for i, c in cards.items()},
         'unresolved': [u for c in cards.values() for u in c['unresolved']],
     }

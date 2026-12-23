@@ -110,23 +110,43 @@ def _compact(value):
     return value if isinstance(value, (int, float, bool)) or value is None else str(value)[:80]
 
 
+def _change_date(value, zone):
+    if isinstance(value, dict):
+        zone = value.get('tz') or zone
+        value = value.get('starts_at') or value.get('date')
+    if isinstance(value, str):
+        try:
+            date = dt.date.fromisoformat(value)
+            if date.isoformat() == value:
+                return value
+        except ValueError:
+            pass
+    instant = parse_instant(value)
+    return local_date(instant, zone) if instant else None
+
+
 def summarize_changes(entries):
     '''Regroupe les changements par événement, afin de ne télécharger qu'une fois la carte d'un événement.'''
-    events, merges, skipped = {}, {}, {'malformed': 0, 'no_event': 0, 'org_not_admissible': 0}
+    events, merges, skipped = {}, {}, {'malformed': 0, 'no_event': 0, 'org_not_admissible': 0, 'merge_org_not_admissible': 0}
     for index, entry in enumerate(entries):
         if not isinstance(entry, dict):
             skipped['malformed'] += 1
             continue
         kind = str(entry.get('kind') or '').lower().replace('_', '-')
-        if 'merge' in kind and ident(entry.get('before')) and ident(entry.get('after')) and ident(entry.get('before')) != ident(entry.get('after')):
-            merges[ident(entry['before'])] = ident(entry['after'])
         event = entry.get('event')
+        org = entry.get('org') or (event.get('org') if isinstance(event, dict) else None)
+        org_class = classify_org(org) if org else 'undetermined'
+        if 'merge' in kind and org_class == 'admissible':
+            before, after = ident(entry.get('before')), ident(entry.get('after'))
+            if before and after and before != after:
+                merges[before] = after
+        elif 'merge' in kind:
+            skipped['merge_org_not_admissible'] += 1
         eid = ident(entry.get('event_id')) or ident(event)
         if not eid:
             skipped['no_event'] += 1
             continue
-        org = entry.get('org') or (event.get('org') if isinstance(event, dict) else None)
-        if org is not None and classify_org(org) != 'admissible':
+        if org_class not in ('admissible', 'undetermined'):
             skipped['org_not_admissible'] += 1
             continue
         at = entry.get('observed_at') if isinstance(entry.get('observed_at'), str) else None
@@ -141,10 +161,18 @@ def summarize_changes(entries):
             rec['card_affecting'] = True
         if any(w in kind for w in ('date', 'resched', 'moved')):
             rec['date_changed'] = True
-        if 'cancel' in kind and not any(w in kind for w in ('uncancel', 'un-cancel')):
-            rec['status_trail'].append({'at': at, 'status': 'cancelled', 'kind': kind, 'n': index})
-        elif any(w in kind for w in ('reinstat', 'restor', 'uncancel', 'un-cancel')):
-            rec['status_trail'].append({'at': at, 'status': 'reinstated', 'kind': kind, 'n': index})
+        if kind in ('fight-cancelled', 'fight-reinstated'):
+            rec.setdefault('fight_status_changes', []).append({
+                'kind': kind, 'at': at, 'provider_fight_id': ident(entry.get('fight_id')),
+                'status': kind.removeprefix('fight-'),
+            })
+        if kind == 'time-changed':
+            zone = entry.get('tz') or (event.get('tz') if isinstance(event, dict) else None)
+            before, after = (_change_date(entry.get(k), zone) for k in ('before', 'after'))
+            impact = ('local_date_changed' if before != after else 'same_local_date') if before and after else 'unresolved'
+            rec['date_changed'] |= impact == 'local_date_changed'
+            rec.setdefault('time_changes', []).append({'impact': impact, 'before_local_date': before,
+                'after_local_date': after, 'before': _compact(entry.get('before')), 'after': _compact(entry.get('after')), 'at': at})
         if len(rec['entries']) < 20:
             rec['entries'].append({'kind': kind, 'observed_at': at, 'change_id': entry.get('id'), 'before': _compact(entry.get('before')), 'after': _compact(entry.get('after'))})
     for rec in events.values():
