@@ -1036,7 +1036,7 @@ Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHu
 - `main` a été relu directement sur GitHub au commit `ac0863096a5d4fd8b4a7e9c704f53778f446e914`, issu de la fusion de la PR #137.
 - La liste des PR ouvertes était vide lors de ce contrôle.
 - Les documents de référence ont été récupérés intégralement depuis `main`, notamment `AI_CONTEXT.md`, `PROJECT_STATUS.md`, `ROADMAP.md`, `SOURCE_MANAGEMENT.md` et les deux fiches de chantier des sources.
-- Cette section consigne les résultats de l'investigation documentaire ; elle ne prouve aucun test authentifié ni aucune intégration de source.
+- Cette section consigne l'investigation documentaire et les tests API manuels rapportés par le propriétaire. Ces tests ne prouvent pas une intégration dans le dépôt, une automatisation, une alimentation Supabase ou une publication.
 
 ### Décision du propriétaire sur les conditions d'utilisation et les accès
 
@@ -1046,7 +1046,7 @@ Cette préférence ne permet pas de contourner une authentification, un CAPTCHA,
 
 ### État des sources secondaires — annonces et limites
 
-- **UFCalendar** : la page développeurs annonce un plan gratuit permanent de 100 requêtes/mois et 10/minute, sans carte. L'OpenAPI consultée par Perplexity indique un plan actif ou un essai gratuit d'un jour de 100 requêtes. Perplexity rapporte une version des conditions datée du 13 octobre indiquant « no free tier », tandis qu'une vérification web antérieure de ChatGPT avait relevé une version modifiée le 2 décembre annonçant le plan gratuit. Contradiction non résolue. La page de compte est dynamique et n'a pas été vérifiée sans connexion. Aucun compte, aucune clé et aucun test authentifié établis. Le pilote reste rapport uniquement.
+- **UFCalendar** : le propriétaire indique que son compte affichait le plan « Free », avec 100 requêtes/mois et 10/minute, et qu'il a obtenu sa clé par le parcours normal du fournisseur. Tests API manuels rapportés le 22 décembre : `/v1/orgs` (HTTP 200), `/v1/coverage?org=ufc` et `/v1/coverage?org=pfl` (HTTP 200), `/v1/events?org=ufc&status=upcoming&limit=5` (HTTP 200, cinq événements et pagination), et `/v1/events/3554?include=eta` (HTTP 200, lieu et informations de carte retournés). La requête PFL `status=upcoming` a renvoyé une liste vide ; le propriétaire indique qu'il n'y a pas d'événement PFL futur actuellement et ne souhaite pas de test supplémentaire de fiche PFL. Ces résultats sont rapportés par le propriétaire, pas vérifiés indépendamment par ChatGPT. Les contradictions entre page développeurs, OpenAPI et versions des conditions restent ouvertes ; le compte Free et les tests établissent l'accès technique observé, pas une conclusion juridique. UFCalendar reste une source secondaire. Aucun adaptateur, automatisme, écriture Supabase ni publication n'est établi ; le pilote reste en mode rapport uniquement.
 - **Next Fight** : flux ICS par organisation et global précédemment identifiés. La récupération du flux PFL a échoué avec l'outil Perplexity le 22 décembre ; l'investigation a été arrêtée sans insister. Cet échec isolé ne prouve pas une indisponibilité générale.
 - **BoxeMag** : endpoint WordPress `/wp-json/wp/v2/evenement` rapporté lors d'un test antérieur. L'outil Perplexity n'a pas pu le récupérer le 22 décembre. Taxonomies et relations des combats non résolues. Un complément de date existe déjà dans le chemin PFL ; aucune intégration générale de l'API n'est démontrée.
 - **Fight Forensics** : API lecture seule avec clé gratuite annoncée sur demande. Le fournisseur exige un lien visible vers Fight Forensics sur le site pour accorder la clé. Le propriétaire accepte cette attribution visible. La clé n'a pas encore été demandée ni obtenue ; aucun test authentifié n'est établi.
@@ -1063,7 +1063,7 @@ Cette préférence ne permet pas de contourner une authentification, un CAPTCHA,
 
 ### Démarches et prochaines étapes
 
-1. Le propriétaire va obtenir une clé UFCalendar par le parcours normal ; tester ensemble les fonctionnalités et limites réellement accessibles, notamment le fonctionnement de l'offre gratuite. Les contradictions documentaires restent ouvertes jusqu'au test. Comparer ensuite API et ICS dans le pilote rapport uniquement.
+1. Comparer l'API UFCalendar et le flux ICS en lecture seule sur les organisations admissibles, en s'appuyant sur les premiers tests manuels déjà réalisés. Définir ensuite l'adaptateur et son raccordement au moteur commun en mode rapport uniquement, sans écriture Supabase ni publication.
 2. Retester normalement les flux Next Fight et l'endpoint BoxeMag, sans insister après un refus.
 3. Préparer la demande de clé gratuite Fight Forensics par le parcours normal du fournisseur avec le crédit/lien visible accepté par le propriétaire ; vérifier les endpoints et la couverture avant toute intégration.
 4. Vérifier la couverture réelle de Cito, en commençant par UFC ; ne pas supposer PFL/ARES.
@@ -1071,8 +1071,8 @@ Cette préférence ne permet pas de contourner une authentification, un CAPTCHA,
 6. Poursuivre les comparaisons des méthodes officielles UFC, PFL, ARES et Hexagone sans remplacer les collecteurs actuels.
 7. Garder toute nouvelle source secondaire en mode rapport tant qu'une autorisation distincte n'a pas été donnée pour une intégration ou une écriture.
 
-- La mise à jour documentaire est proposée dans la [PR #138](https://github.com/Snip693Zz/mma-agenda/pull/138), branche `docs/free-source-access-policy-20261222`. La PR est ouverte et non fusionnée ; sa tête initiale était `b777fd81545aedce8812509db2f967018504416b`.
+- La mise à jour documentaire est proposée dans la [PR #138](https://github.com/Snip693Zz/mma-agenda/pull/138), branche `docs/free-source-access-policy-20261222`. La PR était initialement à la tête `56013de878775dacd1d39ce20c4d3b4684386895` avant les corrections UFCalendar décrites dans la présente actualisation ; vérifier la tête courante directement sur GitHub.
 
 ### Portée de la présente mise à jour
 
-Mise à jour documentaire uniquement. Aucun code, workflow, configuration, secret, variable, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Les annonces de fournisseurs et les rapports de Perplexity sont identifiés comme tels ; aucun compte ni aucune clé n'ont été créés ou obtenus dans cette mission.
+Mise à jour documentaire uniquement. Aucun code, workflow, configuration, secret, variable, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Les annonces des fournisseurs, les constats de code et les tests manuels rapportés par le propriétaire sont distingués. Cette mise à jour documentaire n'a créé ni demandé aucune clé ; l'accès UFCalendar avait été obtenu séparément par le propriétaire.
