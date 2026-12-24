@@ -391,11 +391,11 @@ Les constats suivants nécessitent des chantiers techniques distincts de cette P
 Aucune de ces évolutions de code, de workflow, de permissions ou de données n'est réalisée par le présent document.
 
 
-## 15. Décision de périmètre — organisations admissibles (21 décembre 2026)
+## 15. Historique — ancienne décision de périmètre du 21 décembre 2026 (remplacée le 24 décembre)
 
-Le propriétaire a confirmé que MMA Agenda ne retient que les organisations exclusivement consacrées au MMA. Les organisations multisports de combat sont exclues, même lorsqu'elles organisent aussi des événements MMA (exemples explicitement cités : ONE Championship, BKFC et RIZIN).
+Le 21 décembre 2026, une règle avait limité MMA Agenda aux organisations exclusivement consacrées au MMA et exclu les organisations multidisciplinaires, notamment ONE Championship, BKFC et RIZIN. **Cette règle est historique et ne constitue plus la règle active depuis la décision du propriétaire du 24 décembre 2026.**
 
-Cette règle s'applique à toutes les sources, officielles ou secondaires, au niveau de l'organisation. Une source généraliste peut contenir des événements de plusieurs disciplines ou promotions ; seuls les enregistrements rattachés à une organisation admissible peuvent être retenus. Ne pas confondre « événement contenant du MMA » et « organisation MMA exclusivement ». En cas de doute sur le périmètre d'une organisation, classer l'élément comme non résolu plutôt que de l'intégrer par approximation.
+La décision du 24 décembre autorise l'admission d'organisations multidisciplinaires. Dans la première phase, seuls les événements et combats identifiés comme MMA sont destinés à la publication MMA. L'organisation, l'événement et le combat ont des disciplines distinctes ; une discipline inconnue ne doit jamais être supposée MMA. L'héritage automatique de discipline n'est pas validé. Voir la section 16.5 et [AI_CONTEXT.md](AI_CONTEXT.md).
 
 ## 16. Nouvelles sources et méthodes candidates — état au 22 décembre, actualisé le 23 décembre 2026
 
@@ -443,3 +443,17 @@ Les adaptateurs candidats devront, si leur format le permet, conserver au minimu
 
 Le rapprochement doit rester conservateur : organisation admissible, date et identité d'événement, puis identité des combattants. Un rapprochement incertain doit être rapporté comme tel ; il ne doit pas créer artificiellement une confirmation. Les données secondaires restent qualifiées comme secondaires même lorsqu'elles sont structurées ou collectées automatiquement.
 
+
+
+### 16.5 Décision du propriétaire du 24 décembre 2026 — disciplines et périmètre UFCalendar
+
+Les organisations multidisciplinaires peuvent être admises. L'admissibilité de l'organisation ne suffit toutefois pas à qualifier ses événements ou ses combats : distinguer la discipline de l'organisation, celle de l'événement et celle de chaque combat. Dans la première phase, seuls les événements et combats identifiés comme MMA peuvent alimenter la publication MMA. Ne jamais assimiler une discipline inconnue à MMA. Conserver la valeur brute de la source, la valeur normalisée, la provenance et la fiabilité lorsque ces informations sont disponibles. L'héritage de discipline depuis l'organisation ou l'événement vers un combat n'est pas activé et reste une décision ouverte.
+
+La règle générale d'affichage d'un événement dans le calendrier reste « titre exploitable + date exploitable ». Ne pas imposer comme règle générale qu'un événement mixte doit déjà contenir au moins un combat MMA identifié : cette question reste ouverte et ne doit pas bloquer par anticipation les événements dont la carte n'est pas encore connue.
+
+**UFCalendar — séparation obligatoire des rôles :**
+- Pour UFC, PFL, ARES et Hexagone MMA, les sources officielles existantes restent prioritaires et inchangées. UFCalendar sert uniquement à observer et signaler les divergences ; ses valeurs ne complètent pas les champs officiels manquants, ne les remplacent pas et ne déclenchent pas de publication concurrente.
+- Pour les organisations supplémentaires, UFCalendar peut être évalué comme source secondaire d'alimentation, après validation de la couverture, de la discipline, de la provenance et de la fiabilité, puis autorisation distincte avant intégration ou publication.
+- La règle générale d'enrichissement secondaire champ par champ reste applicable aux autres sources admissibles. Cette restriction propre à UFCalendar pour les quatre organisations historiques ne doit pas être étendue à BoxeMag ou aux autres fournisseurs. Le complément de date PFL par BoxeMag demeure possible selon les garde-fous existants.
+
+**État du pilote au 24 décembre 2026 :** la PR #139 est ouverte, non fusionnée, sur la branche `feat/ufcalendar-report-pilot-20261223`, à la tête `f8622843e22e1d55b10adc3333ca4918a12f27e4`. Elle contient deux commits et quatorze fichiers modifiés. Quatre exécutions/checks associés à cette tête ont été rapportés comme réussis, répartis entre trois définitions de workflows distinctes. Le pilote reste en mode rapport uniquement. Le succès des contrôles ne prouve ni le contenu du rapport, ni une intégration dans `main`, ni une écriture Supabase ou une publication publique. L'architecture commune issue de la PR #141 est un document de référence fusionné ; elle ne prouve pas que le système commun est implémenté.
