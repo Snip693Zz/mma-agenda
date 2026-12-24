@@ -21,6 +21,11 @@ Document créé le 24 décembre 2026 par une PR documentaire. Il consigne un aud
 
 Cette décision ne donne **aucune autorisation** de modifier le code, les workflows, Supabase, les secrets ou les publications. Chaque étape de construction exige une autorisation distincte (section 10).
 
+### Rôle d’UFCalendar
+
+- **[Décision]** UFC, PFL, ARES et Hexagone MMA conservent leurs collectes et sources officielles actuelles. UFCalendar ne les remplace pas : il sert uniquement de contrôle secondaire et de signalement des divergences. Il ne complète ni ne modifie leurs données officielles et ne déclenche aucune publication concurrente.
+- **[Décision]** La priorité du pilote est d’intégrer des organisations supplémentaires en tant que source secondaire, non officielle. Pour ces organisations supplémentaires, UFCalendar peut fournir les données secondaires nécessaires à leur intégration et à leur publication, selon les règles de provenance et de fiabilité. Tout signal de divergence concernant une organisation historique conserve sa provenance secondaire.
+
 ## 2. Organisation, événement, combat, discipline
 
 Quatre notions distinctes, qui ne doivent pas être confondues.
@@ -34,8 +39,9 @@ Principes proposés (**[Proposition]**, non validés) :
 
 - Conserver, pour chaque niveau, la **valeur d'origine** fournie par la source (texte non transformé), sa provenance et sa date, sans liste fermée de disciplines : toute nouvelle valeur doit être acceptée sans refonte.
 - Distinguer la valeur d'origine d'une éventuelle **valeur normalisée** (par exemple correspondance explicite `mma`). Une correspondance n'est établie que lorsque la signification est certaine ; sinon la discipline reste « inconnue ».
-- Ne jamais déduire la discipline d'un combat de celle de l'organisation ou de l'événement lorsque la source fournit une valeur propre au combat. UFCalendar documente ce principe : la discipline d'un combat est « celle du combat si elle est renseignée, sinon celle de l'organisation ».
-- En première phase, ne publier que ce dont la discipline est explicitement MMA. Les éléments d'une autre discipline ou de discipline inconnue sont **conservés dans le suivi technique** avec leur provenance, sans publication, pour pouvoir être activés plus tard.
+- **[Proposition — décision à confirmer]** Un événement multidisciplinaire peut être affiché s’il comporte au moins un combat identifié comme MMA et respecte les critères généraux de publication, notamment un titre et une date exploitables.
+- En première phase, seuls les combats explicitement identifiés comme MMA sont publiés. Les autres disciplines et les disciplines inconnues restent dans le suivi technique et ne sont pas publiées comme MMA.
+- MMA Agenda ne devine jamais la discipline d’un combat à partir de celle de l’organisation ou de l’événement. UFCalendar documente un héritage de la discipline de l’organisation lorsqu’aucune discipline propre au combat n’est renseignée (voir section 3.4). Cet héritage documenté n’est pas une déduction de MMA Agenda : son éventuel usage doit être examiné, tracé, testé et validé au préalable, en distinguant la discipline propre au combat de la valeur héritée. Il n’est pas activé à ce stade. Sans règle validée, une discipline inconnue n’est pas publiée comme MMA.
 
 ## 3. État vérifié au 24 décembre 2026
 
@@ -95,7 +101,7 @@ Conclusion prudente : `/v1/changes` est **documentée par la page développeurs 
 2. **Connecteurs** : un connecteur par source, qui ne fait que lire et produire des observations brutes. Les collecteurs officiels existants restent inchangés.
 3. **Normalisation et identification** : format commun d'observation (organisation, événement, combat, combattants, disciplines d'origine, identifiants externes, dates, provenance) et identification de l'entité locale correspondante.
 4. **Observations et provenance** : conservation de chaque valeur observée avec sa source, sa nature (officielle ou secondaire), son niveau de fiabilité, la date de mise à jour de la source lorsqu'elle existe, la date de collecte et l'historique.
-5. **Résolution automatique** : choix de la valeur retenue champ par champ selon les règles de priorité d'`AI_CONTEXT.md` (officiel prioritaire, secondaire complétant le manquant), traitement automatique des changements ordinaires et conservation des divergences.
+5. **Résolution automatique** : choix de la valeur retenue champ par champ selon les règles de priorité d'`AI_CONTEXT.md` (officiel prioritaire ; pour UFCalendar, complément des champs manquants réservé aux organisations supplémentaires, contrôle seul pour les quatre historiques), traitement automatique des changements ordinaires et conservation des divergences.
 6. **Règles de publication** : prérequis titre exploitable et date exploitable, discipline autorisée (MMA en première phase), niveau de fiabilité affiché, aucune requalification d'un champ par un autre.
 7. **Supabase** : écriture par des fonctions contrôlées, avec journal.
 8. **Site** : affichage de la provenance et du niveau de fiabilité ; JSON de secours cohérent.
@@ -114,7 +120,7 @@ Contraintes : préserver les collectes officielles, ne pas créer de chaîne iso
 
 ## 6. Provenance, fiabilité et résolution
 
-- **[Décision]** (règles du 22 décembre 2026, rappelées) Chaque champ est traité indépendamment, avec sa valeur, sa source, sa nature officielle ou secondaire, son niveau de fiabilité, ses dates et son historique ; l'officiel prime sur le secondaire pour le champ qu'il documente ; une donnée secondaire peut compléter un champ manquant sans dégrader une valeur officielle ; une donnée secondaire n'est jamais présentée comme officielle.
+- **[Décision]** (règles du 22 décembre 2026, rappelées) Chaque champ est traité indépendamment, avec sa valeur, sa source, sa nature officielle ou secondaire, son niveau de fiabilité, ses dates et son historique ; l'officiel prime sur le secondaire pour le champ qu'il documente ; une donnée secondaire n'est jamais présentée comme officielle. Pour UFCalendar, le complément de champs manquants est réservé aux organisations supplémentaires intégrées par cette source, sans dégrader une valeur officielle. Pour UFC, PFL, ARES et Hexagone MMA, UFCalendar sert uniquement au contrôle secondaire et au signalement des divergences : aucun complément, aucune modification des données officielles, aucune publication concurrente.
 - **[Décision]** Pour départager plusieurs données secondaires, utiliser la date réelle de mise à jour de la source lorsqu'elle est disponible, et non uniquement la date de récupération.
 - **[Fait]** Le schéma actuel conserve un niveau de fiabilité par carte (`event_cards.level`) et une provenance libre dans les champs JSON `extra`, mais pas de provenance structurée par champ ni d'historique par champ dans les tables métier. Le journal de publication (`publication_log`) enregistre les opérations publiées.
 - **[Proposition]** Résoudre automatiquement : ajout et retrait de combat, remplacement d'adversaire, annulation et rétablissement, déplacement d'ordre, changement de date ou de lieu et changement de slug. Pour un changement incomplet ou ambigu, déclencher les récupérations complémentaires pertinentes (carte complète) dans la limite du quota.
@@ -125,7 +131,7 @@ Contraintes : préserver les collectes officielles, ne pas créer de chaîne iso
 - **[Décision]** Un événement peut être publié dès qu'il a un titre exploitable et une date exploitable ; les autres champs sont enrichis indépendamment.
 - **[Fait]** Aujourd'hui, la publication est assurée par des fonctions et politiques spécifiques à UFC et PFL. Aucune proposition secondaire n'existe dans la base.
 - **[Proposition]** Intégrer les données secondaires dans le **mécanisme de publication commun** (propositions → contrôles → fonction de publication → journal), avec `source_kind = secondary`, sans chaîne propre à UFCalendar. La voie secondaire est désactivée par défaut et activée organisation par organisation, uniquement après autorisation.
-- **[Proposition]** Les données secondaires ne remplacent jamais un champ officiel existant ; elles complètent les champs manquants. Les cartes officielles existantes ne sont ni remplacées ni désactivées par une source secondaire.
+- **[Proposition]** UFCalendar peut fournir les données secondaires nécessaires à l’intégration et à la publication des organisations supplémentaires, selon les règles de provenance et de fiabilité, sans remplacer de champ officiel existant. Pour UFC, PFL, ARES et Hexagone MMA, ses données servent uniquement au contrôle secondaire et au signalement des divergences : elles ne complètent ni ne modifient les données officielles et ne déclenchent aucune publication concurrente. Les cartes officielles existantes ne sont ni remplacées ni désactivées par une source secondaire.
 - **[Hypothèse]** Risques de régression pour UFC, PFL, ARES et Hexagone : modification de `PROMOTIONS` ou de `refine()`, d'un rapprochement par titre, ou d'une fonction de publication existante ; création d'un événement en doublon d'un événement officiel ; écrasement d'une carte officielle. Des tests de non-régression sur les quatre organisations sont une condition préalable.
 - **[Non vérifié]** Le code du site et l'export de secours n'ont pas été examinés pour savoir comment ils traiteraient une organisation ou une discipline nouvelles.
 
@@ -144,13 +150,14 @@ Aucune migration n'est proposée à exécuter par ce document.
 - **[Déclaré]** Le pilote plafonne chaque exécution à 4 appels ; ce plafond est local et ne limite pas le quota mensuel.
 - **[Hypothèse]** Une collecte hebdomadaire de quatre organisations avec détail de cartes pourrait consommer de l'ordre de 60 à 100 appels par mois : à la limite du quota. Une ressource globale de changements, si elle est confirmée, pourrait réduire le nombre d'appels. Aucun de ces chiffres n'est mesuré.
 - **[Proposition]** Prévoir une collecte hebdomadaire, des détails de cartes limités aux événements modifiés ou nouveaux, la lecture de `/v1/usage` pour connaître le quota restant, et aucun nouvel appel réel sans annonce préalable du nombre d'appels, de leur utilité et du quota restant connu.
-- **[Non vérifié]** Les conditions d'utilisation et les droits de réutilisation et de stockage des données UFCalendar ne sont pas tranchés (voir `CHANTIER_SOURCES_SECONDAIRES.md`).
+- **[Déclaré]** D’après les conditions UFCalendar précédemment examinées, celles-ci autorisent notamment l’affichage de faits sur son propre site ou application, ainsi que le stockage, la normalisation et la combinaison des données avec d’autres sources. Elles interdisent notamment une API publique donnant accès aux données UFCalendar, la distribution de jeux de données ou de dumps téléchargeables et un flux ou produit dont la valeur principale serait l’accès à ces données.
+- **[Non vérifié]** Aucune nouvelle vérification juridique n’a été effectuée. Revérifier les conditions applicables avant toute évolution importante de l’usage, notamment avant d’étendre un export ou une diffusion.
 
 ## 10. Plan de construction progressif (proposition)
 
 Chaque étape est courte, vérifiable et réversible, et exige une autorisation distincte. Aucune n'est engagée.
 
-1. **Consigner les décisions** : cette PR documentaire, puis la mise à jour des quatre documents existants (section 13).
+1. **Consigner les décisions** : cette PR documentaire, puis la mise à jour des documents existants concernés (section 13).
 2. **Consolider le pilote UFCalendar** : examiner les corrections locales, les transmettre à la PR #139 sur autorisation, traiter le conflit éventuel de workflow avec `main`, puis décider de la fusion.
 3. **Obtenir des fixtures réelles** (carte avec statuts de combat, changement de combat, fusion de combattants, changement d'horaire) avec un nombre d'appels annoncé à l'avance.
 4. **Définir le format commun d'observation** et le valider en lecture seule sur les données UFC et PFL actuelles, sans toucher aux collecteurs officiels.
@@ -172,16 +179,14 @@ Risques, par priorité (**[Hypothèse]** sauf mention contraire) :
 3. Clés de combats fondées sur la position et clés de combattants fondées sur le nom, fragiles face aux changements de cartes et aux fusions d'identités.
 4. Discipline mal attribuée (un combat non MMA publié comme MMA).
 5. Quota gratuit insuffisant pour une collecte étendue.
-6. Droits d'utilisation des données UFCalendar non tranchés **[Fait]**.
+6. Conformité d’un nouvel usage aux conditions applicables à revérifier (section 9) **[Non vérifié]**.
 7. Contradictions de documentation chez le fournisseur (`/v1/changes`, couverture RIZIN et KSW) **[Fait]**.
 
 Dépendances : fixtures réelles, autorisations distinctes (GitHub, Supabase, workflows, appels réels), tests de non-régression, décision sur le stockage des disciplines.
 
 Décisions encore ouvertes (à trancher par le propriétaire) :
 
-- Comment qualifier un **événement** d'une organisation multidisciplinaire : publié si sa propre discipline est MMA, ou s'il contient au moins un combat MMA, et avec quelle présentation de ses autres combats ?
-- Que faire d'un combat dont la **discipline est absente ou inconnue** dans une organisation multidisciplinaire (conservé sans publication en première phase, selon la décision du 24 décembre) ?
-- Pour une organisation désignée exclusivement MMA par le propriétaire, la discipline d'un combat sans valeur propre est-elle présumée MMA ?
+- Confirmer la règle proposée en section 2 pour l’affichage des événements multidisciplinaires. Une discipline inconnue n’est pas présumée MMA.
 - Quelles organisations supplémentaires sont admises en premier (OKTAGON, BKFC, RIZIN, KSW), et dans quel ordre ?
 - Choix du stockage des disciplines et des identifiants externes (section 8).
 - Traitement de la PR #139 (mise à jour, conflit de workflow, fusion).
