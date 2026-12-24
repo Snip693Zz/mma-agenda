@@ -80,7 +80,6 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 **État de l'intégration**
 - L'accès API et les premiers tests authentifiés sont établis par le compte et les essais manuels rapportés ci-dessus.
 - Un pilote REST en mode rapport seul est développé sur la branche de la PR #139, ouverte et non fusionnée au 24 décembre 2026. Il n'est donc pas intégré à `main` ; aucune alimentation Supabase ni publication n'est établie.
-- Aucune alimentation Supabase ni publication n'a été réalisée au titre de ce pilote.
 
 **Décision de pilote et suite**
 - Conserver le pilote en mode rapport uniquement : observations et divergences documentées, sans écriture Supabase ni publication.
