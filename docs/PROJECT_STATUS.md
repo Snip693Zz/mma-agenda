@@ -1,5 +1,29 @@
 # État du projet MMA Agenda
 
+## 34. Vérifié — harmonisation des règles de périmètre et état GitHub (24 décembre 2026)
+
+**Point de reprise actuel — état documentaire vérifié sur `main` avant la présente PR.**
+
+- `main` pointait sur `7addd19f68a32b9b6d0217850b3fb9d0cd3d6840`, commit de fusion de la PR #141.
+- PR #141 est fusionnée. Elle a intégré uniquement `docs/ARCHITECTURE_COMMUNE.md`. Le document constitue une référence d'architecture cible ; sa fusion ne prouve pas l'implémentation de cette architecture.
+- PR #139 est ouverte et non fusionnée. Branche : `feat/ufcalendar-report-pilot-20261223`. Tête : `f8622843e22e1d55b10adc3333ca4918a12f27e4`. Deux commits et quatorze fichiers modifiés.
+- Quatre exécutions/checks liés à cette tête ont été constatés comme réussis : tests hors ligne (pull_request), vérification agenda (pull_request), vérification agenda (push) et rapport pilote (workflow_dispatch). Ils correspondent à trois définitions de workflows distinctes. Ces succès ne valident pas le contenu du rapport, une intégration sur `main`, une écriture Supabase ou une publication publique.
+- Le pilote UFCalendar reste en mode rapport uniquement. Aucune alimentation Supabase ni publication secondaire issue de ce pilote n'est établie.
+- Pour UFC, PFL, ARES et Hexagone MMA, UFCalendar est limité au contrôle secondaire des divergences. Il ne remplace pas les sources officielles, ne complète pas leurs champs manquants et ne déclenche pas de publication concurrente.
+- Pour les organisations supplémentaires, UFCalendar peut être évalué comme source secondaire d'alimentation, après qualification de la discipline, de la provenance et de la fiabilité et sous réserve d'une autorisation distincte avant intégration/publication.
+- La décision du propriétaire du 24 décembre autorise les organisations multidisciplinaires. Distinguer discipline de l'organisation, de l'événement et de chaque combat. Dans la première phase, seuls les événements et combats identifiés comme MMA peuvent alimenter la publication MMA. Une discipline inconnue n'est jamais supposée MMA. L'héritage automatique de discipline n'est pas validé.
+- Le prérequis général d'affichage d'un événement au calendrier reste un titre exploitable et une date exploitable. Le critère additionnel éventuel pour les événements mixtes reste une question ouverte.
+
+### Suite documentaire et technique
+
+1. Faire relire et fusionner la présente PR documentaire après contrôle du diff.
+2. Maintenir PR #139 séparée et ne pas la fusionner sans décision distincte.
+3. Vérifier le contenu de l'artefact du rapport UFCalendar avant de tirer des conclusions sur la qualité du pilote ; aucune nouvelle exécution ou requête API n'est autorisée par la présente mise à jour.
+4. Poursuivre la validation du pilote en lecture seule, en distinguant contrôle des quatre organisations historiques et évaluation d'organisations supplémentaires.
+5. Conserver les collectes officielles UFC/PFL/ARES/Hexagone sans remplacement ni dégradation.
+6. Revoir séparément l'organisation des documents pour permettre leur lecture intégrale par les assistants ; cette optimisation n'est pas réalisée dans cette PR.
+
+
 ## Décision métier prioritaire — publication progressive (22 décembre 2026)
 
 Pour le calendrier public, **un événement doit obligatoirement avoir un titre exploitable ET une date exploitable**. Chacun peut provenir de la source officielle ou, si elle manque, de la meilleure source secondaire admissible. Si l'un des deux manque, l'événement reste suivi en interne et n'est pas affiché. Tous les autres champs (lieu, horaires, salle, cartes, combats, combattants, palmarès, statistiques, résultats, etc.) sont enrichis indépendamment et ne bloquent pas à eux seuls l'affichage. Chaque champ conserve sa provenance, son niveau de fiabilité et son historique ; une information officielle ultérieure remplace uniquement le champ secondaire correspondant. Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.
@@ -911,13 +935,13 @@ Aucun défaut bloquant n'a été démontré dans les éléments examinés. Cette
 
 ### Décisions durables du propriétaire
 
-- Le projet ne retient que les organisations exclusivement consacrées au MMA. Les organisations multisports de combat sont exclues, même si elles organisent des événements MMA (ex. ONE Championship, BKFC et RIZIN).
+- [RÈGLE HISTORIQUE — remplacée le 24 décembre 2026] Le projet ne retenait alors que les organisations exclusivement consacrées au MMA. Cette exclusion des organisations multidisciplinaires n'est plus la règle active.
 - Deux chantiers deviennent prioritaires :
   1. **Nouvelles sources secondaires** : UFCalendar ICS en premier pilote, Next Fight ICS ensuite, API WordPress BoxeMag après vérification, puis Fight Forensics pour un enrichissement historique/statistique.
   2. **Simplification des collectes officielles** : UFC JSON CloudFront, appel AJAX PFL sans navigateur, pages ARES par compétition, API WordPress Hexagone MMA.
 - Le pilote UFCalendar commence en mode rapport uniquement : aucune écriture Supabase ni publication. Cette limite est propre au pilote et ne modifie pas la politique générale de publication progressive des sources secondaires définie dans `AI_CONTEXT.md`.
 - Une méthode officielle candidate ne remplace pas le collecteur existant avant comparaison, tests et autorisation distincte. Aucune nouvelle source ne doit être présentée comme intégrée tant qu'un adaptateur n'est pas réellement présent sur `main`.
-- Les organisations multisports sont exclues au niveau de l'organisation, y compris lorsque la source secondaire est généraliste.
+- [RÈGLE HISTORIQUE — remplacée le 24 décembre 2026] Les organisations multidisciplinaires étaient exclues au niveau de l'organisation. Cette règle est remplacée par une qualification distincte des disciplines de l'organisation, de l'événement et du combat.
 
 ### État des sources — éléments rapportés par Perplexity, non revérifiés indépendamment ici
 
@@ -1029,7 +1053,7 @@ Cette décision est intégrée à la documentation de référence dans la prése
 Mission documentaire uniquement : aucun code, workflow, secret, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Le commit de départ vérifié sur main était b18eef31a4063e8e9446720f9798bf635fd3e0e6, après la fusion de la PR #136. Au moment de la rédaction initiale de cette section, le 22 décembre 2026, la PR documentaire #137 était ouverte pour revue et non fusionnée.
 
 
-## 33. Vérifié — stratégie des accès gratuits et état des sources (22 décembre 2026)
+## 33. Historique — stratégie des accès gratuits et état des sources (22 décembre 2026)
 
 Actualisation documentaire effectuée le 23 décembre 2026 : les tests manuels UFCalendar rapportés par le propriétaire ont été ajoutés au point de reprise, sans modifier le statut d'intégration dans le code.
 
