@@ -1,6 +1,6 @@
 # Chantier — optimisation des collectes officielles
 
-Dernière mise à jour documentaire : 21 décembre 2026.
+Dernière mise à jour documentaire : 24 décembre 2026.
 
 Cette fiche décrit le chantier d'investigation et d'amélioration des collectes officielles UFC, PFL, ARES et Hexagone MMA. Elle ne prouve pas qu'une méthode candidate est intégrée ou opérationnelle. L'état livré reste celui du code sur main et des exécutions réellement vérifiées.
 
@@ -84,7 +84,7 @@ Documenter les inconnues plutôt que les transformer en conclusions.
 ## 6. Critères d'arrêt
 
 Arrêter l'investigation ou ne pas retenir la méthode si :
-- l'organisation est multisports ou son admissibilité reste incertaine ;
+- l'identité de l'organisation, la discipline ou la provenance reste incertaine au point de risquer une mauvaise qualification ;
 - la méthode nécessite un paiement, un abonnement ou des crédits supplémentaires ;
 - elle exige de contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage technique volontaire ;
 - elle provoque un refus ou un blocage technique : ne pas insister ni multiplier les tentatives ;
@@ -103,7 +103,8 @@ Une erreur temporaire de contenu n'est pas automatiquement un défaut d'intégri
 
 ## 8. Périmètre et autorisations
 
-- Les organisations admissibles sont exclusivement celles consacrées au MMA. Une organisation multisports de combat reste exclue, même si elle organise des combats MMA.
+- Les organisations multidisciplinaires peuvent être admises. Distinguer la discipline de l'organisation, de l'événement et de chaque combat ; une discipline inconnue ne doit jamais être supposée MMA.
+- Dans la première phase, seuls les événements et combats identifiés comme MMA alimentent la publication MMA. L'héritage automatique de discipline depuis l'organisation ou l'événement vers un combat n'est pas validé.
 - Cette fiche autorise l'investigation documentaire et la comparaison en lecture seule ; elle n'autorise pas une modification du code, des workflows, des secrets, des permissions ou de Supabase.
 - Aucun collecteur existant ne doit être remplacé sans autorisation explicite du propriétaire.
 - Toute activation d'une nouvelle voie d'écriture ou publication relève d'une autorisation distincte.

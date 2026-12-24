@@ -1,6 +1,6 @@
 # Chantier — intégration des sources secondaires
 
-Dernière mise à jour documentaire : 23 décembre 2026.
+Dernière mise à jour documentaire : 24 décembre 2026.
 
 Cette fiche organise l'évaluation et l'intégration éventuelle des sources secondaires. Elle distingue les annonces des fournisseurs, les recherches documentaires, les tests ponctuels rapportés et les intégrations réellement présentes dans le dépôt. Les quotas, offres et endpoints peuvent évoluer : les revalider avant toute utilisation.
 
@@ -9,10 +9,12 @@ Cette fiche organise l'évaluation et l'intégration éventuelle des sources sec
 Les sources secondaires doivent améliorer la couverture, détecter plus tôt les événements, enrichir les cartes et apporter des données historiques ou statistiques lorsque cela est utile.
 
 Règles impératives :
-- MMA Agenda ne retient que les organisations exclusivement consacrées au MMA.
-- Exclure les organisations multisports de combat, même lorsqu'elles organisent des événements MMA (notamment ONE Championship, BKFC et RIZIN).
-- Appliquer ce filtre au niveau de l'organisation avant toute prise en compte des données.
-- En cas de doute sur l'organisation ou son périmètre, classer l'entrée comme non résolue et ne pas l'intégrer avant vérification.
+- Les organisations multidisciplinaires peuvent être admises après vérification de leur identité, de leur couverture et de la fiabilité des données.
+- Distinguer la discipline de l'organisation, de l'événement et de chaque combat. Dans la première phase, seuls les événements et combats identifiés comme MMA peuvent alimenter la publication MMA.
+- Une discipline inconnue ne doit jamais être supposée MMA. Conserver la valeur source, la valeur normalisée, la provenance et la fiabilité lorsque disponibles ; l'héritage automatique de discipline n'est pas validé.
+- En cas de doute sur l'identité, la discipline ou la provenance, classer l'entrée comme non résolue plutôt que de l'intégrer par approximation.
+- Pour UFC, PFL, ARES et Hexagone MMA, UFCalendar sert uniquement à observer les divergences : il ne remplace pas les sources officielles, ne complète pas leurs champs manquants et ne déclenche pas de publication concurrente.
+- Pour les organisations supplémentaires, UFCalendar peut être évalué comme source secondaire d'alimentation, sous réserve de validation et d'autorisation distincte.
 - Une API, un flux ICS ou une donnée structurée ne rend jamais une information officielle. La qualification secondaire est conservée champ par champ.
 - Le premier pilote UFCalendar reste en mode rapport uniquement : aucune écriture Supabase et aucune publication.
 
@@ -61,11 +63,11 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 - Perplexity rapporte avoir consulté le 21 décembre une version des conditions datée du 13 octobre indiquant « no free tier ». Une précédente vérification web de ChatGPT avait relevé une version des conditions modifiée le 2 décembre 2026 annonçant le plan gratuit permanent. Ces éléments restent contradictoires : le compte Free et les tests API réussis établissent l'accès technique observé par le propriétaire, mais ne résolvent pas à eux seuls les divergences des documents contractuels.
 - Un flux ICS API `/v1/calendar/{org}.ics` est documenté comme nécessitant une clé en paramètre `key` et comme ne devant pas être relu plus d'une fois par heure. Distinguer ce flux de tout autre ICS public éventuellement disponible : ne pas supposer qu'ils ont les mêmes conditions d'accès.
 
-**Couverture annoncée et filtre d'organisation**
-- UFC, PFL, OKTAGON, BKFC, RIZIN et KSW figurent dans les listes de promotions rapportées.
-- BKFC et RIZIN sont exclus par la règle MMA-only.
-- L'admissibilité d'OKTAGON et KSW reste à vérifier ; ne pas les intégrer avant cette vérification.
-- UFCalendar est un fournisseur indépendant et non une source officielle des promotions : ses données restent secondaires.
+**Couverture annoncée et qualification des disciplines**
+- UFC, PFL, OKTAGON, BKFC, RIZIN et KSW figurent dans les listes de promotions rapportées ; cette liste ne prouve ni la couverture complète ni l'admissibilité de chaque événement.
+- La décision du 24 décembre autorise l'étude d'organisations multidisciplinaires. Cela ne signifie pas que tous leurs événements ou combats sont du MMA : qualifier séparément la discipline de l'organisation, de l'événement et de chaque combat.
+- BKFC est notamment associé au bare-knuckle ; ne pas publier ses combats comme MMA sans preuve explicite de la discipline réelle. Pour RIZIN, OKTAGON et KSW, vérifier la discipline au niveau de l'événement et du combat ; ne pas extrapoler depuis le nom de l'organisation.
+- UFCalendar est un fournisseur indépendant et non une source officielle des promotions : ses données restent secondaires. Pour UFC/PFL/ARES/Hexagone, son usage est limité au signalement des divergences ; pour les organisations supplémentaires, une alimentation secondaire reste à valider.
 
 **Tests API manuels rapportés par le propriétaire le 22 décembre 2026**
 - `GET /v1/orgs` : HTTP 200 ; liste des organisations retournée.
@@ -77,8 +79,7 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 
 **État de l'intégration**
 - L'accès API et les premiers tests authentifiés sont établis par le compte et les essais manuels rapportés ci-dessus.
-- Aucun adaptateur UFCalendar n'est établi dans le dépôt ; l'API n'est pas encore intégrée à la collecte automatisée.
-- Aucune alimentation Supabase ni publication n'a été réalisée au titre de ce pilote.
+- Un pilote REST en mode rapport seul est développé sur la branche de la PR #139, ouverte et non fusionnée au 24 décembre 2026. Il n'est donc pas intégré à `main` ; aucune alimentation Supabase ni publication n'est établie.
 
 **Décision de pilote et suite**
 - Conserver le pilote en mode rapport uniquement : observations et divergences documentées, sans écriture Supabase ni publication.
@@ -106,7 +107,7 @@ Conditions : https://www.ufcalendar.com/developers/terms
 - Lors de l'audit de Perplexity du 22 décembre, la récupération du flux ICS PFL a échoué avec son outil de lecture. Perplexity n'a pas insisté ; cet échec isolé ne démontre ni une indisponibilité générale ni un blocage volontaire.
 - Les descriptions ICS peuvent contenir du texte libre ; parser prudemment et conserver le contenu brut nécessaire au diagnostic.
 - Vérifier UID, dates de modification, statuts, annulations, cartes, historique et indépendance vis-à-vis d'UFCalendar.
-- Le catalogue couvre des organisations multisports : appliquer le filtre MMA-only.
+- Le catalogue peut couvrir des organisations multidisciplinaires : qualifier la discipline de chaque événement et combat. Une discipline inconnue ne doit pas être assimilée à MMA.
 
 **Prochaine étape :** retester les flux par un accès normal, sans insister en cas de refus, puis comparer leur couverture aux autres sources.
 
@@ -120,7 +121,7 @@ Conditions : https://www.ufcalendar.com/developers/terms
 - Il s'agit d'une route WordPress techniquement exposée, pas nécessairement d'une API développeur formellement proposée.
 
 **État et limites**
-- BoxeMag couvre plusieurs disciplines de sports de combat ; ne retenir que les organisations exclusivement MMA admissibles.
+- BoxeMag couvre plusieurs disciplines de sports de combat ; qualifier la discipline de chaque événement et combat, sans exclure une organisation au seul motif qu'elle est multidisciplinaire.
 - Des conditions du site consultées précédemment indiquaient des restrictions sur la reproduction et la réutilisation des contenus. Conserver cette information et l'incertitude associée ; conformément à la décision du propriétaire du 22 décembre, ne pas abandonner automatiquement l'investigation sur ce seul motif.
 - Ne pas contourner une authentification, un blocage ou une protection technique.
 - Un complément de date BoxeMag existe dans le chemin de découverte PFL ; cela ne prouve pas une intégration générale de l'API WordPress.
@@ -133,7 +134,7 @@ Conditions : https://www.ufcalendar.com/developers/terms
 - API JSON en lecture seule sous `/api/v1`, avec clé `X-Api-Key`.
 - Documentation consultée le 21 décembre : clé gratuite annoncée sur demande, quota annoncé de 120 requêtes/minute et 5 000/jour, pagination `offset ≤ 1000`, réponse 429 avec `Retry-After`.
 - Endpoints annoncés : statistiques, classements, combattants, événements et organisations.
-- Catalogue très large ; filtrage strict des organisations exclusivement MMA indispensable.
+- Catalogue très large ; qualification explicite de la discipline au niveau de l'événement et du combat indispensable.
 
 **Condition d'accès particulière**
 - Selon la page de demande de clé, les clés sont réservées aux sites qui affichent un lien visible vers Fight Forensics.
@@ -186,7 +187,7 @@ Ne pas choisir une API uniquement parce qu'elle est structurée. Ne pas addition
 1. Conserver les contradictions entre documentation, OpenAPI et conditions comme points à clarifier ; le plan Free affiché dans le compte et les tests réussis ne valent pas interprétation juridique des conditions.
 2. Utiliser uniquement la clé obtenue par le propriétaire via le parcours normal du fournisseur ; ne jamais la transmettre dans une conversation, un rapport ou le dépôt.
 3. Comparer API et ICS en lecture seule, sans écriture Supabase ni publication.
-4. Constituer un échantillon représentatif d'événements passés et futurs pour les seules organisations admissibles ; ne pas multiplier les requêtes et tenir compte du quota affiché.
+4. Distinguer deux échantillons : (a) UFC, PFL, ARES et Hexagone pour vérifier uniquement les divergences avec les sources officielles, sans utiliser UFCalendar comme valeur de remplacement ou de complément ; (b) organisations supplémentaires candidates pour évaluer une éventuelle alimentation secondaire. Qualifier la discipline au niveau événement/combat ; ne pas multiplier les requêtes et tenir compte du quota affiché.
 5. Extraire les champs disponibles et conserver les réponses brutes nécessaires au diagnostic, sans y inclure de secret.
 6. Mesurer couverture, fraîcheur, doublons, changements, annulations, cartes, combats, champs manquants et divergences.
 7. Produire un rapport avec limites, inconnues et recommandation. Toute intégration automatisée, écriture Supabase ou publication nécessite une autorisation distincte.
@@ -194,7 +195,7 @@ Ne pas choisir une API uniquement parce qu'elle est structurée. Ne pas addition
 ## 7. Conditions d'arrêt et limites techniques
 
 Ne pas poursuivre une méthode si :
-- l'organisation est multisports ou son admissibilité reste incertaine ;
+- l'identité de l'organisation, la discipline de l'événement ou du combat, ou la provenance reste incertaine au point de risquer une mauvaise qualification ;
 - elle nécessite un paiement, un abonnement ou des crédits supplémentaires ;
 - elle exige de contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage volontaire ;
 - elle provoque des réponses de refus ou un blocage technique : ne pas insister ni multiplier les tentatives ;
