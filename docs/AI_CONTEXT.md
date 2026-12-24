@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 22 décembre 2026 (publication progressive, enrichissement universel champ par champ et règles d'évaluation des accès gratuits).
+Dernière révision : 24 décembre 2026 (disciplines distinctes, admission possible des organisations multidisciplinaires et rôle différencié d'UFCalendar).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -54,34 +54,42 @@ Les automatisations existantes continuent uniquement dans leur périmètre déj�
 
 La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et Hexagone — et doit s’étendre aux sources supplémentaires retenues par le projet. Les écarts de couverture doivent être explicitement suivis dans `PROJECT_STATUS.md` et la feuille de route.
 
-## 3.1. Périmètre des organisations et priorités de sources — décision du propriétaire du 21 décembre 2026
+## 3.1. Périmètre des organisations, disciplines et priorités de sources — décisions des 21 et 24 décembre 2026
 
-**Admissibilité des organisations**
+**Décision du propriétaire du 24 décembre 2026 — organisations multidisciplinaires**
 
-- MMA Agenda ne retient que les organisations exclusivement consacrées au MMA.
-- Exclure les organisations multisports de combat, même lorsqu'elles organisent aussi des combats de MMA (notamment ONE Championship, BKFC et RIZIN).
-- Appliquer ce filtre au niveau de l'organisation avant de retenir les événements issus d'une source. Une source secondaire généraliste peut être consultée, mais seules les données relatives à des organisations admissibles peuvent entrer dans le périmètre du projet.
-- Ne pas déduire l'admissibilité d'une organisation du seul fait qu'un événement contient des combats de MMA. En cas d'identité ou de périmètre incertain, conserver le point comme non résolu et ne pas l'intégrer avant vérification.
+- Une organisation n'est pas exclue au seul motif qu'elle organise plusieurs disciplines de sports de combat. Les organisations multidisciplinaires peuvent être admises après vérification de leur identité, de leur couverture et de la fiabilité des données.
+- Dans la première phase, seuls les événements et combats dont la discipline MMA est identifiée de manière suffisamment fiable peuvent alimenter la publication MMA. Les autres disciplines ne doivent jamais être présentées comme du MMA.
+- Distinguer trois dimensions : discipline de l'organisation, discipline de l'événement et discipline de chaque combat. Elles ne sont pas interchangeables et doivent être qualifiées séparément.
+- Conserver, lorsque disponibles, la valeur de discipline fournie par la source, la valeur normalisée, la provenance, la fiabilité et l'incertitude. Une valeur inconnue reste inconnue : ne jamais la convertir implicitement en MMA.
+- L'héritage automatique de la discipline de l'organisation ou de l'événement vers un combat n'est pas une règle validée. Ne pas l'activer sans décision explicite et sémantique traçable.
+- La règle générale d'affichage « titre exploitable + date exploitable » reste applicable aux événements du calendrier. La question de savoir si un événement mixte doit déjà contenir au moins un combat MMA identifié pour être affiché reste ouverte ; ne pas ajouter ce critère comme règle générale.
+- L'identité de l'organisation, la preuve de l'événement, la discipline et la provenance doivent être vérifiées. En cas d'ambiguïté persistante, conserver l'incertitude et ne pas publier comme MMA une donnée non qualifiée.
 
-**Deux chantiers prioritaires validés**
+**Règle particulière UFCalendar pour les quatre organisations historiques**
 
-1. **Intégration de sources secondaires supplémentaires** : UFCalendar (premier pilote secondaire, avec comparaison de l’API et du flux ICS, en mode rapport uniquement et sous réserve de clarifier les contradictions sur l'offre gratuite), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, Fight Forensics ultérieurement sous réserve de la condition d'attribution visible, et Cito comme piste non validée. Les sources et les champs conservent leur qualification secondaire ; la facilité de collecte ne transforme jamais une donnée en information officielle ou confirmée.
+- UFC, PFL, ARES et Hexagone MMA conservent leurs collectes et sources officielles. UFCalendar ne doit pas les remplacer, dégrader ou compléter en valeur concurrente.
+- Pour ces quatre organisations, UFCalendar sert uniquement de source secondaire de comparaison et de signalement des divergences. Ses observations ne doivent pas devenir les valeurs retenues, compléter un champ officiel manquant ni déclencher une publication concurrente.
+- Pour les organisations supplémentaires, UFCalendar peut être évalué comme source secondaire d'alimentation, sous réserve de la discipline identifiée, de la provenance, de la fiabilité, de la couverture et d'une autorisation distincte pour toute intégration ou publication.
+
+**Deux chantiers prioritaires validés le 21 décembre 2026**
+
+1. **Intégration de sources secondaires supplémentaires** : UFCalendar (premier pilote secondaire, avec comparaison de l’API et du flux ICS, en mode rapport uniquement), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, Fight Forensics ultérieurement sous réserve de l'attribution visible, et Cito comme piste non validée. Pour UFC, PFL, ARES et Hexagone, les observations UFCalendar restent limitées au contrôle des divergences décrit ci-dessus.
 2. **Simplification des collectes officielles** : étudier un flux JSON CloudFront UFC, l'appel AJAX PFL sans navigateur, les pages ARES par compétition et l'API WordPress Hexagone MMA. Une méthode candidate doit être comparée au collecteur existant et testée avant tout remplacement.
 
 **Règle permanente — meilleure méthode de collecte**
 
-Pour chaque source, officielle ou secondaire, rechercher systématiquement la méthode de collecte la plus rapide, simple, fiable et maintenable. Vérifier en priorité l'existence d'une API gratuite adaptée, puis les flux structurés (JSON, ICS, XML ou équivalent), les interfaces ou endpoints publics utilisables dans les règles, l'extraction HTML directe et enfin l'automatisation d'un navigateur si elle est réellement nécessaire. Cet ordre guide l'investigation ; il ne rend pas une API automatiquement préférable. Comparer couverture, fraîcheur, qualité des champs, stabilité, dépendances, quotas, coût total nul, conditions d'utilisation, droits de stockage/réutilisation et facilité de maintenance. Refaire cette vérification périodiquement, car les interfaces des fournisseurs évoluent.
+Pour chaque source, officielle ou secondaire, rechercher systématiquement la méthode de collecte la plus rapide, simple, fiable et maintenable. Vérifier en priorité l'existence d'une API gratuite adaptée, puis les flux structurés (JSON, ICS, XML ou équivalent), les interfaces ou endpoints publics utilisables dans les règles, l'extraction HTML directe et enfin l'automatisation d'un navigateur si elle est réellement nécessaire. Cet ordre guide l'investigation ; il ne rend pas une API automatiquement préférable. Comparer couverture, fraîcheur, qualité des champs, stabilité, dépendances, quotas, coût total nul, conditions d'utilisation, droits de stockage/réutilisation et facilité de maintenance. Refaire cette vérification périodiquement.
 
-Ne pas abandonner automatiquement une source ni interrompre son évaluation uniquement parce que ses conditions d'utilisation sont floues, restrictives ou difficiles à interpréter. Consigner les conditions affichées, les incertitudes et les risques, puis présenter les faits au propriétaire. Cette préférence ne constitue pas une autorisation juridique et l'accessibilité technique ne prouve pas, à elle seule, un droit de réutilisation. Ne jamais contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage technique volontaire ; ne pas multiplier les tentatives après un refus ou un blocage. Ne pas remplacer un collecteur existant avant comparaison documentée, tests de non-régression, solution de retour arrière et autorisation explicite. Une méthode plus rapide ne doit pas dégrader la couverture, la provenance, la qualification officielle/secondaire ni l'intégrité des données.
+Ne jamais contourner une authentification, un CAPTCHA, une protection anti-automatisation, un quota, une limitation de débit ou un blocage technique volontaire ; ne pas multiplier les tentatives après un refus ou un blocage. Ne pas remplacer un collecteur existant avant comparaison documentée, tests de non-régression, solution de retour arrière et autorisation explicite. Une méthode plus rapide ne doit pas dégrader la couverture, la provenance, la qualification officielle/secondaire ni l'intégrité des données.
 
 Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md).
 
 **Limites de mise en œuvre**
 
-- Le premier pilote UFCalendar est limité au mode rapport : observations et divergences documentées, sans écriture Supabase ni publication. Toute évolution au-delà de ce périmètre exige une autorisation distincte du propriétaire.
+- Le pilote UFCalendar actuellement développé dans la PR #139 est limité au mode rapport : observations et divergences documentées, sans écriture Supabase ni publication. La PR est ouverte et non fusionnée à la date de la présente mise à jour ; voir PROJECT_STATUS.md.
 - Cette limite de pilote ne modifie pas la politique générale de publication progressive des sources secondaires déjà définie en section 4. Elle ne constitue pas une interdiction globale de publication des données secondaires.
 - Aucune méthode candidate ne remplace un collecteur existant avant comparaison de couverture, tests de non-régression et autorisation explicite.
-- Privilégier les accès techniques gratuits accessibles par un parcours normal. Consigner les conditions et incertitudes sans écarter automatiquement une source pour ce seul motif ; ne jamais contourner les contrôles d'accès, CAPTCHA, quotas, protections anti-automatisation ou blocages volontaires.
 - Aucun service payant, abonnement, API payante ou crédit supplémentaire ne doit être introduit sans décision expresse du propriétaire.
 
 ## 4. Qualité, provenance et publication des données
