@@ -2,7 +2,9 @@
 
 ## 34. Vérifié — harmonisation des règles de périmètre et état GitHub (24 décembre 2026)
 
-**Point de reprise actuel — état documentaire vérifié sur `main` avant la présente PR.**
+**Point de reprise actuel — état documentaire vérifié sur `main` au commit de départ ; PR documentaire #142 ouverte pour harmonisation.**
+
+- La présente harmonisation est proposée dans la [PR #142](https://github.com/Snip693Zz/mma-agenda/pull/142), branche `docs/harmonisation-disciplines-sources-20261224`. Elle modifie six documents uniquement et reste ouverte, non fusionnée, en attente de relecture.
 
 - `main` pointait sur `7addd19f68a32b9b6d0217850b3fb9d0cd3d6840`, commit de fusion de la PR #141.
 - PR #141 est fusionnée. Elle a intégré uniquement `docs/ARCHITECTURE_COMMUNE.md`. Le document constitue une référence d'architecture cible ; sa fusion ne prouve pas l'implémentation de cette architecture.
