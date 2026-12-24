@@ -11,7 +11,7 @@ Cet index indique quel document consulter selon la mission. Il évite de confond
 1. `DOCS_INDEX.md` — orientation documentaire.
 2. `AI_CONTEXT.md` — règles durables, décisions métier et sécurité.
 3. `AI_COLLABORATION.md` — rôles, autorisations et méthode de travail.
-4. `PROJECT_STATUS.md` — état actuel vérifié et point de reprise.
+4. `PROJECT_STATUS.md` — état du projet documenté, vérifications récentes et point de reprise ; à revalider dans les sources techniques.
 5. `ROADMAP.md` — priorités et travaux envisagés.
 6. Les documents spécialisés correspondant à la mission.
 
