@@ -541,11 +541,11 @@ Le contrat ne sera considéré comme prêt pour une mission d'implémentation qu
 6. une annulation explicite, un rétablissement et une disparition dans une collecte partielle ;
 7. une collecte réussie sans résultat, une collecte partielle et une collecte échouée ;
 8. deux sources secondaires explicitement indépendantes et concordantes, deux sites de même origine, ainsi qu'une relation inconnue sans preuve ;
-13. chaque état de couverture de champ accompagné d'une preuve localisable ou d'une limite explicite, sans présenter une fixture synthétique comme preuve fournisseur ;
-9. une organisation multidisciplinaire, un événement mixte, un combat non-MMA et une discipline inconnue ;
-10. UFCalendar avec discipline effective égale ou différente de celle de l'organisation, en conservant correctement l'incertitude d'origine ;
-11. des dates avec précision et fuseaux différents, sans fabriquer d'heure ;
-12. l'absence d'identifiant externe et une correspondance locale ambiguë.
+9. chaque état de couverture de champ accompagné d'une preuve localisable ou d'une limite explicite, sans présenter une fixture synthétique comme preuve fournisseur ;
+10. une organisation multidisciplinaire, un événement mixte, un combat non-MMA et une discipline inconnue ;
+11. UFCalendar avec discipline effective égale ou différente de celle de l'organisation, en conservant correctement l'incertitude d'origine ;
+12. des dates avec précision et fuseaux différents, sans fabriquer d'heure ;
+13. l'absence d'identifiant externe et une correspondance locale ambiguë.
 
 La validation doit également confirmer que le contrat ne change aucun identifiant local existant, ne permet aucune suppression à partir d'une simple absence, ne contient aucune logique de publication dans les connecteurs et ne nécessite pas de modification des collecteurs officiels pour être compris.
 
