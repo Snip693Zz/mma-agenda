@@ -28,12 +28,33 @@ def _items(payload, state, path):
     return data
 
 
-def pick_targets(observations, changes, new_ids, today):
+def pick_targets(observations, changes, new_ids, today, existing_ids=()):
+    """Sélectionne un échantillon de cartes existantes et nouvelles sous le même budget."""
     by_id = {str(o['provider_event_id']): o for o in observations}
-    ok = lambda o: o['date'] >= today and o.get('provider_status') not in adapter.CLOSED
-    changed = sorted((i for i, r in changes.items() if r['card_affecting'] and i in by_id and ok(by_id[i])), key=lambda i: changes[i]['last_observed_at'] or '', reverse=True)
-    fresh = sorted((i for i in new_ids if i in by_id and i not in changed and ok(by_id[i])), key=lambda i: by_id[i]['date'])
-    return [(i, 'card_change') for i in changed] + [(i, 'new_event') for i in fresh]
+    existing_ids, new_ids = set(map(str, existing_ids)), set(map(str, new_ids))
+    ok = lambda i: i in by_id and by_id[i]['date'] >= today and by_id[i].get('provider_status') not in adapter.CLOSED
+    changed_existing = sorted((i for i, r in changes.items() if r['card_affecting'] and i in existing_ids and ok(i)),
+                              key=lambda i: changes[i]['last_observed_at'] or '', reverse=True)
+    changed_new = sorted((i for i, r in changes.items() if r['card_affecting'] and i in new_ids and ok(i)),
+                         key=lambda i: changes[i]['last_observed_at'] or '', reverse=True)
+    existing = sorted((i for i in existing_ids if i not in changes and ok(i)), key=lambda i: by_id[i]['date'])
+    fresh = sorted((i for i in new_ids if i not in changes and ok(i)), key=lambda i: by_id[i]['date'])
+
+    # Réserver en priorité un appel à un événement déjà rapproché, puis un à un nouveau candidat.
+    # Les changements de carte restent prioritaires à l'intérieur de chaque catégorie.
+    selected = []
+    first_existing = (changed_existing[0], 'card_change') if changed_existing else ((existing[0], 'existing_sample') if existing else None)
+    first_new = (changed_new[0], 'card_change') if changed_new else ((fresh[0], 'new_event') if fresh else None)
+    for target in (first_existing, first_new):
+        if target and target[0] not in {i for i, _ in selected}:
+            selected.append(target)
+
+    remaining = sorted(
+        ((i, 'card_change') for i in changes if i in existing_ids | new_ids and ok(i) and i not in {x for x, _ in selected}),
+        key=lambda item: changes[item[0]]['last_observed_at'] or '', reverse=True)
+    remaining += [(i, 'existing_sample') for i in existing if i not in {x for x, _ in selected}]
+    remaining += [(i, 'new_event') for i in fresh if i not in {x for x, _ in selected}]
+    return selected + remaining
 
 
 def collect(client, since, baseline, today):
@@ -69,9 +90,10 @@ def collect(client, since, baseline, today):
         return obs, rejected, orgs, dup, changes, merges, skipped
 
     obs, rejected, orgs, dup, changes, merges, skipped = analyse()
-    new_ids = {str(o['provider_event_id']) for g in refine({'as_of': today, 'sources': [], 'candidates': obs, 'review': []}, baseline)['events']
-               if g['proposal'] == 'new_candidate' for o in g['observations']}
-    for eid, reason in pick_targets(obs, changes, new_ids, today):
+    groups = refine({'as_of': today, 'sources': [], 'candidates': obs, 'review': []}, baseline)['events']
+    new_ids = {str(o['provider_event_id']) for g in groups if g['proposal'] == 'new_candidate' for o in g['observations']}
+    existing_ids = {str(o['provider_event_id']) for g in groups if g['proposal'] == 'existing_review_only' for o in g['observations']}
+    for eid, reason in pick_targets(obs, changes, new_ids, today, existing_ids):
         if state['fatal'] or client.remaining_calls <= 0 or not re.fullmatch(r'[A-Za-z0-9_-]+', eid):
             state['not_fetched'].append({'provider_event_id': eid, 'reason': 'call_budget' if client.remaining_calls <= 0 else 'unsafe_id' if state['fatal'] is None else state['fatal'], 'wanted_for': reason})
             continue
