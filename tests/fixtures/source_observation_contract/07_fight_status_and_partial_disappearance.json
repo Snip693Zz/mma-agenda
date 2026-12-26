@@ -126,7 +126,7 @@
   "observations": [
     {
       "observation_id": "o-cancel",
-      "observation_kind": "entity_relation",
+      "observation_kind": "field_value",
       "source_record_id": "change-cancel-1",
       "collection_id": "c-cancel",
       "contract_version": "1.0-draft",
@@ -140,7 +140,10 @@
       "field_path": "fight.status",
       "source_field_path": "changes.status",
       "value": {
-        "raw": "cancelled",
+        "raw": {
+          "before": "SCHEDULED",
+          "after": "CANCELLED"
+        },
         "normalized": "CANCELLED",
         "state": "value"
       },
@@ -153,7 +156,7 @@
     },
     {
       "observation_id": "o-reinstate",
-      "observation_kind": "entity_relation",
+      "observation_kind": "field_value",
       "source_record_id": "change-reinstate-2",
       "collection_id": "c-reinstate",
       "contract_version": "1.0-draft",
@@ -167,8 +170,11 @@
       "field_path": "fight.status",
       "source_field_path": "changes.status",
       "value": {
-        "raw": "reinstated",
-        "normalized": "SCHEDULED",
+        "raw": {
+          "before": "SCHEDULED",
+          "after": "REINSTATED"
+        },
+        "normalized": "REINSTATED",
         "state": "value"
       },
       "observed_at": "2026-12-27T00:00:00Z",
@@ -183,11 +189,13 @@
     "fight_external_id": "fight-77",
     "explicit_transitions": [
       {
-        "status": "CANCELLED",
+        "before": "SCHEDULED",
+        "after": "CANCELLED",
         "source_record_id": "change-cancel-1"
       },
       {
-        "status": "SCHEDULED",
+        "before": "CANCELLED",
+        "after": "REINSTATED",
         "source_record_id": "change-reinstate-2"
       }
     ],
