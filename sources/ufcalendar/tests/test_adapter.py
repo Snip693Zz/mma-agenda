@@ -162,12 +162,15 @@ class CardTests(OfflineCase):
         self.assertEqual(result['identity_resolution'], 'partial_due_to_fighter_merge')
 
         # Si les noms concordent malgré la fusion, le combat reste rapprochable par nom.
+        unchanged_row = bout(1, 'Old Name', 'Opponent')
+        unchanged_row['fighter_a'] = {'id': '78', 'name': 'Old Name'}
         unchanged = ad.compare_card(
-            ad.parse_card(card(bout(1, 'Old Name', 'Opponent')), {'77': '78'})['bouts'],
+            ad.parse_card(card(unchanged_row), {'77': '78'})['bouts'],
             {'cards': [{'fights': [['Old Name', 'Opponent']]}]}, fold
         )
         self.assertEqual((unchanged['common'], unchanged['only_baseline']), (1, []))
         self.assertEqual(unchanged['identity_unresolved_provider'], [])
+        self.assertEqual(unchanged['merge_affected_provider_bouts'], 1)
 
     def test_comparison_with_baseline(self):
         base = {'cards': [{'fights': [['Alex Pereira', 'Jiri Prochazka'], ['Éric Mas', 'Bo Nickal']]}]}
