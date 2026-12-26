@@ -350,7 +350,7 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
         unknown = fights["fight-origin-unknown"]["value"]["normalized"]
         self.assertEqual(explicit["origin"], "EXPLICIT_FIGHT_SPORT")
         self.assertEqual(inherited["origin"], "INHERITED_ORGANIZATION_SPORT")
-        self.assertIn("fournisseur", fights["fight-inherited"]["value"]["raw"] if isinstance(fights["fight-inherited"]["value"]["raw"], str) else "fournisseur")
+        self.assertIn("fournisseur", inherited["origin_evidence"])
         self.assertEqual(
             unknown["origin"], "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"
         )
