@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 26 décembre 2026 (consolidation des décisions multi-organisations et UFCalendar ; clôture de l'audit transversal en lecture seule, voir PROJECT_STATUS.md section 43).
+Dernière révision : 27 décembre 2026 (fusion de la PR #148 et intégration du contrat commun d'observation v1.0-draft ; voir PROJECT_STATUS.md section 49).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -30,6 +30,7 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 - Utiliser la documentation, les conversations, les résumés et les souvenirs pour retrouver le contexte, jamais comme preuve suffisante de l’état actuel.
 - Si la mémoire, la documentation et les sources réelles divergent, signaler l’écart avant de poursuivre. Ne pas transformer une inconnue en certitude.
 - `main` est la référence documentaire prioritaire pour les règles durables, les décisions consignées du propriétaire et la reprise du projet. En cas de divergence avec une copie importée, un ancien rapport ou un résumé, la version de `main` fait foi et l’écart doit être signalé. L’état réel du code, de la base et des exécutions se vérifie séparément.
+- Le contrat commun d'observation v1.0-draft est défini dans `ARCHITECTURE_COMMUNE.md`, section 17. Il est accompagné de onze fixtures synthétiques et de quinze tests hors ligne (PR #148, CI de PR #621 réussie). Cela valide les structures et invariants testés, pas des collecteurs réels, un résolveur opérationnel, une intégration Supabase ou une publication.
 
 ## 2. Validation et périmètre des interventions
 
