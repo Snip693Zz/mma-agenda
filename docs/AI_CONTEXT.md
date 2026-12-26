@@ -52,7 +52,7 @@ Les garde-fous doivent être automatisés eux aussi : ils qualifient les donnée
 
 Les automatisations existantes continuent uniquement dans leur périmètre déjà autorisé. Cette règle d’objectif ne donne pas à l’IA le droit d’activer une nouvelle voie d’écriture, d’élargir des permissions, de changer une politique, un déclencheur, une variable ou un workflow, ni de contourner un garde-fou. Toute modification de cette nature exige l’accord préalable du propriétaire. Une mission documentaire autorisée ne vaut pas autorisation de modifier le code, les workflows ou Supabase.
 
-La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et Hexagone — et doit s’étendre aux sources supplémentaires retenues par le projet. Les écarts de couverture doivent être explicitement suivis dans `PROJECT_STATUS.md` et la feuille de route.
+La cible de MMA Agenda n'est pas limitée aux quatre organisations historiques UFC, PFL, ARES et Hexagone MMA. Elle consiste à maximiser progressivement la couverture des organisations MMA et des informations publiables, en exploitant les sources officielles et secondaires sérieuses disponibles, avec une préférence pour les solutions gratuites. Les quatre organisations historiques constituent un socle à préserver, pas une limite de couverture. Les écarts de couverture doivent être explicitement suivis dans `PROJECT_STATUS.md` et la feuille de route.
 
 ## 3.1. Périmètre des organisations, disciplines et priorités de sources — décisions des 21, 24 et 26 décembre 2026
 
@@ -67,12 +67,13 @@ La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et He
 - La règle générale d'affichage « titre exploitable + date exploitable » reste applicable aux événements du calendrier. La question de savoir si un événement mixte doit déjà contenir au moins un combat MMA identifié pour être affiché reste ouverte ; ne pas ajouter ce critère comme règle générale.
 - L'identité de l'organisation, la preuve de l'événement, la discipline et la provenance doivent être vérifiées. En cas d'ambiguïté persistante, conserver l'incertitude et ne pas publier comme MMA une donnée non qualifiée.
 
-**Règle particulière UFCalendar et sources officielles**
+**Règle générale — coexistence des sources officielles et secondaires, décision du propriétaire du 26 décembre 2026**
 
-- UFC, PFL, ARES et Hexagone MMA conservent leurs collectes et sources officielles. UFCalendar ne doit pas remplacer, dégrader ni écraser automatiquement une valeur issue d'une source officielle pertinente.
-- Pour UFC et PFL, le pilote peut signaler les divergences sur les événements déjà connus et produire un `new_candidate` lorsqu'un événement UFCalendar est absent de la base de référence. Ce candidat est uniquement calculé dans le rapport : aucune proposition n'est enregistrée, aucune donnée officielle n'est remplacée et aucune publication n'est déclenchée.
-- Pour ARES et Hexagone MMA, conserver les sources officielles comme référence ; toute utilisation d'UFCalendar dépendra de la couverture réellement démontrée et d'une décision spécifique. Ces organisations ne sont pas artificiellement ajoutées au périmètre API actuel.
-- Pour les organisations supplémentaires, UFCalendar pourra servir de source secondaire d'alimentation après qualification de l'organisation, de la discipline de l'événement et de chaque combat, de la provenance et de la fiabilité. L'extension du périmètre et toute activation de l'écriture/publication nécessitent des décisions distinctes.
+- Les collectes officielles historiques d'UFC, PFL, ARES et Hexagone MMA doivent être préservées. Elles restent prioritaires pour les champs qu'elles documentent et ne doivent pas être remplacées ni dégradées par l'ajout d'une source secondaire.
+- Cette protection ne crée pas une interdiction générale d'utiliser des sources secondaires pour ces quatre organisations. Une source secondaire admissible peut compléter un champ absent ou inexploitable, y compris pour une organisation historique, dès lors que la donnée est qualifiée, traçable et intégrée au mécanisme commun. Elle ne remplace jamais une valeur officielle pertinente et actuelle du même champ.
+- Cette règle s'applique à toutes les sources secondaires sérieuses retenues par le projet, pas uniquement à UFCalendar. Une information secondaire crédible peut être publiée avec le niveau « secondaire à confirmer » sans attendre inutilement une annonce officielle, lorsque la voie commune aura été développée, testée et autorisée.
+- Le pilote UFCalendar actuellement fusionné reste limité à UFC/PFL et au mode rapport seul. Il ne persiste aucune proposition, n'alimente pas Supabase et ne publie rien. Cette limite décrit le code livré, pas la couverture cible de MMA Agenda ni une interdiction durable d'utiliser UFCalendar pour d'autres organisations.
+- L'intégration d'une nouvelle source, l'extension d'un connecteur, l'activation d'une nouvelle voie d'écriture ou de publication et toute modification des collectes officielles restent des étapes techniques distinctes, soumises aux autorisations habituelles.
 
 **Deux chantiers prioritaires validés le 21 décembre 2026**
 

@@ -13,9 +13,9 @@ Règles impératives :
 - Distinguer la discipline de l'organisation, de l'événement et de chaque combat. Dans la première phase, seuls les événements et combats identifiés comme MMA peuvent alimenter la publication MMA ; préparer toutefois l'architecture pour les autres disciplines UFCalendar, qui seront ajoutées progressivement après validation.
 - Une discipline inconnue ne doit jamais être supposée MMA. Conserver la valeur source, la valeur normalisée, la provenance et la fiabilité lorsque disponibles ; l'héritage automatique de discipline n'est pas validé.
 - En cas de doute sur l'identité, la discipline ou la provenance, classer l'entrée comme non résolue plutôt que de l'intégrer par approximation.
-- Pour UFC et PFL, UFCalendar peut signaler les divergences sur les événements connus et faire apparaître un `new_candidate` lorsqu'un événement manque dans la base ; ce candidat reste uniquement dans le rapport, sans écriture ni publication. Les sources officielles restent prioritaires et ne sont jamais écrasées automatiquement.
-- Pour ARES et Hexagone MMA, conserver les sources officielles comme référence ; le pilote actuel ne les inclut pas artificiellement, faute de couverture UFCalendar établie dans son périmètre.
-- Les autres organisations et disciplines présentes dans UFCalendar seront ajoutées progressivement après qualification ; une discipline inconnue ne sera jamais assimilée au MMA.
+- Les quatre organisations historiques UFC, PFL, ARES et Hexagone MMA conservent leurs collectes officielles. Cette protection n'interdit pas à une source secondaire admissible de compléter un champ absent, y compris pour ces organisations, lorsque le moteur commun sera prêt ; une valeur officielle pertinente et actuelle ne doit jamais être écrasée.
+- UFCalendar est actuellement limité par le code livré à un rapport seul UFC/PFL. Ce périmètre technique ne limite pas la stratégie cible et ne signifie pas que les autres organisations sont exclues.
+- Les organisations multidisciplinaires sont admissibles. Qualifier séparément la discipline de l'organisation, de l'événement et de chaque combat ; une discipline inconnue ne vaut jamais MMA. Préparer l'architecture pour les autres disciplines, qui seront activées progressivement après validation spécifique.
 - Une API, un flux ICS ou une donnée structurée ne rend jamais une information officielle. La qualification secondaire est conservée champ par champ.
 - Le premier pilote UFCalendar reste en mode rapport uniquement : aucune écriture Supabase et aucune publication.
 
@@ -74,20 +74,20 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 - Les secrets et clés ne doivent jamais être copiés dans les rapports, conversations ou fichiers du dépôt.
 - Conformément à la demande du propriétaire du 26 décembre 2026, l'analyse des conditions d'utilisation d'UFCalendar est hors périmètre de ce chantier documentaire et technique.
 
-**État du pilote sur GitHub au 26 décembre 2026**
-- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139), branche `feat/ufcalendar-report-pilot-20261223`, ouverte et non fusionnée. La révision de code testée est `b505d2960eae3504f157970204dd4a972cd3f9de` ; les mises à jour suivantes sont documentaires.
-- `main` reste au commit `85105c56665cbe121bc83bb9f82ea2b0c26855cf` ; lors du contrôle de la révision de code, la branche était en avance de 12 commits et en retard de 0.
-- Les contrôles finaux sur cette tête sont réussis : 48/48 tests hors ligne UFCalendar ; workflow général avec vérifications de syntaxe, workflows, migrations et 8 tests navigateur.
-- Ces tests utilisent des réponses simulées et ne constituent pas une validation des données réelles du fournisseur.
-- Le pilote est un outil de rapport REST en lecture seule. Aucune exécution réelle du pilote n'a été lancée dans cette mission ; aucune écriture Supabase ni publication n'est établie.
-- Pour UFC/PFL, le rapport peut contenir des candidats d'événements absents de la base, explicitement secondaires et non persistés, ainsi que des divergences sur les événements connus. Il ne remplace jamais les données officielles. Les autres organisations et disciplines seront ajoutées progressivement après qualification.
-- BKFC et RIZIN sont hors périmètre de ce pilote précis, pas exclus globalement du projet. OKTAGON et KSW restent à qualifier.
+**État vérifié après fusion au 26 décembre 2026**
+- La PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) est fusionnée par squash dans `main` au commit `d39f094da7fbe917768b511844948490bbe03288`.
+- Le workflow post-fusion [51901955014](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901955014) a terminé avec succès ; le job `browser` est réussi.
+- Le pilote comprend un adaptateur REST, le parsing des événements, changements, cartes et disciplines, le filtrage des combats MMA actifs pour la comparaison, la déduplication par identifiant fournisseur et le traitement prudent des fusions d'identité.
+- Le pilote reste strictement en rapport seul : pas d'écriture Supabase, pas de proposition persistée, pas de publication. Le workflow est manuel (`workflow_dispatch`) et plafonné à quatre appels API par exécution.
+- Une exécution réelle antérieure à la correction finale de fusion a généré un rapport sans erreur après quatre appels API ; une carte UFC existante a été comparée avec 13/13 combats concordants. Cette validation ne couvre pas tous les cas de changement ou de divergence et ne constitue pas une intégration métier.
+- Le périmètre du pilote exécuté est UFC/PFL uniquement. La présence d'OKTAGON, BKFC, KSW ou RIZIN dans les données fournisseur ne les rend pas automatiquement intégrées ou qualifiées.
 
 **Suite**
-1. Faire la revue finale de la PR #139 ; elle reste ouverte et non fusionnée.
-2. Lancer manuellement depuis GitHub Actions une exécution réelle du rapport seul (`workflow_dispatch`), puis examiner son artefact, sans écriture Supabase ni publication.
-3. Comparer ensuite API REST et ICS si cela apporte une valeur réelle, en respectant le budget d'appels.
-4. Préparer l'extension aux autres organisations et disciplines UFCalendar, en conservant la discipline propre de chaque combat ; ne pas activer leur alimentation/publication avant qualification et décision distincte.
+1. Terminer l'audit en lecture seule du raccordement du pilote au collecteur commun et de la couverture multi-organisations.
+2. Définir le contrat commun d'observation, les identifiants externes, les disciplines et la provenance champ par champ.
+3. Vérifier le schéma Supabase et les fonctions de publication avant toute proposition de modification.
+4. Concevoir une voie secondaire commune, capable de compléter les champs absents sans écraser les champs officiels, puis la tester sur une base temporaire.
+5. Ne réaliser aucune écriture Supabase, planification ou publication UFCalendar sans autorisation distincte.
 
 Documentation technique : https://www.ufcalendar.com/developers  
 OpenAPI : https://api.ufcalendar.com/openapi.json  
@@ -188,7 +188,7 @@ Ne pas choisir une API uniquement parce qu'elle est structurée. Ne pas addition
 1. Utiliser la documentation REST/OpenAPI et les structures de réponse vérifiées comme référence technique du pilote. L'analyse des conditions d'utilisation UFCalendar est hors périmètre selon la demande du propriétaire du 26 décembre 2026.
 2. Utiliser uniquement la clé obtenue par le propriétaire via le parcours normal du fournisseur ; ne jamais la transmettre dans une conversation, un rapport ou le dépôt.
 3. Comparer API et ICS en lecture seule, sans écriture Supabase ni publication.
-4. Pour UFC/PFL, examiner les divergences des événements connus et les candidats secondaires absents de la base ; ces candidats restent des éléments du rapport, sans écriture ni publication. Les sources officielles restent prioritaires et ne sont jamais remplacées automatiquement. Préparer ensuite l'extension aux autres organisations et disciplines UFCalendar, en qualifiant séparément la discipline de l'organisation, de l'événement et de chaque combat ; ne pas multiplier les requêtes et tenir compte du quota affiché.
+4. Utiliser le rapport UFCalendar actuel comme preuve de parsing et comme outil d'observation seulement. À terme, intégrer les sources secondaires admissibles dans le mécanisme commun pour toutes les organisations, y compris les quatre historiques, afin de compléter les champs absents sans écraser les valeurs officielles pertinentes et actuelles. Qualifier séparément les disciplines et tenir compte du quota affiché. Toute persistance/publication nécessite une conception, des tests et une autorisation distincte.
 5. Extraire les champs disponibles et conserver les réponses brutes nécessaires au diagnostic, sans y inclure de secret.
 6. Mesurer couverture, fraîcheur, doublons, changements, annulations, cartes, combats, champs manquants et divergences.
 7. Produire un rapport avec limites, inconnues et recommandation. Toute intégration automatisée, écriture Supabase ou publication nécessite une autorisation distincte.
@@ -216,3 +216,15 @@ Rechercher régulièrement l'apparition d'une API gratuite, d'un flux structuré
 - [Gestion des sources](SOURCE_MANAGEMENT.md) — inventaire, provenance et réconciliation.
 - [Feuille de route](ROADMAP.md) — ordre des chantiers.
 - [État du projet](PROJECT_STATUS.md) — état vérifié et point de reprise.
+
+## 10. Stratégie de couverture actualisée — décision du propriétaire du 26 décembre 2026
+
+La stratégie ne consiste pas à limiter les sources secondaires aux organisations dépourvues de collecteur officiel. Elle vise à maximiser la couverture de toutes les organisations MMA et des champs publiables, avec une coexistence contrôlée des sources.
+
+- Les quatre organisations historiques gardent leurs collectes officielles. Les sources secondaires sérieuses peuvent compléter les champs que les sources officielles ne fournissent pas, y compris pour ces quatre organisations, à condition de conserver la provenance et le niveau de fiabilité et de ne pas remplacer une valeur officielle pertinente et actuelle.
+- Une source secondaire crédible peut contribuer à la publication avec le statut « non officiel / à confirmer » ; la confirmation par deux sources indépendantes permet le niveau « confirmé ». La répétition d'une même annonce par plusieurs sites ne constitue pas une indépendance.
+- L'admission technique d'un fournisseur (connecteur, couverture, qualité, identifiants, fraîcheur) et la qualification de chaque observation sont deux contrôles distincts. La qualité moindre d'une source doit être visible, pas automatiquement transformée en veto général.
+- Les organisations multidisciplinaires sont admises. La discipline de l'organisation, de l'événement et de chaque combat doit être conservée séparément. Une discipline inconnue ne doit jamais être publiée comme MMA.
+- L'architecture cible est un pipeline commun : connecteurs → observations normalisées → déduplication/identification → résolution et provenance champ par champ → propositions/états → publication contrôlée.
+- État technique actuel : le pilote UFCalendar est encore report-only et limité à UFC/PFL ; le code commun ne prend pas encore en charge de façon complète l'ingestion/publication secondaire générique. Ne pas présenter la stratégie cible comme déjà opérationnelle.
+- Prochaine étape : audit en lecture seule du raccordement commun et du schéma Supabase, puis conception d'une première évolution limitée. Aucun appel UFCalendar authentifié ou aucune écriture n'est autorisé par cette mise à jour documentaire.
