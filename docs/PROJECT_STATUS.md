@@ -1673,9 +1673,9 @@ Les URL sont sous `example.invalid` ; aucun événement, combat, combattant ou i
 ### Vérifications CI
 
 - Première exécution après ajout des scénarios : échec du module de contrat, avec deux défauts détectés par les tests (heure absente représentée par omission plutôt que par une valeur nulle explicite ; deux observations du scénario sans identifiant conservaient encore un identifiant fictif). Ces défauts ont été corrigés dans les fixtures.
-- Sur le commit `bea016cac29e4d21809d886cf71b84fbee7ffb38`, l'exécution GitHub Actions `#588` (`52025557652`) a confirmé le succès de l'étape **Tests du contrat commun d'observation des sources** et des étapes précédentes, notamment les 30 tests de contrôle des migrations Supabase, la syntaxe des fichiers et la syntaxe des workflows.
-- Au moment de cette mise à jour, le job complet `browser` de l'exécution #588 était encore en cours sur l'étape des tests navigateur. La conclusion globale de cette exécution n'est donc pas encore établie.
-- Le nombre de tests du module est de 13 ; l'étape dédiée a réussi sur ce commit. Le résultat final du job et les journaux complets restent à revérifier après la fin de l'exécution.
+- Sur le commit `bea016cac29e4d21809d886cf71b84fbee7ffb38`, l'exécution GitHub Actions `#588` (`52025557652`) est terminée avec la conclusion globale **success**.
+- Les journaux du job `browser` ont été consultés : le module de contrat a exécuté **13 tests en 0,001 s, tous réussis (`OK`)**. Les 30 tests de contrôle des migrations Supabase, la syntaxe des fichiers, la syntaxe des workflows et les tests navigateur ont également réussi.
+- Une exécution de contrôle de la PR sur le commit documentaire suivant (`#590`, `52025658337`) était en cours au dernier relevé ; elle doit être contrôlée sur la tête finale de la PR avant la revue finale.
 
 ### Limites et sécurité
 
@@ -1686,9 +1686,7 @@ Les URL sont sous `example.invalid` ; aucun événement, combat, combattant ou i
 
 ### Point de reprise
 
-1. Vérifier la fin de l'exécution #588 et les journaux de l'étape du contrat.
-2. Actualiser ce relevé si la conclusion globale ou les contrôles changent.
-3. Mettre à jour la description de la PR #148 pour supprimer les indications devenues obsolètes.
-4. Effectuer une revue finale du contrat, des onze fixtures, des treize tests et du diff complet avant toute décision de fusion.
-5. Ne pas implémenter le résolveur ni modifier Supabase dans cette PR.
+1. Vérifier les contrôles CI associés au dernier commit de la PR #148.
+2. Effectuer une revue finale du contrat, des onze fixtures, des treize tests et du diff complet avant toute décision de fusion.
+3. Ne pas implémenter le résolveur ni modifier Supabase dans cette PR.
 
