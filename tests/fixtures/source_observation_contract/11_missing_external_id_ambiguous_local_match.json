@@ -1,0 +1,129 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "11_missing_external_id_ambiguous_local_match",
+  "scenario": "Une observation ne fournit aucun identifiant externe et correspond à deux événements locaux candidats ; le rapprochement reste ambigu et aucune identité locale n'est choisie.",
+  "collections": [
+    {
+      "collection_id": "c-no-id",
+      "source_id": "secondary_name_match",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.title",
+          "event.date"
+        ]
+      },
+      "field_coverage": {
+        "event": {
+          "event.title": "returned",
+          "event.date": "returned"
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "o-title-no-id",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-no-id",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_name_match",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "external-synthetic-1",
+      "parent_external_ids": {},
+      "local_entity_id": "local-synthetic-1",
+      "local_entity_resolution": "ambiguous",
+      "field_path": "event.title",
+      "source_field_path": "event.title",
+      "value": {
+        "raw": "Synthetic Night 55",
+        "normalized": "Synthetic Night 55",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "event.title"
+      },
+      "candidate_local_entity_ids": [
+        "local-event-A",
+        "local-event-B"
+      ]
+    },
+    {
+      "observation_id": "o-date-no-id",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-no-id",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_name_match",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "external-synthetic-1",
+      "parent_external_ids": {},
+      "local_entity_id": "local-synthetic-1",
+      "local_entity_resolution": "ambiguous",
+      "field_path": "event.date",
+      "source_field_path": "event.date",
+      "value": {
+        "raw": "2027-05-01",
+        "normalized": "2027-05-01",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "event.date"
+      },
+      "candidate_local_entity_ids": [
+        "local-event-A",
+        "local-event-B"
+      ]
+    }
+  ],
+  "expected_resolution": {
+    "external_id": null,
+    "local_entity_id": null,
+    "local_entity_resolution": "ambiguous",
+    "candidate_local_entity_ids": [
+      "local-event-A",
+      "local-event-B"
+    ],
+    "automatic_match": false,
+    "new_entity_created": false
+  },
+  "fixture_notes": [
+    "Le nom et la date ne suffisent pas à départager les deux candidats.",
+    "Aucun identifiant externe n'est inventé."
+  ]
+}
