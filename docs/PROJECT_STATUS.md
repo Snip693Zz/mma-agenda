@@ -1,3 +1,33 @@
+## 39. Vérifié — corrections de fiabilisation du pilote UFCalendar (26 décembre 2026)
+
+**Point de reprise vérifié sur la branche de la PR #139.** Ces corrections restent isolées de `main`.
+
+- Référence `main` utilisée pour la comparaison : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- Les corrections de code ont été apportées sur `feat/ufcalendar-report-pilot-20261223`, jusqu'au commit `d08b7ceb67ee14bc015aff0b9fbbaafb590e67f3`.
+- La documentation du pilote a ensuite été clarifiée dans `sources/ufcalendar/README.md`, commit `e24b0d4f5888e8bae2ab8e44c8d4ce2bb9cdee04`.
+- La comparaison GitHub entre ce dernier commit et `main` indique 27 commits d'avance et aucun retard. Aucun commit n'a été ajouté à `main`.
+
+### Corrections apportées
+
+1. **Comparaison des cartes :** les combats dont le statut est `cancelled` ou dont le parseur indique explicitement `active=false` restent conservés dans le rapport, mais sont exclus de la comparaison avec la carte historique active.
+2. **Changements de combat :** une réintégration (`fight-reinstated`) sans statut explicite dans `after.status` conserve désormais un statut après changement inconnu (`null`). Le code ne fabrique plus la valeur `announced`. Pour `fight-cancelled`, le type de changement explicite continue d'indiquer l'annulation lorsque `after` est nul.
+3. **Sélection des cartes :** les événements ayant déjà un changement non lié à la carte (horaire, lieu ou autre) ne sont plus choisis comme échantillons de secours. La file prioritaire ne retient que les événements dont le changement est réellement marqué comme affectant la carte.
+
+### Vérifications
+
+- Une première exécution de la suite a échoué sur le nouveau test de sélection : elle a révélé que les changements non liés à la carte pouvaient encore entrer dans la file prioritaire. Le filtre de cette file a été corrigé dans le commit `d08b7ce`.
+- La nouvelle exécution des tests hors ligne, workflow [51897908655](https://github.com/Snip693Zz/mma-agenda/actions/runs/51897908655), a réussi : **51 tests exécutés, aucun échec**.
+- La vérification générale [51897908659](https://github.com/Snip693Zz/mma-agenda/actions/runs/51897908659) a également réussi, y compris les contrôles de syntaxe, les contrôles de migration Supabase et les tests navigateur. Elle a été exécutée sur le commit de code `d08b7ce`, avant le commit documentaire README `e24b0d4`.
+- Les tests sont hors ligne et utilisent des réponses synthétiques ; ils ne constituent pas une nouvelle validation en direct de l'API UFCalendar.
+
+### Périmètre et point de reprise
+
+Aucun appel API UFCalendar authentifié n'a été effectué pendant cette correction. Aucune lecture ou écriture Supabase, migration, publication, modification de secret ou de variable n'a été effectuée. La PR #139 n'a pas été fusionnée.
+
+`AI_CONTEXT.md` n'est pas modifié : aucune nouvelle règle durable du propriétaire n'a été introduite. La prochaine étape est une revue finale du diff complet et des garanties de sécurité de la PR #139, avant toute décision distincte de fusion.
+
+---
+
 ## 38. Vérifié — seconde validation réelle du pilote UFCalendar (26 décembre 2026)
 
 **Point de reprise vérifié sur GitHub le 26 décembre 2026.** Cette validation concerne exclusivement la branche de la PR #139 ; elle ne décrit pas une intégration dans `main`.
