@@ -70,7 +70,7 @@
 ### Statut et limites
 
 - **Statut : proposition de conception, non encore validée par le propriétaire.** La section 17 ne constitue ni une implémentation, ni un schéma Supabase, ni une autorisation de migration.
-- Le contrat n'a pas encore été testé sur des fixtures réelles ou synthétiques ; les cas listés sont des critères de validation à exécuter ultérieurement.
+- Au moment de la première rédaction de cette section, aucune suite n'avait été exécutée. La revue documentaire ultérieure des fixtures existantes, sans exécution de tests, est consignée en section 45.
 - Aucun appel API UFCalendar, aucune lecture/écriture Supabase et aucun workflow n'ont été effectués dans cette mission.
 - `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle décision durable du propriétaire n'est introduite. La proposition reste à valider.
 - `ROADMAP.md` n'est pas modifié : l'étape 2 reste ouverte jusqu'à la revue et la validation du contrat.
