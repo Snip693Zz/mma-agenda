@@ -1,3 +1,41 @@
+## 44. Vérifié — proposition documentaire du contrat commun d'observation (26 décembre 2026)
+
+### Référence et périmètre
+
+- Référence de départ vérifiée : `main` au commit `81ca69d98dbd906046da064b5d859eb2c1f65310`, après fusion de la PR documentaire #147.
+- Aucun PR ouvert n'a été retourné au contrôle préalable.
+- Cette mission porte uniquement sur la conception et la documentation du contrat commun d'observation.
+- Fichiers concernés par la PR documentaire : `docs/ARCHITECTURE_COMMUNE.md` et `docs/PROJECT_STATUS.md`.
+- Aucun code, workflow, secret, variable, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Aucun workflow ni appel UFCalendar authentifié n'est lancé.
+
+### Livrable de conception
+
+- La section 17 de `ARCHITECTURE_COMMUNE.md` formalise une proposition v1 du contrat commun.
+- Le modèle distingue l'enveloppe de collecte et les observations individuelles par entité et par champ.
+- Il définit les métadonnées de source/connecteur, le périmètre et la couverture réelle, les statuts de collecte, les identifiants externes et locaux, les valeurs brutes/normalisées, les preuves et les horodatages.
+- Il distingue la nature officielle/secondaire d'une source du niveau de fiabilité d'un champ résolu. Le niveau `CONFIRMED` relève du résolveur et exige des sources réellement indépendantes.
+- Il formalise les états de valeur et les limites d'interprétation d'une collecte vide, partielle ou échouée. Une absence n'entraîne jamais automatiquement annulation, suppression ou désactivation.
+- Il conserve la discipline séparément pour organisation, événement et combat, avec l'origine de la discipline effective UFCalendar et les états d'incertitude déjà décidés.
+- Il sépare strictement connecteurs, observations, résolveur et publication.
+- Il ajoute un exemple logique fictif et douze groupes de cas de validation préalables à une implémentation.
+- Les anciennes formulations contradictoires sur l'obligation d'avoir au moins un combat MMA pour afficher un événement sont remplacées par la règle validée : titre exploitable + date exploitable uniquement.
+
+### Statut et limites
+
+- **Statut : proposition de conception, non encore validée par le propriétaire.** La section 17 ne constitue ni une implémentation, ni un schéma Supabase, ni une autorisation de migration.
+- Le contrat n'a pas encore été testé sur des fixtures réelles ou synthétiques ; les cas listés sont des critères de validation à exécuter ultérieurement.
+- Aucun appel API UFCalendar, aucune lecture/écriture Supabase et aucun workflow n'ont été effectués dans cette mission.
+- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle décision durable du propriétaire n'est introduite. La proposition reste à valider.
+- `ROADMAP.md` n'est pas modifié : l'étape 2 reste ouverte jusqu'à la revue et la validation du contrat.
+
+### Point de reprise
+
+1. Faire relire et valider ou corriger la proposition v1 de la section 17 par le propriétaire.
+2. Après validation, préparer une mission distincte de validation sur fixtures existantes/documentées, avec périmètre, cas, risques et critères d'arrêt.
+3. Concevoir ensuite le résolveur multi-sources champ par champ, sans implémentation avant autorisation.
+4. Ne pas modifier le code, les workflows ou Supabase et ne pas effectuer de nouvel appel UFCalendar sans autorisation explicite distincte.
+5. Maintenir en pause les travaux spécifiques PFL tant que le devenir de l'organisation n'est pas clarifié.
+
 ## 43. Vérifié — clôture de l'audit transversal en lecture seule et point de reprise (26 décembre 2026)
 
 ### Référence GitHub et périmètre
@@ -75,13 +113,12 @@ Les risques opérationnels prioritaires sont :
 5. La provenance et la discipline au niveau combat ne sont pas représentées de bout en bout dans le site.
 6. La branche `main` ne bénéficie pas de protection serveur vérifiée.
 
-### Point de reprise
+### Point de reprise au moment de l'audit
 
-- **Étape 1 — audit transversal : terminée.** Le diagnostic ci-dessus est le livrable de la phase de lecture seule. Il ne justifie à lui seul aucune modification de code, de workflow ou de base.
-- **Étape 2 — prochaine étape proposée :** définir le contrat commun d'observation des sources (entités, identifiants externes, valeurs brutes/normalisées, provenance, fiabilité, horodatages source/collecte, discipline et origine de la discipline), sans implémentation ni écriture Supabase à ce stade.
-- Respecter ensuite l'ordre de la feuille de route : contrat d'observation, conception du résolveur multi-sources, publication secondaire générique, puis extension progressive des sources et organisations.
-- Maintenir les développements spécifiques PFL en pause tant que le devenir de l'organisation n'est pas clarifié. Le constat de workflows PFL encore actifs est un risque opérationnel distinct ; toute décision de suspension ou de modification doit être prise et autorisée séparément.
-- Toute mission de mise en œuvre ultérieure doit définir son objectif, son périmètre, ses risques, ses vérifications attendues et ses critères d'arrêt. Aucune modification de code, workflow, paramètre GitHub ou Supabase n'est incluse ici.
+- **Étape 1 — audit transversal : terminée.** Le diagnostic ci-dessus est le livrable de la phase de lecture seule.
+- Le point de reprise actualisé après la conception du contrat figure désormais en section 44. Cette section 43 conserve le relevé historique de l'audit et ne doit pas être utilisée seule pour déterminer la prochaine tâche.
+- Les développements spécifiques PFL restent en pause tant que le devenir de l'organisation n'est pas clarifié. Le constat de workflows PFL encore actifs est un risque opérationnel distinct ; toute décision de suspension ou de modification doit être prise et autorisée séparément.
+- Toute mission de mise en œuvre doit définir son objectif, son périmètre, ses risques, ses vérifications attendues et ses critères d'arrêt. Aucune modification de code, workflow, paramètre GitHub ou Supabase n'a été incluse dans l'audit.
 
 ---
 
