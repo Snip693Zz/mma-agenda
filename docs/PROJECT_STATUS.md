@@ -1,3 +1,59 @@
+## 38. Vérifié — seconde validation réelle du pilote UFCalendar (26 décembre 2026)
+
+**Point de reprise vérifié sur GitHub le 26 décembre 2026.** Cette validation concerne exclusivement la branche de la PR #139 ; elle ne décrit pas une intégration dans `main`.
+
+- `main` : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte et non fusionnée au moment du contrôle ; branche `feat/ufcalendar-report-pilot-20261223`.
+- Tête de branche avant cette mise à jour documentaire : `3534f4a315b9a59b58602a18b42533d42678e1ba`.
+- Rapport réel : workflow [51896812048](https://github.com/Snip693Zz/mma-agenda/actions/runs/51896812048), artefact `rapport-ufcalendar`, généré le 26 décembre 2026 à 04:29 UTC.
+- Le rapport est en `dry_run`, `database_writes=false`, `automatic_publication=false`, avec une couverture déclarée partielle. Aucun rejet d'événement, doublon supprimé, conflit ou erreur API n'a été signalé.
+- Résumé : **10 événements UFC** regroupés, dont **7 événements existants** et **3 nouveaux candidats**. Aucun événement PFL n'était présent dans le listing reçu.
+- Les contrôles sur la tête de branche précédant cette mise à jour sont tous réussis : workflow de rapport [51896812048](https://github.com/Snip693Zz/mma-agenda/actions/runs/51896812048), tests hors ligne [51896240319](https://github.com/Snip693Zz/mma-agenda/actions/runs/51896240319) et vérification navigateur [51896240293](https://github.com/Snip693Zz/mma-agenda/actions/runs/51896240293). La suite UFCalendar compte **49 tests**.
+- Aucune écriture Supabase, migration, publication ou modification de `main` n'a été effectuée.
+
+### Validation réelle d'une carte existante
+
+L'événement UFC Fight Night Rodriguez vs Garcia du 16 janvier, identifiant UFCalendar `3554`, a été sélectionné comme échantillon d'événement existant.
+
+- La carte UFCalendar contient 13 combats, tous explicitement identifiés comme MMA et actifs.
+- La référence locale contient également 13 combats.
+- La comparaison est déclarée comparable : **13 combats communs sur 13**, aucun combat présent uniquement chez UFCalendar, aucun combat présent uniquement dans la référence locale et aucun combat fournisseur sans nom exploitable.
+- Aucun combattant non résolu, doublon ou discipline inconnue n'a été relevé sur cet échantillon.
+
+Ce résultat valide sur une donnée réelle la récupération du détail de carte, le parsing des combats et combattants, l'identification de la discipline et la comparaison avec une carte historique pour ce cas précis. Il ne prouve pas encore le comportement sur une divergence réelle ou un remplacement de combattant.
+
+### Validation réelle d'un nouvel événement candidat
+
+L'événement UFC Fight Night Salkilld vs Saint Denis, identifiant UFCalendar `3541`, a été sélectionné comme nouvel événement candidat.
+
+- 12 combats retournés : 8 actifs et 4 annulés.
+- Les 12 combats portent explicitement la discipline MMA.
+- Aucun combattant non résolu, doublon ou discipline inconnue n'a été relevé.
+- La comparaison est normalement non comparable (`baseline_without_card`) puisqu'aucune carte locale de référence n'existe pour ce nouvel événement.
+
+Le statut `new_candidate` reste calculé dans le rapport uniquement : il n'est pas persisté dans Supabase et ne déclenche aucune publication.
+
+### Limites de couverture et quota
+
+- Le plafond de quatre appels API a été respecté. Les quatre requêtes ont concerné le flux global des changements, le listing des événements, puis les détails des événements `3554` et `3541`.
+- Huit autres cartes n'ont pas été téléchargées en raison du budget d'appels : événements existants `3605`, `3553`, `3604`, `3608`, `3812`, `3811`, et nouveaux candidats `3825`, `3824`. Il s'agit d'une limite d'échantillonnage attendue, pas d'une erreur API.
+- Le rapport contient zéro observation de combat et zéro élément de revue. Pour la carte existante échantillonnée, cela s'explique par l'identité exacte des 13 combats avec la référence locale ; aucune divergence n'était à signaler.
+- Le dernier en-tête de quota de cette exécution indiquait 42 requêtes restantes pour la clé utilisée par le workflow. Cette mesure est propre à cette exécution et ne doit pas être assimilée au quota d'une autre clé ou connexion.
+- Les organisations observées dans le listing incluaient également OKTAGON, BKFC, KSW et RIZIN, mais elles restent hors périmètre du pilote UFC/PFL actuel. Leur présence dans le listing ne constitue pas une qualification de leurs événements ou disciplines.
+- Les validations réelles de changements de combattants/fusions, de divergences de cartes, de cartes non-MMA et de données PFL restent à effectuer. Le rapport actuel ne permet pas de conclure sur ces cas.
+
+### Conclusion et suite
+
+La PR #139 dispose maintenant d'une validation réelle suffisante pour considérer que son objectif actuel — **collecte UFCalendar REST en lecture seule et génération d'un rapport manuel, limité à quatre appels** — fonctionne sur les deux échantillons examinés, dont une comparaison complète de carte existante sans divergence.
+
+Cette validation ne justifie pas l'activation d'une alimentation Supabase, d'une publication automatique ou d'une collecte planifiée. Ces évolutions nécessiteraient une conception, des tests et une autorisation distincts.
+
+Prochaine étape recommandée : terminer une revue ciblée du diff de la PR #139 et de ses garanties de sécurité, puis décider séparément de sa fusion en conservant strictement le mode rapport seul. Avant toute extension fonctionnelle, définir les validations supplémentaires nécessaires pour les changements de combattants, les divergences et les disciplines autres que MMA. Aucun nouvel appel UFCalendar n'est autorisé par cette mise à jour documentaire.
+
+`AI_CONTEXT.md` n'est pas modifié : cette validation ajoute un résultat d'exécution et un point de reprise, sans introduire de nouvelle règle métier durable.
+
+---
+
 ## 37. Vérifié — correction de l'échantillonnage des cartes et premier rapport réel (26 décembre 2026)
 
 **Point de reprise vérifié sur GitHub le 26 décembre 2026.** Les changements de code et de documentation restent sur la branche de la PR #139 ; rien n'a été fusionné dans `main`.
