@@ -232,9 +232,9 @@ Cette section complète les décisions et propositions formulées le 24 décembr
 6. Publication secondaire commune, avec niveaux de fiabilité affichés, contrôles automatiques et journalisation ; aucune voie nouvelle ne sera activée sans tests et autorisation distincte.
 7. Non-régression obligatoire des pipelines officiels historiques et cohérence entre Supabase, site public et export de secours.
 
-### 15.4 Prochaine étape
+### 15.4 Point de reprise actualisé
 
-Terminer l'audit en lecture seule du code commun, du schéma Supabase, des workflows et du site/export. À partir de ce diagnostic, proposer une première évolution limitée avec objectif, périmètre, risques, tests, critères d'arrêt et retour arrière. Aucun appel UFCalendar authentifié, aucune écriture Supabase et aucune modification de code ne sont autorisés par cette actualisation documentaire.
+L'audit transversal en lecture seule a depuis été terminé et consigné dans `PROJECT_STATUS.md`, section 43. Une proposition v1 du contrat commun d'observation est maintenant formalisée en section 17 ; elle reste à relire et à valider par le propriétaire. Le prochain travail, après cette validation, sera de vérifier le contrat sur des fixtures existantes ou des exemples documentés, avant de concevoir le résolveur multi-sources. Cette actualisation n'autorise aucun appel UFCalendar authentifié, aucune écriture Supabase, aucune migration, aucune modification de code ou de workflow.
 
 ## 16. Décisions complémentaires — classification et provenance de discipline (26 décembre 2026)
 
