@@ -1,0 +1,257 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "01_multisource_field_priority",
+  "scenario": "Un événement est observé par une source officielle et une source secondaire. La source officielle documente le titre et la date mais pas le lieu ; la source secondaire complète le lieu sans remplacer les champs officiels.",
+  "collections": [
+    {
+      "collection_id": "collection-official-001",
+      "source_id": "ufc_official",
+      "source_kind": "official",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "UFC"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.title",
+          "event.date",
+          "event.venue"
+        ]
+      },
+      "field_coverage": {
+        "event": {
+          "event.title": "returned",
+          "event.date": "returned",
+          "event.venue": "not_provided"
+        }
+      },
+      "started_at": "2026-12-26T13:00:00Z",
+      "finished_at": "2026-12-26T13:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "collection-secondary-001",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "UFC"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.title",
+          "event.date",
+          "event.venue"
+        ]
+      },
+      "field_coverage": {
+        "event": {
+          "event.title": "returned",
+          "event.date": "returned",
+          "event.venue": "returned"
+        }
+      },
+      "started_at": "2026-12-26T13:05:00Z",
+      "finished_at": "2026-12-26T13:05:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "obs-001",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-official-001",
+      "contract_version": "1.0-draft",
+      "source_id": "ufc_official",
+      "source_kind": "official",
+      "entity_type": "event",
+      "external_id": "event-100",
+      "parent_external_ids": {},
+      "local_entity_id": "local-event-100",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.title",
+      "source_field_path": "event.title",
+      "value": {
+        "raw": "UFC Synthetic Night 100",
+        "normalized": "UFC Synthetic Night 100",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T13:00:01Z",
+      "source_updated_at": "2026-12-26T12:00:00Z",
+      "evidence": {
+        "url": "https://example.invalid/ufc/event-100",
+        "locator": "event.title"
+      }
+    },
+    {
+      "observation_id": "obs-002",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-official-001",
+      "contract_version": "1.0-draft",
+      "source_id": "ufc_official",
+      "source_kind": "official",
+      "entity_type": "event",
+      "external_id": "event-100",
+      "parent_external_ids": {},
+      "local_entity_id": "local-event-100",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.date",
+      "source_field_path": "event.date",
+      "value": {
+        "raw": "2027-02-14",
+        "normalized": "2027-02-14",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T13:00:01Z",
+      "source_updated_at": "2026-12-26T12:00:00Z",
+      "evidence": {
+        "url": "https://example.invalid/ufc/event-100",
+        "locator": "event.date"
+      }
+    },
+    {
+      "observation_id": "obs-003",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-secondary-001",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "event-100",
+      "parent_external_ids": {},
+      "local_entity_id": "local-event-100",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.title",
+      "source_field_path": "event.title",
+      "value": {
+        "raw": "UFC Synthetic Night 100",
+        "normalized": "UFC Synthetic Night 100",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T13:05:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/calendar/event-100",
+        "locator": "title"
+      }
+    },
+    {
+      "observation_id": "obs-004",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-secondary-001",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "event-100",
+      "parent_external_ids": {},
+      "local_entity_id": "local-event-100",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.date",
+      "source_field_path": "event.starts_at",
+      "value": {
+        "raw": "2027-02-14T19:00:00Z",
+        "normalized": "2027-02-14",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T13:05:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/calendar/event-100",
+        "locator": "starts_at"
+      }
+    },
+    {
+      "observation_id": "obs-005",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-secondary-001",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "event-100",
+      "parent_external_ids": {},
+      "local_entity_id": "local-event-100",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.venue",
+      "source_field_path": "event.venue.name",
+      "value": {
+        "raw": "Arena Exemple, Lyon",
+        "normalized": "Arena Exemple, Lyon",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T13:05:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/calendar/event-100",
+        "locator": "venue.name"
+      }
+    }
+  ],
+  "expected_resolution": {
+    "event.title": {
+      "value": "UFC Synthetic Night 100",
+      "reliability": "OFFICIAL",
+      "selected_source_id": "ufc_official"
+    },
+    "event.date": {
+      "value": "2027-02-14",
+      "reliability": "OFFICIAL",
+      "selected_source_id": "ufc_official",
+      "secondary_conflict_or_duplicate_does_not_override": true
+    },
+    "event.venue": {
+      "value": "Arena Exemple, Lyon",
+      "reliability": "NON-OFFICIAL — TO CONFIRM",
+      "selected_source_id": "secondary_calendar",
+      "reason": "Aucune valeur officielle fournie pour ce champ."
+    },
+    "event_visible": true,
+    "visibility_reason": "Titre et date exploitables ; la carte et les combats ne sont pas des prérequis."
+  },
+  "fixture_notes": [
+    "La couverture officielle venue=not_provided est explicite et ne signifie pas que le fournisseur ne prend jamais en charge ce champ.",
+    "La source secondaire ne doit pas remplacer la date officielle valide, même si sa représentation brute est plus détaillée."
+  ]
+}
