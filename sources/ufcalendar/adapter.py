@@ -186,7 +186,7 @@ def summarize_changes(entries, event_metadata=None):
         if kind in ('fight-cancelled', 'fight-reinstated'):
             fid = ident(before.get('fight_id')) or ident(after.get('fight_id'))
             old = before.get('status')
-            new = after.get('status') or ('cancelled' if kind == 'fight-cancelled' else 'announced')
+            new = after.get('status') or ('cancelled' if kind == 'fight-cancelled' else None)
             transition = {'kind': kind, 'at': at, 'provider_fight_id': fid,
                           'before_status': old, 'after_status': new}
             rec['fight_status_changes'].append(transition)
@@ -288,7 +288,9 @@ def parse_card(payload, merges=None):
 def compare_card(bouts, baseline_event, folded):
     # La base historique du pilote est MMA : les autres disciplines et les combats
     # sans discipline identifiée restent dans le rapport mais ne sont pas comparés à cette base.
-    mma_bouts = [b for b in bouts if b.get('discipline') == 'mma']
+    # Une annulation reste dans le rapport/historique, mais ne fait plus partie de la carte active.
+    mma_bouts = [b for b in bouts if b.get('discipline') == 'mma'
+                 and b.get('active') is not False and b.get('status') != 'cancelled']
     non_mma_count = sum(1 for b in bouts if b.get('discipline') not in (None, 'mma'))
     unknown_count = sum(1 for b in bouts if not b.get('discipline'))
     counts = {'provider_bouts_non_mma': non_mma_count, 'provider_bouts_unknown_discipline': unknown_count}
