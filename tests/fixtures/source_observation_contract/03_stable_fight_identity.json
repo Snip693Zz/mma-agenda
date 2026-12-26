@@ -1,0 +1,164 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "03_stable_fight_identity",
+  "scenario": "La position du combat change entre deux collectes, mais l'identifiant externe stable confirme qu'il s'agit du même combat.",
+  "collections": [
+    {
+      "collection_id": "collection-position-before",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.order"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.order": "returned"
+        }
+      },
+      "started_at": "2026-12-26T15:00:00Z",
+      "finished_at": "2026-12-26T15:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "collection-position-after",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.order"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.order": "returned"
+        }
+      },
+      "started_at": "2026-12-26T16:00:00Z",
+      "finished_at": "2026-12-26T16:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "obs-201",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-position-before",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-500",
+      "parent_external_ids": {
+        "event": "event-500"
+      },
+      "local_entity_id": "local-fight-500",
+      "local_entity_resolution": "resolved_by_stable_external_id",
+      "field_path": "fight.order",
+      "source_field_path": "card.position",
+      "value": {
+        "raw": 7,
+        "normalized": 7,
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T15:00:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/event-500/card",
+        "locator": "card[6].position"
+      }
+    },
+    {
+      "observation_id": "obs-202",
+      "observation_kind": "field_value",
+      "source_record_id": "change-position-500-001",
+      "collection_id": "collection-position-after",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-500",
+      "parent_external_ids": {
+        "event": "event-500"
+      },
+      "local_entity_id": "local-fight-500",
+      "local_entity_resolution": "resolved_by_stable_external_id",
+      "field_path": "fight.order",
+      "source_field_path": "card.position",
+      "value": {
+        "raw": 3,
+        "normalized": 3,
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T16:00:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/event-500/card",
+        "locator": "card[2].position"
+      }
+    }
+  ],
+  "expected_resolution": {
+    "entity_count": 1,
+    "local_entity_id": "local-fight-500",
+    "external_identity": {
+      "source_id": "secondary_calendar",
+      "entity_type": "fight",
+      "external_id": "fight-500"
+    },
+    "previous_order": 7,
+    "current_order": 3,
+    "new_fight_created": false,
+    "identity_basis": "Identifiant externe stable ; la position n'est qu'un attribut observé."
+  },
+  "fixture_notes": [
+    "La position n'est jamais utilisée comme identifiant externe.",
+    "Le changement de position n'entraîne ni duplication ni remplacement de l'identité locale."
+  ]
+}
