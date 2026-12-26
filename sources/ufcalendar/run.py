@@ -52,7 +52,7 @@ def pick_targets(observations, changes, new_ids, today, existing_ids=()):
             selected.append(target)
 
     remaining = sorted(
-        ((i, 'card_change') for i in changes if i in existing_ids | new_ids and ok(i) and i not in {x for x, _ in selected}),
+        ((i, 'card_change') for i in changes if changes[i].get('card_affecting') and i in existing_ids | new_ids and ok(i) and i not in {x for x, _ in selected}),
         key=lambda item: changes[item[0]]['last_observed_at'] or '', reverse=True)
     remaining += [(i, 'existing_sample') for i in existing if i not in {x for x, _ in selected}]
     remaining += [(i, 'new_event') for i in fresh if i not in {x for x, _ in selected}]
