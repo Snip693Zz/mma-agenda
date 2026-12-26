@@ -176,7 +176,7 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
         )
         official_venue_coverage = fixture["collections"][0]["field_coverage"]
         self.assertEqual(
-            official_venue_coverage["event"]["event.venue"], "not_provided"
+            official_venue_coverage["event"]["event.venue"]["state"], "not_provided"
         )
         self.assertTrue(expected["event_visible"])
 
