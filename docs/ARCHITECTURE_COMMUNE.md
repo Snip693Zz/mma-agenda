@@ -41,8 +41,8 @@ Principes proposés (**[Proposition]**, non validés) :
 - Conserver, pour chaque niveau, la **valeur d'origine** fournie par la source (texte non transformé), sa provenance et sa date, sans liste fermée de disciplines : toute nouvelle valeur doit être acceptée sans refonte.
 - Distinguer la valeur d'origine d'une éventuelle **valeur normalisée** (par exemple correspondance explicite `mma`). Une correspondance n'est établie que lorsque la signification est certaine ; sinon la discipline reste « inconnue ».
 - **[Décision du propriétaire — 26 décembre 2026]** Pour l’affichage d’un événement dans le calendrier public, seuls un titre exploitable et une date exploitable sont obligatoires. La présence d’un combat MMA identifié n’est pas un prérequis : un événement mixte ou dont la carte est inconnue peut être affiché. La discipline est qualifiée séparément pour chaque combat ; seuls les combats qualifiés MMA sont présentés comme tels. Cette décision remplace toute formulation antérieure contraire.
-- En première phase, seuls les combats explicitement identifiés comme MMA sont publiés. Les autres disciplines et les disciplines inconnues restent dans le suivi technique et ne sont pas publiées comme MMA.
-- MMA Agenda ne devine jamais la discipline d’un combat à partir de celle de l’organisation ou de l’événement. UFCalendar documente un héritage de la discipline de l’organisation lorsqu’aucune discipline propre au combat n’est renseignée (voir section 3.4). Cet héritage documenté n’est pas une déduction de MMA Agenda : son éventuel usage doit être examiné, tracé, testé et validé au préalable, en distinguant la discipline propre au combat de la valeur héritée. Il n’est pas activé à ce stade. Sans règle validée, une discipline inconnue n’est pas publiée comme MMA.
+- En première phase, seuls les combats qualifiés MMA selon les règles validées pour leur source sont inclus comme combats MMA. Cette qualification ne nécessite pas toujours un champ explicitement propre au combat : pour UFCalendar, la discipline effective documentée peut être utilisée comme information secondaire, en conservant séparément l'origine explicite, héritée ou indéterminée (section 16.3). Une discipline inconnue n'est jamais assimilée au MMA.
+- MMA Agenda ne déduit jamais la discipline d’un combat de la seule discipline de l’organisation ou de l’événement. La règle particulière déjà décidée pour UFCalendar est décrite en section 16.3 : la discipline effective documentée peut qualifier le combat comme information secondaire, tout en conservant séparément l’origine explicite, héritée ou indéterminée. Une discipline inconnue n’est jamais publiée comme MMA.
 
 ## 3. État vérifié au 24 décembre 2026
 
@@ -299,7 +299,8 @@ Chaque exécution de connecteur produit un relevé de collecte comprenant au min
 - `source_id` : identifiant stable du fournisseur ou de la source.
 - `source_kind` : `official` ou `secondary`, déterminé pour le périmètre pertinent ; le fait qu'une API soit structurée ne la rend pas officielle.
 - `connector_version` : version du connecteur qui a produit le relevé.
-- `scope` : organisations, types d'entités, période, filtres et périmètre effectivement demandés.
+- `scope` : organisations, types d'entités, champs demandés, période, filtres et périmètre effectivement demandés.
+- `field_coverage` : état de couverture des champs par type d'entité et périmètre : `returned`, `explicitly_absent`, `not_provided`, `not_requested`, `unreadable` ou `unknown`, avec la preuve ou la limite correspondante. Ce relevé est indispensable pour distinguer un champ réellement absent d'un champ non demandé ou non couvert.
 - `started_at` et `finished_at` : horodatages UTC de l'exécution.
 - `status` : `success`, `partial` ou `failed`.
 - `coverage` : `complete`, `partial` ou `unknown`, avec une explication de ce que la source a réellement couvert.
@@ -317,6 +318,7 @@ Une observation porte sur une entité et un champ canonique précis. Le modèle 
 - `observation_id` : identifiant unique de l'observation.
 - `collection_id` : référence à la collecte qui l'a produite.
 - `contract_version` et `source_id`.
+- `source_kind` : nature officielle ou secondaire de cette observation pour l'organisation et le champ considérés ; cette qualification peut être plus précise que la valeur par défaut de la collecte.
 - `entity_type` : `organization`, `event`, `card`, `fight` ou `fighter`.
 - `external_id` : identifiant attribué par la source, s'il existe ; il est associé à son espace de noms et au type d'entité.
 - `parent_external_ids` : références externes utiles pour rattacher une carte à un événement ou un combat à une carte/événement.
@@ -325,7 +327,7 @@ Une observation porte sur une entité et un champ canonique précis. Le modèle 
 - `source_field_path` : emplacement exact dans la réponse fournisseur, par exemple `bout.sport`.
 - `value.raw` : valeur reçue, conservée sans transformation destructive.
 - `value.normalized` : valeur normalisée lorsqu'une règle sûre existe ; sinon `null`.
-- `value.state` : `value`, `explicit_null` ou `unreadable`. Un champ omis par le fournisseur ne crée pas une observation de valeur ; cette absence est interprétée à la lumière du relevé de collecte.
+- `value.state` : `value`, `explicit_null` ou `unreadable`. Un champ omis par le fournisseur ne crée pas une observation de valeur ; son état est décrit dans `field_coverage`. Sans couverture connue pour ce champ, l'absence reste `unknown` et ne peut pas être traitée comme une information métier négative.
 - `observed_at` : date/heure à laquelle le connecteur a effectivement observé cette valeur.
 - `source_updated_at` : date/heure de mise à jour annoncée par la source, nullable si elle n'est pas fournie ou vérifiable.
 - `evidence` : URL ou référence de la ressource, localisateur dans la réponse, et empreinte du contenu pertinent si disponible.
