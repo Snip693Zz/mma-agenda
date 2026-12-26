@@ -316,6 +316,8 @@ Une réponse vide n'est interprétable comme « aucun élément dans le périmè
 Une observation porte sur une entité et un champ canonique précis. Le modèle logique minimal est :
 
 - `observation_id` : identifiant unique de l'observation.
+- `observation_kind` : `field_value` ou `entity_relation`, afin de distinguer une valeur de champ d'une relation source explicite.
+- `source_record_id` : identifiant du changement ou de l'enregistrement fournisseur lorsque la source en fournit un ; distinct de l'identifiant de l'entité concernée.
 - `collection_id` : référence à la collecte qui l'a produite.
 - `contract_version` et `source_id`.
 - `source_kind` : nature officielle ou secondaire de cette observation pour l'organisation et le champ considérés ; cette qualification peut être plus précise que la valeur par défaut de la collecte.
@@ -333,6 +335,14 @@ Une observation porte sur une entité et un champ canonique précis. Le modèle 
 - `evidence` : URL ou référence de la ressource, localisateur dans la réponse, et empreinte du contenu pertinent si disponible.
 
 Les valeurs normalisées sont accompagnées de la règle ou version de normalisation appliquée. Une valeur non reconnue reste conservée en brut et non normalisée ; elle n'est pas forcée dans une catégorie connue.
+
+Les flux de changements nécessitent aussi des observations de relation, qui ne se réduisent pas toujours à une valeur de champ :
+
+- Une annulation ou un rétablissement est représenté comme une observation du champ canonique `fight.status`, avec la valeur précédente et la nouvelle valeur lorsque la source les fournit.
+- Un remplacement d'adversaire est représenté comme une observation du lien entre le combat et ses participants, en conservant les références externes avant/après. Il ne faut pas fabriquer un nouvel identifiant de combat si la source indique qu'il s'agit du même combat.
+- Une fusion de combattants est une observation `entity_relation` de type `fighter.identity_redirect`, avec l'identifiant source et l'identifiant cible, la preuve et l'horodatage. Elle ne modifie pas directement l'identité locale.
+- Le changement fournisseur lui-même (`source_record_id`) doit être conservé lorsque disponible ; son identifiant ne remplace jamais celui de l'événement, du combat ou du combattant concerné.
+- Si un changement ne fournit pas assez d'éléments pour identifier sûrement son sujet ou ses références avant/après, il est conservé comme changement non résolu, sans mutation déduite.
 
 ### 17.4 Champs canoniques et types d'entités
 
