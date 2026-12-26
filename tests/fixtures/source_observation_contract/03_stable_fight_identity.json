@@ -23,7 +23,12 @@
       },
       "field_coverage": {
         "fight": {
-          "fight.order": "returned"
+          "fight.order": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T15:00:00Z",
@@ -62,7 +67,12 @@
       },
       "field_coverage": {
         "fight": {
-          "fight.order": "returned"
+          "fight.order": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T16:00:00Z",
