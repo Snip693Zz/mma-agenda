@@ -58,6 +58,17 @@ class FlowTests(RunCase):
         self.assertEqual(report['bout_observations'], [])
         self.assertEqual(report['ufcalendar']['organizations_seen']['bkfc'], 1)
 
+    def test_card_selection_samples_existing_and_new_without_changes(self):
+        events = page([E812, P813])
+        code, report, opener, _, _ = self.run_main(
+            [Resp(page([])), Resp(events), Resp(card(bout(1, 'Alex Pereira', 'Jiri Prochazka'))), Resp(card(bout(2, 'P1', 'P2')))])
+        self.assertEqual(code, 0)
+        self.assertEqual(paths(opener), ['/v1/changes', '/v1/events', '/v1/events/812', '/v1/events/813'])
+        cards = report['ufcalendar']['cards']
+        self.assertEqual((cards['812']['wanted_for'], cards['813']['wanted_for']), ('existing_sample', 'new_event'))
+        self.assertTrue(cards['812']['comparison']['comparable'])
+        self.assertEqual(report['ufcalendar']['calls_made'], 4)
+
     def test_new_ufc_event_is_a_report_only_candidate(self):
         new_event = ev(814, title='UFC Fight Night New', sport='kickboxing')
         code, report, opener, _, _ = self.run_main(
@@ -87,7 +98,7 @@ class FlowTests(RunCase):
         self.assertEqual(sorted(t['feed'] for t in info['truncated']), ['changes', 'events'])
 
     def test_spare_calls_are_used_for_pagination_only_up_to_the_cap(self):
-        first_c, first_e = page([ch(1, 'date-moved', 812)], more=True, cursor='cc'), page([E812], more=True, cursor='ee')
+        first_c, first_e = page([], more=True, cursor='cc'), page([], more=True, cursor='ee')
         code, report, opener, _, _ = self.run_main([Resp(first_c), Resp(first_e), Resp(page([])), Resp(page([]))])
         self.assertEqual(paths(opener), ['/v1/changes', '/v1/events', '/v1/changes', '/v1/events'])
         self.assertIn('cursor=cc', opener.requests[2].full_url)
