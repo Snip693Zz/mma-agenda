@@ -68,7 +68,7 @@ def ch(n, kind, event_id, org='ufc', at='2026-12-22T10:00:00Z', **extra):
     elif kind in ('fight-cancelled', 'fight-reinstated'):
         fid = extra.pop('fight_id', None)
         entry['before'] = {'fight_id': fid, 'status': 'scheduled' if kind == 'fight-cancelled' else 'cancelled'}
-        entry['after'] = None if kind == 'fight-cancelled' else {'fight_id': fid, 'status': 'announced'}
+        entry['after'] = None if kind == 'fight-cancelled' else {'fight_id': fid}
     entry.update(extra)
     return entry
 
