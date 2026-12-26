@@ -1,3 +1,48 @@
+## 41. Vérifié — consolidation de la stratégie multi-organisations et audit documentaire (26 décembre 2026)
+
+**Référence GitHub vérifiée avant cette mise à jour documentaire :** `main` au commit `3fb11676cc404e5f15d62803184126cd12a42185`. La liste GitHub des PR ouvertes était vide au moment du contrôle. La PR #139 est fusionnée ; les anciennes mentions de PR ouverte dans les sections historiques ci-dessous décrivent des états passés et ne doivent pas être utilisées comme état courant.
+
+### Vérifications post-fusion de la PR #139
+
+- Le workflow post-fusion [51901955014](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901955014) est terminé avec la conclusion `success`.
+- Le job `browser` est terminé avec succès.
+- La PR #139 a livré un pilote UFCalendar REST en rapport seul. Les tests hors ligne et le workflow de validation de PR consignés en section 40 restent distincts de cette vérification post-fusion.
+- Aucun résultat de ce workflow ne prouve à lui seul une collecte quotidienne, une écriture Supabase, une publication secondaire ou un rendu public complet.
+
+### Décisions de portée confirmées par le propriétaire le 26 décembre
+
+- L'objectif est de maximiser progressivement le nombre d'organisations MMA couvertes et la quantité d'informations fiables publiables. UFC, PFL, ARES et Hexagone MMA sont le socle historique, pas la limite du produit.
+- Les sources officielles et secondaires sérieuses doivent être exploitées de façon complémentaire. Les solutions gratuites sont privilégiées ; aucun service payant ne doit être introduit sans décision expresse.
+- Une organisation multidisciplinaire n'est pas exclue du seul fait de son caractère multidisciplinaire. Il faut distinguer la discipline de l'organisation, de l'événement et de chaque combat. La discipline inconnue ne vaut jamais MMA.
+- La première phase de publication reste centrée sur les événements et combats identifiés comme MMA. L'architecture doit pouvoir accueillir progressivement d'autres disciplines après validation spécifique ; cela ne vaut pas activation immédiate de leur publication.
+- La provenance, la fiabilité et le statut officiel/secondaire sont conservés champ par champ. Une donnée secondaire crédible peut compléter un champ absent, y compris pour UFC/PFL/ARES/Hexagone, sans écraser une valeur officielle pertinente et actuelle. Le niveau « secondaire à confirmer » doit rester visible et ne doit pas être présenté comme officiel.
+- Les niveaux de confirmation ne doivent pas être confondus : officiel ; confirmé par au moins deux sources indépendantes ; secondaire à confirmer. Deux sites qui recopient la même annonce ne sont pas indépendants.
+
+### Audit de code préliminaire, lecture seule
+
+Les fichiers suivants ont été relus sur `main` au commit indiqué ci-dessus :
+
+- `sources/ufcalendar/run.py` : le pilote construit un rapport à partir des observations UFCalendar et de la référence locale ; son appel à `refine()` ne constitue pas une voie de persistance ou de publication.
+- `collector/v2.py` : le filtre d'organisations `PROMOTIONS` est actuellement limité à UFC, PFL, ARES et HEXAGONE. L'ajout d'une organisation dans un adaptateur secondaire ne suffit donc pas à garantir qu'elle traversera le traitement commun.
+- `collector/update_reconciliation.py` : les nouveaux combats provenant d'une source non officielle sont actuellement orientés vers `watch_only` plutôt que vers une voie générique de publication secondaire.
+- En conséquence, l'architecture commune décrite dans `ARCHITECTURE_COMMUNE.md` est une cible de conception, pas une fonctionnalité déjà opérationnelle. Le chemin générique complet — connecteurs, observations normalisées, identifiants externes, résolution champ par champ, gestion des disciplines et publication secondaire — reste à construire et à valider.
+
+### Limites de cet audit
+
+- Cet examen est un premier audit de raccordement du code, pas encore un audit exhaustif de tous les collecteurs, workflows, écrans et exports.
+- Le schéma et les politiques Supabase n'ont pas été relus dans cette mission. Les constats de schéma consignés dans les documents d'architecture proviennent d'un audit antérieur daté et doivent être revalidés avant toute proposition de migration.
+- Aucun appel UFCalendar authentifié, aucune lecture/écriture Supabase, aucune migration, aucun changement de code, de workflow, de secret ou de variable n'a été effectué pendant cette mission documentaire.
+- La mise à jour documentaire est préparée sur une branche dédiée et doit être relue dans sa PR ; elle n'est pas fusionnée dans `main`.
+
+### Point de reprise recommandé
+
+1. Terminer l'audit en lecture seule du moteur commun et du schéma Supabase, sans appel API UFCalendar.
+2. Établir précisément ce qui existe déjà et ce qui manque pour raccorder plusieurs sources et plusieurs organisations sans créer un collecteur spécifique par promotion.
+3. Définir un contrat commun d'observation et de provenance, avec identifiants externes et disciplines à chaque niveau.
+4. Définir les règles de résolution automatique et de publication secondaire champ par champ, sans modifier les pipelines officiels existants.
+5. Préparer ensuite une première évolution de code/test limitée, réversible et mesurable. Toute écriture Supabase, activation de publication ou modification des workflows fera l'objet d'une autorisation distincte.
+
+---
 ## 40. Vérifié — fusion du pilote UFCalendar en mode rapport uniquement (26 décembre 2026)
 
 **État vérifié après fusion sur `main`.** Cette section remplace, pour l'état courant, les mentions « PR ouverte / non fusionnée » des sections historiques précédentes, notamment la section 39.
@@ -14,7 +59,7 @@
 - Vérification générale sur la tête de PR : workflow [51901558642](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901558642), terminé avec succès ; syntaxe, lint GitHub Actions, contrôles de migrations Supabase et tests navigateur réussis.
 - Validation réelle UFCalendar antérieure à la correction finale de fusion : workflow [51900263247](https://github.com/Snip693Zz/mma-agenda/actions/runs/51900263247), quatre appels API, rapport généré sans erreur. Une carte UFC existante a été comparée avec **13/13 combats concordants**.
 - Cette validation réelle ne couvre pas l'application de la nouvelle règle d'incertitude après fusion à une carte réelle : aucun nouvel appel API n'a été effectué après cette correction. Le parsing des identifiants de fusion avait toutefois été observé dans le rapport réel précédent.
-- Le run automatique déclenché par le push de fusion sur `main` est le workflow [51901955014](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901955014). Son résultat doit être revérifié séparément ; il ne faut pas le confondre avec les workflows de validation de la PR.
+- Le run automatique déclenché par le push de fusion sur `main` est le workflow [51901955014](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901955014). Il a depuis été vérifié : conclusion `success`, job `browser` terminé avec succès. Ce run valide le contrôle exécuté sur le commit de fusion, pas le fonctionnement complet de toutes les collectes ni la publication publique.
 
 ### Périmètre et sécurité
 
@@ -25,7 +70,7 @@
 
 ### Point de reprise
 
-Le pilote est intégré à `main`, mais il n'est pas encore une voie d'alimentation ni de publication. La suite consiste à contrôler le résultat du workflow automatique post-fusion, puis à évaluer séparément la qualification des organisations supplémentaires et les conditions d'une éventuelle intégration au pipeline commun. Toute écriture ou publication UFCalendar nécessitera une autorisation distincte.
+Le pilote est intégré à `main`, mais il n'est pas encore une voie d'alimentation ni de publication. La suite consiste à auditer le raccordement au moteur commun, la couverture multi-organisations et la qualification des disciplines. Toute écriture ou publication issue d'UFCalendar nécessitera une conception, des tests et une autorisation distincts.
 
 ---
 
