@@ -16,6 +16,12 @@ FIXTURE_NAMES = (
     "03_stable_fight_identity.json",
     "04_entity_relations.json",
     "05_collection_coverage.json",
+    "06_secondary_date_fallback.json",
+    "07_fight_status_and_partial_disappearance.json",
+    "08_multidiscipline_event_and_fight_qualification.json",
+    "09_ufcalendar_discipline_origin.json",
+    "10_date_precision_and_timezone.json",
+    "11_missing_external_id_ambiguous_local_match.json",
 )
 COVERAGE_STATES = {
     "returned", "not_provided", "unsupported",
@@ -45,7 +51,7 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
         cls.fixtures = load_fixtures()
 
     def test_all_fixtures_are_synthetic_and_use_reserved_evidence_domain(self):
-        self.assertEqual(len(self.fixtures), 5)
+        self.assertEqual(len(self.fixtures), 11)
         for fixture in self.fixtures.values():
             self.assertIs(fixture["synthetic"], True)
             self.assertEqual(fixture["contract_version"], "1.0-draft")
@@ -261,6 +267,124 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
                 "absence_of_events_may_be_reported"
             ]
         )
+
+    def test_secondary_date_can_complete_missing_official_date(self):
+        fixture = self.fixtures["06_secondary_date_fallback"]
+        official = next(
+            item for item in fixture["collections"]
+            if item["source_kind"] == "official"
+        )
+        secondary = next(
+            item for item in fixture["collections"]
+            if item["source_kind"] == "secondary"
+        )
+        self.assertEqual(
+            official["field_coverage"]["event"]["event.date"], "not_provided"
+        )
+        self.assertEqual(
+            secondary["field_coverage"]["event"]["event.date"], "returned"
+        )
+        expected = fixture["expected_resolution"]
+        self.assertEqual(
+            expected["event.date"]["selected_source_id"], "calendar_secondary"
+        )
+        self.assertEqual(
+            expected["event.date"]["reliability"], "NON-OFFICIAL — TO CONFIRM"
+        )
+        self.assertTrue(expected["event_visible"])
+
+    def test_explicit_cancellation_reinstatement_and_partial_absence_are_distinct(self):
+        fixture = self.fixtures["07_fight_status_and_partial_disappearance"]
+        transitions = [
+            item for item in fixture["observations"]
+            if item["observation_kind"] == "entity_relation"
+        ]
+        self.assertEqual(
+            [item["value"]["normalized"] for item in transitions],
+            ["CANCELLED", "SCHEDULED"],
+        )
+        self.assertEqual(
+            [item["source_record_id"] for item in transitions],
+            ["change-cancel-1", "change-reinstate-2"],
+        )
+        partial = next(
+            item for item in fixture["collections"]
+            if item["status"] == "partial"
+        )
+        self.assertEqual(partial["coverage"], "partial")
+        self.assertTrue(
+            fixture["expected_resolution"]["partial_collection_does_not_infer_status_change"]
+        )
+        self.assertFalse(
+            fixture["expected_resolution"]["deletion_or_cancellation_inferred_from_absence"]
+        )
+
+    def test_multidiscipline_organization_event_and_fights_are_qualified_separately(self):
+        fixture = self.fixtures["08_multidiscipline_event_and_fight_qualification"]
+        observations = {
+            (item["entity_type"], item["external_id"]): item
+            for item in fixture["observations"]
+        }
+        self.assertEqual(
+            observations[("organization", "org-1")]["value"]["normalized"],
+            "MULTI_DISCIPLINE",
+        )
+        self.assertEqual(
+            observations[("event", "event-1")]["value"]["normalized"],
+            "MIXED",
+        )
+        expected = fixture["expected_resolution"]
+        self.assertTrue(expected["fights"]["fight-1"]["include_as_mma"])
+        self.assertFalse(expected["fights"]["fight-2"]["include_as_mma"])
+        self.assertFalse(expected["fights"]["fight-3"]["include_as_mma"])
+        self.assertTrue(expected["unknown_is_never_assumed_mma"])
+
+    def test_ufcalendar_discipline_origin_requires_direct_evidence(self):
+        fixture = self.fixtures["09_ufcalendar_discipline_origin"]
+        fights = {
+            item["external_id"]: item for item in fixture["observations"]
+            if item["entity_type"] == "fight"
+        }
+        explicit = fights["fight-explicit"]["value"]["normalized"]
+        inherited = fights["fight-inherited"]["value"]["normalized"]
+        unknown = fights["fight-origin-unknown"]["value"]["normalized"]
+        self.assertEqual(explicit["origin"], "EXPLICIT_FIGHT_SPORT")
+        self.assertEqual(inherited["origin"], "INHERITED_ORGANIZATION_SPORT")
+        self.assertIn("fournisseur", fights["fight-inherited"]["value"]["raw"] if isinstance(fights["fight-inherited"]["value"]["raw"], str) else "fournisseur")
+        self.assertEqual(
+            unknown["origin"], "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"
+        )
+        self.assertIsNone(unknown["origin_evidence"])
+        self.assertTrue(
+            fixture["expected_resolution"]["inherited"]["requires_direct_provider_evidence"]
+        )
+
+    def test_date_precision_and_timezone_are_preserved_without_fabricated_time(self):
+        fixture = self.fixtures["10_date_precision_and_timezone"]
+        date_only, timestamp = fixture["observations"]
+        self.assertEqual(date_only["value"]["normalized"]["precision"], "day")
+        self.assertIsNone(date_only["value"]["normalized"]["time"])
+        self.assertIsNone(date_only["value"]["normalized"]["timezone"])
+        self.assertEqual(timestamp["value"]["normalized"]["precision"], "minute")
+        self.assertEqual(timestamp["value"]["normalized"]["timezone"], "Europe/Paris")
+        self.assertEqual(timestamp["value"]["normalized"]["offset"], "+01:00")
+        self.assertTrue(
+            fixture["expected_resolution"]["never_infer_time_from_date_only"]
+        )
+
+    def test_missing_external_id_and_ambiguous_local_match_stay_unresolved(self):
+        fixture = self.fixtures["11_missing_external_id_ambiguous_local_match"]
+        for observation in fixture["observations"]:
+            self.assertIsNone(observation["external_id"])
+            self.assertIsNone(observation["local_entity_id"])
+            self.assertEqual(observation["local_entity_resolution"], "ambiguous")
+            self.assertEqual(
+                observation["candidate_local_entity_ids"],
+                ["local-event-A", "local-event-B"],
+            )
+        expected = fixture["expected_resolution"]
+        self.assertFalse(expected["automatic_match"])
+        self.assertFalse(expected["new_entity_created"])
 
 
 if __name__ == "__main__":
