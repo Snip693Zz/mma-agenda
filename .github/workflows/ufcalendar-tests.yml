@@ -1,0 +1,28 @@
+name: Tests hors ligne du pilote UFCalendar
+
+# Sans secret ni réseau réel : les tests simulent toutes les réponses.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'sources/ufcalendar/**'
+      - '.github/workflows/ufcalendar-tests.yml'
+      - '.github/workflows/ufcalendar-report.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Exécuter les tests du pilote
+        run: python -m unittest discover -s sources/ufcalendar/tests -t . -v

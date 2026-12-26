@@ -1,0 +1,328 @@
+'''Conversion des réponses UFCalendar vers le format commun de collector/v2.py.
+
+Toutes les données restent secondaires. Aucune section, aucun horaire individuel et aucune URL
+publique ne sont déduits : ce qui n'est pas fourni par l'API reste vide ou non résolu.
+'''
+import datetime as dt
+import re
+from zoneinfo import ZoneInfo
+
+API = 'https://api.ufcalendar.com'
+ADMISSIBLE = {'ufc': 'UFC', 'pfl': 'PFL'}
+OUT_OF_PILOT = frozenset({'bkfc', 'rizin'})
+PENDING = frozenset({'oktagon', 'ksw'})
+CLOSED = frozenset({'cancelled', 'completed'})
+
+
+def classify_org(slug):
+    value = str(slug or '').strip().lower()
+    return 'admissible' if value in ADMISSIBLE else 'out_of_pilot' if value in OUT_OF_PILOT else 'pending' if value in PENDING else 'unknown'
+
+
+def ident(value):
+    if isinstance(value, dict):
+        value = value.get('id')
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        return None
+    return str(value).strip() or None
+
+
+def normalize_discipline(value):
+    '''Normalise la forme du libellé sans déduire une discipline absente.'''
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return re.sub(r'[^a-z0-9]+', '-', value.strip().lower()).strip('-') or None
+
+
+def parse_instant(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        instant = dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return instant if instant.tzinfo else None
+
+
+def local_date(instant, tz):
+    try:
+        return instant.astimezone(ZoneInfo(tz)).date().isoformat()
+    except (TypeError, ValueError, KeyError, OSError):
+        return None
+
+
+def _place(event):
+    venue = event.get('venue')
+    if isinstance(venue, dict):
+        return ', '.join(str(venue[k]).strip() for k in ('name', 'city') if venue.get(k)) or None
+    return (venue.strip() or None) if isinstance(venue, str) else None
+
+
+def event_observation(event):
+    '''Retourne (observation, None) ou (None, motif).'''
+    if not isinstance(event, dict):
+        return None, 'malformed'
+    org_class = classify_org(event.get('org'))
+    if org_class != 'admissible':
+        return None, 'org_' + org_class
+    pid = event.get('id')
+    if not ident(pid) or isinstance(pid, dict):
+        return None, 'missing_id'
+    title = str(event.get('title') or '').strip()
+    if not title:
+        return None, 'missing_title'
+    instant = parse_instant(event.get('starts_at'))
+    if not instant:
+        return None, 'missing_or_invalid_start'
+    date = local_date(instant, event.get('tz'))
+    if not date:
+        return None, 'missing_or_invalid_timezone'
+    org = ADMISSIBLE[str(event['org']).strip().lower()]
+    shown = title if re.search(r'(?<![A-Za-z0-9])' + org + r'(?![A-Za-z0-9])', title, re.I) else org + ' ' + title
+    provider_sport = event.get('sport') if isinstance(event.get('sport'), str) else None
+    discipline = normalize_discipline(provider_sport)
+    return {
+        'org': org, 'title': shown, 'date': date, 'place': _place(event),
+        'discipline': discipline, 'discipline_status': 'identified' if discipline else 'unknown',
+        'discipline_source': 'event.sport' if discipline else None, 'provider_sport': provider_sport,
+        'source_url': '%s/v1/events/%s' % (API, ident(pid)), 'source_kind': 'secondary', 'method': 'ufcalendar_rest',
+        'raw_date': event['starts_at'], 'start_at_utc': instant.astimezone(dt.timezone.utc).isoformat(),
+        'provider': 'ufcalendar', 'provider_event_id': pid, 'provider_slug': event.get('slug'),
+        'provider_org': str(event['org']).strip().lower(), 'provider_status': event.get('status'),
+        'provider_tz': event.get('tz'), 'provider_title': title, 'title_org_prefixed': shown != title,
+    }, None
+
+
+def collect_events(items):
+    '''Dédoublonne par identifiant fournisseur et applique le filtre d'organisation avant tout rapprochement.'''
+    observations, rejected, orgs, seen, duplicates = [], [], {}, set(), 0
+    for item in items:
+        if isinstance(item, dict):
+            key = str(item.get('org') or '').strip().lower() or 'unknown'
+            orgs[key] = orgs.get(key, 0) + 1
+        observation, reason = event_observation(item)
+        if reason:
+            if reason.startswith('org_'):
+                continue
+            rejected.append({'reason': reason, 'provider_event_id': item.get('id') if isinstance(item, dict) else None, 'provider_title': item.get('title') if isinstance(item, dict) else None, 'provider_org': item.get('org') if isinstance(item, dict) else None, 'starts_at_utc': item.get('starts_at') if isinstance(item, dict) else None, 'provider_tz': item.get('tz') if isinstance(item, dict) else None})
+            continue
+        pid = ident(observation['provider_event_id'])
+        if pid in seen:
+            duplicates += 1
+            continue
+        seen.add(pid)
+        observations.append(observation)
+    return observations, rejected, orgs, duplicates
+
+
+def _compact(value):
+    if isinstance(value, dict):
+        allowed = ('fight_id', 'id', 'name', 'status', 'starts_at_utc', 'prelims_utc',
+                   'main_card_utc', 'merged_from_id', 'merged_into_id',
+                   'merged_from_slug', 'merged_into_slug')
+        return {k: value[k] for k in allowed if k in value}
+    return value if isinstance(value, (int, float, bool)) or value is None else str(value)[:120]
+
+
+def _change_date(value, zone):
+    instant = parse_instant(value.get('starts_at_utc')) if isinstance(value, dict) else None
+    return local_date(instant, zone) if instant and zone else None
+
+
+def _resolve_merge(fighter_id, merges):
+    current = ident(fighter_id)
+    visited = set()
+    while current in merges and current not in visited:
+        visited.add(current)
+        nxt = ident(merges[current])
+        if not nxt or nxt == current:
+            break
+        current = nxt
+    return current
+
+
+def summarize_changes(entries, event_metadata=None):
+    '''Interprète le flux global : chaque entrée porte un objet event.'''
+    metadata = {ident(e.get('id')): e for e in (event_metadata or [])
+                if isinstance(e, dict) and ident(e.get('id'))}
+    events, merges = {}, {}
+    skipped = {'malformed': 0, 'no_event': 0, 'org_not_admissible': 0,
+               'merge_org_not_admissible': 0}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            skipped['malformed'] += 1
+            continue
+        kind = str(entry.get('kind') or '').strip().lower()
+        event = entry.get('event') if isinstance(entry.get('event'), dict) else {}
+        eid = ident(event.get('id'))
+        org = str(event.get('org') or '').strip().lower()
+        org_class = classify_org(org) if org else 'undetermined'
+        if kind == 'fighter-merged':
+            after = entry.get('after') if isinstance(entry.get('after'), dict) else {}
+            source, target = ident(after.get('merged_from_id')), ident(after.get('merged_into_id'))
+            if org_class == 'admissible' and source and target and source != target:
+                merges[source] = target
+            else:
+                skipped['merge_org_not_admissible'] += 1
+        if not eid:
+            skipped['no_event'] += 1
+            continue
+        if org_class not in ('admissible', 'undetermined'):
+            skipped['org_not_admissible'] += 1
+            continue
+        at = entry.get('observed_at') if isinstance(entry.get('observed_at'), str) else None
+        rec = events.setdefault(eid, {'provider_event_id': eid, 'count': 0, 'kinds': set(),
+            'first_observed_at': None, 'last_observed_at': None, 'status_trail': [],
+            'fight_status_changes': [], 'card_affecting': False, 'date_changed': False, 'entries': []})
+        rec['count'] += 1
+        rec['kinds'].add(kind)
+        if at:
+            rec['first_observed_at'] = min(filter(None, [rec['first_observed_at'], at]))
+            rec['last_observed_at'] = max(filter(None, [rec['last_observed_at'], at]))
+        if kind in ('fight-added', 'fight-cancelled', 'fight-reinstated', 'opponent-changed'):
+            rec['card_affecting'] = True
+        before = entry.get('before') if isinstance(entry.get('before'), dict) else {}
+        after = entry.get('after') if isinstance(entry.get('after'), dict) else {}
+        if kind in ('fight-cancelled', 'fight-reinstated'):
+            fid = ident(before.get('fight_id')) or ident(after.get('fight_id'))
+            old = before.get('status')
+            new = after.get('status') or ('cancelled' if kind == 'fight-cancelled' else None)
+            transition = {'kind': kind, 'at': at, 'provider_fight_id': fid,
+                          'before_status': old, 'after_status': new}
+            rec['fight_status_changes'].append(transition)
+            rec['status_trail'].append(transition)
+        if kind == 'time-changed':
+            zone = metadata.get(eid, {}).get('tz')
+            bd, adate = _change_date(before, zone), _change_date(after, zone)
+            impact = ('local_date_changed' if bd != adate else 'same_local_date') if bd and adate else 'unresolved'
+            rec['date_changed'] |= impact == 'local_date_changed'
+            rec.setdefault('time_changes', []).append({
+                'impact': impact, 'before_local_date': bd, 'after_local_date': adate,
+                'before_starts_at_utc': before.get('starts_at_utc'), 'after_starts_at_utc': after.get('starts_at_utc'),
+                'before_prelims_utc': before.get('prelims_utc'), 'after_prelims_utc': after.get('prelims_utc'),
+                'before_main_card_utc': before.get('main_card_utc'), 'after_main_card_utc': after.get('main_card_utc'), 'at': at})
+        if len(rec['entries']) < 20:
+            rec['entries'].append({'kind': kind, 'observed_at': at, 'change_id': entry.get('id'),
+                                   'before': _compact(entry.get('before')), 'after': _compact(entry.get('after'))})
+    for rec in events.values():
+        rec['kinds'] = sorted(rec['kinds'])
+        rec['status_trail'].sort(key=lambda row: row.get('at') or '')
+    merges = {source: _resolve_merge(target, merges) for source, target in merges.items()}
+    return events, merges, skipped
+
+
+def _fighter(value):
+    if isinstance(value, dict):
+        name = value.get('name') or value.get('full_name')
+        return {'id': ident(value.get('id')), 'name': str(name).strip() if name else None}
+    if isinstance(value, str) and value.strip():
+        return {'id': None, 'name': value.strip()}
+    return None
+
+
+def _corner(value):
+    if isinstance(value, dict) and isinstance(value.get('fighter'), dict):
+        value = value['fighter']
+    return _fighter(value)
+
+
+def _pair(row):
+    for a, b in (('fighter_a', 'fighter_b'), ('corner_a', 'corner_b'), ('red', 'blue'), ('fighter1', 'fighter2')):
+        if a in row or b in row:
+            return _corner(row.get(a)), _corner(row.get(b))
+    fighters = row.get('fighters')
+    if isinstance(fighters, list) and len(fighters) == 2:
+        return _fighter(fighters[0]), _fighter(fighters[1])
+    return None, None
+
+
+def parse_card(payload, merges=None):
+    '''Lit exclusivement data.card et conserve les attributs du fournisseur.'''
+    merges = merges or {}
+    data = payload.get('data') if isinstance(payload.get('data'), dict) else {}
+    rows = data.get('card')
+    card = {'bouts': [], 'unresolved': [], 'duplicates_after_merge': [], 'discipline_unresolved': [], 'discipline_counts': {}}
+    if not isinstance(rows, list):
+        card['unresolved'].append({'reason': 'card_absent'})
+        return card
+    seen_ids = set()
+    merged_ids = set(merges) | {ident(value) for value in merges.values() if ident(value)}
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            card['unresolved'].append({'reason': 'malformed_fight', 'index': index})
+            continue
+        a, b = _pair(row)
+        fid = ident(row.get('id'))
+        if not a or not b or not (a['name'] or a['id']) or not (b['name'] or b['id']):
+            card['unresolved'].append({'reason': 'incomplete_bout', 'index': index, 'provider_fight_id': fid})
+            continue
+        if fid and fid in seen_ids:
+            card['duplicates_after_merge'].append(fid)
+            continue
+        if fid:
+            seen_ids.add(fid)
+        for fighter in (a, b):
+            if fighter.get('id'):
+                fighter['canonical_id'] = _resolve_merge(fighter['id'], merges)
+                # L'historique ne conserve que les noms : un identifiant source OU cible
+                # d'une fusion rend donc une comparaison par nom potentiellement incertaine.
+                fighter['merge_affected'] = fighter['id'] in merged_ids
+            else:
+                fighter['merge_affected'] = False
+        provider_sport = row.get('sport') if isinstance(row.get('sport'), str) else None
+        discipline = normalize_discipline(provider_sport)
+        if not discipline:
+            card['discipline_unresolved'].append({'reason': 'missing_or_invalid_sport', 'index': index, 'provider_fight_id': fid})
+        ordering = row.get('ordering')
+        if isinstance(ordering, bool) or not isinstance(ordering, int):
+            ordering = None
+        section = row.get('card_section') if isinstance(row.get('card_section'), str) else None
+        status = row.get('status')
+        card['bouts'].append({'provider_fight_id': fid, 'order': ordering, 'section': section,
+            'status': status, 'sport': row.get('sport'), 'provider_sport': provider_sport,
+            'discipline': discipline, 'discipline_status': 'identified' if discipline else 'unknown',
+            'discipline_source': 'fight.sport' if discipline else None,
+            'is_main': row.get('is_main') if isinstance(row.get('is_main'), bool) else None,
+            'weight_class': row.get('weight_class'), 'scheduled_rounds': row.get('scheduled_rounds'),
+            'active': status != 'cancelled', 'fighters': [a, b]})
+    for bout in card['bouts']:
+        key = bout.get('discipline') or 'unknown'
+        card['discipline_counts'][key] = card['discipline_counts'].get(key, 0) + 1
+    return card
+
+
+def compare_card(bouts, baseline_event, folded):
+    # La base historique du pilote est MMA : les autres disciplines et les combats
+    # sans discipline identifiée restent dans le rapport mais ne sont pas comparés à cette base.
+    # Une annulation reste dans le rapport/historique, mais ne fait plus partie de la carte active.
+    mma_bouts = [b for b in bouts if b.get('discipline') == 'mma'
+                 and b.get('active') is not False and b.get('status') != 'cancelled']
+    non_mma_count = sum(1 for b in bouts if b.get('discipline') not in (None, 'mma'))
+    unknown_count = sum(1 for b in bouts if not b.get('discipline'))
+    counts = {'provider_bouts_non_mma': non_mma_count, 'provider_bouts_unknown_discipline': unknown_count}
+    if not mma_bouts:
+        return {'comparable': False, 'reason': 'no_identified_mma_bouts', **counts}
+    cards = (baseline_event or {}).get('cards') or []
+    old = {frozenset(folded(n) for n in pair) for c in cards for pair in (c.get('fights') or []) if isinstance(pair, (list, tuple)) and len(pair) == 2}
+    if not old:
+        return {'comparable': False, 'reason': 'baseline_without_card', **counts}
+    new = {frozenset(folded(f['name']) for f in b['fighters'] if f['name']): b for b in mma_bouts if all(f['name'] for f in b['fighters'])}
+    common = old & set(new)
+    provider_only = set(new) - old
+    merge_affected = {key for key in provider_only
+                      if any(f.get('merge_affected') for f in new[key]['fighters'])}
+    baseline_only = old - set(new)
+    # La base historique ne stocke pas les IDs de combattants. Si un combat UFCalendar
+    # non rapproché implique un profil fusionné, aucun combat historique non rapproché
+    # ne peut être déclaré absent avec certitude : il peut s'agir de l'ancien nom.
+    unresolved_baseline = baseline_only if merge_affected else set()
+    confirmed_baseline_only = set() if merge_affected else baseline_only
+    return {'comparable': True, 'provider_bouts': len(mma_bouts), 'provider_bouts_mma': len(mma_bouts), **counts,
+            'baseline_bouts': len(old), 'common': len(common),
+            'only_provider': sorted(' vs '.join(f['name'] for f in new[k]['fighters']) for k in provider_only - merge_affected),
+            'only_baseline': sorted(' vs '.join(sorted(k)) for k in confirmed_baseline_only),
+            'identity_unresolved_provider': sorted(' vs '.join(f['name'] for f in new[k]['fighters']) for k in merge_affected),
+            'identity_unresolved_baseline': sorted(' vs '.join(sorted(k)) for k in unresolved_baseline),
+            'merge_affected_provider_bouts': sum(1 for b in mma_bouts if any(f.get('merge_affected') for f in b['fighters'])),
+            'identity_resolution': 'partial_due_to_fighter_merge' if merge_affected else 'name_based',
+            'unnamed_provider_bouts': len(mma_bouts) - len(new)}

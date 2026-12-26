@@ -1,0 +1,48 @@
+'''Construction du rapport : rapprochement par refine() (inchangé), puis sections propres au pilote.'''
+from . import adapter
+
+NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar ; aucune écriture Supabase, aucune publication, '
+          'aucune valeur retenue automatiquement. Un new_candidate est uniquement une proposition calculée dans ce rapport, '
+          'y compris pour UFC/PFL, et ne crée ni ne modifie une donnée persistée. La discipline est conservée séparément au '
+          'niveau événement et combat ; les disciplines non-MMA et inconnues ne sont pas comparées à la base historique MMA. '
+          'Les réponses réelles du fournisseur restent à valider par le pilote.')
+
+
+def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, cards, state, baseline, today, since, calls, call_cap):
+    from collector.v2 import folded, refine
+    raw = {'as_of': today, 'sources': [{'org': None, 'url': adapter.API + '/v1/events', 'status': 'observations_found' if observations else 'needs_adapter_or_review',
+                                         'pages_read': state['pages']['events'], 'errors': [e for e in state['errors'] if e['path'] == '/v1/events'], 'coverage': 'partial'}],
+           'candidates': observations, 'review': []}
+    report = refine(raw, baseline)
+    by_id = {b['id']: b for b in baseline if isinstance(b, dict) and 'id' in b}
+    comparisons = {}
+    for group in report['events']:
+        ids = sorted({str(o['provider_event_id']) for o in group['observations'] if 'provider_event_id' in o})
+        group['provider_event_ids'] = ids
+        group['provider_statuses'] = sorted({str(o.get('provider_status')) for o in group['observations']})
+        group['provider_event_disciplines'] = sorted({o.get('discipline') or 'unknown' for o in group['observations']})
+        group['ufcalendar_changes'] = [changes[i] for i in ids if i in changes]
+        if group['proposal'] == 'new_candidate':
+            group['proposal_scope'] = 'report_only_secondary_candidate'
+            same_title = [b['id'] for b in baseline if b.get('org') == group['org'] and folded(b.get('title')) == folded(group['display_title']) and b.get('date') != group['date']]
+            if same_title:
+                group['possible_reschedule_of'] = same_title
+                group['note'] = 'Même titre qu un événement connu à une autre date : à examiner comme changement de date, pas comme nouvel événement.'
+        for i in ids:
+            if i in cards:
+                old = by_id.get(group['existing_ids'][0]) if len(group['existing_ids']) == 1 else None
+                comparisons[i] = adapter.compare_card(cards[i]['bouts'], old, folded)
+    report.update({'pilot': 'ufcalendar_rest', 'notice': NOTICE, 'source_kind': 'secondary', 'database_writes': False, 'automatic_publication': False})
+    report['ufcalendar'] = {
+        'since': since, 'calls_made': len(calls), 'call_cap': call_cap, 'calls': calls,
+        'cap_note': 'Plafond local par exécution ; ce n est pas une limite globale du quota mensuel de la clé.',
+        'errors': state['errors'], 'truncated': state['truncated'], 'cards_not_fetched': state['not_fetched'],
+        'organizations_seen': orgs, 'events_rejected': rejected, 'duplicate_events_dropped': duplicates,
+        'changes_skipped': skipped_changes, 'fighter_merges': merges, 'status_conflicts': [],
+        'discipline_policy': {'event_and_fight_separate': True, 'unknown_never_inferred_as_mma': True,
+                              'mma_baseline_comparison_only': True, 'other_disciplines_preserved_in_report': True},
+        'cards': {i: {**c, 'comparison': comparisons.get(i)} for i, c in cards.items()},
+        'unresolved': [u for c in cards.values() for u in c['unresolved']],
+        'discipline_unresolved': [u for c in cards.values() for u in c.get('discipline_unresolved', [])],
+    }
+    return report

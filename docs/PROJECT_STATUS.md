@@ -1,3 +1,185 @@
+## 39. Vérifié — corrections de fiabilisation du pilote UFCalendar (26 décembre 2026)
+
+**Point de reprise vérifié sur la branche de la PR #139.** Ces corrections restent isolées de `main`.
+
+- Référence `main` utilisée pour la comparaison : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- Les corrections de code ont été apportées sur `feat/ufcalendar-report-pilot-20261223`, jusqu'au commit `d08b7ceb67ee14bc015aff0b9fbbaafb590e67f3`.
+- La documentation du pilote a ensuite été clarifiée dans `sources/ufcalendar/README.md`, commit `e24b0d4f5888e8bae2ab8e44c8d4ce2bb9cdee04`.
+- La comparaison GitHub entre ce dernier commit et `main` indique 27 commits d'avance et aucun retard. Aucun commit n'a été ajouté à `main`.
+
+### Corrections apportées
+
+1. **Comparaison des cartes :** les combats dont le statut est `cancelled` ou dont le parseur indique explicitement `active=false` restent conservés dans le rapport, mais sont exclus de la comparaison avec la carte historique active.
+2. **Changements de combat :** une réintégration (`fight-reinstated`) sans statut explicite dans `after.status` conserve désormais un statut après changement inconnu (`null`). Le code ne fabrique plus la valeur `announced`. Pour `fight-cancelled`, le type de changement explicite continue d'indiquer l'annulation lorsque `after` est nul.
+3. **Sélection des cartes :** les événements ayant déjà un changement non lié à la carte (horaire, lieu ou autre) ne sont plus choisis comme échantillons de secours. La file prioritaire ne retient que les événements dont le changement est réellement marqué comme affectant la carte.
+
+### Vérifications
+
+- Une première exécution de la suite a échoué sur le nouveau test de sélection : elle a révélé que les changements non liés à la carte pouvaient encore entrer dans la file prioritaire. Le filtre de cette file a été corrigé dans le commit `d08b7ce`.
+- La nouvelle exécution des tests hors ligne, workflow [51897908655](https://github.com/Snip693Zz/mma-agenda/actions/runs/51897908655), a réussi : **51 tests exécutés, aucun échec**.
+- La vérification générale [51897908659](https://github.com/Snip693Zz/mma-agenda/actions/runs/51897908659) a également réussi, y compris les contrôles de syntaxe, les contrôles de migration Supabase et les tests navigateur. Elle a été exécutée sur le commit de code `d08b7ce`, avant le commit documentaire README `e24b0d4`.
+- Les tests sont hors ligne et utilisent des réponses synthétiques ; ils ne constituent pas une nouvelle validation en direct de l'API UFCalendar.
+
+### Périmètre et point de reprise
+
+Aucun appel API UFCalendar authentifié n'a été effectué pendant cette correction. Aucune lecture ou écriture Supabase, migration, publication, modification de secret ou de variable n'a été effectuée. La PR #139 n'a pas été fusionnée.
+
+`AI_CONTEXT.md` n'est pas modifié : aucune nouvelle règle durable du propriétaire n'a été introduite. La prochaine étape est une revue finale du diff complet et des garanties de sécurité de la PR #139, avant toute décision distincte de fusion.
+
+---
+
+## 38. Vérifié — seconde validation réelle du pilote UFCalendar (26 décembre 2026)
+
+**Point de reprise vérifié sur GitHub le 26 décembre 2026.** Cette validation concerne exclusivement la branche de la PR #139 ; elle ne décrit pas une intégration dans `main`.
+
+- `main` : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte et non fusionnée au moment du contrôle ; branche `feat/ufcalendar-report-pilot-20261223`.
+- Tête de branche avant cette mise à jour documentaire : `3534f4a315b9a59b58602a18b42533d42678e1ba`.
+- Rapport réel : workflow [51896812048](https://github.com/Snip693Zz/mma-agenda/actions/runs/51896812048), artefact `rapport-ufcalendar`, généré le 26 décembre 2026 à 04:29 UTC.
+- Le rapport est en `dry_run`, `database_writes=false`, `automatic_publication=false`, avec une couverture déclarée partielle. Aucun rejet d'événement, doublon supprimé, conflit ou erreur API n'a été signalé.
+- Résumé : **10 événements UFC** regroupés, dont **7 événements existants** et **3 nouveaux candidats**. Aucun événement PFL n'était présent dans le listing reçu.
+- Les contrôles sur la tête de branche précédant cette mise à jour sont tous réussis : workflow de rapport [51896812048](https://github.com/Snip693Zz/mma-agenda/actions/runs/51896812048), tests hors ligne [51896240319](https://github.com/Snip693Zz/mma-agenda/actions/runs/51896240319) et vérification navigateur [51896240293](https://github.com/Snip693Zz/mma-agenda/actions/runs/51896240293). La suite UFCalendar compte **49 tests**.
+- Aucune écriture Supabase, migration, publication ou modification de `main` n'a été effectuée.
+
+### Validation réelle d'une carte existante
+
+L'événement UFC Fight Night Rodriguez vs Garcia du 16 janvier, identifiant UFCalendar `3554`, a été sélectionné comme échantillon d'événement existant.
+
+- La carte UFCalendar contient 13 combats, tous explicitement identifiés comme MMA et actifs.
+- La référence locale contient également 13 combats.
+- La comparaison est déclarée comparable : **13 combats communs sur 13**, aucun combat présent uniquement chez UFCalendar, aucun combat présent uniquement dans la référence locale et aucun combat fournisseur sans nom exploitable.
+- Aucun combattant non résolu, doublon ou discipline inconnue n'a été relevé sur cet échantillon.
+
+Ce résultat valide sur une donnée réelle la récupération du détail de carte, le parsing des combats et combattants, l'identification de la discipline et la comparaison avec une carte historique pour ce cas précis. Il ne prouve pas encore le comportement sur une divergence réelle ou un remplacement de combattant.
+
+### Validation réelle d'un nouvel événement candidat
+
+L'événement UFC Fight Night Salkilld vs Saint Denis, identifiant UFCalendar `3541`, a été sélectionné comme nouvel événement candidat.
+
+- 12 combats retournés : 8 actifs et 4 annulés.
+- Les 12 combats portent explicitement la discipline MMA.
+- Aucun combattant non résolu, doublon ou discipline inconnue n'a été relevé.
+- La comparaison est normalement non comparable (`baseline_without_card`) puisqu'aucune carte locale de référence n'existe pour ce nouvel événement.
+
+Le statut `new_candidate` reste calculé dans le rapport uniquement : il n'est pas persisté dans Supabase et ne déclenche aucune publication.
+
+### Limites de couverture et quota
+
+- Le plafond de quatre appels API a été respecté. Les quatre requêtes ont concerné le flux global des changements, le listing des événements, puis les détails des événements `3554` et `3541`.
+- Huit autres cartes n'ont pas été téléchargées en raison du budget d'appels : événements existants `3605`, `3553`, `3604`, `3608`, `3812`, `3811`, et nouveaux candidats `3825`, `3824`. Il s'agit d'une limite d'échantillonnage attendue, pas d'une erreur API.
+- Le rapport contient zéro observation de combat et zéro élément de revue. Pour la carte existante échantillonnée, cela s'explique par l'identité exacte des 13 combats avec la référence locale ; aucune divergence n'était à signaler.
+- Le dernier en-tête de quota de cette exécution indiquait 42 requêtes restantes pour la clé utilisée par le workflow. Cette mesure est propre à cette exécution et ne doit pas être assimilée au quota d'une autre clé ou connexion.
+- Les organisations observées dans le listing incluaient également OKTAGON, BKFC, KSW et RIZIN, mais elles restent hors périmètre du pilote UFC/PFL actuel. Leur présence dans le listing ne constitue pas une qualification de leurs événements ou disciplines.
+- Les validations réelles de changements de combattants/fusions, de divergences de cartes, de cartes non-MMA et de données PFL restent à effectuer. Le rapport actuel ne permet pas de conclure sur ces cas.
+
+### Conclusion et suite
+
+La PR #139 dispose maintenant d'une validation réelle suffisante pour considérer que son objectif actuel — **collecte UFCalendar REST en lecture seule et génération d'un rapport manuel, limité à quatre appels** — fonctionne sur les deux échantillons examinés, dont une comparaison complète de carte existante sans divergence.
+
+Cette validation ne justifie pas l'activation d'une alimentation Supabase, d'une publication automatique ou d'une collecte planifiée. Ces évolutions nécessiteraient une conception, des tests et une autorisation distincts.
+
+Prochaine étape recommandée : terminer une revue ciblée du diff de la PR #139 et de ses garanties de sécurité, puis décider séparément de sa fusion en conservant strictement le mode rapport seul. Avant toute extension fonctionnelle, définir les validations supplémentaires nécessaires pour les changements de combattants, les divergences et les disciplines autres que MMA. Aucun nouvel appel UFCalendar n'est autorisé par cette mise à jour documentaire.
+
+`AI_CONTEXT.md` n'est pas modifié : cette validation ajoute un résultat d'exécution et un point de reprise, sans introduire de nouvelle règle métier durable.
+
+---
+
+## 37. Vérifié — correction de l'échantillonnage des cartes et premier rapport réel (26 décembre 2026)
+
+**Point de reprise vérifié sur GitHub le 26 décembre 2026.** Les changements de code et de documentation restent sur la branche de la PR #139 ; rien n'a été fusionné dans `main`.
+
+- `main` : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte, non fusionnée ; branche `feat/ufcalendar-report-pilot-20261223`.
+- Correction de sélection du détail des cartes : commit de code `9ec0d277836740381b6fba640c373c1c163e4d2f`, complété par le test `6a6755b711e8c7fd5d23cc7de133e1849dd30823`.
+- Tests hors ligne UFCalendar : workflow `51896103655`, succès. La suite comprend désormais **49 tests** (48 précédents + un test de sélection équilibrée).
+- Vérification générale : workflow `51896103682`, succès ; contrôles de fichiers/syntaxe, workflows, contrôles de migration Supabase et tests navigateur réussis.
+- Le code reste un pilote en rapport seul : aucun accès Supabase, aucune écriture, aucune migration et aucune publication.
+
+### Résultat du premier rapport réel
+
+Le workflow manuel `51895014785` a produit un rapport le 26 décembre à 04:12 UTC. **Cette exécution précède la correction d'échantillonnage décrite ci-dessous** ; elle sert à caractériser le défaut de couverture qui a motivé la correction.
+
+- 10 événements UFC observés : 7 rapprochés avec la base locale et 3 `new_candidate` ; aucun conflit, aucune erreur API et aucune observation de combat exploitable dans le rapport.
+- Deux détails de cartes ont été demandés, uniquement pour des candidats nouveaux : événement UFCalendar `3541` (12 combats, dont 8 actifs et 4 annulés, tous explicitement MMA, mais sans carte historique de comparaison) et `3825` (aucun combat retourné).
+- Aucun événement déjà connu n'a eu sa carte détaillée comparée. C'est pourquoi le rapport n'a produit ni observation de combat ni élément de revue ; cela ne démontre pas que le parseur de cartes échoue.
+- L'événement `3824` n'a pas eu sa carte téléchargée, faute d'appel disponible dans le plafond.
+- Aucun événement PFL n'était présent dans le listing reçu. Le listing signalait aussi des événements d'OKTAGON, BKFC, KSW et RIZIN ; ces organisations restent hors périmètre de cette exécution UFC/PFL.
+- Le rapport indique quatre appels API et un en-tête final de quota à 46 requêtes restantes pour la clé utilisée par ce run. Cette valeur est le constat du run, pas une mesure du quota actuel.
+
+### Correction appliquée
+
+La sélection des cartes réserve maintenant, lorsque les deux catégories existent, un appel à un événement déjà rapproché avec la base locale et un appel à un nouveau candidat. Dans chaque catégorie, un événement avec changement affectant la carte reste prioritaire ; à défaut, le prochain événement futur admissible est échantillonné. Les autres changements de carte utilisent les appels restants. Le plafond de quatre appels par exécution n'a pas été augmenté.
+
+Un nouveau test hors ligne vérifie le cas sans changement déclaré : une carte existante et une nouvelle candidate sont toutes deux téléchargées, et la carte existante est comparée à sa référence locale. Le test de pagination vérifie toujours le plafond d'appels.
+
+### Suite
+
+1. Lancer manuellement une nouvelle exécution du workflow `ufcalendar-report.yml` sur la tête corrigée de la PR #139, avec le plafond inchangé de quatre appels.
+2. Vérifier dans le nouvel artefact qu'une carte d'événement existant est bien comparée à sa carte de référence et qu'un candidat nouveau reçoit également son détail.
+3. Vérifier les observations de combats, les divergences, les disciplines et les éventuelles erreurs avant de décider de la suite.
+4. Ne pas fusionner la PR #139 sans décision distincte du propriétaire.
+
+Aucun nouvel appel UFCalendar n'a été effectué pendant cette correction. `AI_CONTEXT.md` n'a pas été modifié : aucune règle métier durable n'a changé ; la correction porte sur la stratégie d'échantillonnage du pilote.
+
+## 36. Vérifié — corrections multidisciplinaires du pilote UFCalendar (26 décembre 2026)
+
+**Point de reprise vérifié sur GitHub le 26 décembre 2026.** Les modifications décrites ci-dessous sont sur la branche de la PR #139, pas dans `main`.
+
+- `main` : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte et non fusionnée ; branche `feat/ufcalendar-report-pilot-20261223`. La révision de code testée est `b505d2960eae3504f157970204dd4a972cd3f9de` ; les commits documentaires qui suivent ne modifient pas le code.
+- Au contrôle de cette révision de code, la branche était en avance de 12 commits sur `main`, sans retard ; la PR présentait 17 fichiers modifiés.
+- Tests hors ligne UFCalendar : workflow `51894318154`, **48 tests exécutés, 48 réussis**.
+- Vérification générale : workflow `51894318086`, succès. Vérification des fichiers/syntaxe, syntaxe des workflows, contrôles de migration Supabase et tests navigateur réussis (**8 tests navigateur**).
+- Un premier passage des tests UFCalendar avait révélé une assertion devenue obsolète après l'ajout des compteurs de discipline ; l'assertion a été corrigée et la suite complète finale est passée à 48/48.
+- Les tests sont synthétiques et hors ligne. Ils ne constituent pas une validation des données réelles UFCalendar.
+
+### Corrections apportées
+
+- La discipline de l'événement et celle de chaque combat sont conservées séparément.
+- Pour chaque niveau, la valeur source `sport`, sa forme normalisée et sa provenance sont conservées.
+- Une discipline absente ou illisible reste inconnue ; elle n'est jamais assimilée au MMA.
+- Les combats d'autres disciplines restent dans le rapport. La comparaison avec la base historique MMA ne porte que sur les combats explicitement identifiés comme MMA.
+- Pour UFC/PFL, un événement absent de la base peut produire un `new_candidate` dans le rapport. Il s'agit d'un candidat secondaire non persisté : aucune donnée officielle n'est écrasée, aucune écriture Supabase et aucune publication ne sont effectuées.
+- Le périmètre d'organisations de cette première exécution reste UFC/PFL. L'architecture de discipline est générique ; les autres organisations et disciplines UFCalendar seront ajoutées progressivement après qualification.
+
+### Limites et suite
+
+- Aucune exécution réelle du rapport UFCalendar n'a été lancée ; aucune requête API UFCalendar n'a été effectuée dans cette mission de correction.
+- Aucune écriture Supabase, migration, modification de secret ou publication n'a eu lieu.
+- Le workflow réel reste manuel (`workflow_dispatch`). Il faudra lancer le rapport seul depuis GitHub Actions et examiner son artefact avant toute décision d'élargissement.
+- La PR #139 reste ouverte et non fusionnée. Toute fusion demeure une décision distincte du propriétaire.
+
+## 35. Vérifié — finalisation technique du pilote UFCalendar et contrôles CI (26 décembre 2026)
+
+**Point de reprise vérifié sur GitHub le 26 décembre 2026.** Cette section décrit l'état de la PR #139 sur sa branche ; elle ne décrit pas une intégration dans `main`.
+
+- `main` au moment de la vérification : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte et non fusionnée ; branche `feat/ufcalendar-report-pilot-20261223`, tête `2671a4f5a83ac74518e037acb0dc169fe26d8ae6`.
+- La branche est synchronisée avec `main` : comparaison GitHub `ahead_by=7`, `behind_by=0`. La PR présente 13 fichiers modifiés.
+- Sur cette tête précise, les deux workflows de PR sont terminés avec succès :
+  - `Tests hors ligne du pilote UFCalendar` : succès, **45 tests exécutés, 45 réussis**.
+  - `Vérifier l'agenda` : succès ; les étapes de vérification des fichiers/syntaxe, des workflows GitHub Actions, des contrôles de migration Supabase et les tests navigateur sont réussies.
+- Les erreurs des exécutions intermédiaires précédentes ont été corrigées. Les conclusions ci-dessus concernent uniquement la tête finale `2671a4f`.
+- Le code du pilote reste limité à la collecte REST en lecture seule et à la production d'un rapport. Les tests sont hors ligne avec réponses simulées ; ils ne prouvent pas la qualité des données d'une exécution réelle.
+- **Aucune exécution réelle du pilote n'a été lancée dans cette mission**, aucune nouvelle requête UFCalendar n'a été effectuée pour valider la branche, aucune écriture Supabase et aucune publication n'ont eu lieu.
+- Aucune modification n'a été faite sur `main`. La PR #139 reste à relire et à fusionner séparément, sur décision du propriétaire.
+
+### Corrections techniques couvertes par la PR
+
+- Lecture de la carte détaillée dans `data.card`, avec le champ `ordering` et les attributs de combat documentés.
+- Lecture du flux global `/v1/changes` avec son objet `event`, et extraction des identifiants de combat dans `before.fight_id` / `after.fight_id`.
+- Lecture des fusions de combattants dans `after.merged_from_id` et `after.merged_into_id`, avec résolution transitive protégée contre les cycles.
+- Conservation des combats annulés sans les laisser définir l'ordre actif ; déduplication par identifiant fournisseur, et non par simple paire de combattants.
+- Interprétation des changements horaires en UTC ; conversion en date locale uniquement si le fuseau de l'événement est disponible.
+- BKFC et RIZIN sont hors périmètre de ce pilote précis, pas exclus globalement du projet. OKTAGON et KSW restent en attente de qualification.
+
+### Suite recommandée
+
+1. Terminer la revue de la PR #139 ; ne pas la fusionner sans décision distincte.
+2. Après accord spécifique du propriétaire, lancer une première exécution réelle du rapport seul, en maîtrisant le quota, puis examiner l'artefact produit et les événements non résolus.
+3. Comparer ensuite les résultats API REST avec le flux ICS si cette comparaison reste utile.
+4. Maintenir l'interdiction d'écriture Supabase et de publication pour ce pilote tant qu'une autorisation et une conception distinctes ne les couvrent pas.
+
 # État du projet MMA Agenda
 
 ## 34. Vérifié — harmonisation des règles de périmètre et état GitHub (24 décembre 2026)
