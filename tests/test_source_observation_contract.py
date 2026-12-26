@@ -297,11 +297,23 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
         fixture = self.fixtures["07_fight_status_and_partial_disappearance"]
         transitions = [
             item for item in fixture["observations"]
-            if item["observation_kind"] == "entity_relation"
+            if item["field_path"] == "fight.status"
         ]
         self.assertEqual(
+            [item["observation_kind"] for item in transitions],
+            ["field_value", "field_value"],
+        )
+        self.assertEqual(
             [item["value"]["normalized"] for item in transitions],
-            ["CANCELLED", "SCHEDULED"],
+            ["CANCELLED", "REINSTATED"],
+        )
+        self.assertEqual(
+            [item["value"]["raw"]["before"] for item in transitions],
+            ["SCHEDULED", "CANCELLED"],
+        )
+        self.assertEqual(
+            [item["value"]["raw"]["after"] for item in transitions],
+            ["CANCELLED", "REINSTATED"],
         )
         self.assertEqual(
             [item["source_record_id"] for item in transitions],
