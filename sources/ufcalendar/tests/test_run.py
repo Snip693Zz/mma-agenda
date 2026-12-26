@@ -73,7 +73,8 @@ class FlowTests(RunCase):
         self.assertEqual(report['ufcalendar']['cards']['814']['discipline_counts'], {'kickboxing': 1, 'unknown': 1})
         self.assertEqual(len(report['ufcalendar']['discipline_unresolved']), 1)
 
-    def test_cap_of_four_with_many_targets_and_more_pages(self):        ids = [810, 811, 812, 813, 814]
+    def test_cap_of_four_with_many_targets_and_more_pages(self):
+        ids = [810, 811, 812, 813, 814]
         changes = page([ch(i, 'fight-added', e, at='2026-12-2%dT10:00:00Z' % (e - 810)) for i, e in enumerate(ids)], more=True, cursor='c1')
         events = page([ev(e, title='UFC %d' % (330 + e - 810), starts='2027-02-0%dT03:00:00Z' % (e - 809)) for e in ids], more=True, cursor='e1')
         code, report, opener, _, _ = self.run_main([Resp(changes), Resp(events), Resp(card(bout(1, 'A', 'B'))), Resp(card(bout(2, 'C', 'D')))])
