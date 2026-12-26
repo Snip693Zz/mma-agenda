@@ -192,7 +192,7 @@ Décisions encore ouvertes (à trancher par le propriétaire) :
 - Choix du stockage des disciplines et des identifiants externes (section 8).
 - **Point historique clos :** le traitement de la PR #139 (mise à jour, conflit de workflow, fusion) était ouvert lors de l'audit du 24 décembre ; la PR a depuis été fusionnée le 26 décembre, comme indiqué en section 15.2 et dans `PROJECT_STATUS.md`.
 
-## 13. Mises à jour à faire dans les documents existants
+## 13. Suivi des mises à jour documentaires
 
 Les mises à jour documentaires initialement listées ci-dessous ont été réalisées ou consolidées dans la branche documentaire de décembre 2026 : `AI_CONTEXT.md`, `PROJECT_STATUS.md`, `ROADMAP.md`, `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md`. La présente mise à jour complète l'architecture avec la décision du 26 décembre sur l'enrichissement secondaire champ par champ et actualise le statut du pilote. Le contenu historique des sections 3 à 14 reste daté de l'audit du 24 décembre et ne doit pas être interprété comme un audit actuel du schéma ou du code.
 
