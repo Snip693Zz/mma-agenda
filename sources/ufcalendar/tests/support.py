@@ -74,7 +74,7 @@ def ch(n, kind, event_id, org='ufc', at='2026-12-22T10:00:00Z', **extra):
 
 
 def bout(i, a, b, **extra):
-    row = {'id': i, 'ordering': i, 'card_section': 'main', 'status': 'confirmed', 'sport': 'mma',
+    row = {'id': i, 'ordering': i, 'card_section': None, 'status': 'confirmed', 'sport': 'mma',
            'is_main': i == 1, 'weight_class': 'Lightweight', 'scheduled_rounds': 3,
            'fighter_a': {'id': 'f%s' % i + 'a', 'name': a}, 'fighter_b': {'id': 'f%s' % i + 'b', 'name': b}}
     if 'order' in extra:
