@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 26 décembre 2026 (décisions sur la classification des quatre organisations et la provenance de discipline UFCalendar consignées et intégrées par les PR #144 et #145 ; pilote UFCalendar toujours report-only).
+Dernière révision : 26 décembre 2026 (consolidation des décisions multi-organisations et UFCalendar ; clôture de l'audit transversal en lecture seule, voir PROJECT_STATUS.md section 43).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
