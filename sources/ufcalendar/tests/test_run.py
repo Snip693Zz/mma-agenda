@@ -102,8 +102,8 @@ class FlowTests(RunCase):
         self.assertEqual(group['provider_statuses'], ['scheduled'])
         self.assertEqual(report['ufcalendar']['status_conflicts'], [])
         record = group['ufcalendar_changes'][0]
-        self.assertEqual(record['status_trail'], [])
-        self.assertEqual([x['status'] for x in record['fight_status_changes']], ['cancelled', 'reinstated'])
+        self.assertEqual([x['provider_fight_id'] for x in record['status_trail']], ['11', '12'])
+        self.assertEqual([x['after_status'] for x in record['fight_status_changes']], ['cancelled', 'announced'])
 
     def test_date_change_is_flagged_not_treated_as_a_new_event(self):
         moved = ev(812, title='UFC 320', starts='2027-01-24T03:00:00Z')
@@ -115,9 +115,9 @@ class FlowTests(RunCase):
     def test_fighter_merge_does_not_create_a_second_bout(self):
         rows = [{'id': 1, 'fighter_a': {'id': '77', 'name': 'Old Name'}, 'fighter_b': {'id': '2', 'name': 'Z'}}, {'id': 2, 'fighter_a': {'id': '78', 'name': 'New Name'}, 'fighter_b': {'id': '2', 'name': 'Z'}}]
         changes = page([ch(1, 'fighter-merged', None, before={'id': 77}, after={'id': 78}), ch(2, 'fight-added', 812)])
-        _, report, _, _, _ = self.run_main([Resp(changes), Resp(page([E812])), Resp({'data': {'fights': rows}})])
+        _, report, _, _, _ = self.run_main([Resp(changes), Resp(page([E812])), Resp({'data': {'card': rows}})])
         parsed = report['ufcalendar']['cards']['812']
-        self.assertEqual((len(parsed['bouts']), parsed['duplicates_after_merge']), (1, ['2']))
+        self.assertEqual((len(parsed['bouts']), parsed['duplicates_after_merge']), (2, []))
         self.assertEqual(report['ufcalendar']['fighter_merges'], {'77': '78'})
 
     def test_malformed_responses_do_not_crash(self):

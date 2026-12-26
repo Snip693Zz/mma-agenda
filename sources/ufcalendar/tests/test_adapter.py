@@ -104,10 +104,11 @@ class CardTests(OfflineCase):
 
     def test_corner_shapes_and_incomplete_bouts(self):
         rows = [{'id': 1, 'red': {'fighter': {'id': 9, 'name': 'Red'}}, 'blue': 'Blue'}, {'id': 2, 'fighters': [{'name': 'X'}, {'name': 'Y'}]}, {'id': 3, 'fighter_a': {'name': 'Solo'}}, 'x']
-        parsed = ad.parse_card({'data': {'bouts': rows}})
+        parsed = ad.parse_card({'data': {'card': [{'id': 1, 'ordering': 1, 'card_section': 'main', 'status': 'confirmed', 'sport': 'mma', 'is_main': True, 'weight_class': 'Lightweight', 'scheduled_rounds': 3, 'fighter_a': {'id': 9, 'name': 'Red'}, 'fighter_b': {'id': 10, 'name': 'Blue'}}, {'id': 2, 'ordering': 2, 'card_section': 'prelims', 'status': 'confirmed', 'sport': 'mma', 'fighter_a': {'name': 'X'}, 'fighter_b': {'name': 'Y'}}, {'id': 3, 'fighter_a': {'name': 'Solo'}}, 'x']}})
         self.assertEqual(len(parsed['bouts']), 2)
         self.assertEqual([u['reason'] for u in parsed['unresolved']], ['incomplete_bout', 'incomplete_bout'])
         self.assertEqual(parsed['bouts'][0]['fighters'][0]['id'], '9')
+        self.assertEqual((parsed['bouts'][0]['order'], parsed['bouts'][0]['sport'], parsed['bouts'][0]['status']), (1, 'mma', 'confirmed'))
 
     def test_missing_card_is_reported(self):
         self.assertEqual(ad.parse_card({'data': {'id': 1}})['unresolved'], [{'reason': 'card_absent'}])
