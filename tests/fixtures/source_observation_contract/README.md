@@ -18,3 +18,16 @@ Ces fichiers sont des exemples de données **entièrement fictives**, destinés 
 5. `05_collection_coverage.json` — collecte complète vide, collecte partielle et collecte échouée ; aucune absence ne vaut annulation ou suppression.
 
 La prochaine étape, distincte, sera d'écrire les tests hors ligne qui valident la conformité de ces exemples au contrat et leurs invariants. Ne pas lancer de collecte réelle ni de workflow de production pour cette validation.
+
+## Limites de couverture à ce stade
+
+Ces cinq exemples valident un premier sous-ensemble des critères de la section 17.12. Ils ne suffisent pas à déclarer le contrat techniquement complet. Les cas suivants restent à ajouter avant d'envisager l'implémentation du résolveur :
+
+- date officielle absente/inexploitable complétée par une date secondaire ;
+- annulation explicite, rétablissement et disparition d'un combat dans une collecte partielle ;
+- organisation multidisciplinaire, événement mixte, combat non-MMA et discipline inconnue ;
+- origine de discipline UFCalendar explicite, héritée ou indéterminée ;
+- dates avec précision et fuseaux différents, sans heure fabriquée ;
+- absence d'identifiant externe et rapprochement local ambigu.
+
+Les tests du module `tests/test_source_observation_contract.py` vérifient uniquement les invariants représentés par les cinq fixtures présentes. Ils ne valident pas encore les cas listés ci-dessus, le résolveur, ni une chaîne de publication.
