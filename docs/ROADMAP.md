@@ -7,7 +7,7 @@ Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT
 ## État vérifié au 26 décembre 2026
 
 - `main` : commit `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
-- PR #139 : ouverte et non fusionnée, branche `feat/ufcalendar-report-pilot-20261223`, tête `b505d2960eae3504f157970204dd4a972cd3f9de`. La branche est en avance de 12 commits sur `main`, sans retard, et la PR présente 17 fichiers modifiés.
+- PR #139 : ouverte et non fusionnée, branche `feat/ufcalendar-report-pilot-20261223`. La révision de code vérifiée est `b505d2960eae3504f157970204dd4a972cd3f9de` ; les mises à jour suivantes sont documentaires. La PR présente 17 fichiers modifiés.
 - Les contrôles finaux sur cette tête sont terminés avec succès : 48/48 tests hors ligne UFCalendar ; vérification générale de l'agenda, y compris les contrôles de syntaxe, de workflows, de migration et 8 tests navigateur. Ces résultats valident les contrôles automatisés, pas une exécution réelle du pilote ni une publication.
 - Le pilote REST est développé en mode rapport seul. Aucune exécution réelle n'a été lancée dans cette mission ; aucune écriture Supabase et aucune publication ne sont établies.
 - Décisions des 24 et 26 décembre : les organisations multidisciplinaires sont admises ; la cible est d'ajouter progressivement les autres disciplines présentes dans les organisations couvertes par UFCalendar. La discipline de l'organisation, de l'événement et de chaque combat est distincte ; une discipline inconnue n'est jamais assimilée au MMA. La première phase de publication reste limitée au MMA identifié.

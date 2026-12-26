@@ -75,8 +75,8 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 - Conformément à la demande du propriétaire du 26 décembre 2026, l'analyse des conditions d'utilisation d'UFCalendar est hors périmètre de ce chantier documentaire et technique.
 
 **État du pilote sur GitHub au 26 décembre 2026**
-- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139), branche `feat/ufcalendar-report-pilot-20261223`, tête `b505d2960eae3504f157970204dd4a972cd3f9de`, ouverte et non fusionnée.
-- `main` reste au commit `85105c56665cbe121bc83bb9f82ea2b0c26855cf` ; la branche est en avance de 12 commits et en retard de 0.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139), branche `feat/ufcalendar-report-pilot-20261223`, ouverte et non fusionnée. La révision de code testée est `b505d2960eae3504f157970204dd4a972cd3f9de` ; les mises à jour suivantes sont documentaires.
+- `main` reste au commit `85105c56665cbe121bc83bb9f82ea2b0c26855cf` ; lors du contrôle de la révision de code, la branche était en avance de 12 commits et en retard de 0.
 - Les contrôles finaux sur cette tête sont réussis : 48/48 tests hors ligne UFCalendar ; workflow général avec vérifications de syntaxe, workflows, migrations et 8 tests navigateur.
 - Ces tests utilisent des réponses simulées et ne constituent pas une validation des données réelles du fournisseur.
 - Le pilote est un outil de rapport REST en lecture seule. Aucune exécution réelle du pilote n'a été lancée dans cette mission ; aucune écriture Supabase ni publication n'est établie.

@@ -3,8 +3,8 @@
 **Point de reprise vérifié sur GitHub le 26 décembre 2026.** Les modifications décrites ci-dessous sont sur la branche de la PR #139, pas dans `main`.
 
 - `main` : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
-- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte et non fusionnée ; branche `feat/ufcalendar-report-pilot-20261223`, tête `b505d2960eae3504f157970204dd4a972cd3f9de`.
-- Comparaison GitHub : 12 commits en avance, 0 en retard ; 17 fichiers modifiés.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte et non fusionnée ; branche `feat/ufcalendar-report-pilot-20261223`. La révision de code testée est `b505d2960eae3504f157970204dd4a972cd3f9de` ; les commits documentaires qui suivent ne modifient pas le code.
+- Au contrôle de cette révision de code, la branche était en avance de 12 commits sur `main`, sans retard ; la PR présentait 17 fichiers modifiés.
 - Tests hors ligne UFCalendar : workflow `51894318154`, **48 tests exécutés, 48 réussis**.
 - Vérification générale : workflow `51894318086`, succès. Vérification des fichiers/syntaxe, syntaxe des workflows, contrôles de migration Supabase et tests navigateur réussis (**8 tests navigateur**).
 - Un premier passage des tests UFCalendar avait révélé une assertion devenue obsolète après l'ajout des compteurs de discipline ; l'assertion a été corrigée et la suite complète finale est passée à 48/48.
