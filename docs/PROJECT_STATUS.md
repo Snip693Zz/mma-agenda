@@ -1714,3 +1714,36 @@ Les URL sont sous `example.invalid` ; aucun événement, combat, combattant ou i
 ### Critère de clôture
 
 Les contrôles CI doivent être terminés avec succès sur la tête finale de la PR #148. La revue finale et toute décision de fusion restent séparées de ces corrections.
+
+---
+
+## 49. Vérifié — fusion de la PR #148 et clôture du contrat commun d'observation (27 décembre 2026)
+
+### Référence GitHub et fusion
+
+- **Référence main après fusion :** `2a20712aa769c8f7fb6c91d4d53fabfeae63e143`.
+- **PR [#148](https://github.com/Snip693Zz/mma-agenda/pull/148) :** fusionnée par squash le 27 décembre 2026.
+- **Commit de fusion :** `2a20712aa769c8f7fb6c91d4d53fabfeae63e143`.
+- La PR a intégré le contrat commun d'observation v1 dans `docs/ARCHITECTURE_COMMUNE.md`, les sections de suivi 44 à 48 de ce fichier, onze fixtures synthétiques, quinze tests hors ligne et l'ajout de leur exécution dans `.github/workflows/verify.yml`.
+
+### Contrôles CI de la tête fusionnée
+
+- Le workflow de validation de PR **#621** (run ID `52027670858`) est terminé avec la conclusion **success** sur la tête de PR `f25635f2a7c9976e01832629048205526f1ce1a7`.
+- Le job `browser` et ses étapes se sont terminés avec succès : vérification des fichiers et de la syntaxe, syntaxe des workflows GitHub Actions, **30 tests** de contrôle des migrations Supabase, **15 tests** du contrat commun et tests navigateur.
+- Le contrôle #621 a été exécuté sur la tête de PR avant la fusion. Il ne doit pas être décrit comme un workflow post-fusion exécuté sur le commit `2a20712`. Aucun contrôle post-fusion distinct n'est établi par ce relevé.
+
+### Portée réelle et limites
+
+- Le contrat commun d'observation est désormais intégré à main, avec le statut **`1.0-draft`**.
+- Les onze fixtures sont synthétiques. Elles vérifient la représentation des cas prévus par le contrat, pas le comportement réel des fournisseurs.
+- Les tests ne démontrent ni l'existence de connecteurs génériques, ni le fonctionnement d'un résolveur multi-sources, ni la persistance Supabase, ni une publication secondaire.
+- Aucun collecteur de production, donnée Supabase, schéma, migration, secret ou variable n'a été modifié dans la PR #148. L'unique changement de workflow concerne la CI de vérification ; aucune automatisation de collecte ou de publication de production n'a été activée.
+- Aucun nouvel appel UFCalendar ni aucune collecte fournisseur réelle n'a été effectué pour cette validation.
+
+### Point de reprise
+
+- **Étape 1 — audit transversal en lecture seule : terminée.**
+- **Étape 2 — définition du contrat commun d'observation : terminée sur le plan documentaire et couverte par les tests synthétiques.** Le contrat reste un brouillon de conception tant qu'il n'a pas été confronté à des réponses réelles de fournisseurs et intégré à un système opérationnel.
+- **Étape 3 — concevoir le résolveur multi-sources : prochaine étape.** Cette phase doit rester une conception sans implémentation : règles de rapprochement des entités, résolution champ par champ, gestion des lignées de sources, contradictions, historique et cas ambigus.
+- Ne pas commencer l'implémentation, modifier Supabase, lancer une collecte réelle ou activer une publication dans le cadre de cette prochaine étape sans autorisation distincte.
+
