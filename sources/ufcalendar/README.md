@@ -2,7 +2,8 @@
 
 Pilote exploratoire, **non opérationnel en production**. Il lit l'API REST UFCalendar, convertit les événements vers le format
 commun de `collector/v2.py`, rapproche le résultat avec `refine()` (appelé sans modification) et écrit un rapport JSON.
-Aucune base de données n'est lue ou écrite, rien n'est publié, toutes les données restent **secondaires**.
+Aucune base de données n'est lue ou écrite, rien n'est publié, toutes les données restent **secondaires**. Les `new_candidate`
+sont des propositions calculées et visibles uniquement dans le rapport ; elles ne sont ni enregistrées ni publiées.
 
 ## Utilisation
 
@@ -23,7 +24,10 @@ Sans clé, le programme s'arrête avant tout appel réseau (code 3).
 
 ## Périmètre
 
-- Organisations retenues : `ufc` et `pfl`. `bkfc` et `rizin` sont hors périmètre du pilote ; `oktagon` et `ksw` restent en attente de qualification.
+- Organisations retenues dans cette première exécution : `ufc` et `pfl`. `bkfc` et `rizin` sont hors périmètre de ce pilote précis ; `oktagon` et `ksw` restent à qualifier. Cette liste n'est pas une exclusion définitive des autres organisations UFCalendar.
+- Les événements et combats peuvent porter des disciplines différentes. Le rapport conserve la discipline brute fournie et sa forme normalisée séparément pour l'événement et chaque combat.
+- Une discipline absente ou illisible reste `unknown` ; elle n'est jamais supposée MMA. Les combats d'autres disciplines restent dans le rapport mais ne sont pas comparés à la base historique MMA.
+- Pour UFC/PFL, un événement absent de la base peut apparaître comme `new_candidate` dans le rapport. Les événements déjà connus produisent un rapprochement ou un signal de divergence ; aucune valeur secondaire ne remplace automatiquement la donnée officielle.
 - Le rapport conserve `provider_event_id`, l'identifiant des combats (`provider_fight_id`) et des combattants, sans clé ni URL publique inventée.
 - Aucune section prelims/main n'est déduite : elle n'est reportée que si l'API la fournit.
 

@@ -10,11 +10,12 @@ Les sources secondaires doivent améliorer la couverture, détecter plus tôt le
 
 Règles impératives :
 - Les organisations multidisciplinaires peuvent être admises après vérification de leur identité, de leur couverture et de la fiabilité des données.
-- Distinguer la discipline de l'organisation, de l'événement et de chaque combat. Dans la première phase, seuls les événements et combats identifiés comme MMA peuvent alimenter la publication MMA.
+- Distinguer la discipline de l'organisation, de l'événement et de chaque combat. Dans la première phase, seuls les événements et combats identifiés comme MMA peuvent alimenter la publication MMA ; préparer toutefois l'architecture pour les autres disciplines UFCalendar, qui seront ajoutées progressivement après validation.
 - Une discipline inconnue ne doit jamais être supposée MMA. Conserver la valeur source, la valeur normalisée, la provenance et la fiabilité lorsque disponibles ; l'héritage automatique de discipline n'est pas validé.
 - En cas de doute sur l'identité, la discipline ou la provenance, classer l'entrée comme non résolue plutôt que de l'intégrer par approximation.
-- Pour UFC, PFL, ARES et Hexagone MMA, UFCalendar sert uniquement à observer les divergences : il ne remplace pas les sources officielles, ne complète pas leurs champs manquants et ne déclenche pas de publication concurrente.
-- Pour les organisations supplémentaires, UFCalendar peut être évalué comme source secondaire d'alimentation, sous réserve de validation et d'autorisation distincte.
+- Pour UFC et PFL, UFCalendar peut signaler les divergences sur les événements connus et faire apparaître un `new_candidate` lorsqu'un événement manque dans la base ; ce candidat reste uniquement dans le rapport, sans écriture ni publication. Les sources officielles restent prioritaires et ne sont jamais écrasées automatiquement.
+- Pour ARES et Hexagone MMA, conserver les sources officielles comme référence ; le pilote actuel ne les inclut pas artificiellement, faute de couverture UFCalendar établie dans son périmètre.
+- Les autres organisations et disciplines présentes dans UFCalendar seront ajoutées progressivement après qualification ; une discipline inconnue ne sera jamais assimilée au MMA.
 - Une API, un flux ICS ou une donnée structurée ne rend jamais une information officielle. La qualification secondaire est conservée champ par champ.
 - Le premier pilote UFCalendar reste en mode rapport uniquement : aucune écriture Supabase et aucune publication.
 
@@ -79,14 +80,14 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 - Les contrôles finaux sur la tête de PR sont réussis : 45 tests hors ligne ; workflow général avec contrôles de syntaxe, workflows, migrations et tests navigateur.
 - Ces tests utilisent des réponses simulées et ne constituent pas une validation des données réelles du fournisseur.
 - Le pilote est un outil de rapport REST en lecture seule. Aucune exécution réelle du pilote n'a été lancée dans la mission du 26 décembre ; aucune écriture Supabase ni publication n'est établie.
-- Pour UFC, PFL, ARES et Hexagone MMA, UFCalendar reste un signal secondaire de divergence uniquement. Pour les organisations supplémentaires, une éventuelle alimentation secondaire nécessitera une qualification distincte et une autorisation spécifique.
+- Pour UFC/PFL, le rapport peut contenir des candidats d'événements absents de la base, explicitement secondaires et non persistés, ainsi que des divergences sur les événements connus. Il ne remplace jamais les données officielles. Les autres organisations et disciplines seront ajoutées progressivement après qualification.
 - BKFC et RIZIN sont hors périmètre de ce pilote précis, pas exclus globalement du projet. OKTAGON et KSW restent à qualifier.
 
 **Suite**
 1. Faire relire le diff de la PR #139 avant toute fusion.
 2. Après autorisation spécifique, lancer une exécution réelle du rapport seul et examiner son artefact, sans écriture Supabase ni publication.
 3. Comparer ensuite API REST et ICS si cela apporte une valeur réelle, en respectant le budget d'appels.
-4. Ne pas élargir le pilote aux autres organisations sans qualification de la discipline et décision distincte.
+4. Préparer l'extension aux autres organisations et disciplines UFCalendar, en conservant la discipline propre de chaque combat ; ne pas activer leur alimentation/publication avant qualification et décision distincte.
 
 Documentation technique : https://www.ufcalendar.com/developers  
 OpenAPI : https://api.ufcalendar.com/openapi.json  
@@ -187,7 +188,7 @@ Ne pas choisir une API uniquement parce qu'elle est structurée. Ne pas addition
 1. Utiliser la documentation REST/OpenAPI et les structures de réponse vérifiées comme référence technique du pilote. L'analyse des conditions d'utilisation UFCalendar est hors périmètre selon la demande du propriétaire du 26 décembre 2026.
 2. Utiliser uniquement la clé obtenue par le propriétaire via le parcours normal du fournisseur ; ne jamais la transmettre dans une conversation, un rapport ou le dépôt.
 3. Comparer API et ICS en lecture seule, sans écriture Supabase ni publication.
-4. Distinguer deux échantillons : (a) UFC, PFL, ARES et Hexagone pour vérifier uniquement les divergences avec les sources officielles, sans utiliser UFCalendar comme valeur de remplacement ou de complément ; (b) organisations supplémentaires candidates pour évaluer une éventuelle alimentation secondaire. Qualifier la discipline au niveau événement/combat ; ne pas multiplier les requêtes et tenir compte du quota affiché.
+4. Pour UFC/PFL, examiner les divergences des événements connus et les candidats secondaires absents de la base ; ces candidats restent des éléments du rapport, sans écriture ni publication. Les sources officielles restent prioritaires et ne sont jamais remplacées automatiquement. Préparer ensuite l'extension aux autres organisations et disciplines UFCalendar, en qualifiant séparément la discipline de l'organisation, de l'événement et de chaque combat ; ne pas multiplier les requêtes et tenir compte du quota affiché.
 5. Extraire les champs disponibles et conserver les réponses brutes nécessaires au diagnostic, sans y inclure de secret.
 6. Mesurer couverture, fraîcheur, doublons, changements, annulations, cartes, combats, champs manquants et divergences.
 7. Produire un rapport avec limites, inconnues et recommandation. Toute intégration automatisée, écriture Supabase ou publication nécessite une autorisation distincte.

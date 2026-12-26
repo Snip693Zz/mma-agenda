@@ -36,10 +36,17 @@ class EventTests(OfflineCase):
             for item in items:
                 self.assertEqual(ad.event_observation(item), (None, reason), item)
 
+    def test_event_sport_is_preserved_and_not_assumed(self):
+        kickboxing = ad.event_observation(ev(811, sport='Kick Boxing'))[0]
+        unknown = ad.event_observation(ev(812, sport=None))[0]
+        self.assertEqual((kickboxing['provider_sport'], kickboxing['discipline'], kickboxing['discipline_status']), ('Kick Boxing', 'kick-boxing', 'identified'))
+        self.assertEqual((unknown['provider_sport'], unknown['discipline'], unknown['discipline_status']), (None, None, 'unknown'))
+
     def test_event_fields_and_provenance(self):
         obs = ad.event_observation(ev(812, title='Fight Night: A vs B', venue={'name': 'Arena', 'city': 'Paris'}, updated_at='x'))[0]
         self.assertEqual((obs['title'], obs['provider_title'], obs['title_org_prefixed']), ('UFC Fight Night: A vs B', 'Fight Night: A vs B', True))
         self.assertEqual((obs['source_kind'], obs['method'], obs['provider'], obs['place']), ('secondary', 'ufcalendar_rest', 'ufcalendar', 'Arena, Paris'))
+        self.assertEqual((obs['provider_sport'], obs['discipline'], obs['discipline_status']), ('mma', 'mma', 'identified'))
         self.assertEqual((obs['provider_event_id'], obs['provider_slug'], obs['provider_org']), (812, 'evt-812', 'ufc'))
         self.assertEqual(obs['source_url'], 'https://api.ufcalendar.com/v1/events/812')
         self.assertNotIn('event_url', obs)
@@ -109,6 +116,18 @@ class CardTests(OfflineCase):
         self.assertEqual([u['reason'] for u in parsed['unresolved']], ['incomplete_bout', 'malformed_fight'])
         self.assertEqual(parsed['bouts'][0]['fighters'][0]['id'], '9')
         self.assertEqual((parsed['bouts'][0]['order'], parsed['bouts'][0]['sport'], parsed['bouts'][0]['status']), (1, 'mma', 'confirmed'))
+
+    def test_mixed_disciplines_and_unknown_fights_are_preserved(self):
+        parsed = ad.parse_card(card(bout(1, 'MMA A', 'MMA B'),
+                                    bout(2, 'Kick A', 'Kick B', sport='kickboxing'),
+                                    bout(3, 'Unknown A', 'Unknown B', sport=None)))
+        self.assertEqual([b['discipline'] for b in parsed['bouts']], ['mma', 'kickboxing', None])
+        self.assertEqual(parsed['discipline_counts'], {'mma': 1, 'kickboxing': 1, 'unknown': 1})
+        self.assertEqual(parsed['discipline_unresolved'], [{'reason': 'missing_or_invalid_sport', 'index': 2, 'provider_fight_id': '3'}])
+        base = {'cards': [{'fights': [['MMA A', 'MMA B']]}]}
+        comparison = ad.compare_card(parsed['bouts'], base, fold)
+        self.assertTrue(comparison['comparable'])
+        self.assertEqual((comparison['provider_bouts_mma'], comparison['provider_bouts_non_mma'], comparison['provider_bouts_unknown_discipline']), (1, 1, 1))
 
     def test_missing_card_is_reported(self):
         self.assertEqual(ad.parse_card({'data': {'id': 1}})['unresolved'], [{'reason': 'card_absent'}])

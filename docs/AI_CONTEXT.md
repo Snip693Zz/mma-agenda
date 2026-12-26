@@ -14,12 +14,12 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 6. **Tous les autres champs sont facultatifs pour l'affichage initial de l'événement.** L'absence du lieu, de la salle, d'un horaire, d'une carte, d'un combat, d'un combattant, d'un palmarès ou d'une statistique ne bloque pas à elle seule l'affichage, dès lors que le titre et la date sont exploitables.
 7. **Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.** Ne jamais inventer une donnée, une année, un horaire, un combat ou un palmarès. Une incertitude de contenu ne bloque pas à elle seule les informations publiables, mais elle ne permet jamais de contourner le prérequis titre + date pour un événement du calendrier.
 8. Cette condition titre + date concerne l'affichage des événements dans le calendrier ; elle ne définit pas les critères de visibilité propres aux fiches de combattants ou aux autres entités. Cette règle décrit le comportement cible et ne prouve pas qu'il est déjà entièrement implémenté dans le code ou Supabase.
-9. Cette règle ne rend pas admissible une source qui ne l'est pas, ne modifie pas les conditions d'utilisation ou les limites propres à une source (notamment le pilote UFCalendar en mode rapport uniquement) et ne constitue aucune autorisation de modifier le code, les workflows ou Supabase.
+9. Cette règle ne rend pas admissible une source qui ne l'est pas, ne modifie pas les limites propres à une source (notamment le pilote UFCalendar en mode rapport uniquement) et ne constitue aucune autorisation de modifier le code, les workflows ou Supabase.
 
 ---
 
 
-Dernière révision : 24 décembre 2026 (disciplines distinctes, admission possible des organisations multidisciplinaires et rôle différencié d'UFCalendar).
+Dernière révision : 26 décembre 2026 (préparation multidisciplinaire et propositions UFCalendar report-only pour UFC/PFL).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -54,27 +54,29 @@ Les automatisations existantes continuent uniquement dans leur périmètre déj�
 
 La cible couvre les organisations suivies par le projet — UFC, PFL, ARES et Hexagone — et doit s’étendre aux sources supplémentaires retenues par le projet. Les écarts de couverture doivent être explicitement suivis dans `PROJECT_STATUS.md` et la feuille de route.
 
-## 3.1. Périmètre des organisations, disciplines et priorités de sources — décisions des 21 et 24 décembre 2026
+## 3.1. Périmètre des organisations, disciplines et priorités de sources — décisions des 21, 24 et 26 décembre 2026
 
 **Décision du propriétaire du 24 décembre 2026 — organisations multidisciplinaires**
 
 - Une organisation n'est pas exclue au seul motif qu'elle organise plusieurs disciplines de sports de combat. Les organisations multidisciplinaires peuvent être admises après vérification de leur identité, de leur couverture et de la fiabilité des données.
 - Dans la première phase, seuls les événements et combats dont la discipline MMA est identifiée de manière suffisamment fiable peuvent alimenter la publication MMA. Les autres disciplines ne doivent jamais être présentées comme du MMA.
+- Décision complémentaire du propriétaire du 26 décembre 2026 : la cible est d'ajouter progressivement les autres disciplines présentes dans les organisations couvertes par UFCalendar. Préparer dès maintenant une structure générique multidisciplinaire, puis activer ces disciplines après validation du pilote ; cette évolution future ne vaut pas autorisation de publication immédiate.
 - Distinguer trois dimensions : discipline de l'organisation, discipline de l'événement et discipline de chaque combat. Elles ne sont pas interchangeables et doivent être qualifiées séparément.
 - Conserver, lorsque disponibles, la valeur de discipline fournie par la source, la valeur normalisée, la provenance, la fiabilité et l'incertitude. Une valeur inconnue reste inconnue : ne jamais la convertir implicitement en MMA.
 - L'héritage automatique de la discipline de l'organisation ou de l'événement vers un combat n'est pas une règle validée. Ne pas l'activer sans décision explicite et sémantique traçable.
 - La règle générale d'affichage « titre exploitable + date exploitable » reste applicable aux événements du calendrier. La question de savoir si un événement mixte doit déjà contenir au moins un combat MMA identifié pour être affiché reste ouverte ; ne pas ajouter ce critère comme règle générale.
 - L'identité de l'organisation, la preuve de l'événement, la discipline et la provenance doivent être vérifiées. En cas d'ambiguïté persistante, conserver l'incertitude et ne pas publier comme MMA une donnée non qualifiée.
 
-**Règle particulière UFCalendar pour les quatre organisations historiques**
+**Règle particulière UFCalendar et sources officielles**
 
-- UFC, PFL, ARES et Hexagone MMA conservent leurs collectes et sources officielles. UFCalendar ne doit pas les remplacer, dégrader ou compléter en valeur concurrente.
-- Pour ces quatre organisations, UFCalendar sert uniquement de source secondaire de comparaison et de signalement des divergences. Ses observations ne doivent pas devenir les valeurs retenues, compléter un champ officiel manquant ni déclencher une publication concurrente.
-- Pour les organisations supplémentaires, UFCalendar peut être évalué comme source secondaire d'alimentation, sous réserve de la discipline identifiée, de la provenance, de la fiabilité, de la couverture et d'une autorisation distincte pour toute intégration ou publication.
+- UFC, PFL, ARES et Hexagone MMA conservent leurs collectes et sources officielles. UFCalendar ne doit pas remplacer, dégrader ni écraser automatiquement une valeur issue d'une source officielle pertinente.
+- Pour UFC et PFL, le pilote peut signaler les divergences sur les événements déjà connus et produire un `new_candidate` lorsqu'un événement UFCalendar est absent de la base de référence. Ce candidat est uniquement calculé dans le rapport : aucune proposition n'est enregistrée, aucune donnée officielle n'est remplacée et aucune publication n'est déclenchée.
+- Pour ARES et Hexagone MMA, conserver les sources officielles comme référence ; toute utilisation d'UFCalendar dépendra de la couverture réellement démontrée et d'une décision spécifique. Ces organisations ne sont pas artificiellement ajoutées au périmètre API actuel.
+- Pour les organisations supplémentaires, UFCalendar pourra servir de source secondaire d'alimentation après qualification de l'organisation, de la discipline de l'événement et de chaque combat, de la provenance et de la fiabilité. L'extension du périmètre et toute activation de l'écriture/publication nécessitent des décisions distinctes.
 
 **Deux chantiers prioritaires validés le 21 décembre 2026**
 
-1. **Intégration de sources secondaires supplémentaires** : UFCalendar (premier pilote secondaire, avec comparaison de l’API et du flux ICS, en mode rapport uniquement), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, Fight Forensics ultérieurement sous réserve de l'attribution visible, et Cito comme piste non validée. Pour UFC, PFL, ARES et Hexagone, les observations UFCalendar restent limitées au contrôle des divergences décrit ci-dessus.
+1. **Intégration de sources secondaires supplémentaires** : UFCalendar (premier pilote secondaire, avec API REST en mode rapport uniquement), puis Next Fight (ICS), l'API WordPress BoxeMag après vérification, Fight Forensics ultérieurement sous réserve de l'attribution visible, et Cito comme piste non validée. Pour UFC/PFL, le rapport peut aussi faire ressortir des événements absents de la base comme candidats secondaires non persistés.
 2. **Simplification des collectes officielles** : étudier un flux JSON CloudFront UFC, l'appel AJAX PFL sans navigateur, les pages ARES par compétition et l'API WordPress Hexagone MMA. Une méthode candidate doit être comparée au collecteur existant et testée avant tout remplacement.
 
 **Règle permanente — meilleure méthode de collecte**
@@ -87,7 +89,7 @@ Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOUR
 
 **Limites de mise en œuvre**
 
-- Le pilote UFCalendar actuellement développé dans la PR #139 est limité au mode rapport : observations et divergences documentées, sans écriture Supabase ni publication. La PR est ouverte et non fusionnée à la date de la présente mise à jour ; voir PROJECT_STATUS.md.
+- Le pilote UFCalendar actuellement développé dans la PR #139 est limité au mode rapport : observations, divergences et candidats d'événements UFC/PFL documentés, sans écriture Supabase ni publication. La PR est ouverte et non fusionnée à la date de la présente mise à jour ; voir PROJECT_STATUS.md.
 - Cette limite de pilote ne modifie pas la politique générale de publication progressive des sources secondaires déjà définie en section 4. Elle ne constitue pas une interdiction globale de publication des données secondaires.
 - Aucune méthode candidate ne remplace un collecteur existant avant comparaison de couverture, tests de non-régression et autorisation explicite.
 - Aucun service payant, abonnement, API payante ou crédit supplémentaire ne doit être introduit sans décision expresse du propriétaire.

@@ -45,6 +45,8 @@ class FlowTests(RunCase):
         self.assertEqual(set(groups), {'UFC', 'PFL'})
         self.assertEqual((groups['UFC']['proposal'], groups['UFC']['existing_ids'], groups['UFC']['provider_event_ids']), ('existing_review_only', ['ufc-320'], ['812']))
         self.assertEqual(groups['PFL']['proposal'], 'new_candidate')
+        self.assertEqual(groups['PFL']['proposal_scope'], 'report_only_secondary_candidate')
+        self.assertEqual(groups['UFC']['provider_event_disciplines'], ['mma'])
         self.assertEqual(groups['UFC']['observations'][0]['provider_event_id'], 812)
         self.assertEqual(groups['UFC']['ufcalendar_changes'][0]['count'], 3)
         comparison = report['ufcalendar']['cards']['812']['comparison']
@@ -52,11 +54,26 @@ class FlowTests(RunCase):
         self.assertEqual((report['database_writes'], report['automatic_publication'], report['source_kind'], report['pilot']), (False, False, 'secondary', 'ufcalendar_rest'))
         self.assertEqual({o['source_kind'] for g in report['events'] for o in g['observations']}, {'secondary'})
         self.assertNotIn('BKFC', json.dumps(report))
+        self.assertTrue(report['ufcalendar']['discipline_policy']['unknown_never_inferred_as_mma'])
         self.assertEqual(report['bout_observations'], [])
         self.assertEqual(report['ufcalendar']['organizations_seen']['bkfc'], 1)
 
-    def test_cap_of_four_with_many_targets_and_more_pages(self):
-        ids = [810, 811, 812, 813, 814]
+    def test_new_ufc_event_is_a_report_only_candidate(self):
+        new_event = ev(814, title='UFC Fight Night New', sport='kickboxing')
+        code, report, opener, _, _ = self.run_main(
+            [Resp(page([])), Resp(page([new_event])), Resp(card(bout(1, 'A', 'B', sport='kickboxing'), bout(2, 'C', 'D', sport=None)))],
+            baseline={'events': []})
+        self.assertEqual(code, 0)
+        group = report['events'][0]
+        self.assertEqual(group['proposal'], 'new_candidate')
+        self.assertEqual(group['proposal_scope'], 'report_only_secondary_candidate')
+        self.assertEqual(group['provider_event_disciplines'], ['kickboxing'])
+        self.assertEqual((report['database_writes'], report['automatic_publication']), (False, False))
+        self.assertEqual(paths(opener), ['/v1/changes', '/v1/events', '/v1/events/814'])
+        self.assertEqual(report['ufcalendar']['cards']['814']['discipline_counts'], {'kickboxing': 1, 'unknown': 1})
+        self.assertEqual(len(report['ufcalendar']['discipline_unresolved']), 1)
+
+    def test_cap_of_four_with_many_targets_and_more_pages(self):        ids = [810, 811, 812, 813, 814]
         changes = page([ch(i, 'fight-added', e, at='2026-12-2%dT10:00:00Z' % (e - 810)) for i, e in enumerate(ids)], more=True, cursor='c1')
         events = page([ev(e, title='UFC %d' % (330 + e - 810), starts='2027-02-0%dT03:00:00Z' % (e - 809)) for e in ids], more=True, cursor='e1')
         code, report, opener, _, _ = self.run_main([Resp(changes), Resp(events), Resp(card(bout(1, 'A', 'B'))), Resp(card(bout(2, 'C', 'D')))])

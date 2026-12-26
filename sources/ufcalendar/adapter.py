@@ -27,6 +27,13 @@ def ident(value):
     return str(value).strip() or None
 
 
+def normalize_discipline(value):
+    '''Normalise la forme du libellé sans déduire une discipline absente.'''
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return re.sub(r'[^a-z0-9]+', '-', value.strip().lower()).strip('-') or None
+
+
 def parse_instant(value):
     if not isinstance(value, str):
         return None
@@ -72,8 +79,12 @@ def event_observation(event):
         return None, 'missing_or_invalid_timezone'
     org = ADMISSIBLE[str(event['org']).strip().lower()]
     shown = title if re.search(r'(?<![A-Za-z0-9])' + org + r'(?![A-Za-z0-9])', title, re.I) else org + ' ' + title
+    provider_sport = event.get('sport') if isinstance(event.get('sport'), str) else None
+    discipline = normalize_discipline(provider_sport)
     return {
         'org': org, 'title': shown, 'date': date, 'place': _place(event),
+        'discipline': discipline, 'discipline_status': 'identified' if discipline else 'unknown',
+        'discipline_source': 'event.sport' if discipline else None, 'provider_sport': provider_sport,
         'source_url': '%s/v1/events/%s' % (API, ident(pid)), 'source_kind': 'secondary', 'method': 'ufcalendar_rest',
         'raw_date': event['starts_at'], 'start_at_utc': instant.astimezone(dt.timezone.utc).isoformat(),
         'provider': 'ufcalendar', 'provider_event_id': pid, 'provider_slug': event.get('slug'),
@@ -230,7 +241,7 @@ def parse_card(payload, merges=None):
     merges = merges or {}
     data = payload.get('data') if isinstance(payload.get('data'), dict) else {}
     rows = data.get('card')
-    card = {'bouts': [], 'unresolved': [], 'duplicates_after_merge': []}
+    card = {'bouts': [], 'unresolved': [], 'duplicates_after_merge': [], 'discipline_unresolved': [], 'discipline_counts': {}}
     if not isinstance(rows, list):
         card['unresolved'].append({'reason': 'card_absent'})
         return card
@@ -252,25 +263,42 @@ def parse_card(payload, merges=None):
         for fighter in (a, b):
             if fighter.get('id'):
                 fighter['canonical_id'] = _resolve_merge(fighter['id'], merges)
+        provider_sport = row.get('sport') if isinstance(row.get('sport'), str) else None
+        discipline = normalize_discipline(provider_sport)
+        if not discipline:
+            card['discipline_unresolved'].append({'reason': 'missing_or_invalid_sport', 'index': index, 'provider_fight_id': fid})
         ordering = row.get('ordering')
         if isinstance(ordering, bool) or not isinstance(ordering, int):
             ordering = None
         section = row.get('card_section') if isinstance(row.get('card_section'), str) else None
         status = row.get('status')
         card['bouts'].append({'provider_fight_id': fid, 'order': ordering, 'section': section,
-            'status': status, 'sport': row.get('sport'),
+            'status': status, 'sport': row.get('sport'), 'provider_sport': provider_sport,
+            'discipline': discipline, 'discipline_status': 'identified' if discipline else 'unknown',
             'is_main': row.get('is_main') if isinstance(row.get('is_main'), bool) else None,
             'weight_class': row.get('weight_class'), 'scheduled_rounds': row.get('scheduled_rounds'),
             'active': status != 'cancelled', 'fighters': [a, b]})
+    for bout in card['bouts']:
+        key = bout.get('discipline') or 'unknown'
+        card['discipline_counts'][key] = card['discipline_counts'].get(key, 0) + 1
     return card
 
 
 def compare_card(bouts, baseline_event, folded):
+    # La base historique du pilote est MMA : les autres disciplines et les combats
+    # sans discipline identifiée restent dans le rapport mais ne sont pas comparés à cette base.
+    mma_bouts = [b for b in bouts if b.get('discipline') == 'mma']
+    non_mma_count = sum(1 for b in bouts if b.get('discipline') not in (None, 'mma'))
+    unknown_count = sum(1 for b in bouts if not b.get('discipline'))
+    counts = {'provider_bouts_non_mma': non_mma_count, 'provider_bouts_unknown_discipline': unknown_count}
+    if not mma_bouts:
+        return {'comparable': False, 'reason': 'no_identified_mma_bouts', **counts}
     cards = (baseline_event or {}).get('cards') or []
     old = {frozenset(folded(n) for n in pair) for c in cards for pair in (c.get('fights') or []) if isinstance(pair, (list, tuple)) and len(pair) == 2}
     if not old:
-        return {'comparable': False, 'reason': 'baseline_without_card'}
-    new = {frozenset(folded(f['name']) for f in b['fighters'] if f['name']): b for b in bouts if all(f['name'] for f in b['fighters'])}
-    return {'comparable': True, 'provider_bouts': len(bouts), 'baseline_bouts': len(old), 'common': len(old & set(new)),
+        return {'comparable': False, 'reason': 'baseline_without_card', **counts}
+    new = {frozenset(folded(f['name']) for f in b['fighters'] if f['name']): b for b in mma_bouts if all(f['name'] for f in b['fighters'])}
+    return {'comparable': True, 'provider_bouts': len(mma_bouts), 'provider_bouts_mma': len(mma_bouts), **counts,
+            'baseline_bouts': len(old), 'common': len(old & set(new)),
             'only_provider': sorted(' vs '.join(f['name'] for f in new[k]['fighters']) for k in set(new) - old),
-            'only_baseline': sorted(' vs '.join(sorted(k)) for k in old - set(new)), 'unnamed_provider_bouts': len(bouts) - len(new)}
+            'only_baseline': sorted(' vs '.join(sorted(k)) for k in old - set(new)), 'unnamed_provider_bouts': len(mma_bouts) - len(new)}

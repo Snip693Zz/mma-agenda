@@ -2,8 +2,10 @@
 from . import adapter
 
 NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar ; aucune écriture Supabase, aucune publication, '
-          'aucune valeur retenue automatiquement. Les formes de réponse de /v1/changes et de la carte détaillée sont inférées '
-          'et restent à valider sur une réponse réelle.')
+          'aucune valeur retenue automatiquement. Un new_candidate est uniquement une proposition calculée dans ce rapport, '
+          'y compris pour UFC/PFL, et ne crée ni ne modifie une donnée persistée. La discipline est conservée séparément au '
+          'niveau événement et combat ; les disciplines non-MMA et inconnues ne sont pas comparées à la base historique MMA. '
+          'Les réponses réelles du fournisseur restent à valider par le pilote.')
 
 
 def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, cards, state, baseline, today, since, calls, call_cap):
@@ -18,8 +20,10 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         ids = sorted({str(o['provider_event_id']) for o in group['observations'] if 'provider_event_id' in o})
         group['provider_event_ids'] = ids
         group['provider_statuses'] = sorted({str(o.get('provider_status')) for o in group['observations']})
+        group['provider_event_disciplines'] = sorted({o.get('discipline') or 'unknown' for o in group['observations']})
         group['ufcalendar_changes'] = [changes[i] for i in ids if i in changes]
         if group['proposal'] == 'new_candidate':
+            group['proposal_scope'] = 'report_only_secondary_candidate'
             same_title = [b['id'] for b in baseline if b.get('org') == group['org'] and folded(b.get('title')) == folded(group['display_title']) and b.get('date') != group['date']]
             if same_title:
                 group['possible_reschedule_of'] = same_title
@@ -35,7 +39,10 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'errors': state['errors'], 'truncated': state['truncated'], 'cards_not_fetched': state['not_fetched'],
         'organizations_seen': orgs, 'events_rejected': rejected, 'duplicate_events_dropped': duplicates,
         'changes_skipped': skipped_changes, 'fighter_merges': merges, 'status_conflicts': [],
+        'discipline_policy': {'event_and_fight_separate': True, 'unknown_never_inferred_as_mma': True,
+                              'mma_baseline_comparison_only': True, 'other_disciplines_preserved_in_report': True},
         'cards': {i: {**c, 'comparison': comparisons.get(i)} for i, c in cards.items()},
         'unresolved': [u for c in cards.values() for u in c['unresolved']],
+        'discipline_unresolved': [u for c in cards.values() for u in c.get('discipline_unresolved', [])],
     }
     return report
