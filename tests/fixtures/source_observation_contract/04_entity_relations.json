@@ -1,0 +1,161 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "04_entity_relations",
+  "scenario": "Une source signale le remplacement d'un adversaire dans un combat et une redirection d'identité combattant. Les relations sont conservées sans fusion automatique des identités locales.",
+  "collections": [
+    {
+      "collection_id": "collection-relations-001",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "fight",
+          "fighter"
+        ],
+        "fields_requested": [
+          "fight.participants",
+          "fighter.identity_redirect"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.participants": "returned"
+        },
+        "fighter": {
+          "fighter.identity_redirect": "returned"
+        }
+      },
+      "started_at": "2026-12-26T17:00:00Z",
+      "finished_at": "2026-12-26T17:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 2,
+        "parsed": 2,
+        "retained": 2,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "obs-301",
+      "observation_kind": "entity_relation",
+      "source_record_id": "change-opponent-77",
+      "collection_id": "collection-relations-001",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-700",
+      "parent_external_ids": {
+        "event": "event-700"
+      },
+      "local_entity_id": "local-fight-700",
+      "local_entity_resolution": "resolved_by_stable_external_id",
+      "field_path": "fight.participants",
+      "source_field_path": "changes.after.participants",
+      "value": {
+        "raw": {
+          "before": [
+            "fighter-10",
+            "fighter-20"
+          ],
+          "after": [
+            "fighter-10",
+            "fighter-30"
+          ]
+        },
+        "normalized": {
+          "before": [
+            "fighter-10",
+            "fighter-20"
+          ],
+          "after": [
+            "fighter-10",
+            "fighter-30"
+          ]
+        },
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T17:00:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/changes/change-opponent-77",
+        "locator": "after.participants"
+      }
+    },
+    {
+      "observation_id": "obs-302",
+      "observation_kind": "entity_relation",
+      "source_record_id": "change-fighter-merge-12",
+      "collection_id": "collection-relations-001",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "entity_type": "fighter",
+      "external_id": "fighter-20",
+      "parent_external_ids": {},
+      "local_entity_id": "local-fighter-20",
+      "local_entity_resolution": "resolved_by_stable_external_id",
+      "field_path": "fighter.identity_redirect",
+      "source_field_path": "changes.after.identity_redirect",
+      "value": {
+        "raw": {
+          "merged_from_id": "fighter-20",
+          "merged_into_id": "fighter-30"
+        },
+        "normalized": {
+          "source_external_id": "fighter-20",
+          "target_external_id": "fighter-30"
+        },
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T17:00:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/changes/change-fighter-merge-12",
+        "locator": "after.identity_redirect"
+      }
+    }
+  ],
+  "expected_resolution": {
+    "fight": {
+      "same_external_id": "fight-700",
+      "participants_before": [
+        "fighter-10",
+        "fighter-20"
+      ],
+      "participants_after": [
+        "fighter-10",
+        "fighter-30"
+      ],
+      "new_fight_created": false
+    },
+    "fighter_identity": {
+      "source_external_id": "fighter-20",
+      "target_external_id": "fighter-30",
+      "relation_recorded": true,
+      "local_identity_merged": false,
+      "automatic_local_mutation": false
+    }
+  },
+  "fixture_notes": [
+    "source_record_id identifie le changement fournisseur ; il ne remplace pas l'identifiant du combat ou du combattant.",
+    "Le remplacement d'adversaire reste une modification du combat si l'identifiant externe stable le confirme.",
+    "La redirection source ne suffit pas à fusionner deux identités locales."
+  ]
+}
