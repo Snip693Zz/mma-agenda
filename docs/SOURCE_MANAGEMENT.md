@@ -498,3 +498,42 @@ Cette section actualise les décisions de portée et de publication. Les section
 7. Non-régression obligatoire des pipelines officiels, du site et de l'export de secours.
 
 Aucune migration, écriture de production, modification de connecteur ou activation de publication n'est réalisée par cette actualisation documentaire. La prochaine étape est un audit en lecture seule du raccordement commun et du schéma Supabase, puis une proposition de première évolution testable et réversible.
+
+## 18. Décisions complémentaires — disciplines et provenance UFCalendar (26 décembre 2026)
+
+Cette section complète la section 17. Elle prévaut sur les formulations historiques incompatibles, notamment les anciennes règles d'héritage non activé de la section 16.5. La section 16.5 reste un historique de la décision antérieure, pas la règle actuelle.
+
+### 18.1 Classification et affichage
+
+- **[Décision du propriétaire]** UFC, PFL, ARES et Hexagone MMA sont classées exclusivement MMA, mais uniquement pour leurs données issues de sources officielles. Cette classification permet de qualifier leurs événements et combats officiels comme MMA.
+- **[Décision du propriétaire]** Si une source officielle indique explicitement une autre discipline pour un combat de ces organisations, conserver et signaler la contradiction ; ne pas la masquer par la classification générale.
+- **[Décision du propriétaire]** Les données secondaires de ces quatre organisations ne bénéficient pas automatiquement de cette exception. Elles doivent être qualifiées selon leurs propres observations.
+- **[Décision du propriétaire]** Les organisations multidisciplinaires restent admissibles. Pour le calendrier public, titre exploitable + date exploitable sont les seuls prérequis de contenu de l'événement. Ne pas exiger en plus qu'un combat MMA soit déjà identifié. La discipline doit en revanche être qualifiée au niveau du combat avant de l'inclure comme MMA.
+- **[Décision du propriétaire]** UFCalendar est une source secondaire complémentaire : elle peut renseigner un champ officiel absent ou inexploitable sans remplacer une valeur officielle pertinente et actuelle du même champ.
+
+### 18.2 Garde-fou de complémentarité
+
+Avant de considérer un champ comme absent de la source officielle, vérifier que la collecte officielle pertinente a effectivement été tentée et que son résultat est suffisamment complet pour ce champ. Une collecte en échec, partielle ou hors couverture ne prouve pas l'absence de donnée officielle. Cette précaution évite qu'une panne de collecte soit interprétée comme une autorisation de remplacer une valeur officielle.
+
+### 18.3 Discipline UFCalendar : valeur et origine sur deux axes
+
+**Éléments documentaires rapportés par l'investigation du 26 décembre :**
+- Pour `GET /v1/fights/{id}`, la documentation consultée décrit `sport` comme « bout override, else the org sport » : la valeur effective est celle du combat si elle existe, sinon celle de l'organisation.
+- Aucun champ distinct indiquant l'origine explicite ou héritée n'a été trouvé dans les extraits consultés.
+- L'ancienne spécification OpenAPI consultée était en version 1.0.0 et ne permet pas de conclure sur l'exhaustivité de la spécification actuelle. Aucun appel authentifié ni aucune réponse réelle n'ont été utilisés pour cette investigation.
+- Le code de l'adaptateur actuel lit `row.get('sport')` et attribue `fight.sport` comme source de discipline. Cette étiquette peut laisser croire à tort que la valeur est propre au combat.
+
+**Règle cible :**
+- Séparer la valeur normalisée (`MMA`, `NON_MMA`, `UNKNOWN`) de l'origine (`EXPLICIT_FIGHT_SPORT`, `INHERITED_ORGANIZATION_SPORT`, `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`, `NONE`).
+- Pour UFCalendar, lorsque le sport du combat est égal à celui de l'organisation, l'origine reste `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`.
+- Une différence entre les deux valeurs peut établir une origine explicite seulement si le sport de l'organisation a été observé au même moment et dans le même contexte. Sans cette comparaison fiable, conserver l'origine indéterminée.
+- Désigner le champ par son emplacement fournisseur (`bout.sport`), pas comme preuve d'origine (`fight.sport`).
+- Conserver valeur brute, valeur normalisée, emplacement, sport d'organisation observé, provenance, fiabilité, règle documentaire et incertitude.
+- Une valeur effective `MMA` peut être utilisée comme indication « secondaire à confirmer ». Elle n'est jamais officielle. Une valeur non-MMA reste non-MMA, qu'elle soit explicite ou héritée.
+- Ne pas émettre `INHERITED_ORGANIZATION_SPORT` pour UFCalendar sans preuve directe. Ne pas extrapoler la sémantique du champ combat à `event.sport`.
+- Deux endpoints ou deux champs UFCalendar ne constituent pas deux sources indépendantes et ne suffisent pas à obtenir le niveau « confirmé ».
+
+### 18.4 Conséquence pour l'intégration
+
+Le pilote UFCalendar reste en mode rapport seul et limité actuellement à UFC/PFL. La décision de complémentarité et les règles de discipline définissent le comportement cible ; elles ne rendent pas le connecteur générique, la persistance, la publication ou la couverture ARES/Hexagone opérationnels. Les changements de code et de schéma feront l'objet d'une mission distincte avec tests hors ligne et autorisation explicite.
+
