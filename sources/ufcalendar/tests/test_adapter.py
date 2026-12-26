@@ -146,3 +146,15 @@ class CardTests(OfflineCase):
         self.assertEqual((result['common'], result['only_provider'], len(result['only_baseline'])), (1, ['New One vs Other'], 1))
         self.assertEqual(ad.compare_card(bouts, {'cards': []}, fold), {'comparable': False, 'reason': 'baseline_without_card', 'provider_bouts_non_mma': 0, 'provider_bouts_unknown_discipline': 0})
         self.assertEqual(ad.compare_card(bouts, None, fold)['comparable'], False)
+
+    def test_cancelled_bouts_are_excluded_from_active_card_comparison(self):
+        parsed = ad.parse_card(card(bout(1, 'Active A', 'Active B'),
+                                    bout(2, 'Cancelled A', 'Cancelled B', status='cancelled')))
+        base = {'cards': [{'fights': [['Active A', 'Active B'], ['Cancelled A', 'Cancelled B']]}]}
+        result = ad.compare_card(parsed['bouts'], base, fold)
+        self.assertEqual(result['provider_bouts_mma'], 1)
+        self.assertEqual(result['common'], 1)
+        self.assertEqual(result['only_provider'], [])
+        self.assertEqual(result['only_baseline'], ['cancelled a vs cancelled b'])
+        cancelled_only = ad.compare_card(parsed['bouts'][1:], base, fold)
+        self.assertEqual((cancelled_only['comparable'], cancelled_only['reason']), (False, 'no_identified_mma_bouts'))
