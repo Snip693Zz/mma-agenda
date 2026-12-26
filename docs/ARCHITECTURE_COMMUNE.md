@@ -300,7 +300,7 @@ Chaque exécution de connecteur produit un relevé de collecte comprenant au min
 - `source_kind` : `official` ou `secondary`, déterminé pour le périmètre pertinent ; le fait qu'une API soit structurée ne la rend pas officielle.
 - `connector_version` : version du connecteur qui a produit le relevé.
 - `scope` : organisations, types d'entités, champs demandés, période, filtres et périmètre effectivement demandés.
-- `field_coverage` : état de couverture des champs par type d'entité et périmètre : `returned`, `explicitly_absent`, `not_provided`, `not_requested`, `unreadable` ou `unknown`, avec la preuve ou la limite correspondante. Ce relevé est indispensable pour distinguer un champ réellement absent d'un champ non demandé ou non couvert.
+- `field_coverage` : état de couverture des champs par type d'entité et périmètre : `returned`, `not_provided`, `unsupported`, `not_requested`, `unreadable` ou `unknown`, avec la preuve ou la limite correspondante. `not_provided` signifie que le champ n'apparaît pas dans l'objet retourné ; `unsupported` que la source ne l'expose pas dans le périmètre documenté ; `not_requested` qu'il n'a pas été demandé. Ce relevé est indispensable pour distinguer un champ absent d'un champ non demandé ou non couvert.
 - `started_at` et `finished_at` : horodatages UTC de l'exécution.
 - `status` : `success`, `partial` ou `failed`.
 - `coverage` : `complete`, `partial` ou `unknown`, avec une explication de ce que la source a réellement couvert.
@@ -446,6 +446,7 @@ Exemple illustratif, non extrait d'une réponse réelle et non destiné à figer
     }
   },
   "field": {
+    "source_kind": "secondary",
     "field_path": "fight.discipline",
     "source_field_path": "bout.sport",
     "value": {
