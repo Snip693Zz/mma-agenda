@@ -29,6 +29,8 @@ jobs:
         uses: reviewdog/action-actionlint@v1
       - name: Tests des contrôles de migration Supabase
         run: python -m unittest discover -s tests -p 'test_supabase_migration_history.py' -v
+      - name: Tests du contrat commun d'observation des sources
+        run: python -m unittest discover -s tests -p 'test_source_observation_contract.py' -v
       - name: Tests navigateur
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.56.1
