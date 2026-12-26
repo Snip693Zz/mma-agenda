@@ -1,3 +1,34 @@
+## 35. Vérifié — finalisation technique du pilote UFCalendar et contrôles CI (26 décembre 2026)
+
+**Point de reprise vérifié sur GitHub le 26 décembre 2026.** Cette section décrit l'état de la PR #139 sur sa branche ; elle ne décrit pas une intégration dans `main`.
+
+- `main` au moment de la vérification : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte et non fusionnée ; branche `feat/ufcalendar-report-pilot-20261223`, tête `2671a4f5a83ac74518e037acb0dc169fe26d8ae6`.
+- La branche est synchronisée avec `main` : comparaison GitHub `ahead_by=7`, `behind_by=0`. La PR présente 13 fichiers modifiés.
+- Sur cette tête précise, les deux workflows de PR sont terminés avec succès :
+  - `Tests hors ligne du pilote UFCalendar` : succès, **45 tests exécutés, 45 réussis**.
+  - `Vérifier l'agenda` : succès ; les étapes de vérification des fichiers/syntaxe, des workflows GitHub Actions, des contrôles de migration Supabase et les tests navigateur sont réussies.
+- Les erreurs des exécutions intermédiaires précédentes ont été corrigées. Les conclusions ci-dessus concernent uniquement la tête finale `2671a4f`.
+- Le code du pilote reste limité à la collecte REST en lecture seule et à la production d'un rapport. Les tests sont hors ligne avec réponses simulées ; ils ne prouvent pas la qualité des données d'une exécution réelle.
+- **Aucune exécution réelle du pilote n'a été lancée dans cette mission**, aucune nouvelle requête UFCalendar n'a été effectuée pour valider la branche, aucune écriture Supabase et aucune publication n'ont eu lieu.
+- Aucune modification n'a été faite sur `main`. La PR #139 reste à relire et à fusionner séparément, sur décision du propriétaire.
+
+### Corrections techniques couvertes par la PR
+
+- Lecture de la carte détaillée dans `data.card`, avec le champ `ordering` et les attributs de combat documentés.
+- Lecture du flux global `/v1/changes` avec son objet `event`, et extraction des identifiants de combat dans `before.fight_id` / `after.fight_id`.
+- Lecture des fusions de combattants dans `after.merged_from_id` et `after.merged_into_id`, avec résolution transitive protégée contre les cycles.
+- Conservation des combats annulés sans les laisser définir l'ordre actif ; déduplication par identifiant fournisseur, et non par simple paire de combattants.
+- Interprétation des changements horaires en UTC ; conversion en date locale uniquement si le fuseau de l'événement est disponible.
+- BKFC et RIZIN sont hors périmètre de ce pilote précis, pas exclus globalement du projet. OKTAGON et KSW restent en attente de qualification.
+
+### Suite recommandée
+
+1. Terminer la revue de la PR #139 ; ne pas la fusionner sans décision distincte.
+2. Après accord spécifique du propriétaire, lancer une première exécution réelle du rapport seul, en maîtrisant le quota, puis examiner l'artefact produit et les événements non résolus.
+3. Comparer ensuite les résultats API REST avec le flux ICS si cette comparaison reste utile.
+4. Maintenir l'interdiction d'écriture Supabase et de publication pour ce pilote tant qu'une autorisation et une conception distinctes ne les couvrent pas.
+
 # État du projet MMA Agenda
 
 ## 34. Vérifié — harmonisation des règles de périmètre et état GitHub (24 décembre 2026)

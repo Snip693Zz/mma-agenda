@@ -1,6 +1,6 @@
 # Chantier — intégration des sources secondaires
 
-Dernière mise à jour documentaire : 24 décembre 2026.
+Dernière mise à jour documentaire : 26 décembre 2026.
 
 Cette fiche organise l'évaluation et l'intégration éventuelle des sources secondaires. Elle distingue les annonces des fournisseurs, les recherches documentaires, les tests ponctuels rapportés et les intégrations réellement présentes dans le dépôt. Les quotas, offres et endpoints peuvent évoluer : les revalider avant toute utilisation.
 
@@ -53,44 +53,44 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 
 ## 4. Fournisseurs étudiés
 
-### 4.1 UFCalendar — premier pilote, accès API testé manuellement
+### 4.1 UFCalendar — pilote REST en mode rapport seul
 
-**Méthodes identifiées**
-- API REST JSON avec clé Bearer.
-- L'interface du compte du propriétaire affichait le 22 décembre 2026 un plan « Free », avec 100 requêtes par mois et 10 requêtes par minute. Il s'agit du quota affiché dans le compte, pas d'une vérification indépendante de tous les mécanismes de limitation.
-- La page développeurs annonce également un plan gratuit permanent de 100 requêtes par mois et 10 par minute, sans carte bancaire.
-- L'OpenAPI consultée par Perplexity indique au contraire qu'une clé nécessite un plan actif ou un essai gratuit d'un jour limité à 100 requêtes.
-- Perplexity rapporte avoir consulté le 21 décembre une version des conditions datée du 13 octobre indiquant « no free tier ». Une précédente vérification web de ChatGPT avait relevé une version des conditions modifiée le 2 décembre 2026 annonçant le plan gratuit permanent. Ces éléments restent contradictoires : le compte Free et les tests API réussis établissent l'accès technique observé par le propriétaire, mais ne résolvent pas à eux seuls les divergences des documents contractuels.
-- Un flux ICS API `/v1/calendar/{org}.ics` est documenté comme nécessitant une clé en paramètre `key` et comme ne devant pas être relu plus d'une fois par heure. Distinguer ce flux de tout autre ICS public éventuellement disponible : ne pas supposer qu'ils ont les mêmes conditions d'accès.
+**Méthode et documentation technique vérifiées le 26 décembre 2026**
+- API REST JSON authentifiée par Bearer ; documentation développeur et OpenAPI consultées.
+- OpenAPI consultée : version 1.8.1, spécification OpenAPI 3.1.0. Les réponses REST utilisent l'enveloppe `data` et `meta`.
+- Endpoints principaux du pilote : `GET /v1/events`, `GET /v1/events/{idOrSlug}` et `GET /v1/changes`.
+- `GET /v1/events` fournit notamment l'identifiant, l'organisation, le titre, `starts_at`, le fuseau `tz`, la discipline `sport` et les informations de pagination.
+- La fiche détaillée renvoie la carte dans `data.card`. Chaque combat peut notamment exposer `id`, `ordering`, `card_section`, `status`, `sport`, `is_main`, `weight_class`, `scheduled_rounds`, `fighter_a` et `fighter_b`.
+- Le flux global `/v1/changes` renvoie une liste d'entrées avec `id`, `kind`, `before`, `after`, `observed_at` et un objet `event` (identifiant, slug, titre, organisation et date). Le flux des changements rattaché à une fiche événement ne doit pas être confondu avec ce flux global : il ne fournit pas le même objet `event`.
+- Les changements de fusion de combattants portent les identifiants dans `after.merged_from_id` et `after.merged_into_id`. Les changements de combat peuvent porter l'identifiant dans `before.fight_id` ou `after.fight_id`. Les changements horaires utilisent notamment `starts_at_utc`, `prelims_utc` et `main_card_utc`.
+- Le flux global de changements ne fournit pas nécessairement le fuseau de l'événement. Le pilote le récupère dans les observations de la liste des événements ; si le fuseau ou le rattachement manque, il conserve l'impact local comme non résolu au lieu d'inventer une date locale.
+- Les combats annulés peuvent conserver un ancien `ordering` et une ancienne section. Ils doivent être conservés comme observations mais exclus du calcul de l'ordre actif. La déduplication des combats repose sur l'identifiant fournisseur, pas seulement sur la paire de combattants.
+- La discipline `sport` est présente au niveau événement et combat. La discipline de l'organisation est fournie séparément par `/v1/orgs` ; le pilote actuel ne doit pas déduire cette valeur depuis la discipline d'un événement ou d'un combat.
+- L'API documente pagination par curseur, ETag conditionnel, en-têtes de quota et réponse 429 avec `Retry-After`. Ne pas supposer qu'une réponse 304 est gratuite en quota ; compter prudemment chaque appel.
 
-**Couverture annoncée et qualification des disciplines**
-- UFC, PFL, OKTAGON, BKFC, RIZIN et KSW figurent dans les listes de promotions rapportées ; cette liste ne prouve ni la couverture complète ni l'admissibilité de chaque événement.
-- La décision du 24 décembre autorise l'étude d'organisations multidisciplinaires. Cela ne signifie pas que tous leurs événements ou combats sont du MMA : qualifier séparément la discipline de l'organisation, de l'événement et de chaque combat.
-- BKFC est notamment associé au bare-knuckle ; ne pas publier ses combats comme MMA sans preuve explicite de la discipline réelle. Pour RIZIN, OKTAGON et KSW, vérifier la discipline au niveau de l'événement et du combat ; ne pas extrapoler depuis le nom de l'organisation.
-- UFCalendar est un fournisseur indépendant et non une source officielle des promotions : ses données restent secondaires. Pour UFC/PFL/ARES/Hexagone, son usage est limité au signalement des divergences ; pour les organisations supplémentaires, une alimentation secondaire reste à valider.
+**Quota et accès**
+- Le plan Free du compte du propriétaire a été rapporté comme 100 requêtes/mois et 10 requêtes/minute. Une lecture du compteur via le connecteur ChatGPT le 26 décembre a indiqué 50 requêtes utilisées sur 100 pour le compte interrogé ; il n'est pas établi que ce compteur utilise les mêmes identifiants que le secret éventuellement configuré dans GitHub Actions.
+- Les secrets et clés ne doivent jamais être copiés dans les rapports, conversations ou fichiers du dépôt.
+- Conformément à la demande du propriétaire du 26 décembre 2026, l'analyse des conditions d'utilisation d'UFCalendar est hors périmètre de ce chantier documentaire et technique.
 
-**Tests API manuels rapportés par le propriétaire le 22 décembre 2026**
-- `GET /v1/orgs` : HTTP 200 ; liste des organisations retournée.
-- `GET /v1/coverage?org=ufc` et `GET /v1/coverage?org=pfl` : HTTP 200 ; données de couverture retournées.
-- `GET /v1/events?org=ufc&status=upcoming&limit=5` : HTTP 200 ; cinq événements UFC retournés, avec un curseur de pagination indiquant qu'il existe d'autres résultats.
-- `GET /v1/events/3554?include=eta` : HTTP 200 ; détails de l'événement retournés, notamment le lieu et des informations sur la carte de combats.
-- `GET /v1/events?org=pfl&status=upcoming&limit=5` n'a retourné aucun événement. Le propriétaire indique qu'il n'y a pas d'événement PFL futur à tester actuellement ; aucun test de fiche détaillée PFL supplémentaire n'est demandé.
-- Ces résultats sont des tests effectués par le propriétaire avec son propre accès. Ils ne sont pas présentés comme des tests exécutés indépendamment par Perplexity ou ChatGPT. Aucune clé ni valeur d'authentification n'est consignée ici.
+**État du pilote sur GitHub au 26 décembre 2026**
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139), branche `feat/ufcalendar-report-pilot-20261223`, tête `2671a4f5a83ac74518e037acb0dc169fe26d8ae6), ouverte et non fusionnée.
+- La branche est synchronisée avec `main` au commit `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- Les contrôles finaux sur la tête de PR sont réussis : 45 tests hors ligne ; workflow général avec contrôles de syntaxe, workflows, migrations et tests navigateur.
+- Ces tests utilisent des réponses simulées et ne constituent pas une validation des données réelles du fournisseur.
+- Le pilote est un outil de rapport REST en lecture seule. Aucune exécution réelle du pilote n'a été lancée dans la mission du 26 décembre ; aucune écriture Supabase ni publication n'est établie.
+- Pour UFC, PFL, ARES et Hexagone MMA, UFCalendar reste un signal secondaire de divergence uniquement. Pour les organisations supplémentaires, une éventuelle alimentation secondaire nécessitera une qualification distincte et une autorisation spécifique.
+- BKFC et RIZIN sont hors périmètre de ce pilote précis, pas exclus globalement du projet. OKTAGON et KSW restent à qualifier.
 
-**État de l'intégration**
-- L'accès API et les premiers tests authentifiés sont établis par le compte et les essais manuels rapportés ci-dessus.
-- Un pilote REST en mode rapport seul est développé sur la branche de la PR #139, ouverte et non fusionnée au 24 décembre 2026. Il n'est donc pas intégré à `main` ; aucune alimentation Supabase ni publication n'est établie.
+**Suite**
+1. Faire relire le diff de la PR #139 avant toute fusion.
+2. Après autorisation spécifique, lancer une exécution réelle du rapport seul et examiner son artefact, sans écriture Supabase ni publication.
+3. Comparer ensuite API REST et ICS si cela apporte une valeur réelle, en respectant le budget d'appels.
+4. Ne pas élargir le pilote aux autres organisations sans qualification de la discipline et décision distincte.
 
-**Décision de pilote et suite**
-- Conserver le pilote en mode rapport uniquement : observations et divergences documentées, sans écriture Supabase ni publication.
-- Comparer l'API REST et le flux ICS sur les organisations admissibles, en commençant par un échantillon UFC pertinent et sans multiplier les appels inutiles.
-- Mesurer couverture, champs, fraîcheur, changements, doublons, divergences et limites réellement observées ; respecter le quota affiché de 100 requêtes mensuelles et 10 par minute.
-- Toute intégration automatisée, écriture Supabase ou publication nécessite une étape de conception, de vérification et une autorisation distincte.
-
-Documentation : https://www.ufcalendar.com/developers  
+Documentation technique : https://www.ufcalendar.com/developers  
 OpenAPI : https://api.ufcalendar.com/openapi.json  
-Compte / clé : https://www.ufcalendar.com/account/api?trial=1  
-Conditions : https://www.ufcalendar.com/developers/terms
+Compte / clé : https://www.ufcalendar.com/account/api?trial=1
 
 ### 4.2 Next Fight — calendrier ICS
 
@@ -184,7 +184,7 @@ Ne pas choisir une API uniquement parce qu'elle est structurée. Ne pas addition
 
 ## 6. Protocole du pilote UFCalendar
 
-1. Conserver les contradictions entre documentation, OpenAPI et conditions comme points à clarifier ; le plan Free affiché dans le compte et les tests réussis ne valent pas interprétation juridique des conditions.
+1. Utiliser la documentation REST/OpenAPI et les structures de réponse vérifiées comme référence technique du pilote. L'analyse des conditions d'utilisation UFCalendar est hors périmètre selon la demande du propriétaire du 26 décembre 2026.
 2. Utiliser uniquement la clé obtenue par le propriétaire via le parcours normal du fournisseur ; ne jamais la transmettre dans une conversation, un rapport ou le dépôt.
 3. Comparer API et ICS en lecture seule, sans écriture Supabase ni publication.
 4. Distinguer deux échantillons : (a) UFC, PFL, ARES et Hexagone pour vérifier uniquement les divergences avec les sources officielles, sans utiliser UFCalendar comme valeur de remplacement ou de complément ; (b) organisations supplémentaires candidates pour évaluer une éventuelle alimentation secondaire. Qualifier la discipline au niveau événement/combat ; ne pas multiplier les requêtes et tenir compte du quota affiché.
