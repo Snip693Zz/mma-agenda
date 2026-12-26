@@ -1652,3 +1652,43 @@ Les URL sont sous `example.invalid` ; aucun événement, combat, combattant ou i
 2. Exécuter uniquement ces tests locaux/hors ligne après autorisation distincte ; ne pas lancer de workflow GitHub ni de collecte réelle.
 3. Corriger les fixtures si les tests révèlent une ambiguïté du contrat, puis faire une revue avant toute implémentation du résolveur.
 4. Maintenir `AI_CONTEXT.md` et `ROADMAP.md` inchangés à ce stade ; proposer leur synchronisation après validation technique des fixtures.
+
+## 47. Complément des six scénarios contractuels manquants (27 décembre 2026)
+
+### Périmètre réalisé
+
+- **[Décision du propriétaire]** Le propriétaire a autorisé la complétion des six catégories de scénarios identifiées dans le README des fixtures et la section 17.12 de `docs/ARCHITECTURE_COMMUNE.md`.
+- Travail réalisé sur la branche `docs/source-observation-contract-20261226`, dans la PR #148. Aucun changement sur `main`.
+- Ajout des six fixtures synthétiques `06` à `11` :
+  1. date officielle non fournie et repli sur une date secondaire, sans niveau officiel ;
+  2. annulation et rétablissement explicites, distincts d'une disparition dans une collecte partielle ;
+  3. organisation multidisciplinaire, événement mixte, combat MMA, combat non-MMA et discipline inconnue ;
+  4. origine de discipline UFCalendar explicite, héritée uniquement avec preuve directe, ou indéterminée ;
+  5. date sans heure comparée à une date/heure avec précision et fuseau conservés ;
+  6. identifiant externe absent avec plusieurs candidats locaux, sans rapprochement automatique.
+- Le README des fixtures a été actualisé : les onze scénarios sont maintenant inventoriés et les limites restantes sont explicites.
+- Le module `tests/test_source_observation_contract.py` contient désormais **13 tests** : les sept tests initiaux et six nouveaux tests couvrant ces scénarios.
+- La version reste `1.0-draft`. Ces fixtures ne prouvent pas la forme réelle des réponses fournisseurs et ne constituent pas un résolveur.
+
+### Vérifications CI
+
+- Première exécution après ajout des scénarios : échec du module de contrat, avec deux défauts détectés par les tests (heure absente représentée par omission plutôt que par une valeur nulle explicite ; deux observations du scénario sans identifiant conservaient encore un identifiant fictif). Ces défauts ont été corrigés dans les fixtures.
+- Sur le commit `bea016cac29e4d21809d886cf71b84fbee7ffb38`, l'exécution GitHub Actions `#588` (`52025557652`) a confirmé le succès de l'étape **Tests du contrat commun d'observation des sources** et des étapes précédentes, notamment les 30 tests de contrôle des migrations Supabase, la syntaxe des fichiers et la syntaxe des workflows.
+- Au moment de cette mise à jour, le job complet `browser` de l'exécution #588 était encore en cours sur l'étape des tests navigateur. La conclusion globale de cette exécution n'est donc pas encore établie.
+- Le nombre de tests du module est de 13 ; l'étape dédiée a réussi sur ce commit. Le résultat final du job et les journaux complets restent à revérifier après la fin de l'exécution.
+
+### Limites et sécurité
+
+- Toutes les nouvelles données sont fictives et utilisent `example.invalid`. Aucun appel réseau, aucun nouvel appel UFCalendar, aucun secret et aucune donnée réelle n'ont été utilisés.
+- Aucun résolveur, collecteur applicatif, publication, schéma, migration, fonction, permission ou donnée Supabase n'a été modifié.
+- Le seul workflow modifié reste `.github/workflows/verify.yml`, par l'ajout autorisé précédemment de l'exécution du module `unittest`. Aucun workflow n'a été déclenché manuellement.
+- `AI_CONTEXT.md` et `ROADMAP.md` restent inchangés : aucune nouvelle règle durable ni décision de feuille de route n'est introduite par les fixtures.
+
+### Point de reprise
+
+1. Vérifier la fin de l'exécution #588 et les journaux de l'étape du contrat.
+2. Actualiser ce relevé si la conclusion globale ou les contrôles changent.
+3. Mettre à jour la description de la PR #148 pour supprimer les indications devenues obsolètes.
+4. Effectuer une revue finale du contrat, des onze fixtures, des treize tests et du diff complet avant toute décision de fusion.
+5. Ne pas implémenter le résolveur ni modifier Supabase dans cette PR.
+
