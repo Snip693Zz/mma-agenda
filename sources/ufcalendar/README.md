@@ -19,7 +19,9 @@ Sans clé, le programme s'arrête avant tout appel réseau (code 3).
 - Ordre : `GET /v1/changes` (avec `since`, `limit=100`), puis `GET /v1/events` (`limit=100`).
 - Si les deux catégories existent, le pilote réserve ensuite un appel de détail à un événement déjà rapproché avec la base et un appel à un
   nouveau candidat. Dans chaque catégorie, un changement affectant la carte est prioritaire ; à défaut, le prochain événement futur admissible
-  est échantillonné. Les appels restants servent aux autres cartes affectées par un changement, puis à la pagination.
+  **sans changement enregistré** est échantillonné. Un événement ayant uniquement un changement d'horaire, de lieu ou un autre changement
+  non lié à la carte n'est pas choisi comme échantillon de secours. Les appels restants servent aux autres cartes affectées par un changement,
+  puis à la pagination.
 - Un événement n'est téléchargé qu'une fois, même s'il comporte plusieurs changements. Le plafond de quatre appels reste absolu :
   une pagination peut donc être reportée et signalée dans `ufcalendar.truncated`.
 - 429, 401, 403 et redirections : aucun nouvel essai. Erreur serveur : un seul nouvel essai. Les appels sont espacés de 7 s.
