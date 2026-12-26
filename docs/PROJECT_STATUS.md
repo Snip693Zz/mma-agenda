@@ -1362,3 +1362,54 @@ Cette préférence ne permet pas de contourner une authentification, un CAPTCHA,
 ### Portée de la présente mise à jour
 
 Mise à jour documentaire uniquement. Aucun code, workflow, configuration, secret, variable, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Les annonces des fournisseurs, les constats de code et les tests manuels rapportés par le propriétaire sont distingués. Cette mise à jour documentaire n'a créé ni demandé aucune clé ; l'accès UFCalendar avait été obtenu séparément par le propriétaire.
+
+## 34. Décisions complémentaires — classification MMA et provenance de discipline UFCalendar (26 décembre 2026)
+
+### Référence GitHub et périmètre de la mise à jour
+
+- **[Fait vérifié]** La branche `main` a été relue directement sur GitHub au commit `6ddd290edd1571dfaab849a8138e56d0055aa867`, issu de la fusion de la PR documentaire #144.
+- **[Fait vérifié]** Aucune PR ouverte n'a été retournée lors du contrôle préalable à cette mise à jour.
+- **[Décision]** La présente actualisation est documentaire uniquement. Elle ne modifie ni le code, ni les workflows, ni les secrets/variables, ni Supabase, ses migrations, ses permissions ou ses données.
+
+### Décisions du propriétaire consolidées
+
+1. **Classification des quatre organisations historiques :** UFC, PFL, ARES et Hexagone MMA sont classées exclusivement MMA pour leurs données issues de sources officielles uniquement. Cette classification suffit à qualifier leurs événements et combats officiels comme MMA. Une indication explicite non-MMA au niveau d'un combat doit toutefois être conservée et signalée comme contradiction. L'exception ne s'étend pas à leurs données secondaires ni aux autres organisations.
+2. **UFCalendar :** rôle secondaire complémentaire. Il peut renseigner les champs officiels absents ou inutilisables, sans remplacer une valeur officielle pertinente et actuelle du même champ. Une collecte officielle en échec, partielle ou hors couverture ne prouve pas l'absence d'une donnée officielle.
+3. **Visibilité d'un événement :** titre exploitable + date exploitable restent les seuls prérequis de contenu du calendrier public. Aucun critère universel supplémentaire n'exige qu'un combat MMA soit déjà identifié. Un événement mixte ou à carte inconnue peut être affiché ; les combats doivent être qualifiés séparément avant inclusion comme MMA.
+4. **Discipline UFCalendar :** la discipline effective du combat peut être utilisée même si elle est héritée de l'organisation, avec une fiabilité secondaire/non officielle et une provenance qui conserve l'incertitude sur son origine.
+
+### Résultat de l'investigation UFCalendar en lecture seule
+
+**Éléments rapportés par Perplexity à partir de la documentation et du code consultés :**
+- La documentation de `GET /v1/fights/{id}` décrit le champ `sport` comme « bout override, else the org sport » : la valeur du combat est utilisée lorsqu'elle existe, sinon celle de l'organisation.
+- Aucun champ ou indicateur d'origine explicite/héritée n'a été trouvé dans les extraits examinés.
+- Lorsque le sport du combat diffère du sport de l'organisation, cela peut indiquer une valeur propre au combat seulement si les deux valeurs sont observées dans le même contexte de collecte. Si elles sont identiques, l'origine ne peut pas être déterminée.
+- Le dépôt ne contenait pas de réponse API réelle pour démontrer ce comportement. Les tests de l'adaptateur sont synthétiques.
+- L'OpenAPI consulté était une ancienne version 1.0.0 ; les schémas complets de la spécification actuelle n'ont pas été examinés. L'absence absolue d'un champ d'origine n'est donc pas prouvée.
+- Aucun appel authentifié, aucune consommation de quota, aucune clé et aucune modification n'ont été utilisés pendant cette mission.
+- Dans `sources/ufcalendar/adapter.py`, le champ `row.get('sport')` est actuellement étiqueté `fight.sport` comme origine. Cette étiquette ne démontre pas que la valeur est propre au combat ; c'est un point de correction identifié, pas une correction effectuée.
+
+### Modèle cible à conserver
+
+Séparer la valeur de discipline et l'origine de cette valeur.
+
+- Valeur : `MMA`, `NON_MMA`, `UNKNOWN`.
+- Origine : `EXPLICIT_FIGHT_SPORT`, `INHERITED_ORGANIZATION_SPORT`, `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`, `NONE`.
+- Pour UFCalendar, une valeur identique au sport d'organisation reste d'origine indéterminée.
+- Une différence ne permet de qualifier la valeur d'explicite que si le sport de l'organisation a été observé simultanément et de manière fiable.
+- Le champ doit être décrit par son emplacement fournisseur (`bout.sport`) plutôt que comme preuve d'une origine explicite (`fight.sport`).
+- Conserver les valeurs brutes et normalisées, l'emplacement, le sport d'organisation observé, la provenance, la fiabilité et l'incertitude.
+- Une valeur effective MMA peut contribuer à qualifier le combat au niveau « secondaire à confirmer » ; elle ne devient pas officielle. Ne pas extrapoler la sémantique du champ combat au champ événement `event.sport`.
+- Deux champs ou endpoints UFCalendar ne sont pas deux sources indépendantes.
+
+### État et point de reprise
+
+- Les décisions sont désormais consignées dans `AI_CONTEXT.md`, `ARCHITECTURE_COMMUNE.md` et `SOURCE_MANAGEMENT.md`.
+- Le code et le schéma ne sont pas encore adaptés au modèle à deux axes. Le pilote UFCalendar reste rapport seul, manuel, limité à UFC/PFL, sans persistance Supabase ni publication.
+- Prochaine étape technique, après revue et autorisation distincte : définir le contrat commun valeur/origine, corriger l'étiquette de provenance UFCalendar, ajouter des tests synthétiques explicites/hérités/indéterminés/non-MMA, puis vérifier l'équivalence du rapport existant. Ne pas commencer cette mise en œuvre dans le cadre de la présente PR documentaire.
+- La feuille de route `ROADMAP.md` n'est pas modifiée dans cette PR ; son en-tête et sa référence de commit antérieurs doivent être actualisés lors d'une prochaine synchronisation documentaire.
+
+### Portée de la présente mise à jour
+
+Mise à jour documentaire uniquement. Aucune clé ou requête UFCalendar authentifiée n'a été utilisée ; aucun quota n'a été consommé. Aucun code, workflow, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'a été modifié. Les constats tirés du rapport Perplexity sont identifiés comme tels et les limites de vérification sont conservées.
+
