@@ -275,6 +275,7 @@ def parse_card(payload, merges=None):
         card['bouts'].append({'provider_fight_id': fid, 'order': ordering, 'section': section,
             'status': status, 'sport': row.get('sport'), 'provider_sport': provider_sport,
             'discipline': discipline, 'discipline_status': 'identified' if discipline else 'unknown',
+            'discipline_source': 'fight.sport' if discipline else None,
             'is_main': row.get('is_main') if isinstance(row.get('is_main'), bool) else None,
             'weight_class': row.get('weight_class'), 'scheduled_rounds': row.get('scheduled_rounds'),
             'active': status != 'cancelled', 'fighters': [a, b]})

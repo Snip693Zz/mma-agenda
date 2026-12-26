@@ -122,6 +122,7 @@ class CardTests(OfflineCase):
                                     bout(2, 'Kick A', 'Kick B', sport='kickboxing'),
                                     bout(3, 'Unknown A', 'Unknown B', sport=None)))
         self.assertEqual([b['discipline'] for b in parsed['bouts']], ['mma', 'kickboxing', None])
+        self.assertEqual([b['discipline_source'] for b in parsed['bouts']], ['fight.sport', 'fight.sport', None])
         self.assertEqual(parsed['discipline_counts'], {'mma': 1, 'kickboxing': 1, 'unknown': 1})
         self.assertEqual(parsed['discipline_unresolved'], [{'reason': 'missing_or_invalid_sport', 'index': 2, 'provider_fight_id': '3'}])
         base = {'cards': [{'fights': [['MMA A', 'MMA B']]}]}
