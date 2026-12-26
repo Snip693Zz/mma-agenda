@@ -279,7 +279,7 @@ Ces décisions définissent les exigences du contrat commun et du résolveur. El
 
 ## 17. Contrat commun d'observation — proposition v1 (26 décembre 2026)
 
-**Statut : proposition de conception à faire valider par le propriétaire.** Cette section formalise le format logique visé ; elle ne décrit pas une fonctionnalité livrée, un schéma Supabase validé ou un contrat déjà consommé par les connecteurs. Elle précise les propositions générales des sections 4 à 8 et doit être lue avec les décisions des sections 15 et 16, qui prévalent en cas de contradiction.
+**Statut : contrat conceptuellement validé par le propriétaire le 26 décembre 2026 ; validation technique encore ouverte.** Cette section formalise le format logique visé ; elle ne décrit pas une fonctionnalité livrée, un schéma Supabase validé ou un contrat déjà consommé par les connecteurs. Les fixtures synthétiques préparées pour cette v1 sont décrites dans `tests/fixtures/source_observation_contract/`. Leur conformité automatisée n'a pas encore été vérifiée. La section précise les propositions générales des sections 4 à 8 et doit être lue avec les décisions des sections 15 et 16, qui prévalent en cas de contradiction.
 
 ### 17.1 Principes normatifs
 
