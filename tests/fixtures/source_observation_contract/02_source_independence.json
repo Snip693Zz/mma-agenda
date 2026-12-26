@@ -23,7 +23,12 @@
       },
       "field_coverage": {
         "fight": {
-          "fight.weight_class": "returned"
+          "fight.weight_class": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T14:00:00Z",
@@ -62,7 +67,12 @@
       },
       "field_coverage": {
         "fight": {
-          "fight.weight_class": "returned"
+          "fight.weight_class": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T14:01:00Z",
@@ -101,7 +111,12 @@
       },
       "field_coverage": {
         "fight": {
-          "fight.status": "returned"
+          "fight.status": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T14:02:00Z",
@@ -140,7 +155,12 @@
       },
       "field_coverage": {
         "fight": {
-          "fight.status": "returned"
+          "fight.status": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T14:03:00Z",
@@ -169,7 +189,12 @@
         "secondary_beta"
       ],
       "relationship": "independent",
-      "basis": "Hypothèse explicite de cette fixture synthétique."
+      "basis": "Hypothèse explicite de cette fixture synthétique.",
+      "evidence": {
+        "kind": "synthetic_fixture",
+        "reference": "fixture:02_source_independence",
+        "observed_at": "2026-12-26T14:04:00Z"
+      }
     },
     {
       "source_ids": [
@@ -178,7 +203,21 @@
       ],
       "relationship": "same_origin",
       "upstream_source_id": "secondary_gamma",
-      "basis": "secondary_delta republie l'annonce de secondary_gamma ; les deux observations ne comptent que comme une lignée."
+      "basis": "secondary_delta republie l'annonce de secondary_gamma ; les deux observations ne comptent que comme une lignée.",
+      "evidence": {
+        "kind": "synthetic_fixture",
+        "reference": "fixture:02_source_independence",
+        "observed_at": "2026-12-26T14:04:00Z"
+      }
+    },
+    {
+      "source_ids": [
+        "secondary_alpha",
+        "secondary_gamma"
+      ],
+      "relationship": "unknown",
+      "basis": "Aucune preuve de dépendance ou d'indépendance n'est fournie entre ces deux sources dans ce scénario.",
+      "evidence": null
     }
   ],
   "observations": [
