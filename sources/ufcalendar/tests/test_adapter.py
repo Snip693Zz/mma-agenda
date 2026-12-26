@@ -54,8 +54,8 @@ class EventTests(OfflineCase):
 class ChangeTests(OfflineCase):
     def test_multiple_changes_are_grouped_per_event(self):
         entries = [ch(1, 'fight-added', 812, at='2026-12-22T10:00:00Z'), ch(2, 'fight-added', '812', at='2026-12-22T12:00:00Z'), ch(3, 'opponent-swapped', {'id': 812}, at='2026-12-21T09:00:00Z'),
-                   ch(4, 'date-moved', 900, at='2026-12-20T09:00:00Z')]
-        events, merges, skipped = ad.summarize_changes(entries)
+                   ch(4, 'time-changed', 900, at='2026-12-20T09:00:00Z', before={'starts_at_utc': '2027-01-17T03:00:00Z'}, after={'starts_at_utc': '2027-01-18T03:00:00Z'})]
+        events, merges, skipped = ad.summarize_changes(entries, [ev(900, tz='America/New_York')])
         self.assertEqual(sorted(events), ['812', '900'])
         rec = events['812']
         self.assertEqual((rec['count'], rec['kinds'], rec['card_affecting'], rec['date_changed']), (3, ['fight-added', 'opponent-swapped'], True, False))
@@ -99,7 +99,7 @@ class CardTests(OfflineCase):
     def test_section_only_when_explicit(self):
         parsed = ad.parse_card(card(bout(1, 'A', 'B'), bout(2, 'C', 'D', section='prelims', order=3)))
         self.assertEqual([b['section'] for b in parsed['bouts']], [None, 'prelims'])
-        self.assertEqual([b['order'] for b in parsed['bouts']], [None, 3])
+        self.assertEqual([b['order'] for b in parsed['bouts']], [1, 3])
         self.assertEqual(parsed['bouts'][0]['provider_fight_id'], '1')
 
     def test_corner_shapes_and_incomplete_bouts(self):
