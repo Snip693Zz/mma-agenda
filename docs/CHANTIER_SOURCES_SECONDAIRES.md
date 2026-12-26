@@ -75,17 +75,17 @@ Distinguer systématiquement « annoncé par le fournisseur », « rapporté par
 - Conformément à la demande du propriétaire du 26 décembre 2026, l'analyse des conditions d'utilisation d'UFCalendar est hors périmètre de ce chantier documentaire et technique.
 
 **État du pilote sur GitHub au 26 décembre 2026**
-- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139), branche `feat/ufcalendar-report-pilot-20261223`, tête `2671a4f5a83ac74518e037acb0dc169fe26d8ae6), ouverte et non fusionnée.
-- La branche est synchronisée avec `main` au commit `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
-- Les contrôles finaux sur la tête de PR sont réussis : 45 tests hors ligne ; workflow général avec contrôles de syntaxe, workflows, migrations et tests navigateur.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139), branche `feat/ufcalendar-report-pilot-20261223`, tête `b505d2960eae3504f157970204dd4a972cd3f9de`, ouverte et non fusionnée.
+- `main` reste au commit `85105c56665cbe121bc83bb9f82ea2b0c26855cf` ; la branche est en avance de 12 commits et en retard de 0.
+- Les contrôles finaux sur cette tête sont réussis : 48/48 tests hors ligne UFCalendar ; workflow général avec vérifications de syntaxe, workflows, migrations et 8 tests navigateur.
 - Ces tests utilisent des réponses simulées et ne constituent pas une validation des données réelles du fournisseur.
-- Le pilote est un outil de rapport REST en lecture seule. Aucune exécution réelle du pilote n'a été lancée dans la mission du 26 décembre ; aucune écriture Supabase ni publication n'est établie.
+- Le pilote est un outil de rapport REST en lecture seule. Aucune exécution réelle du pilote n'a été lancée dans cette mission ; aucune écriture Supabase ni publication n'est établie.
 - Pour UFC/PFL, le rapport peut contenir des candidats d'événements absents de la base, explicitement secondaires et non persistés, ainsi que des divergences sur les événements connus. Il ne remplace jamais les données officielles. Les autres organisations et disciplines seront ajoutées progressivement après qualification.
 - BKFC et RIZIN sont hors périmètre de ce pilote précis, pas exclus globalement du projet. OKTAGON et KSW restent à qualifier.
 
 **Suite**
-1. Faire relire le diff de la PR #139 avant toute fusion.
-2. Après autorisation spécifique, lancer une exécution réelle du rapport seul et examiner son artefact, sans écriture Supabase ni publication.
+1. Faire la revue finale de la PR #139 ; elle reste ouverte et non fusionnée.
+2. Lancer manuellement depuis GitHub Actions une exécution réelle du rapport seul (`workflow_dispatch`), puis examiner son artefact, sans écriture Supabase ni publication.
 3. Comparer ensuite API REST et ICS si cela apporte une valeur réelle, en respectant le budget d'appels.
 4. Préparer l'extension aux autres organisations et disciplines UFCalendar, en conservant la discipline propre de chaque combat ; ne pas activer leur alimentation/publication avant qualification et décision distincte.
 

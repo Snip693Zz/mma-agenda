@@ -1,3 +1,31 @@
+## 36. Vérifié — corrections multidisciplinaires du pilote UFCalendar (26 décembre 2026)
+
+**Point de reprise vérifié sur GitHub le 26 décembre 2026.** Les modifications décrites ci-dessous sont sur la branche de la PR #139, pas dans `main`.
+
+- `main` : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte et non fusionnée ; branche `feat/ufcalendar-report-pilot-20261223`, tête `b505d2960eae3504f157970204dd4a972cd3f9de`.
+- Comparaison GitHub : 12 commits en avance, 0 en retard ; 17 fichiers modifiés.
+- Tests hors ligne UFCalendar : workflow `51894318154`, **48 tests exécutés, 48 réussis**.
+- Vérification générale : workflow `51894318086`, succès. Vérification des fichiers/syntaxe, syntaxe des workflows, contrôles de migration Supabase et tests navigateur réussis (**8 tests navigateur**).
+- Un premier passage des tests UFCalendar avait révélé une assertion devenue obsolète après l'ajout des compteurs de discipline ; l'assertion a été corrigée et la suite complète finale est passée à 48/48.
+- Les tests sont synthétiques et hors ligne. Ils ne constituent pas une validation des données réelles UFCalendar.
+
+### Corrections apportées
+
+- La discipline de l'événement et celle de chaque combat sont conservées séparément.
+- Pour chaque niveau, la valeur source `sport`, sa forme normalisée et sa provenance sont conservées.
+- Une discipline absente ou illisible reste inconnue ; elle n'est jamais assimilée au MMA.
+- Les combats d'autres disciplines restent dans le rapport. La comparaison avec la base historique MMA ne porte que sur les combats explicitement identifiés comme MMA.
+- Pour UFC/PFL, un événement absent de la base peut produire un `new_candidate` dans le rapport. Il s'agit d'un candidat secondaire non persisté : aucune donnée officielle n'est écrasée, aucune écriture Supabase et aucune publication ne sont effectuées.
+- Le périmètre d'organisations de cette première exécution reste UFC/PFL. L'architecture de discipline est générique ; les autres organisations et disciplines UFCalendar seront ajoutées progressivement après qualification.
+
+### Limites et suite
+
+- Aucune exécution réelle du rapport UFCalendar n'a été lancée ; aucune requête API UFCalendar n'a été effectuée dans cette mission de correction.
+- Aucune écriture Supabase, migration, modification de secret ou publication n'a eu lieu.
+- Le workflow réel reste manuel (`workflow_dispatch`). Il faudra lancer le rapport seul depuis GitHub Actions et examiner son artefact avant toute décision d'élargissement.
+- La PR #139 reste ouverte et non fusionnée. Toute fusion demeure une décision distincte du propriétaire.
+
 ## 35. Vérifié — finalisation technique du pilote UFCalendar et contrôles CI (26 décembre 2026)
 
 **Point de reprise vérifié sur GitHub le 26 décembre 2026.** Cette section décrit l'état de la PR #139 sur sa branche ; elle ne décrit pas une intégration dans `main`.
