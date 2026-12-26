@@ -1,33 +1,31 @@
 # Fixtures synthétiques — contrat d'observation v1
 
-Ces fichiers sont des exemples de données **entièrement fictives**, destinés à préparer la validation du contrat décrit dans `docs/ARCHITECTURE_COMMUNE.md`, section 17.
+Ces fichiers sont des exemples de données **entièrement fictives**, destinés à vérifier la représentation du contrat décrit dans `docs/ARCHITECTURE_COMMUNE.md`, section 17.
 
 - Aucun événement, combat, combattant, identifiant, horodatage ou URL ne provient d'une source réelle.
 - Les URL utilisent le domaine réservé `example.invalid`.
 - Aucun secret, jeton, appel réseau ou accès Supabase n'est requis.
-- Le champ `contract_version` reste `1.0-draft` : la structure logique est approuvée pour cette étape, mais son schéma formel et sa validation automatisée ne sont pas encore acquis.
-- Les propriétés `expected_resolution`, `source_relationships` et `fixture_notes` sont des annotations propres aux fixtures. Elles décrivent le résultat attendu ou les hypothèses du scénario ; elles ne sont pas des champs normatifs d'une observation.
-- Ces fixtures ne constituent ni un résolveur, ni une implémentation du contrat. Aucune suite de tests n'a été exécutée dans le cadre de leur préparation.
+- Le champ `contract_version` reste `1.0-draft` : la structure logique est approuvée pour cette étape, mais son schéma formel et sa validation par un résolveur ne sont pas acquis.
+- Les propriétés `expected_resolution`, `source_relationships` et `fixture_notes` sont des annotations propres aux fixtures. Elles décrivent le résultat attendu ou les hypothèses du scénario ; elles ne sont pas toutes des champs normatifs d'une observation.
+- Les tests vérifient la structure des enveloppes et les invariants représentés. Ils ne constituent ni un résolveur, ni une implémentation du contrat, ni une preuve de publication de données.
 
-## Scénarios
+## Scénarios couverts
 
 1. `01_multisource_field_priority.json` — même événement vu par une source officielle et une source secondaire ; priorité officielle champ par champ et complément d'un champ non fourni.
 2. `02_source_independence.json` — deux sources secondaires indépendantes concordantes, comparées à deux sites qui reprennent la même annonce.
 3. `03_stable_fight_identity.json` — changement de position d'un combat sans changement de son identifiant externe.
 4. `04_entity_relations.json` — remplacement d'adversaire et redirection d'identité combattant, sans mutation automatique des identités locales.
 5. `05_collection_coverage.json` — collecte complète vide, collecte partielle et collecte échouée ; aucune absence ne vaut annulation ou suppression.
+6. `06_secondary_date_fallback.json` — date officielle non fournie, complétée par une date secondaire sans la qualifier d'officielle.
+7. `07_fight_status_and_partial_disappearance.json` — annulation explicite, rétablissement explicite et disparition dans une collecte partielle, trois situations distinctes.
+8. `08_multidiscipline_event_and_fight_qualification.json` — organisation multidisciplinaire, événement mixte, combat MMA, combat non-MMA et discipline inconnue.
+9. `09_ufcalendar_discipline_origin.json` — origine UFCalendar explicite, héritée uniquement avec preuve directe, ou indéterminée.
+10. `10_date_precision_and_timezone.json` — date seule et date avec heure/fuseau ; aucune heure fabriquée.
+11. `11_missing_external_id_ambiguous_local_match.json` — identifiant externe absent et plusieurs candidats locaux ; aucun rapprochement automatique.
 
-La prochaine étape, distincte, sera d'écrire les tests hors ligne qui valident la conformité de ces exemples au contrat et leurs invariants. Ne pas lancer de collecte réelle ni de workflow de production pour cette validation.
+## Limites qui restent
 
-## Limites de couverture à ce stade
-
-Ces cinq exemples valident un premier sous-ensemble des critères de la section 17.12. Ils ne suffisent pas à déclarer le contrat techniquement complet. Les cas suivants restent à ajouter avant d'envisager l'implémentation du résolveur :
-
-- date officielle absente/inexploitable complétée par une date secondaire ;
-- annulation explicite, rétablissement et disparition d'un combat dans une collecte partielle ;
-- organisation multidisciplinaire, événement mixte, combat non-MMA et discipline inconnue ;
-- origine de discipline UFCalendar explicite, héritée ou indéterminée ;
-- dates avec précision et fuseaux différents, sans heure fabriquée ;
-- absence d'identifiant externe et rapprochement local ambigu.
-
-Les tests du module `tests/test_source_observation_contract.py` vérifient uniquement les invariants représentés par les cinq fixtures présentes. Ils ne valident pas encore les cas listés ci-dessus, le résolveur, ni une chaîne de publication.
+- Les fixtures sont synthétiques : elles ne démontrent pas que les fournisseurs réels exposent tous ces champs ou relations.
+- Le cas d'origine héritée UFCalendar suppose explicitement, pour les besoins du test, une preuve directe du fournisseur. Il ne prouve pas que l'API réelle fournit actuellement cet indicateur.
+- Les tests ne valident pas un résolveur de bout en bout, la persistance Supabase, les collecteurs existants, les workflows de production ni la publication.
+- La version reste `1.0-draft` jusqu'à une revue technique du contrat et une décision explicite avant implémentation.
