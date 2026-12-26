@@ -445,7 +445,7 @@ Le rapprochement doit rester conservateur : organisation admissible, date et ide
 
 
 
-### 16.5 Décision du propriétaire du 24 décembre 2026 — disciplines et périmètre UFCalendar
+### 16.5 Décision du propriétaire du 24 décembre 2026 — disciplines et périmètre UFCalendar (historique, actualisée par la section 17)
 
 Les organisations multidisciplinaires peuvent être admises. L'admissibilité de l'organisation ne suffit toutefois pas à qualifier ses événements ou ses combats : distinguer la discipline de l'organisation, celle de l'événement et celle de chaque combat. Dans la première phase, seuls les événements et combats identifiés comme MMA peuvent alimenter la publication MMA. Ne jamais assimiler une discipline inconnue à MMA. Conserver la valeur brute de la source, la valeur normalisée, la provenance et la fiabilité lorsque ces informations sont disponibles. L'héritage de discipline depuis l'organisation ou l'événement vers un combat n'est pas activé et reste une décision ouverte.
 
