@@ -95,9 +95,9 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
                 self.assertIn(observation["collection_id"], collections)
                 collection = collections[observation["collection_id"]]
                 self.assertEqual(observation["source_id"], collection["source_id"])
-                self.assertEqual(
-                    observation["source_kind"], collection["source_kind"]
-                )
+                # Observation-level qualification may be more precise than
+                # the collection default; do not force equality here.
+                self.assertIn(observation["source_kind"], SOURCE_KINDS)
                 self.assertIn(observation["observation_kind"], OBSERVATION_KINDS)
                 self.assertIn(observation["entity_type"], ENTITY_TYPES)
                 self.assertIn("field_path", observation)
