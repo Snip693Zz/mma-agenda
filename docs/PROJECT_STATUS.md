@@ -1618,3 +1618,37 @@ Mise à jour documentaire uniquement. Aucune clé ou requête UFCalendar authent
 2. Après validation, définir un petit jeu de fixtures contractuelles synthétiques, sans réseau ni secrets, couvrant d'abord les cas multi-sources, les priorités champ par champ, les identifiants stables et les relations de changement.
 3. Exécuter ces tests hors ligne dans une mission distincte ; ne pas lancer de workflow GitHub ni de collecte réelle sans autorisation.
 4. Concevoir le résolveur multi-sources uniquement après validation du contrat et de ses fixtures.
+
+## 46. Validation conceptuelle et préparation des fixtures du contrat d'observation (26 décembre 2026)
+
+### Décision et périmètre
+
+- **[Décision du propriétaire]** Le propriétaire a validé la proposition conceptuelle v1 de la section 17 de `docs/ARCHITECTURE_COMMUNE.md` et autorisé la préparation d'un petit jeu de fixtures contractuelles synthétiques.
+- Cette validation porte sur le modèle logique proposé ; elle ne signifie pas que le contrat est techniquement validé, implémenté ou prêt à être consommé par un connecteur.
+- Le travail a été réalisé sur la branche `docs/source-observation-contract-20261226` et ajouté à la PR #148, initialement documentaire.
+
+### Fixtures préparées
+
+Le répertoire `tests/fixtures/source_observation_contract/` contient un README et cinq exemples JSON entièrement synthétiques :
+
+1. `01_multisource_field_priority.json` : priorité officielle champ par champ et complément secondaire d'un champ non fourni.
+2. `02_source_independence.json` : deux sources secondaires indépendantes concordantes, comparées à deux sites dépendant d'une même annonce.
+3. `03_stable_fight_identity.json` : changement de position d'un combat sans changement d'identifiant externe.
+4. `04_entity_relations.json` : remplacement d'adversaire et redirection d'identité combattant, sans fusion locale automatique.
+5. `05_collection_coverage.json` : collecte complète vide, partielle et échouée, sans inférence d'annulation ou de suppression.
+
+Les URL sont sous `example.invalid` ; aucun événement, combat, combattant ou identifiant réel n'est utilisé. La version reste `1.0-draft` : le contrat logique est validé, mais sa forme technique définitive ne l'est pas.
+
+### Vérifications et limites
+
+- Les cinq fichiers JSON ont été relus depuis la branche et leur syntaxe JSON a été vérifiée par analyse ; ce contrôle ne constitue pas une suite de tests.
+- **Aucun test automatisé n'a été écrit ou exécuté.** Aucune collecte réseau, aucun appel UFCalendar, aucun workflow, aucune écriture Supabase et aucune modification du code applicatif n'ont été effectués.
+- Aucun schéma JSON formel, résolveur, adaptateur ou mécanisme de publication n'est ajouté.
+- La PR #148 reste ouverte et non fusionnée. Sa fusion n'est pas autorisée par la présente décision.
+
+### Point de reprise
+
+1. Écrire dans une mission distincte les tests hors ligne qui vérifient la conformité des fixtures au contrat et les invariants de priorité, d'indépendance, d'identité et de relations.
+2. Exécuter uniquement ces tests locaux/hors ligne après autorisation distincte ; ne pas lancer de workflow GitHub ni de collecte réelle.
+3. Corriger les fixtures si les tests révèlent une ambiguïté du contrat, puis faire une revue avant toute implémentation du résolveur.
+4. Maintenir `AI_CONTEXT.md` et `ROADMAP.md` inchangés à ce stade ; proposer leur synchronisation après validation technique des fixtures.
