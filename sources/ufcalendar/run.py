@@ -37,8 +37,10 @@ def pick_targets(observations, changes, new_ids, today, existing_ids=()):
                               key=lambda i: changes[i]['last_observed_at'] or '', reverse=True)
     changed_new = sorted((i for i, r in changes.items() if r['card_affecting'] and i in new_ids and ok(i)),
                          key=lambda i: changes[i]['last_observed_at'] or '', reverse=True)
-    existing = sorted((i for i in existing_ids if not changes.get(i, {}).get('card_affecting') and ok(i)), key=lambda i: by_id[i]['date'])
-    fresh = sorted((i for i in new_ids if not changes.get(i, {}).get('card_affecting') and ok(i)), key=lambda i: by_id[i]['date'])
+    # Les événements ayant déjà un changement non lié à la carte (horaire, lieu, etc.)
+    # ne servent pas d'échantillon de secours : on réserve les appels aux cartes sans changement.
+    existing = sorted((i for i in existing_ids if i not in changes and ok(i)), key=lambda i: by_id[i]['date'])
+    fresh = sorted((i for i in new_ids if i not in changes and ok(i)), key=lambda i: by_id[i]['date'])
 
     # Réserver en priorité un appel à un événement déjà rapproché, puis un à un nouveau candidat.
     # Les changements de carte restent prioritaires à l'intérieur de chaque catégorie.
