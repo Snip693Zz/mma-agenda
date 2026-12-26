@@ -27,8 +27,18 @@
       },
       "field_coverage": {
         "event": {
-          "event.title": "unknown",
-          "event.date": "unknown"
+          "event.title": {
+            "state": "unknown",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "unknown",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T18:00:00Z",
@@ -71,8 +81,18 @@
       },
       "field_coverage": {
         "event": {
-          "event.title": "returned",
-          "event.date": "unknown"
+          "event.title": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "unknown",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T18:05:00Z",
@@ -120,8 +140,18 @@
       },
       "field_coverage": {
         "event": {
-          "event.title": "unreadable",
-          "event.date": "unreadable"
+          "event.title": {
+            "state": "unreadable",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "unreadable",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T18:10:00Z",
