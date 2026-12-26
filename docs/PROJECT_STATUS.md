@@ -1,3 +1,40 @@
+## 37. Vérifié — correction de l'échantillonnage des cartes et premier rapport réel (26 décembre 2026)
+
+**Point de reprise vérifié sur GitHub le 26 décembre 2026.** Les changements de code et de documentation restent sur la branche de la PR #139 ; rien n'a été fusionné dans `main`.
+
+- `main` : `85105c56665cbe121bc83bb9f82ea2b0c26855cf`.
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) : ouverte, non fusionnée ; branche `feat/ufcalendar-report-pilot-20261223`.
+- Correction de sélection du détail des cartes : commit de code `9ec0d277836740381b6fba640c373c1c163e4d2f`, complété par le test `6a6755b711e8c7fd5d23cc7de133e1849dd30823`.
+- Tests hors ligne UFCalendar : workflow `51896103655`, succès. La suite comprend désormais **49 tests** (48 précédents + un test de sélection équilibrée).
+- Vérification générale : workflow `51896103682`, succès ; contrôles de fichiers/syntaxe, workflows, contrôles de migration Supabase et tests navigateur réussis.
+- Le code reste un pilote en rapport seul : aucun accès Supabase, aucune écriture, aucune migration et aucune publication.
+
+### Résultat du premier rapport réel
+
+Le workflow manuel `51895014785` a produit un rapport le 26 décembre à 04:12 UTC. **Cette exécution précède la correction d'échantillonnage décrite ci-dessous** ; elle sert à caractériser le défaut de couverture qui a motivé la correction.
+
+- 10 événements UFC observés : 7 rapprochés avec la base locale et 3 `new_candidate` ; aucun conflit, aucune erreur API et aucune observation de combat exploitable dans le rapport.
+- Deux détails de cartes ont été demandés, uniquement pour des candidats nouveaux : événement UFCalendar `3541` (12 combats, dont 8 actifs et 4 annulés, tous explicitement MMA, mais sans carte historique de comparaison) et `3825` (aucun combat retourné).
+- Aucun événement déjà connu n'a eu sa carte détaillée comparée. C'est pourquoi le rapport n'a produit ni observation de combat ni élément de revue ; cela ne démontre pas que le parseur de cartes échoue.
+- L'événement `3824` n'a pas eu sa carte téléchargée, faute d'appel disponible dans le plafond.
+- Aucun événement PFL n'était présent dans le listing reçu. Le listing signalait aussi des événements d'OKTAGON, BKFC, KSW et RIZIN ; ces organisations restent hors périmètre de cette exécution UFC/PFL.
+- Le rapport indique quatre appels API et un en-tête final de quota à 46 requêtes restantes pour la clé utilisée par ce run. Cette valeur est le constat du run, pas une mesure du quota actuel.
+
+### Correction appliquée
+
+La sélection des cartes réserve maintenant, lorsque les deux catégories existent, un appel à un événement déjà rapproché avec la base locale et un appel à un nouveau candidat. Dans chaque catégorie, un événement avec changement affectant la carte reste prioritaire ; à défaut, le prochain événement futur admissible est échantillonné. Les autres changements de carte utilisent les appels restants. Le plafond de quatre appels par exécution n'a pas été augmenté.
+
+Un nouveau test hors ligne vérifie le cas sans changement déclaré : une carte existante et une nouvelle candidate sont toutes deux téléchargées, et la carte existante est comparée à sa référence locale. Le test de pagination vérifie toujours le plafond d'appels.
+
+### Suite
+
+1. Lancer manuellement une nouvelle exécution du workflow `ufcalendar-report.yml` sur la tête corrigée de la PR #139, avec le plafond inchangé de quatre appels.
+2. Vérifier dans le nouvel artefact qu'une carte d'événement existant est bien comparée à sa carte de référence et qu'un candidat nouveau reçoit également son détail.
+3. Vérifier les observations de combats, les divergences, les disciplines et les éventuelles erreurs avant de décider de la suite.
+4. Ne pas fusionner la PR #139 sans décision distincte du propriétaire.
+
+Aucun nouvel appel UFCalendar n'a été effectué pendant cette correction. `AI_CONTEXT.md` n'a pas été modifié : aucune règle métier durable n'a changé ; la correction porte sur la stratégie d'échantillonnage du pilote.
+
 ## 36. Vérifié — corrections multidisciplinaires du pilote UFCalendar (26 décembre 2026)
 
 **Point de reprise vérifié sur GitHub le 26 décembre 2026.** Les modifications décrites ci-dessous sont sur la branche de la PR #139, pas dans `main`.
