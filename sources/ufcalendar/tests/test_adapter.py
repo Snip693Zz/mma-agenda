@@ -143,5 +143,5 @@ class CardTests(OfflineCase):
         bouts = ad.parse_card(card(bout(1, 'Jiri Prochazka', 'Alex Pereira'), bout(2, 'New One', 'Other')))['bouts']
         result = ad.compare_card(bouts, base, fold)
         self.assertEqual((result['common'], result['only_provider'], len(result['only_baseline'])), (1, ['New One vs Other'], 1))
-        self.assertEqual(ad.compare_card(bouts, {'cards': []}, fold), {'comparable': False, 'reason': 'baseline_without_card'})
+        self.assertEqual(ad.compare_card(bouts, {'cards': []}, fold), {'comparable': False, 'reason': 'baseline_without_card', 'provider_bouts_non_mma': 0, 'provider_bouts_unknown_discipline': 0})
         self.assertEqual(ad.compare_card(bouts, None, fold)['comparable'], False)
