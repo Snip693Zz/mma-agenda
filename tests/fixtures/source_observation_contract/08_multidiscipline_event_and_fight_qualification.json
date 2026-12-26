@@ -1,0 +1,234 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "08_multidiscipline_event_and_fight_qualification",
+  "scenario": "Une organisation multidisciplinaire organise un événement mixte comprenant un combat MMA, un combat de kickboxing et un combat de discipline inconnue.",
+  "collections": [
+    {
+      "collection_id": "c-discipline",
+      "source_id": "secondary_mma_catalog",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "organization",
+          "event",
+          "fight"
+        ],
+        "fields_requested": [
+          "organization.sport",
+          "event.sport",
+          "fight.sport"
+        ]
+      },
+      "field_coverage": {
+        "organization": {
+          "organization.sport": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        },
+        "event": {
+          "event.sport": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        },
+        "fight": {
+          "fight.sport": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "o-org",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-discipline",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_mma_catalog",
+      "source_kind": "secondary",
+      "entity_type": "organization",
+      "external_id": "org-1",
+      "parent_external_ids": {},
+      "local_entity_id": "org-local",
+      "local_entity_resolution": "resolved",
+      "field_path": "organization.sport",
+      "source_field_path": "organization.sport",
+      "value": {
+        "raw": "multi-sport",
+        "normalized": "MULTI_DISCIPLINE",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "organization.sport"
+      }
+    },
+    {
+      "observation_id": "o-event",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-discipline",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_mma_catalog",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "event-1",
+      "parent_external_ids": {},
+      "local_entity_id": "event-local",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.sport",
+      "source_field_path": "event.sport",
+      "value": {
+        "raw": "mixed",
+        "normalized": "MIXED",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "event.sport"
+      }
+    },
+    {
+      "observation_id": "o-fight-mma",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-discipline",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_mma_catalog",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-1",
+      "parent_external_ids": {},
+      "local_entity_id": "fight-local-1",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.sport",
+      "source_field_path": "fight.sport",
+      "value": {
+        "raw": "MMA",
+        "normalized": "MMA",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "fight.sport"
+      }
+    },
+    {
+      "observation_id": "o-fight-kick",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-discipline",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_mma_catalog",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-2",
+      "parent_external_ids": {},
+      "local_entity_id": "fight-local-2",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.sport",
+      "source_field_path": "fight.sport",
+      "value": {
+        "raw": "kickboxing",
+        "normalized": "NON_MMA",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "fight.sport"
+      }
+    },
+    {
+      "observation_id": "o-fight-unknown",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-discipline",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_mma_catalog",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-3",
+      "parent_external_ids": {},
+      "local_entity_id": "fight-local-3",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.sport",
+      "source_field_path": "fight.sport",
+      "value": {
+        "raw": null,
+        "normalized": "UNKNOWN",
+        "state": "explicit_null"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "fight.sport"
+      }
+    }
+  ],
+  "expected_resolution": {
+    "organization_admissible": true,
+    "event_displayable_if_title_and_date_usable": true,
+    "event_discipline": "MIXED",
+    "fights": {
+      "fight-1": {
+        "discipline": "MMA",
+        "include_as_mma": true
+      },
+      "fight-2": {
+        "discipline": "NON_MMA",
+        "include_as_mma": false
+      },
+      "fight-3": {
+        "discipline": "UNKNOWN",
+        "include_as_mma": false
+      }
+    },
+    "unknown_is_never_assumed_mma": true
+  },
+  "fixture_notes": [
+    "La discipline de l'organisation et de l'événement ne qualifie pas automatiquement les combats.",
+    "La fixture ne teste pas le résolveur ni la publication ; elle vérifie uniquement la représentation et les attentes."
+  ]
+}

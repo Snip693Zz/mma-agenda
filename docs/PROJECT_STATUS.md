@@ -75,13 +75,12 @@ Les risques opérationnels prioritaires sont :
 5. La provenance et la discipline au niveau combat ne sont pas représentées de bout en bout dans le site.
 6. La branche `main` ne bénéficie pas de protection serveur vérifiée.
 
-### Point de reprise
+### Point de reprise au moment de l'audit
 
-- **Étape 1 — audit transversal : terminée.** Le diagnostic ci-dessus est le livrable de la phase de lecture seule. Il ne justifie à lui seul aucune modification de code, de workflow ou de base.
-- **Étape 2 — prochaine étape proposée :** définir le contrat commun d'observation des sources (entités, identifiants externes, valeurs brutes/normalisées, provenance, fiabilité, horodatages source/collecte, discipline et origine de la discipline), sans implémentation ni écriture Supabase à ce stade.
-- Respecter ensuite l'ordre de la feuille de route : contrat d'observation, conception du résolveur multi-sources, publication secondaire générique, puis extension progressive des sources et organisations.
-- Maintenir les développements spécifiques PFL en pause tant que le devenir de l'organisation n'est pas clarifié. Le constat de workflows PFL encore actifs est un risque opérationnel distinct ; toute décision de suspension ou de modification doit être prise et autorisée séparément.
-- Toute mission de mise en œuvre ultérieure doit définir son objectif, son périmètre, ses risques, ses vérifications attendues et ses critères d'arrêt. Aucune modification de code, workflow, paramètre GitHub ou Supabase n'est incluse ici.
+- **Étape 1 — audit transversal : terminée.** Le diagnostic ci-dessus est le livrable de la phase de lecture seule.
+- Le point de reprise actualisé après la conception du contrat figure désormais en section 44. Cette section 43 conserve le relevé historique de l'audit et ne doit pas être utilisée seule pour déterminer la prochaine tâche.
+- Les développements spécifiques PFL restent en pause tant que le devenir de l'organisation n'est pas clarifié. Le constat de workflows PFL encore actifs est un risque opérationnel distinct ; toute décision de suspension ou de modification doit être prise et autorisée séparément.
+- Toute mission de mise en œuvre doit définir son objectif, son périmètre, ses risques, ses vérifications attendues et ses critères d'arrêt. Aucune modification de code, workflow, paramètre GitHub ou Supabase n'a été incluse dans l'audit.
 
 ---
 
@@ -1535,3 +1534,183 @@ Séparer la valeur de discipline et l'origine de cette valeur.
 
 Mise à jour documentaire uniquement. Aucune clé ou requête UFCalendar authentifiée n'a été utilisée ; aucun quota n'a été consommé. Aucun code, workflow, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'a été modifié. Les constats tirés du rapport Perplexity sont identifiés comme tels et les limites de vérification sont conservées.
 
+## 44. Vérifié — proposition documentaire du contrat commun d'observation (26 décembre 2026)
+
+### Référence et périmètre
+
+- Référence de départ vérifiée : `main` au commit `81ca69d98dbd906046da064b5d859eb2c1f65310`, après fusion de la PR documentaire #147.
+- Aucun PR ouvert n'a été retourné au contrôle préalable.
+- Cette mission porte uniquement sur la conception et la documentation du contrat commun d'observation.
+- Fichiers concernés par la PR documentaire : `docs/ARCHITECTURE_COMMUNE.md` et `docs/PROJECT_STATUS.md`.
+- Aucun code, workflow, secret, variable, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Aucun workflow ni appel UFCalendar authentifié n'est lancé.
+
+### Livrable de conception
+
+- La section 17 de `ARCHITECTURE_COMMUNE.md` formalise une proposition v1 du contrat commun.
+- Le modèle distingue l'enveloppe de collecte et les observations individuelles par entité et par champ.
+- Il définit les métadonnées de source/connecteur, le périmètre et la couverture réelle au niveau de la collecte et des champs, les statuts de collecte, les identifiants externes et locaux, les valeurs brutes/normalisées, les preuves et les horodatages.
+- Il distingue la nature officielle/secondaire d'une source du niveau de fiabilité d'un champ résolu. Le niveau `CONFIRMED` relève du résolveur et exige des sources réellement indépendantes.
+- Il formalise les états de valeur et les limites d'interprétation d'une collecte vide, partielle ou échouée. Une absence n'entraîne jamais automatiquement annulation, suppression ou désactivation.
+- Il conserve la discipline séparément pour organisation, événement et combat, avec l'origine de la discipline effective UFCalendar et les états d'incertitude déjà décidés.
+- Il sépare strictement connecteurs, observations, résolveur et publication.
+- Il ajoute un exemple logique fictif et douze groupes de cas de validation préalables à une implémentation.
+- Les anciennes formulations contradictoires sur l'obligation d'avoir au moins un combat MMA pour afficher un événement sont remplacées par la règle validée : titre exploitable + date exploitable uniquement.
+
+### Statut et limites
+
+- **Statut : proposition de conception, non encore validée par le propriétaire.** La section 17 ne constitue ni une implémentation, ni un schéma Supabase, ni une autorisation de migration.
+- Au moment de la première rédaction de cette section, aucune suite n'avait été exécutée. La revue documentaire ultérieure des fixtures existantes, sans exécution de tests, est consignée en section 45.
+- Aucun appel API UFCalendar, aucune lecture/écriture Supabase et aucun workflow n'ont été effectués dans cette mission.
+- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle décision durable du propriétaire n'est introduite. La proposition reste à valider.
+- `ROADMAP.md` n'est pas modifié : l'étape 2 reste ouverte jusqu'à la revue et la validation du contrat.
+
+### Point de reprise
+
+1. Faire relire et valider ou corriger la proposition v1 de la section 17 par le propriétaire.
+2. Après validation, préparer une mission distincte de validation sur fixtures existantes/documentées, avec périmètre, cas, risques et critères d'arrêt.
+3. Concevoir ensuite le résolveur multi-sources champ par champ, sans implémentation avant autorisation.
+4. Ne pas modifier le code, les workflows ou Supabase et ne pas effectuer de nouvel appel UFCalendar sans autorisation explicite distincte.
+5. Maintenir en pause les travaux spécifiques PFL tant que le devenir de l'organisation n'est pas clarifié.
+
+## 45. Revue documentaire du contrat sur les fixtures existantes (26 décembre 2026)
+
+### Méthode et limites
+
+- Revue en lecture seule de fichiers de `main` : adaptateur et tests UFCalendar, tests de rapprochement UFC, tests d'identité PFL, captures de source et fixtures d'identité.
+- Les fichiers de tests ont été lus, mais **aucune suite de tests n'a été exécutée** dans cette mission. Les constats ci-dessous décrivent donc une couverture de tests existante inspectée, pas un résultat d'exécution.
+- Les fixtures UFCalendar sont explicitement synthétiques et hors ligne (`sources/ufcalendar/tests/support.py`). Aucune fixture réelle conservée dans le dépôt n'a été identifiée pour les changements UFCalendar examinés.
+- Aucune nouvelle collecte, aucun appel UFCalendar, aucune action GitHub de workflow, aucune écriture Supabase et aucune modification du code n'ont été effectués.
+
+### Cas déjà représentés par des tests ou fixtures existants
+
+- **Événement et identifiant fournisseur :** les tests UFCalendar couvrent l'identifiant externe d'événement, les doublons par identifiant, les titres/dates invalides, le fuseau horaire et la conservation de la discipline événementielle brute. Données synthétiques.
+- **Combat et identifiant fournisseur :** les tests UFCalendar construisent des combats avec identifiant, ordre, statut, discipline, catégorie de poids, rounds et identifiants de combattants. Ils vérifient aussi les formes incomplètes et les disciplines MMA, non-MMA et inconnues. Données synthétiques.
+- **Annulation/rétablissement :** les tests UFCalendar couvrent les changements `fight-cancelled` et `fight-reinstated`, avec identifiant de combat et historique de statut, distincts du statut de l'événement. Données synthétiques.
+- **Fusion d'identité :** les tests UFCalendar couvrent une relation d'identifiant combattant source → cible et le maintien de l'incertitude lorsque la base historique ne possède que les noms. Données synthétiques.
+- **Changement d'adversaire :** le parseur UFCalendar regroupe un type de changement `opponent-swapped` ; le rapprochement PFL traite un adversaire modifié comme une divergence à examiner, sans publication automatique. Ces tests ne démontrent pas un traitement générique par identifiant externe de combat.
+- **Carte absente ou incomplète :** les tests UFCalendar conservent une carte absente comme non résolue ; les tests UFC ne traitent pas une ligne manquante comme une annulation. Les tests PFL bloquent les identités ambiguës et empêchent les suppressions automatiques.
+- **Dates et horaires :** les tests UFCalendar couvrent les fuseaux, les changements d'heure et les changements de date locale ; les valeurs insuffisantes restent non résolues.
+- **Identité combattant sans identifiant fournisseur :** les vecteurs PFL couvrent de nombreuses variations de noms, collisions et refus de rapprochements incertains. Ils ne constituent pas des identifiants externes stables.
+
+### Lacunes constatées par rapport aux critères de la section 17.12
+
+1. **Aucune fixture commune multi-sources** ne représente un même événement et ses champs observés par une source officielle et une source secondaire.
+2. **Aucun test identifié** ne vérifie la priorité officielle champ par champ, le complément secondaire d'un champ absent, ou la conservation d'une valeur officielle valide face à une valeur secondaire plus récente.
+3. **Pas de registre d'indépendance des sources** ni de test différenciant deux sources secondaires indépendantes de deux sites qui recopient la même annonce.
+4. **Pas de modèle de collecte commun** testé avec statut, couverture globale, couverture par champ, pagination, compteurs et erreurs. Les tests client UFCalendar couvrent certains aspects de pagination/quota, mais pas l'enveloppe proposée en section 17.2.
+5. **Pas de test de stabilité d'identité de combat lors d'un changement de position** fondé sur un identifiant externe stable. Les tests UFC/PFL actuels utilisent notamment les paires de noms et les positions.
+6. **Les changements de relation** (remplacement d'adversaire, fusion de combattants, redirection d'identifiants) sont couverts par des tests spécifiques UFCalendar/PFL, mais pas encore sous une représentation commune d'observations de relation. La section 17 a été précisée pour représenter ces relations et conserver l'identifiant propre au changement fournisseur lorsqu'il existe.
+7. **La provenance exacte du champ fournisseur** n'est pas toujours conservée par l'adaptateur actuel sous forme de chemin brut exploitable. Par exemple, le parseur expose une provenance sémantique `fight.sport`; le contrat cible doit préserver le chemin exact de réponse, documenté pour UFCalendar comme `bout.sport`, sans confondre ce chemin fournisseur avec le chemin canonique MMA Agenda.
+8. **Les horodatages source** ne sont pas démontrés comme présents dans les fixtures UFCalendar ; un champ `updated_at` synthétique est ignoré par le test événementiel. Le contrat doit donc conserver `source_updated_at = null` lorsqu'il n'est pas fourni ou vérifiable.
+9. **Les fixtures de discipline UFCalendar** testent le sport explicite de l'événement et du combat, mais ne démontrent pas un cas réel où la discipline effective est héritée de l'organisation. L'origine doit rester indéterminée tant que la réponse réelle ne permet pas de la trancher.
+10. **Les cas officiels/secondaires concordants et contradictoires** ne sont pas testés de bout en bout dans un résolveur commun, puisque celui-ci n'existe pas encore.
+
+### Ajustement documentaire et verdict
+
+- La proposition de contrat v1 en section 17 est complétée par `observation_kind`, `source_record_id` et une représentation explicite des observations de relation pour les annulations/rétablissements, remplacements d'adversaire et fusions d'identifiants.
+- La validation documentaire montre que plusieurs cas sont représentés par des tests spécifiques existants, mais que les fixtures sont essentiellement synthétiques et cloisonnées par collecteur.
+- **Verdict : contrat partiellement représentable par les exemples existants ; validation complète non acquise.** Les lacunes listées doivent être couvertes par des fixtures contractuelles communes avant de considérer la v1 prête pour implémentation.
+- Aucune modification du code ou des tests n'est incluse dans cette PR. La création de fixtures contractuelles et leur exécution devront faire l'objet d'une mission distincte, après validation du propriétaire et avec autorisation explicite.
+
+### Point de reprise
+
+1. Faire relire la proposition v1 et les lacunes de cette section 45.
+2. Après validation, définir un petit jeu de fixtures contractuelles synthétiques, sans réseau ni secrets, couvrant d'abord les cas multi-sources, les priorités champ par champ, les identifiants stables et les relations de changement.
+3. Exécuter ces tests hors ligne dans une mission distincte ; ne pas lancer de workflow GitHub ni de collecte réelle sans autorisation.
+4. Concevoir le résolveur multi-sources uniquement après validation du contrat et de ses fixtures.
+
+## 46. Validation conceptuelle et préparation des fixtures du contrat d'observation (26 décembre 2026)
+
+### Décision et périmètre
+
+- **[Décision du propriétaire]** Le propriétaire a validé la proposition conceptuelle v1 de la section 17 de `docs/ARCHITECTURE_COMMUNE.md` et autorisé la préparation d'un petit jeu de fixtures contractuelles synthétiques.
+- Cette validation porte sur le modèle logique proposé ; elle ne signifie pas que le contrat est techniquement validé, implémenté ou prêt à être consommé par un connecteur.
+- Le travail a été réalisé sur la branche `docs/source-observation-contract-20261226` et ajouté à la PR #148, initialement documentaire.
+
+### Fixtures préparées
+
+Le répertoire `tests/fixtures/source_observation_contract/` contient un README et cinq exemples JSON entièrement synthétiques :
+
+1. `01_multisource_field_priority.json` : priorité officielle champ par champ et complément secondaire d'un champ non fourni.
+2. `02_source_independence.json` : deux sources secondaires indépendantes concordantes, comparées à deux sites dépendant d'une même annonce.
+3. `03_stable_fight_identity.json` : changement de position d'un combat sans changement d'identifiant externe.
+4. `04_entity_relations.json` : remplacement d'adversaire et redirection d'identité combattant, sans fusion locale automatique.
+5. `05_collection_coverage.json` : collecte complète vide, partielle et échouée, sans inférence d'annulation ou de suppression.
+
+Les URL sont sous `example.invalid` ; aucun événement, combat, combattant ou identifiant réel n'est utilisé. La version reste `1.0-draft` : le contrat logique est validé, mais sa forme technique définitive ne l'est pas.
+
+### Vérifications et limites
+
+- Les cinq fichiers JSON ont été relus depuis la branche et leur syntaxe JSON a été vérifiée par analyse ; ce contrôle ne constitue pas une suite de tests.
+- **Aucun test spécifique aux fixtures n'a été écrit ou exécuté dans cette mission.** GitHub a automatiquement déclenché `verify.yml` sur le commit antérieur `2bb64b65f929b949a7177b4b0042f2bb0dcc7eab` ; au dernier contrôle, ses vérifications de fichiers/syntaxe, de workflows et de migrations étaient réussies, tandis que les tests navigateur étaient encore en cours. Le commit documentaire ultérieur `b9507fe09ffc32857d77f8baea23025f2af91731` n'avait pas de résultat de workflow associé retourné au contrôle. Ce workflow automatique n'a pas été lancé manuellement et ne valide pas les fixtures elles-mêmes. Aucune collecte réseau, aucun appel UFCalendar, aucune écriture Supabase et aucune modification du code applicatif n'ont été effectués.
+- Aucun schéma JSON formel, résolveur, adaptateur ou mécanisme de publication n'est ajouté.
+- La PR #148 reste ouverte et non fusionnée. Sa fusion n'est pas autorisée par la présente décision.
+
+### Point de reprise
+
+1. Écrire dans une mission distincte les tests hors ligne qui vérifient la conformité des fixtures au contrat et les invariants de priorité, d'indépendance, d'identité et de relations.
+2. Exécuter uniquement ces tests locaux/hors ligne après autorisation distincte ; ne pas lancer de workflow GitHub ni de collecte réelle.
+3. Corriger les fixtures si les tests révèlent une ambiguïté du contrat, puis faire une revue avant toute implémentation du résolveur.
+4. Maintenir `AI_CONTEXT.md` et `ROADMAP.md` inchangés à ce stade ; proposer leur synchronisation après validation technique des fixtures.
+
+## 47. Complément des six scénarios contractuels manquants (27 décembre 2026)
+
+### Périmètre réalisé
+
+- **[Décision du propriétaire]** Le propriétaire a autorisé la complétion des six catégories de scénarios identifiées dans le README des fixtures et la section 17.12 de `docs/ARCHITECTURE_COMMUNE.md`.
+- Travail réalisé sur la branche `docs/source-observation-contract-20261226`, dans la PR #148. Aucun changement sur `main`.
+- Ajout des six fixtures synthétiques `06` à `11` :
+  1. date officielle non fournie et repli sur une date secondaire, sans niveau officiel ;
+  2. annulation et rétablissement explicites, distincts d'une disparition dans une collecte partielle ;
+  3. organisation multidisciplinaire, événement mixte, combat MMA, combat non-MMA et discipline inconnue ;
+  4. origine de discipline UFCalendar explicite, héritée uniquement avec preuve directe, ou indéterminée ;
+  5. date sans heure comparée à une date/heure avec précision et fuseau conservés ;
+  6. identifiant externe absent avec plusieurs candidats locaux, sans rapprochement automatique.
+- Le README des fixtures a été actualisé : les onze scénarios sont maintenant inventoriés et les limites restantes sont explicites.
+- Le module `tests/test_source_observation_contract.py` contient désormais **13 tests** : les sept tests initiaux et six nouveaux tests couvrant ces scénarios.
+- La version reste `1.0-draft`. Ces fixtures ne prouvent pas la forme réelle des réponses fournisseurs et ne constituent pas un résolveur.
+
+### Vérifications CI
+
+- Première exécution après ajout des scénarios : échec du module de contrat, avec deux défauts détectés par les tests (heure absente représentée par omission plutôt que par une valeur nulle explicite ; deux observations du scénario sans identifiant conservaient encore un identifiant fictif). Ces défauts ont été corrigés dans les fixtures.
+- Sur le commit `bea016cac29e4d21809d886cf71b84fbee7ffb38`, l'exécution GitHub Actions `#588` (`52025557652`) est terminée avec la conclusion globale **success**.
+- Les journaux du job `browser` ont été consultés : le module de contrat a exécuté **13 tests en 0,001 s, tous réussis (`OK`)**. Les 30 tests de contrôle des migrations Supabase, la syntaxe des fichiers, la syntaxe des workflows et les tests navigateur ont également réussi.
+- Une exécution de contrôle de la PR sur le commit documentaire suivant (`#590`, `52025658337`) était en cours au dernier relevé ; elle doit être contrôlée sur la tête finale de la PR avant la revue finale.
+
+### Limites et sécurité
+
+- Toutes les nouvelles données sont fictives et utilisent `example.invalid`. Aucun appel réseau, aucun nouvel appel UFCalendar, aucun secret et aucune donnée réelle n'ont été utilisés.
+- Aucun résolveur, collecteur applicatif, publication, schéma, migration, fonction, permission ou donnée Supabase n'a été modifié.
+- Le seul workflow modifié reste `.github/workflows/verify.yml`, par l'ajout autorisé précédemment de l'exécution du module `unittest`. Aucun workflow n'a été déclenché manuellement.
+- `AI_CONTEXT.md` et `ROADMAP.md` restent inchangés : aucune nouvelle règle durable ni décision de feuille de route n'est introduite par les fixtures.
+
+### Point de reprise
+
+1. Vérifier les contrôles CI associés au dernier commit de la PR #148.
+2. Effectuer une revue finale du contrat, des onze fixtures, des treize tests et du diff complet avant toute décision de fusion.
+3. Ne pas implémenter le résolveur ni modifier Supabase dans cette PR.
+
+
+
+## 48. Corrections issues de la revue finale de la PR #148 (27 décembre 2026)
+
+### Corrections apportées sur la branche de la PR
+
+- **[Autorisation du propriétaire]** Corrections limitées à la branche `docs/source-observation-contract-20261226` ; aucune modification de `main` et aucune fusion.
+- Formalisation de `source_relationships` dans la section 17.5.1 de `ARCHITECTURE_COMMUNE.md` : relations `independent`, `same_origin`, `unknown`, justification, preuve référencée et source amont pour les republications.
+- Règle explicite : une relation absente ou insuffisamment prouvée reste `unknown` ; elle ne peut pas contribuer au niveau `CONFIRMED`. Les domaines ou URL distincts ne démontrent pas l'indépendance.
+- Formalisation de chaque entrée `field_coverage` avec `state`, `basis`, `evidence` et `limitation`. Les états `returned`, `not_provided`, `unsupported`, `not_requested`, `unreadable` et `unknown` restent distincts.
+- Les onze fixtures ont été adaptées à cette structure. Elles indiquent explicitement `basis=synthetic_fixture`, sans preuve fournisseur réelle, avec une limite déclarée.
+- Les tests vérifient la structure des preuves/limites, la correspondance entre observations et couverture déclarée, les relations de lignée et le traitement prudent des relations inconnues.
+- Le module passe de 13 à 15 tests `unittest` hors ligne.
+- Le README des fixtures, la section 17 de `ARCHITECTURE_COMMUNE.md` et la présente section de suivi ont été actualisés.
+
+### Limites maintenues
+
+- Les relations entre sources de la fixture 02 restent des hypothèses synthétiques, pas une qualification des fournisseurs réels.
+- Les onze fixtures ne valident toujours ni un résolveur, ni les collecteurs réels, ni la persistance Supabase, ni les workflows de production, ni la publication.
+- Le contrat reste `1.0-draft`. Aucune migration, écriture Supabase, modification de collecteur ou activation de publication n'est comprise dans cette correction.
+
+### Critère de clôture
+
+Les contrôles CI doivent être terminés avec succès sur la tête finale de la PR #148. La revue finale et toute décision de fusion restent séparées de ces corrections.

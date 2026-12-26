@@ -1,0 +1,177 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "06_secondary_date_fallback",
+  "scenario": "La source officielle fournit le titre mais ne fournit pas de date ; une date secondaire exploitable permet l'affichage sans prétendre qu'elle est officielle.",
+  "collections": [
+    {
+      "collection_id": "c-official",
+      "source_id": "org_official",
+      "source_kind": "official",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.title",
+          "event.date"
+        ]
+      },
+      "field_coverage": {
+        "event": {
+          "event.title": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "not_provided",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "c-secondary",
+      "source_id": "calendar_secondary",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.date"
+        ]
+      },
+      "field_coverage": {
+        "event": {
+          "event.date": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "o-title",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-official",
+      "contract_version": "1.0-draft",
+      "source_id": "org_official",
+      "source_kind": "official",
+      "entity_type": "event",
+      "external_id": "external-synthetic-1",
+      "parent_external_ids": {},
+      "local_entity_id": "local-synthetic-1",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.title",
+      "source_field_path": "event.title",
+      "value": {
+        "raw": "Synthetic Night 12",
+        "normalized": "Synthetic Night 12",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "event.title"
+      }
+    },
+    {
+      "observation_id": "o-date",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-secondary",
+      "contract_version": "1.0-draft",
+      "source_id": "calendar_secondary",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "external-synthetic-1",
+      "parent_external_ids": {},
+      "local_entity_id": "local-synthetic-1",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.date",
+      "source_field_path": "event.date",
+      "value": {
+        "raw": "2027-04-18",
+        "normalized": "2027-04-18",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "event.date"
+      }
+    }
+  ],
+  "expected_resolution": {
+    "event.date": {
+      "selected_source_id": "calendar_secondary",
+      "reliability": "NON-OFFICIAL — TO CONFIRM",
+      "value": "2027-04-18"
+    },
+    "event.title": {
+      "selected_source_id": "org_official",
+      "reliability": "OFFICIAL"
+    },
+    "event_visible": true,
+    "visibility_reason": "Titre officiel exploitable et date secondaire exploitable."
+  },
+  "fixture_notes": [
+    "La couverture officielle not_provided ne signifie pas que la source est définitivement incapable de fournir une date.",
+    "La date secondaire ne reçoit jamais le niveau OFFICIAL."
+  ]
+}

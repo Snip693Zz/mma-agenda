@@ -1,0 +1,203 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "05_collection_coverage",
+  "scenario": "Trois états de collecte montrent pourquoi une réponse vide, une collecte partielle et une collecte échouée ne sont pas équivalentes.",
+  "collections": [
+    {
+      "collection_id": "collection-empty-complete",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.title",
+          "event.date"
+        ],
+        "filters": {
+          "status": "upcoming"
+        }
+      },
+      "field_coverage": {
+        "event": {
+          "event.title": {
+            "state": "unknown",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "unknown",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-26T18:00:00Z",
+      "finished_at": "2026-12-26T18:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 0,
+        "parsed": 0,
+        "retained": 0,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "collection-partial",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.title",
+          "event.date"
+        ],
+        "filters": {
+          "status": "upcoming"
+        }
+      },
+      "field_coverage": {
+        "event": {
+          "event.title": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "unknown",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-26T18:05:00Z",
+      "finished_at": "2026-12-26T18:05:01Z",
+      "status": "partial",
+      "coverage": "partial",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": true,
+        "next_cursor": "cursor-synthetic-2"
+      },
+      "errors": [
+        {
+          "code": "pagination_interrupted",
+          "message": "Continuation non récupérée dans cette fixture."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "collection_id": "collection-failed",
+      "source_id": "secondary_calendar",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.title",
+          "event.date"
+        ],
+        "filters": {
+          "status": "upcoming"
+        }
+      },
+      "field_coverage": {
+        "event": {
+          "event.title": {
+            "state": "unreadable",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "unreadable",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-26T18:10:00Z",
+      "finished_at": "2026-12-26T18:10:00Z",
+      "status": "failed",
+      "coverage": "unknown",
+      "counters": {
+        "received": 0,
+        "parsed": 0,
+        "retained": 0,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 0,
+        "has_more": null,
+        "next_cursor": null
+      },
+      "errors": [
+        {
+          "code": "source_unavailable",
+          "message": "Source inaccessible dans cette fixture synthétique."
+        }
+      ],
+      "warnings": []
+    }
+  ],
+  "observations": [],
+  "expected_interpretation": {
+    "collection-empty-complete": {
+      "result": "no_items_observed_in_requested_scope",
+      "absence_of_events_may_be_reported": true,
+      "cancellation_or_deletion_inferred": false
+    },
+    "collection-partial": {
+      "result": "coverage_incomplete",
+      "absence_of_events_may_be_reported": false,
+      "cancellation_or_deletion_inferred": false
+    },
+    "collection-failed": {
+      "result": "collection_failed",
+      "absence_of_events_may_be_reported": false,
+      "cancellation_or_deletion_inferred": false
+    }
+  },
+  "fixture_notes": [
+    "Même une collecte complète vide ne prouve pas l'annulation d'un événement connu ni ne déclenche sa suppression.",
+    "Les champs non demandés, non couverts, illisibles et non fournis doivent rester distincts."
+  ]
+}

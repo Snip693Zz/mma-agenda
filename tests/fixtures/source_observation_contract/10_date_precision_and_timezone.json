@@ -1,0 +1,147 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "10_date_precision_and_timezone",
+  "scenario": "Une source fournit une date sans heure ; une autre fournit un horaire local avec fuseau et précision à la minute. Les deux précisions restent distinctes.",
+  "collections": [
+    {
+      "collection_id": "c-dates",
+      "source_id": "secondary_date_feed",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "event"
+        ],
+        "fields_requested": [
+          "event.date",
+          "event.start_at"
+        ]
+      },
+      "field_coverage": {
+        "event": {
+          "event.date": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.start_at": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "o-day",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-dates",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_date_feed",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "event-date-1",
+      "parent_external_ids": {},
+      "local_entity_id": "event-date-local",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.date",
+      "source_field_path": "event.date",
+      "value": {
+        "raw": "2027-03-20",
+        "normalized": {
+          "date": "2027-03-20",
+          "time": null,
+          "precision": "day",
+          "timezone": null,
+          "local_datetime": null
+        },
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "event.date"
+      }
+    },
+    {
+      "observation_id": "o-minute",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-dates",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_date_feed",
+      "source_kind": "secondary",
+      "entity_type": "event",
+      "external_id": "event-date-1",
+      "parent_external_ids": {},
+      "local_entity_id": "event-date-local",
+      "local_entity_resolution": "resolved",
+      "field_path": "event.start_at",
+      "source_field_path": "event.start_at",
+      "value": {
+        "raw": "2027-03-20T20:00:00+01:00",
+        "normalized": {
+          "date": "2027-03-20",
+          "time": "20:00",
+          "precision": "minute",
+          "timezone": "Europe/Paris",
+          "offset": "+01:00"
+        },
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "event.start_at"
+      }
+    }
+  ],
+  "expected_resolution": {
+    "date_only": {
+      "precision": "day",
+      "time": null,
+      "timezone": null
+    },
+    "timestamp": {
+      "precision": "minute",
+      "time": "20:00",
+      "timezone": "Europe/Paris",
+      "offset": "+01:00"
+    },
+    "never_infer_time_from_date_only": true,
+    "retain_raw_values": true
+  },
+  "fixture_notes": [
+    "Une date seule ne devient jamais minuit ni une heure de début.",
+    "Le fuseau et la précision sont conservés au lieu d'être effacés par la normalisation."
+  ]
+}

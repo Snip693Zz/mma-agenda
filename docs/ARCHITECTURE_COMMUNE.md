@@ -40,9 +40,9 @@ Principes proposés (**[Proposition]**, non validés) :
 
 - Conserver, pour chaque niveau, la **valeur d'origine** fournie par la source (texte non transformé), sa provenance et sa date, sans liste fermée de disciplines : toute nouvelle valeur doit être acceptée sans refonte.
 - Distinguer la valeur d'origine d'une éventuelle **valeur normalisée** (par exemple correspondance explicite `mma`). Une correspondance n'est établie que lorsque la signification est certaine ; sinon la discipline reste « inconnue ».
-- **[Proposition — décision à confirmer]** Un événement multidisciplinaire peut être affiché s’il comporte au moins un combat identifié comme MMA et respecte les critères généraux de publication, notamment un titre et une date exploitables.
-- En première phase, seuls les combats explicitement identifiés comme MMA sont publiés. Les autres disciplines et les disciplines inconnues restent dans le suivi technique et ne sont pas publiées comme MMA.
-- MMA Agenda ne devine jamais la discipline d’un combat à partir de celle de l’organisation ou de l’événement. UFCalendar documente un héritage de la discipline de l’organisation lorsqu’aucune discipline propre au combat n’est renseignée (voir section 3.4). Cet héritage documenté n’est pas une déduction de MMA Agenda : son éventuel usage doit être examiné, tracé, testé et validé au préalable, en distinguant la discipline propre au combat de la valeur héritée. Il n’est pas activé à ce stade. Sans règle validée, une discipline inconnue n’est pas publiée comme MMA.
+- **[Décision du propriétaire — 26 décembre 2026]** Pour l’affichage d’un événement dans le calendrier public, seuls un titre exploitable et une date exploitable sont obligatoires. La présence d’un combat MMA identifié n’est pas un prérequis : un événement mixte ou dont la carte est inconnue peut être affiché. La discipline est qualifiée séparément pour chaque combat ; seuls les combats qualifiés MMA sont présentés comme tels. Cette décision remplace toute formulation antérieure contraire.
+- En première phase, seuls les combats qualifiés MMA selon les règles validées pour leur source sont inclus comme combats MMA. Cette qualification ne nécessite pas toujours un champ explicitement propre au combat : pour UFCalendar, la discipline effective documentée peut être utilisée comme information secondaire, en conservant séparément l'origine explicite, héritée ou indéterminée (section 16.3). Une discipline inconnue n'est jamais assimilée au MMA.
+- MMA Agenda ne déduit jamais la discipline d’un combat de la seule discipline de l’organisation ou de l’événement. La règle particulière déjà décidée pour UFCalendar est décrite en section 16.3 : la discipline effective documentée peut qualifier le combat comme information secondaire, tout en conservant séparément l’origine explicite, héritée ou indéterminée. Une discipline inconnue n’est jamais publiée comme MMA.
 
 ## 3. État vérifié au 24 décembre 2026
 
@@ -154,18 +154,20 @@ Aucune migration n'est proposée à exécuter par ce document.
 - **[Déclaré]** D’après les conditions UFCalendar précédemment examinées, celles-ci autorisent notamment l’affichage de faits sur son propre site ou application, ainsi que le stockage, la normalisation et la combinaison des données avec d’autres sources. Elles interdisent notamment une API publique donnant accès aux données UFCalendar, la distribution de jeux de données ou de dumps téléchargeables et un flux ou produit dont la valeur principale serait l’accès à ces données.
 - **[Non vérifié]** Aucune nouvelle vérification juridique n’a été effectuée. Revérifier les conditions applicables avant toute évolution importante de l’usage, notamment avant d’étendre un export ou une diffusion.
 
-## 10. Plan de construction progressif (proposition)
+## 10. Plan de construction progressif (proposition actualisée au 26 décembre 2026)
 
-Chaque étape est courte, vérifiable et réversible, et exige une autorisation distincte. Aucune n'est engagée.
+Chaque étape est courte, vérifiable et réversible. Les étapes de mise en œuvre exigent une autorisation distincte ; une validation documentaire ne vaut pas autorisation technique.
 
-1. **Consigner les décisions** : cette PR documentaire, puis la mise à jour des documents existants concernés (section 13).
-2. **Consolider le pilote UFCalendar** : examiner les corrections locales, les transmettre à la PR #139 sur autorisation, traiter le conflit éventuel de workflow avec `main`, puis décider de la fusion.
-3. **Obtenir des fixtures réelles** (carte avec statuts de combat, changement de combat, fusion de combattants, changement d'horaire) avec un nombre d'appels annoncé à l'avance.
-4. **Définir le format commun d'observation** et le valider en lecture seule sur les données UFC et PFL actuelles, sans toucher aux collecteurs officiels.
-5. **Fiabiliser l'identité et la résolution** : correspondances par identifiant externe, traitement automatique des changements ordinaires, tests dédiés.
-6. **Déterminer les adaptations Supabase** minimales, avec plan de retour arrière et tests sur une base temporaire ; migration seulement après autorisation.
-7. **Construire la voie de publication secondaire commune**, désactivée par défaut ; l'activer d'abord pour le MMA d'une organisation unique ; valider la publication de bout en bout, y compris le rendu public.
-8. **Étendre aux organisations multidisciplinaires** en ne publiant que le MMA ; préparer l'activation des autres disciplines.
+1. **Audit transversal en lecture seule — terminé.** Les constats sont consignés dans `PROJECT_STATUS.md`, section 43.
+2. **Contrat commun d'observation — conception documentaire en cours.** La présente proposition de contrat v1 est consignée en section 17. Elle doit être relue et validée par le propriétaire ; elle ne constitue ni un schéma de base ni une implémentation.
+3. **Valider le contrat sur des exemples représentatifs — à préparer après validation.** Utiliser d'abord des fixtures déjà disponibles et des exemples documentés ; toute nouvelle collecte réelle, notamment UFCalendar authentifiée, doit faire l'objet d'une autorisation et d'un budget d'appels annoncés.
+4. **Concevoir le résolveur multi-sources — étape suivante après validation du contrat.** Définir les règles de rapprochement, de priorité champ par champ, d'indépendance des sources, de gestion des changements et des conflits, sans modifier les pipelines officiels.
+5. **Définir les adaptations techniques minimales.** Comparer les options de stockage des observations et correspondances, préciser les contraintes d'intégrité et le retour arrière ; aucune migration avant une mission et une autorisation distinctes.
+6. **Construire et tester les connecteurs et le registre commun.** Commencer par un périmètre limité, avec tests hors ligne et non-régression des collectes officielles historiques.
+7. **Préparer la publication secondaire commune.** La voie reste désactivée par défaut ; tests sur base temporaire, validation du site et autorisation distincte avant toute écriture ou publication en production.
+8. **Étendre progressivement les sources, organisations et disciplines.** Qualification et couverture vérifiées avant activation de chaque périmètre.
+
+Le pilote UFCalendar déjà fusionné reste un rapport seul. Il n'est pas à « consolider » par une nouvelle modification implicite, et aucun nouvel appel authentifié n'est autorisé par le présent document.
 
 ## 11. Stratégie de validation
 
@@ -230,9 +232,9 @@ Cette section complète les décisions et propositions formulées le 24 décembr
 6. Publication secondaire commune, avec niveaux de fiabilité affichés, contrôles automatiques et journalisation ; aucune voie nouvelle ne sera activée sans tests et autorisation distincte.
 7. Non-régression obligatoire des pipelines officiels historiques et cohérence entre Supabase, site public et export de secours.
 
-### 15.4 Prochaine étape
+### 15.4 Point de reprise actualisé
 
-Terminer l'audit en lecture seule du code commun, du schéma Supabase, des workflows et du site/export. À partir de ce diagnostic, proposer une première évolution limitée avec objectif, périmètre, risques, tests, critères d'arrêt et retour arrière. Aucun appel UFCalendar authentifié, aucune écriture Supabase et aucune modification de code ne sont autorisés par cette actualisation documentaire.
+L'audit transversal en lecture seule a depuis été terminé et consigné dans `PROJECT_STATUS.md`, section 43. Une proposition v1 du contrat commun d'observation est maintenant formalisée en section 17 ; elle reste à relire et à valider par le propriétaire. Le prochain travail, après cette validation, sera de vérifier le contrat sur des fixtures existantes ou des exemples documentés, avant de concevoir le résolveur multi-sources. Cette actualisation n'autorise aucun appel UFCalendar authentifié, aucune écriture Supabase, aucune migration, aucune modification de code ou de workflow.
 
 ## 16. Décisions complémentaires — classification et provenance de discipline (26 décembre 2026)
 
@@ -273,3 +275,278 @@ Modèle cible :
 
 Ces décisions définissent les exigences du contrat commun et du résolveur. Elles ne signifient pas que les deux axes sont déjà implémentés. Le pilote UFCalendar reste en mode rapport uniquement, limité actuellement à UFC/PFL, sans persistance Supabase ni publication. Toute modification du code, du schéma, des workflows ou des permissions nécessite une autorisation distincte.
 
+
+
+## 17. Contrat commun d'observation — proposition v1 (26 décembre 2026)
+
+**Statut : contrat conceptuellement validé par le propriétaire le 26 décembre 2026 ; validation technique encore ouverte.** Cette section formalise le format logique visé ; elle ne décrit pas une fonctionnalité livrée, un schéma Supabase validé ou un contrat déjà consommé par les connecteurs. Les onze fixtures synthétiques préparées pour cette v1 sont décrites dans `tests/fixtures/source_observation_contract/` et contrôlées par `tests/test_source_observation_contract.py`. Ces contrôles valident la structure et les invariants des exemples fictifs ; ils ne prouvent pas la forme des réponses fournisseurs réelles. La section précise les propositions générales des sections 4 à 8 et doit être lue avec les décisions des sections 15 et 16, qui prévalent en cas de contradiction.
+
+### 17.1 Principes normatifs
+
+- Un connecteur lit une source et produit des observations conformes au contrat. Il ne choisit pas la valeur finale, ne fusionne pas les identités locales, ne décide pas de publier et n'écrit pas directement dans les tables métier.
+- Une collecte et une observation sont deux objets distincts : une collecte décrit ce qui a été demandé et réellement obtenu ; une observation décrit une information précise fournie par la source.
+- Une observation enregistrée est immuable. Une nouvelle collecte crée de nouvelles observations ; elle ne réécrit pas silencieusement l'historique.
+- Les valeurs brutes, les valeurs normalisées, les identifiants externes, les preuves et les horodatages sont conservés séparément.
+- Les champs sont indépendants. Une observation valide sur un champ ne confirme ni ne requalifie les autres champs de la même entité.
+- Les termes **DOIT**, **NE DOIT PAS**, **DEVRAIT** et **PEUT** expriment respectivement une exigence, une interdiction, une recommandation forte et une faculté dans cette proposition.
+
+### 17.2 Enveloppe d'une collecte
+
+Chaque exécution de connecteur produit un relevé de collecte comprenant au minimum :
+
+- `contract_version` : version du présent format.
+- `collection_id` : identifiant unique de cette exécution.
+- `source_id` : identifiant stable du fournisseur ou de la source.
+- `source_kind` : `official` ou `secondary`, déterminé pour le périmètre pertinent ; le fait qu'une API soit structurée ne la rend pas officielle.
+- `connector_version` : version du connecteur qui a produit le relevé.
+- `scope` : organisations, types d'entités, champs demandés, période, filtres et périmètre effectivement demandés.
+- `field_coverage` : objet indexé par type d'entité puis chemin canonique ; chaque entrée est un objet contenant obligatoirement `state`, `basis`, `evidence` et `limitation`. `state` vaut `returned`, `not_provided`, `unsupported`, `not_requested`, `unreadable` ou `unknown`. `basis` indique l'origine de la qualification : `response_payload`, `provider_documentation`, `request_scope`, `collection_error`, `synthetic_fixture` ou `unknown`. `evidence` est une référence structurée (`kind`, `reference`, et si possible `content_hash`/localisateur) ou `null` ; `limitation` est une explication textuelle ou `null`. Au moins l'un de `evidence` ou `limitation` DOIT être renseigné. Pour `returned`, une preuve localisable dans la réponse DOIT être fournie en production ; pour `not_provided`, la preuve DOIT localiser l'objet inspecté dans lequel le champ est absent. `unsupported` exige une référence de documentation fournisseur couvrant le périmètre ; `not_requested` exige une référence à la requête/périmètre ; `unreadable` renvoie à une erreur de collecte/lecture. `unknown` n'est jamais assimilé à `not_provided`. Les fixtures synthétiques utilisent `basis=synthetic_fixture`, `evidence=null` et une `limitation` explicite : elles ne constituent pas une preuve fournisseur réelle.
+- `started_at` et `finished_at` : horodatages UTC de l'exécution.
+- `status` : `success`, `partial` ou `failed`.
+- `coverage` : `complete`, `partial` ou `unknown`, avec une explication de ce que la source a réellement couvert.
+- Des compteurs séparés : éléments reçus, analysés, retenus et rejetés.
+- Les informations de pagination et de continuation : curseur ou page, nombre de pages parcourues, présence d'une suite et limites rencontrées.
+- Les erreurs et avertissements, sans secret, clé, jeton ni donnée d'authentification.
+- Les métadonnées techniques utiles lorsqu'elles existent : ETag, Last-Modified, code HTTP, en-têtes de quota ou identifiant de requête.
+
+Une réponse vide n'est interprétable comme « aucun élément dans le périmètre » que si la collecte a réussi et que sa couverture est démontrée complète pour le périmètre demandé. Une collecte partielle, échouée ou de couverture inconnue ne prouve jamais l'absence d'une information.
+
+### 17.3 Observation individuelle
+
+Une observation porte sur une entité et un champ canonique précis. Le modèle logique minimal est :
+
+- `observation_id` : identifiant unique de l'observation.
+- `observation_kind` : `field_value` ou `entity_relation`, afin de distinguer une valeur de champ d'une relation source explicite.
+- `source_record_id` : identifiant du changement ou de l'enregistrement fournisseur lorsque la source en fournit un ; distinct de l'identifiant de l'entité concernée.
+- `collection_id` : référence à la collecte qui l'a produite.
+- `contract_version` et `source_id`.
+- `source_kind` : nature officielle ou secondaire de cette observation pour l'organisation et le champ considérés ; cette qualification peut être plus précise que la valeur par défaut de la collecte.
+- `entity_type` : `organization`, `event`, `card`, `fight` ou `fighter`.
+- `external_id` : identifiant attribué par la source, s'il existe ; il est associé à son espace de noms et au type d'entité.
+- `parent_external_ids` : références externes utiles pour rattacher une carte à un événement ou un combat à une carte/événement.
+- `local_entity_id` : correspondance locale éventuelle, nullable et accompagnée de son statut de résolution ; le connecteur ne l'invente pas.
+- `field_path` : nom canonique et stable du champ MMA Agenda.
+- `source_field_path` : emplacement exact dans la réponse fournisseur, par exemple `bout.sport`.
+- `value.raw` : valeur reçue, conservée sans transformation destructive.
+- `value.normalized` : valeur normalisée lorsqu'une règle sûre existe ; sinon `null`.
+- `value.state` : `value`, `explicit_null` ou `unreadable`. Un champ omis par le fournisseur ne crée pas une observation de valeur ; son état est décrit dans `field_coverage`. Sans couverture connue pour ce champ, l'absence reste `unknown` et ne peut pas être traitée comme une information métier négative.
+- `observed_at` : date/heure à laquelle le connecteur a effectivement observé cette valeur.
+- `source_updated_at` : date/heure de mise à jour annoncée par la source, nullable si elle n'est pas fournie ou vérifiable.
+- `evidence` : URL ou référence de la ressource, localisateur dans la réponse, et empreinte du contenu pertinent si disponible.
+
+Les valeurs normalisées sont accompagnées de la règle ou version de normalisation appliquée. Une valeur non reconnue reste conservée en brut et non normalisée ; elle n'est pas forcée dans une catégorie connue.
+
+Les flux de changements nécessitent aussi des observations de relation, qui ne se réduisent pas toujours à une valeur de champ :
+
+- Une annulation ou un rétablissement est représenté comme une observation du champ canonique `fight.status`, avec la valeur précédente et la nouvelle valeur lorsque la source les fournit.
+- Un remplacement d'adversaire est représenté comme une observation du lien entre le combat et ses participants, en conservant les références externes avant/après. Il ne faut pas fabriquer un nouvel identifiant de combat si la source indique qu'il s'agit du même combat.
+- Une fusion de combattants est une observation `entity_relation` de type `fighter.identity_redirect`, avec l'identifiant source et l'identifiant cible, la preuve et l'horodatage. Elle ne modifie pas directement l'identité locale.
+- Le changement fournisseur lui-même (`source_record_id`) doit être conservé lorsque disponible ; son identifiant ne remplace jamais celui de l'événement, du combat ou du combattant concerné.
+- Si un changement ne fournit pas assez d'éléments pour identifier sûrement son sujet ou ses références avant/après, il est conservé comme changement non résolu, sans mutation déduite.
+
+### 17.4 Champs canoniques et types d'entités
+
+Le contrat utilise un vocabulaire canonique indépendant des noms de colonnes ou de propriétés propres à un fournisseur. Le premier registre couvre au minimum :
+
+- Organisation : identité, nom, alias, discipline et URL de référence.
+- Événement : identité, organisation, titre, date, fuseau/zone temporelle si fournis, lieu, salle, statut et discipline.
+- Carte : identité externe si disponible, événement parent, type/section et ordre observé.
+- Combat : identité externe si disponible, événement/carte parent, adversaires, ordre observé, statut, catégorie de poids, règles, nombre de rounds, discipline et résultat.
+- Combattant : identité externe si disponible, nom affiché, alias et autres attributs explicitement documentés.
+
+Les chemins canoniques sont versionnés et extensibles. Un connecteur ne doit pas créer un champ canonique ad hoc pour contourner un champ inconnu : il conserve le chemin fournisseur et signale le champ à qualifier. Les positions de carte et de combat sont des attributs observés, jamais des identifiants externes durables.
+
+### 17.5 Nature de la source, fiabilité et indépendance
+
+Le contrat distingue trois notions :
+
+1. **Nature de la source** : `official` ou `secondary`, déterminée pour l'organisation et le champ considérés.
+2. **Observation** : ce qu'une source précise affirme, avec sa preuve, ses dates et son statut de collecte.
+3. **Niveau de fiabilité du champ résolu** : `OFFICIAL`, `CONFIRMED` ou `NON-OFFICIAL — TO CONFIRM`.
+
+Règles :
+
+- `OFFICIAL` s'applique uniquement lorsqu'une source officielle pertinente documente effectivement ce champ. Le caractère officiel d'un événement ou d'une source ne requalifie pas les autres champs.
+- `CONFIRMED` est attribué par le résolveur, jamais par un connecteur isolé : au moins deux sources réellement indépendantes doivent fournir des valeurs concordantes et suffisamment fiables pour le champ.
+- `NON-OFFICIAL — TO CONFIRM` désigne une valeur issue d'une source secondaire admissible qui n'atteint pas le niveau confirmé. Une seule source secondaire reconnue peut être suffisante pour une publication lorsque les règles métier et les contrôles applicables sont satisfaits.
+- Deux endpoints, deux champs ou deux collectes du même fournisseur ne sont pas deux sources indépendantes. Les sites qui recopient une même annonce ne sont pas indépendants non plus. Le lien de dépendance connu entre publications doit être conservé.
+- Pour chaque organisation et champ, la qualification officielle doit pouvoir être vérifiée dans un registre de couverture/autorité des sources. Un fournisseur ne devient pas officiel pour tous les champs et toutes les organisations par défaut.
+
+Le niveau de fiabilité appartient à la valeur résolue du champ et à son historique ; il ne doit pas être copié aveuglément depuis le niveau d'un événement, d'une carte ou d'une collecte.
+
+### 17.5.1 Représentation normative de la lignée entre sources
+
+Le résolveur reçoit, en plus des observations et collectes, un registre de relations entre sources nommé `source_relationships`. Il s'agit d'une métadonnée de lignée au niveau du lot d'observations (et non d'une observation métier ni d'un champ de collecte). Chaque entrée comprend :
+
+- `source_ids` : au moins deux identifiants stables de sources distinctes ;
+- `relationship` : `independent`, `same_origin` ou `unknown` ;
+- `basis` : justification concise de la qualification ;
+- `evidence` : objet comportant `kind`, `reference` et, lorsqu'il est connu, `observed_at` ; il peut être `null` uniquement lorsque la relation est `unknown` ;
+- `upstream_source_id` : obligatoire pour `same_origin`, et membre de `source_ids`.
+
+Valeurs admises pour `evidence.kind` : `provider_attribution`, `shared_origin_documentation`, `direct_source_comparison` ou `synthetic_fixture`. La référence doit permettre de retrouver la justification (URL, identifiant de document ou localisateur de preuve), sans secret ni donnée d'authentification. Une preuve `synthetic_fixture` ne vaut que pour un scénario de test et ne qualifie jamais deux fournisseurs réels.
+
+Règles normatives :
+
+- Une relation `independent` exige une preuve positive et vérifiable que les sources produisent leurs informations indépendamment pour le périmètre concerné. Des domaines, URL, endpoints, noms commerciaux ou clés d'accès différents ne suffisent pas.
+- Une relation `same_origin` indique que les deux publications appartiennent à une même lignée d'information ; `upstream_source_id` désigne la source amont connue. Les chaînes de republication doivent être ramenées à une seule lignée pour le calcul de confirmation.
+- Une relation `unknown`, une relation absente du registre ou une preuve insuffisante ne peut jamais être comptée comme une indépendance. L'absence de relation signifie donc `unknown`, pas `independent`.
+- Des déclarations contradictoires ou non datées qui ne permettent pas de trancher doivent rester `unknown` et être signalées.
+- Le niveau `CONFIRMED` exige au moins deux lignées indépendantes et explicitement établies qui concordent sur le même champ. Deux observations, collectes ou endpoints d'une même lignée ne comptent qu'une fois.
+
+Exemple purement synthétique :
+
+```json
+{
+  "source_relationships": [
+    {
+      "source_ids": ["secondary_alpha", "secondary_beta"],
+      "relationship": "independent",
+      "basis": "Origines éditoriales distinctes établies pour ce scénario.",
+      "evidence": {
+        "kind": "synthetic_fixture",
+        "reference": "fixture:02_source_independence",
+        "observed_at": "2026-12-26T14:04:00Z"
+      }
+    },
+    {
+      "source_ids": ["secondary_gamma", "secondary_delta"],
+      "relationship": "same_origin",
+      "upstream_source_id": "secondary_gamma",
+      "basis": "La seconde source republie l'annonce de la première.",
+      "evidence": {
+        "kind": "synthetic_fixture",
+        "reference": "fixture:02_source_independence",
+        "observed_at": "2026-12-26T14:04:00Z"
+      }
+    }
+  ]
+}
+```
+
+Cet exemple ne constitue pas une preuve réelle. Dans le contrat de production, la lignée doit être justifiée par une preuve vérifiable ; faute de quoi la relation reste inconnue.
+
+### 17.6 Identité externe et correspondance locale
+
+- L'identité externe est déterminée par le triplet `source_id + entity_type + external_id`, complété par le périmètre d'organisation lorsque l'identifiant fournisseur n'est pas global.
+- Les identifiants locaux existants restent inchangés par le contrat. La correspondance externe ↔ locale est une relation séparée, historisée et réversible.
+- Un slug, un titre, un nom de combattant ou une position peuvent aider à rechercher une correspondance, mais ne constituent pas seuls une preuve d'identité durable.
+- Une correspondance exacte par identifiant externe stable est privilégiée. Les rapprochements sans identifiant stable doivent conserver leur méthode, les éléments comparés et le degré d'incertitude ; une simple égalité de nom ne suffit pas à fusionner deux combattants.
+- Une fusion ou redirection d'identifiants signalée par une source est enregistrée comme observation de relation/alias. Elle ne fusionne pas automatiquement deux entités locales sans règle explicite, historique et possibilité de retour arrière.
+- Un changement de position ne crée pas un nouveau combat lorsque l'identifiant externe stable confirme qu'il s'agit de la même entité. Un remplacement d'adversaire est une modification du combat si la source l'indique ainsi ; sinon, l'identité reste à résoudre.
+
+### 17.7 Discipline et origine de la valeur
+
+La discipline est représentée séparément au niveau de l'organisation, de l'événement et du combat. Pour chaque niveau, conserver la valeur brute, la valeur normalisée (`MMA`, `NON_MMA` ou `UNKNOWN`), le chemin fournisseur et la provenance.
+
+Pour la discipline d'un combat, conserver également l'origine de la valeur :
+
+- `EXPLICIT_FIGHT_SPORT`
+- `INHERITED_ORGANIZATION_SPORT`
+- `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`
+- `NONE`
+
+Règles particulières déjà décidées :
+
+- Pour UFCalendar, le champ documenté comme sport effectif du combat peut refléter le sport du combat ou, à défaut, celui de l'organisation. Si la source ne permet pas de trancher l'origine, conserver `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`. Ne pas prétendre que le champ est explicitement propre au combat.
+- Une différence entre sport du combat et sport de l'organisation ne permet de conclure à une origine explicite que si les deux valeurs sont observées dans le même contexte de collecte et sont comparables.
+- Ne pas extrapoler au champ événement une sémantique d'héritage qui n'est pas documentée.
+- Pour les données issues des sources officielles des quatre organisations historiques UFC, PFL, ARES et Hexagone MMA, la classification exclusivement MMA décidée par le propriétaire s'applique ; une indication explicite contraire au niveau d'un combat doit toutefois être conservée et signalée comme contradiction.
+- Cette classification historique ne s'étend pas automatiquement aux données secondaires ni aux autres organisations. Une discipline inconnue n'est jamais assimilée au MMA.
+
+### 17.8 Horodatages et dates métier
+
+Ne pas confondre :
+
+- la date/heure métier de l'événement ou d'un autre champ ;
+- `source_updated_at`, annoncée par le fournisseur ;
+- `observed_at`, moment réel de l'observation ;
+- `started_at` et `finished_at`, durée de la collecte.
+
+Les dates/heures doivent conserver leur représentation brute, leur précision et leur fuseau lorsqu'ils sont fournis. Une date sans heure reste une date ; une heure sans fuseau ne doit pas être transformée en UTC ou en heure de Paris par supposition. L'affichage à l'heure de Paris relève de la présentation, pas de la réécriture de la valeur source.
+
+### 17.9 Absence, null, annulation et collecte partielle
+
+- Un champ explicitement nul, un champ omis, un champ illisible et un champ non récupéré sont des états distincts.
+- L'absence d'un élément dans une collecte partielle ou de couverture inconnue ne prouve rien sur son état métier.
+- Même l'absence dans un relevé complet ne signifie pas automatiquement annulation ou suppression : elle signifie seulement « non observé dans ce périmètre à cette collecte ».
+- Une annulation ou un rétablissement doit reposer sur un statut explicite ou un signal source suffisamment documenté, conservé avec sa preuve et son horodatage.
+- Aucune observation d'absence ne déclenche à elle seule une suppression, une désactivation ou un effacement d'historique.
+
+### 17.10 Résolution et publication en aval
+
+Le résolveur consomme les observations et produit séparément une valeur candidate/résolue par champ, accompagnée de ses observations sources, de sa fiabilité, de sa justification, de ses divergences et de son historique.
+
+Il applique les décisions existantes :
+
+- une source officielle pertinente et actuelle prime pour le champ qu'elle documente ;
+- une source secondaire admissible peut compléter un champ absent ou inexploitable, y compris pour les quatre organisations historiques, sans écraser une valeur officielle pertinente et actuelle ;
+- à fiabilité égale, la fraîcheur vérifiée de la source départage les valeurs ; la date de collecte ne remplace pas une date de mise à jour source inconnue ;
+- une valeur plus récente de niveau inférieur ne remplace pas à elle seule une valeur de niveau supérieur ;
+- une contradiction entre sources est conservée et signalée ; aucune valeur n'est choisie par supposition.
+
+Le connecteur et le contrat ne publient rien. La publication reste un traitement distinct, contrôlé et journalisé. Pour le calendrier public, un événement exige uniquement un titre exploitable et une date exploitable ; une carte absente ou mixte ne bloque pas son affichage. Les combats sont qualifiés séparément avant d'être présentés comme MMA.
+
+### 17.11 Exemple logique minimal
+
+Exemple illustratif, non extrait d'une réponse réelle et non destiné à figer une structure JSON fournisseur :
+
+```json
+{
+  "contract_version": "1.0-draft",
+  "collection_id": "collection-example",
+  "source": {
+    "source_id": "ufcalendar",
+    "source_kind": "secondary",
+    "connector_version": "0.1"
+  },
+  "entity": {
+    "entity_type": "fight",
+    "external_id": "fight-123",
+    "parent_external_ids": {
+      "event": "event-456"
+    }
+  },
+  "field": {
+    "source_kind": "secondary",
+    "field_path": "fight.discipline",
+    "source_field_path": "bout.sport",
+    "value": {
+      "raw": "MMA",
+      "normalized": "MMA",
+      "state": "value"
+    },
+    "discipline_origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"
+  },
+  "observed_at": "2026-12-26T12:00:00Z",
+  "source_updated_at": null,
+  "evidence": {
+    "url": "https://example.invalid/event/event-456",
+    "locator": "card[0].bouts[2]"
+  }
+}
+```
+
+Les identifiants, URL et valeurs de cet exemple sont fictifs. L'exemple illustre la séparation entre valeur brute, normalisation, origine, date d'observation et date source inconnue.
+
+### 17.12 Critères de validation du contrat avant implémentation
+
+Le contrat ne sera considéré comme prêt pour une mission d'implémentation qu'après validation explicite du propriétaire et vérification, sur fixtures ou exemples documentés, qu'il représente correctement au minimum :
+
+1. un événement officiel et le même événement observé par une source secondaire ;
+2. une date secondaire complétant une date officielle absente, sans écraser une date officielle valide ;
+3. une source officielle qui ne documente que la date, sans requalifier la carte ou les combats ;
+4. un combat dont la position change sans changement d'identité externe ;
+5. un remplacement d'adversaire et une fusion d'identifiants de combattant ;
+6. une annulation explicite, un rétablissement et une disparition dans une collecte partielle ;
+7. une collecte réussie sans résultat, une collecte partielle et une collecte échouée ;
+8. deux sources secondaires explicitement indépendantes et concordantes, deux sites de même origine, ainsi qu'une relation inconnue sans preuve ;
+9. chaque état de couverture de champ accompagné d'une preuve localisable ou d'une limite explicite, sans présenter une fixture synthétique comme preuve fournisseur ;
+10. une organisation multidisciplinaire, un événement mixte, un combat non-MMA et une discipline inconnue ;
+11. UFCalendar avec discipline effective égale ou différente de celle de l'organisation, en conservant correctement l'incertitude d'origine ;
+12. des dates avec précision et fuseaux différents, sans fabriquer d'heure ;
+13. l'absence d'identifiant externe et une correspondance locale ambiguë.
+
+La validation doit également confirmer que le contrat ne change aucun identifiant local existant, ne permet aucune suppression à partir d'une simple absence, ne contient aucune logique de publication dans les connecteurs et ne nécessite pas de modification des collecteurs officiels pour être compris.
+
+Aucune fixture réelle nouvelle, aucun appel UFCalendar, aucune migration, écriture Supabase, modification de code ou activation de publication n'est autorisé par cette proposition documentaire.

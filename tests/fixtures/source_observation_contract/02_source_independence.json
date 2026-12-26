@@ -1,0 +1,366 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "02_source_independence",
+  "scenario": "Le résolveur doit distinguer deux sources secondaires indépendantes de deux sites qui recopient une même annonce.",
+  "collections": [
+    {
+      "collection_id": "collection-alpha",
+      "source_id": "secondary_alpha",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.weight_class"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.weight_class": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-26T14:00:00Z",
+      "finished_at": "2026-12-26T14:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "collection-beta",
+      "source_id": "secondary_beta",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.weight_class"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.weight_class": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-26T14:01:00Z",
+      "finished_at": "2026-12-26T14:01:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "collection-gamma",
+      "source_id": "secondary_gamma",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.status"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.status": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-26T14:02:00Z",
+      "finished_at": "2026-12-26T14:02:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "collection-delta",
+      "source_id": "secondary_delta",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-X"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.status"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.status": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-26T14:03:00Z",
+      "finished_at": "2026-12-26T14:03:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "source_relationships": [
+    {
+      "source_ids": [
+        "secondary_alpha",
+        "secondary_beta"
+      ],
+      "relationship": "independent",
+      "basis": "Hypothèse explicite de cette fixture synthétique.",
+      "evidence": {
+        "kind": "synthetic_fixture",
+        "reference": "fixture:02_source_independence",
+        "observed_at": "2026-12-26T14:04:00Z"
+      }
+    },
+    {
+      "source_ids": [
+        "secondary_gamma",
+        "secondary_delta"
+      ],
+      "relationship": "same_origin",
+      "upstream_source_id": "secondary_gamma",
+      "basis": "secondary_delta republie l'annonce de secondary_gamma ; les deux observations ne comptent que comme une lignée.",
+      "evidence": {
+        "kind": "synthetic_fixture",
+        "reference": "fixture:02_source_independence",
+        "observed_at": "2026-12-26T14:04:00Z"
+      }
+    },
+    {
+      "source_ids": [
+        "secondary_alpha",
+        "secondary_gamma"
+      ],
+      "relationship": "unknown",
+      "basis": "Aucune preuve de dépendance ou d'indépendance n'est fournie entre ces deux sources dans ce scénario.",
+      "evidence": null
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "obs-101",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-alpha",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_alpha",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-200",
+      "parent_external_ids": {
+        "event": "event-200"
+      },
+      "local_entity_id": "local-fight-200",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.weight_class",
+      "source_field_path": "weight",
+      "value": {
+        "raw": "Lightweight",
+        "normalized": "lightweight",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T14:00:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/source-alpha/fight-200",
+        "locator": "weight"
+      }
+    },
+    {
+      "observation_id": "obs-102",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-beta",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_beta",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-200",
+      "parent_external_ids": {
+        "event": "event-200"
+      },
+      "local_entity_id": "local-fight-200",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.weight_class",
+      "source_field_path": "weight_class",
+      "value": {
+        "raw": "Lightweight",
+        "normalized": "lightweight",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T14:01:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/source-beta/fight-200",
+        "locator": "weight_class"
+      }
+    },
+    {
+      "observation_id": "obs-103",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-gamma",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_gamma",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-200",
+      "parent_external_ids": {
+        "event": "event-200"
+      },
+      "local_entity_id": "local-fight-200",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.status",
+      "source_field_path": "status",
+      "value": {
+        "raw": "scheduled",
+        "normalized": "scheduled",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T14:02:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/source-gamma/fight-200",
+        "locator": "status"
+      }
+    },
+    {
+      "observation_id": "obs-104",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "collection-delta",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_delta",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-200",
+      "parent_external_ids": {
+        "event": "event-200"
+      },
+      "local_entity_id": "local-fight-200",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.status",
+      "source_field_path": "bout_status",
+      "value": {
+        "raw": "scheduled",
+        "normalized": "scheduled",
+        "state": "value"
+      },
+      "observed_at": "2026-12-26T14:03:01Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/source-delta/fight-200",
+        "locator": "bout_status"
+      }
+    }
+  ],
+  "expected_resolution": {
+    "fight.weight_class": {
+      "value": "lightweight",
+      "reliability": "CONFIRMED",
+      "independent_source_count": 2,
+      "source_ids": [
+        "secondary_alpha",
+        "secondary_beta"
+      ]
+    },
+    "fight.status": {
+      "value": "scheduled",
+      "reliability": "NON-OFFICIAL — TO CONFIRM",
+      "independent_source_count": 1,
+      "source_ids": [
+        "secondary_gamma",
+        "secondary_delta"
+      ],
+      "reason": "Deux sites, mais une seule lignée d'information."
+    }
+  },
+  "fixture_notes": [
+    "L'indépendance est une donnée de scénario explicitement déclarée, pas une déduction automatique à partir de domaines ou d'URL différents.",
+    "La fiabilité CONFIRMED relève du résolveur, jamais du connecteur."
+  ]
+}

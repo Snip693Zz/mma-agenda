@@ -1,0 +1,211 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "09_ufcalendar_discipline_origin",
+  "scenario": "Trois cas UFCalendar synthétiques distinguent une discipline explicitement propre au combat, une origine héritée directement prouvée et une origine indéterminée lorsque les valeurs sont égales sans preuve d'origine.",
+  "collections": [
+    {
+      "collection_id": "c-ufc",
+      "source_id": "ufcalendar",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "organization",
+          "fight"
+        ],
+        "fields_requested": [
+          "organization.sport",
+          "fight.sport"
+        ]
+      },
+      "field_coverage": {
+        "organization": {
+          "organization.sport": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        },
+        "fight": {
+          "fight.sport": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "o-org-sport",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-ufc",
+      "contract_version": "1.0-draft",
+      "source_id": "ufcalendar",
+      "source_kind": "secondary",
+      "entity_type": "organization",
+      "external_id": "org-ufc-alt",
+      "parent_external_ids": {},
+      "local_entity_id": "org-local",
+      "local_entity_resolution": "resolved",
+      "field_path": "organization.sport",
+      "source_field_path": "organization.sport",
+      "value": {
+        "raw": "kickboxing",
+        "normalized": "NON_MMA",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "organization.sport"
+      }
+    },
+    {
+      "observation_id": "o-explicit",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-ufc",
+      "contract_version": "1.0-draft",
+      "source_id": "ufcalendar",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-explicit",
+      "parent_external_ids": {},
+      "local_entity_id": "local-fight-explicit",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.sport",
+      "source_field_path": "bout.sport",
+      "value": {
+        "raw": "mma",
+        "normalized": {
+          "discipline": "MMA",
+          "origin": "EXPLICIT_FIGHT_SPORT",
+          "organization_sport_observed": "kickboxing",
+          "origin_evidence": "La valeur de sport propre au combat est explicitement documentée par le fournisseur dans ce scénario synthétique."
+        },
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "fight.sport"
+      },
+      "discipline_origin": "EXPLICIT_FIGHT_SPORT"
+    },
+    {
+      "observation_id": "o-inherited",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-ufc",
+      "contract_version": "1.0-draft",
+      "source_id": "ufcalendar",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-inherited",
+      "parent_external_ids": {},
+      "local_entity_id": "local-fight-inherited",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.sport",
+      "source_field_path": "bout.sport",
+      "value": {
+        "raw": "mma",
+        "normalized": {
+          "discipline": "MMA",
+          "origin": "INHERITED_ORGANIZATION_SPORT",
+          "organization_sport_observed": "mma",
+          "origin_evidence": "Le fournisseur expose explicitement dans ce scénario synthétique que la valeur effective est héritée de l'organisation."
+        },
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "fight.sport"
+      },
+      "discipline_origin": "INHERITED_ORGANIZATION_SPORT"
+    },
+    {
+      "observation_id": "o-unknown",
+      "observation_kind": "field_value",
+      "source_record_id": null,
+      "collection_id": "c-ufc",
+      "contract_version": "1.0-draft",
+      "source_id": "ufcalendar",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-origin-unknown",
+      "parent_external_ids": {},
+      "local_entity_id": "local-fight-origin-unknown",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.sport",
+      "source_field_path": "bout.sport",
+      "value": {
+        "raw": "mma",
+        "normalized": {
+          "discipline": "MMA",
+          "origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED",
+          "organization_sport_observed": "mma",
+          "origin_evidence": null
+        },
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "fight.sport"
+      },
+      "discipline_origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"
+    }
+  ],
+  "expected_resolution": {
+    "explicit": {
+      "origin": "EXPLICIT_FIGHT_SPORT",
+      "reliability": "NON-OFFICIAL — TO CONFIRM"
+    },
+    "inherited": {
+      "origin": "INHERITED_ORGANIZATION_SPORT",
+      "requires_direct_provider_evidence": true,
+      "reliability": "NON-OFFICIAL — TO CONFIRM"
+    },
+    "undetermined": {
+      "origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED",
+      "reason": "Valeur effective identique au sport de l'organisation sans indicateur direct d'origine."
+    },
+    "same_provider_fields_are_not_independent": true
+  },
+  "fixture_notes": [
+    "L'origine héritée n'est utilisée que parce que la fixture stipule une preuve directe du fournisseur ; elle ne doit pas être déduite d'une simple égalité.",
+    "Aucune réponse réelle UFCalendar n'est représentée."
+  ]
+}
