@@ -1690,3 +1690,27 @@ Les URL sont sous `example.invalid` ; aucun événement, combat, combattant ou i
 2. Effectuer une revue finale du contrat, des onze fixtures, des treize tests et du diff complet avant toute décision de fusion.
 3. Ne pas implémenter le résolveur ni modifier Supabase dans cette PR.
 
+
+
+## 48. Corrections issues de la revue finale de la PR #148 (27 décembre 2026)
+
+### Corrections apportées sur la branche de la PR
+
+- **[Autorisation du propriétaire]** Corrections limitées à la branche `docs/source-observation-contract-20261226` ; aucune modification de `main` et aucune fusion.
+- Formalisation de `source_relationships` dans la section 17.5.1 de `ARCHITECTURE_COMMUNE.md` : relations `independent`, `same_origin`, `unknown`, justification, preuve référencée et source amont pour les republications.
+- Règle explicite : une relation absente ou insuffisamment prouvée reste `unknown` ; elle ne peut pas contribuer au niveau `CONFIRMED`. Les domaines ou URL distincts ne démontrent pas l'indépendance.
+- Formalisation de chaque entrée `field_coverage` avec `state`, `basis`, `evidence` et `limitation`. Les états `returned`, `not_provided`, `unsupported`, `not_requested`, `unreadable` et `unknown` restent distincts.
+- Les onze fixtures ont été adaptées à cette structure. Elles indiquent explicitement `basis=synthetic_fixture`, sans preuve fournisseur réelle, avec une limite déclarée.
+- Les tests vérifient la structure des preuves/limites, la correspondance entre observations et couverture déclarée, les relations de lignée et le traitement prudent des relations inconnues.
+- Le module passe de 13 à 15 tests `unittest` hors ligne.
+- Le README des fixtures, la section 17 de `ARCHITECTURE_COMMUNE.md` et la présente section de suivi ont été actualisés.
+
+### Limites maintenues
+
+- Les relations entre sources de la fixture 02 restent des hypothèses synthétiques, pas une qualification des fournisseurs réels.
+- Les onze fixtures ne valident toujours ni un résolveur, ni les collecteurs réels, ni la persistance Supabase, ni les workflows de production, ni la publication.
+- Le contrat reste `1.0-draft`. Aucune migration, écriture Supabase, modification de collecteur ou activation de publication n'est comprise dans cette correction.
+
+### Critère de clôture
+
+Les contrôles CI doivent être terminés avec succès sur la tête finale de la PR #148. La revue finale et toute décision de fusion restent séparées de ces corrections.
