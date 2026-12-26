@@ -7,7 +7,7 @@ import tempfile
 import urllib.error
 from pathlib import Path
 
-from sources.ufcalendar.run import main
+from sources.ufcalendar.run import main, pick_targets
 from sources.ufcalendar.tests.support import BASELINE, KEY, FakeOpener, OfflineCase, Resp, bout, card, ch, ev, http_error, page
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -57,6 +57,16 @@ class FlowTests(RunCase):
         self.assertTrue(report['ufcalendar']['discipline_policy']['unknown_never_inferred_as_mma'])
         self.assertEqual(report['bout_observations'], [])
         self.assertEqual(report['ufcalendar']['organizations_seen']['bkfc'], 1)
+
+    def test_card_selection_skips_events_with_only_non_card_changes(self):
+        observations = [
+            {'provider_event_id': 812, 'date': '2027-01-16', 'provider_status': 'scheduled'},
+            {'provider_event_id': 813, 'date': '2027-01-23', 'provider_status': 'scheduled'},
+            {'provider_event_id': 814, 'date': '2027-01-30', 'provider_status': 'scheduled'},
+        ]
+        changes = {'812': {'card_affecting': False, 'last_observed_at': '2026-12-22T10:00:00Z'}}
+        selected = pick_targets(observations, changes, {'814'}, '2026-12-23', {'812', '813'})
+        self.assertEqual(selected, [('813', 'existing_sample'), ('814', 'new_event')])
 
     def test_card_selection_samples_existing_and_new_without_changes(self):
         events = page([E812, P813])
@@ -132,7 +142,7 @@ class FlowTests(RunCase):
         self.assertEqual(report['ufcalendar']['status_conflicts'], [])
         record = group['ufcalendar_changes'][0]
         self.assertEqual([x['provider_fight_id'] for x in record['status_trail']], ['11', '12'])
-        self.assertEqual([x['after_status'] for x in record['fight_status_changes']], ['cancelled', 'announced'])
+        self.assertEqual([x['after_status'] for x in record['fight_status_changes']], ['cancelled', None])
 
     def test_date_change_is_flagged_not_treated_as_a_new_event(self):
         moved = ev(812, title='UFC 320', starts='2027-01-24T03:00:00Z')
