@@ -1,3 +1,41 @@
+## 44. Vérifié — proposition documentaire du contrat commun d'observation (26 décembre 2026)
+
+### Référence et périmètre
+
+- Référence de départ vérifiée : `main` au commit `81ca69d98dbd906046da064b5d859eb2c1f65310`, après fusion de la PR documentaire #147.
+- Aucun PR ouvert n'a été retourné au contrôle préalable.
+- Cette mission porte uniquement sur la conception et la documentation du contrat commun d'observation.
+- Fichiers concernés par la PR documentaire : `docs/ARCHITECTURE_COMMUNE.md` et `docs/PROJECT_STATUS.md`.
+- Aucun code, workflow, secret, variable, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Aucun workflow ni appel UFCalendar authentifié n'est lancé.
+
+### Livrable de conception
+
+- La section 17 de `ARCHITECTURE_COMMUNE.md` formalise une proposition v1 du contrat commun.
+- Le modèle distingue l'enveloppe de collecte et les observations individuelles par entité et par champ.
+- Il définit les métadonnées de source/connecteur, le périmètre et la couverture réelle au niveau de la collecte et des champs, les statuts de collecte, les identifiants externes et locaux, les valeurs brutes/normalisées, les preuves et les horodatages.
+- Il distingue la nature officielle/secondaire d'une source du niveau de fiabilité d'un champ résolu. Le niveau `CONFIRMED` relève du résolveur et exige des sources réellement indépendantes.
+- Il formalise les états de valeur et les limites d'interprétation d'une collecte vide, partielle ou échouée. Une absence n'entraîne jamais automatiquement annulation, suppression ou désactivation.
+- Il conserve la discipline séparément pour organisation, événement et combat, avec l'origine de la discipline effective UFCalendar et les états d'incertitude déjà décidés.
+- Il sépare strictement connecteurs, observations, résolveur et publication.
+- Il ajoute un exemple logique fictif et douze groupes de cas de validation préalables à une implémentation.
+- Les anciennes formulations contradictoires sur l'obligation d'avoir au moins un combat MMA pour afficher un événement sont remplacées par la règle validée : titre exploitable + date exploitable uniquement.
+
+### Statut et limites
+
+- **Statut : proposition de conception, non encore validée par le propriétaire.** La section 17 ne constitue ni une implémentation, ni un schéma Supabase, ni une autorisation de migration.
+- Au moment de la première rédaction de cette section, aucune suite n'avait été exécutée. La revue documentaire ultérieure des fixtures existantes, sans exécution de tests, est consignée en section 45.
+- Aucun appel API UFCalendar, aucune lecture/écriture Supabase et aucun workflow n'ont été effectués dans cette mission.
+- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle décision durable du propriétaire n'est introduite. La proposition reste à valider.
+- `ROADMAP.md` n'est pas modifié : l'étape 2 reste ouverte jusqu'à la revue et la validation du contrat.
+
+### Point de reprise
+
+1. Faire relire et valider ou corriger la proposition v1 de la section 17 par le propriétaire.
+2. Après validation, préparer une mission distincte de validation sur fixtures existantes/documentées, avec périmètre, cas, risques et critères d'arrêt.
+3. Concevoir ensuite le résolveur multi-sources champ par champ, sans implémentation avant autorisation.
+4. Ne pas modifier le code, les workflows ou Supabase et ne pas effectuer de nouvel appel UFCalendar sans autorisation explicite distincte.
+5. Maintenir en pause les travaux spécifiques PFL tant que le devenir de l'organisation n'est pas clarifié.
+
 ## 45. Revue documentaire du contrat sur les fixtures existantes (26 décembre 2026)
 
 ### Méthode et limites
@@ -44,44 +82,6 @@
 2. Après validation, définir un petit jeu de fixtures contractuelles synthétiques, sans réseau ni secrets, couvrant d'abord les cas multi-sources, les priorités champ par champ, les identifiants stables et les relations de changement.
 3. Exécuter ces tests hors ligne dans une mission distincte ; ne pas lancer de workflow GitHub ni de collecte réelle sans autorisation.
 4. Concevoir le résolveur multi-sources uniquement après validation du contrat et de ses fixtures.
-
-## 44. Vérifié — proposition documentaire du contrat commun d'observation (26 décembre 2026)
-
-### Référence et périmètre
-
-- Référence de départ vérifiée : `main` au commit `81ca69d98dbd906046da064b5d859eb2c1f65310`, après fusion de la PR documentaire #147.
-- Aucun PR ouvert n'a été retourné au contrôle préalable.
-- Cette mission porte uniquement sur la conception et la documentation du contrat commun d'observation.
-- Fichiers concernés par la PR documentaire : `docs/ARCHITECTURE_COMMUNE.md` et `docs/PROJECT_STATUS.md`.
-- Aucun code, workflow, secret, variable, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Aucun workflow ni appel UFCalendar authentifié n'est lancé.
-
-### Livrable de conception
-
-- La section 17 de `ARCHITECTURE_COMMUNE.md` formalise une proposition v1 du contrat commun.
-- Le modèle distingue l'enveloppe de collecte et les observations individuelles par entité et par champ.
-- Il définit les métadonnées de source/connecteur, le périmètre et la couverture réelle au niveau de la collecte et des champs, les statuts de collecte, les identifiants externes et locaux, les valeurs brutes/normalisées, les preuves et les horodatages.
-- Il distingue la nature officielle/secondaire d'une source du niveau de fiabilité d'un champ résolu. Le niveau `CONFIRMED` relève du résolveur et exige des sources réellement indépendantes.
-- Il formalise les états de valeur et les limites d'interprétation d'une collecte vide, partielle ou échouée. Une absence n'entraîne jamais automatiquement annulation, suppression ou désactivation.
-- Il conserve la discipline séparément pour organisation, événement et combat, avec l'origine de la discipline effective UFCalendar et les états d'incertitude déjà décidés.
-- Il sépare strictement connecteurs, observations, résolveur et publication.
-- Il ajoute un exemple logique fictif et douze groupes de cas de validation préalables à une implémentation.
-- Les anciennes formulations contradictoires sur l'obligation d'avoir au moins un combat MMA pour afficher un événement sont remplacées par la règle validée : titre exploitable + date exploitable uniquement.
-
-### Statut et limites
-
-- **Statut : proposition de conception, non encore validée par le propriétaire.** La section 17 ne constitue ni une implémentation, ni un schéma Supabase, ni une autorisation de migration.
-- Au moment de la première rédaction de cette section, aucune suite n'avait été exécutée. La revue documentaire ultérieure des fixtures existantes, sans exécution de tests, est consignée en section 45.
-- Aucun appel API UFCalendar, aucune lecture/écriture Supabase et aucun workflow n'ont été effectués dans cette mission.
-- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle décision durable du propriétaire n'est introduite. La proposition reste à valider.
-- `ROADMAP.md` n'est pas modifié : l'étape 2 reste ouverte jusqu'à la revue et la validation du contrat.
-
-### Point de reprise
-
-1. Faire relire et valider ou corriger la proposition v1 de la section 17 par le propriétaire.
-2. Après validation, préparer une mission distincte de validation sur fixtures existantes/documentées, avec périmètre, cas, risques et critères d'arrêt.
-3. Concevoir ensuite le résolveur multi-sources champ par champ, sans implémentation avant autorisation.
-4. Ne pas modifier le code, les workflows ou Supabase et ne pas effectuer de nouvel appel UFCalendar sans autorisation explicite distincte.
-5. Maintenir en pause les travaux spécifiques PFL tant que le devenir de l'organisation n'est pas clarifié.
 
 ## 43. Vérifié — clôture de l'audit transversal en lecture seule et point de reprise (26 décembre 2026)
 
