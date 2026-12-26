@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 26 décembre 2026 (préparation multidisciplinaire et propositions UFCalendar report-only pour UFC/PFL).
+Dernière révision : 26 décembre 2026 (PR #139 fusionnée ; pilote UFCalendar toujours report-only).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -89,7 +89,7 @@ Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOUR
 
 **Limites de mise en œuvre**
 
-- Le pilote UFCalendar actuellement développé dans la PR #139 est limité au mode rapport : observations, divergences et candidats d'événements UFC/PFL documentés, sans écriture Supabase ni publication. La PR est ouverte et non fusionnée à la date de la présente mise à jour ; voir PROJECT_STATUS.md.
+- Le pilote UFCalendar REST de la PR #139 a été fusionné sur `main` le 26 décembre 2026 (commit `d39f094`). Il reste limité au mode rapport pour UFC/PFL : observations, divergences et candidats calculés sans écriture Supabase, proposition persistée ni publication. Le workflow de rapport réel reste manuel et plafonné à quatre appels API ; aucune planification ni alimentation automatique de la base n'est activée par ce pilote. Voir PROJECT_STATUS.md pour les validations et limites.
 - Cette limite de pilote ne modifie pas la politique générale de publication progressive des sources secondaires déjà définie en section 4. Elle ne constitue pas une interdiction globale de publication des données secondaires.
 - Aucune méthode candidate ne remplace un collecteur existant avant comparaison de couverture, tests de non-régression et autorisation explicite.
 - Aucun service payant, abonnement, API payante ou crédit supplémentaire ne doit être introduit sans décision expresse du propriétaire.
