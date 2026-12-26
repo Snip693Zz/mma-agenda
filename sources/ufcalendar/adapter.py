@@ -246,6 +246,7 @@ def parse_card(payload, merges=None):
         card['unresolved'].append({'reason': 'card_absent'})
         return card
     seen_ids = set()
+    merged_ids = set(merges) | {ident(value) for value in merges.values() if ident(value)}
     for index, row in enumerate(rows):
         if not isinstance(row, dict):
             card['unresolved'].append({'reason': 'malformed_fight', 'index': index})
@@ -263,6 +264,11 @@ def parse_card(payload, merges=None):
         for fighter in (a, b):
             if fighter.get('id'):
                 fighter['canonical_id'] = _resolve_merge(fighter['id'], merges)
+                # L'historique ne conserve que les noms : un identifiant source OU cible
+                # d'une fusion rend donc une comparaison par nom potentiellement incertaine.
+                fighter['merge_affected'] = fighter['id'] in merged_ids
+            else:
+                fighter['merge_affected'] = False
         provider_sport = row.get('sport') if isinstance(row.get('sport'), str) else None
         discipline = normalize_discipline(provider_sport)
         if not discipline:
@@ -301,7 +307,22 @@ def compare_card(bouts, baseline_event, folded):
     if not old:
         return {'comparable': False, 'reason': 'baseline_without_card', **counts}
     new = {frozenset(folded(f['name']) for f in b['fighters'] if f['name']): b for b in mma_bouts if all(f['name'] for f in b['fighters'])}
+    common = old & set(new)
+    provider_only = set(new) - old
+    merge_affected = {key for key in provider_only
+                      if any(f.get('merge_affected') for f in new[key]['fighters'])}
+    baseline_only = old - set(new)
+    # La base historique ne stocke pas les IDs de combattants. Si un combat UFCalendar
+    # non rapproché implique un profil fusionné, aucun combat historique non rapproché
+    # ne peut être déclaré absent avec certitude : il peut s'agir de l'ancien nom.
+    unresolved_baseline = baseline_only if merge_affected else set()
+    confirmed_baseline_only = set() if merge_affected else baseline_only
     return {'comparable': True, 'provider_bouts': len(mma_bouts), 'provider_bouts_mma': len(mma_bouts), **counts,
-            'baseline_bouts': len(old), 'common': len(old & set(new)),
-            'only_provider': sorted(' vs '.join(f['name'] for f in new[k]['fighters']) for k in set(new) - old),
-            'only_baseline': sorted(' vs '.join(sorted(k)) for k in old - set(new)), 'unnamed_provider_bouts': len(mma_bouts) - len(new)}
+            'baseline_bouts': len(old), 'common': len(common),
+            'only_provider': sorted(' vs '.join(f['name'] for f in new[k]['fighters']) for k in provider_only - merge_affected),
+            'only_baseline': sorted(' vs '.join(sorted(k)) for k in confirmed_baseline_only),
+            'identity_unresolved_provider': sorted(' vs '.join(f['name'] for f in new[k]['fighters']) for k in merge_affected),
+            'identity_unresolved_baseline': sorted(' vs '.join(sorted(k)) for k in unresolved_baseline),
+            'merge_affected_provider_bouts': sum(1 for b in mma_bouts if any(f.get('merge_affected') for f in b['fighters'])),
+            'identity_resolution': 'partial_due_to_fighter_merge' if merge_affected else 'name_based',
+            'unnamed_provider_bouts': len(mma_bouts) - len(new)}
