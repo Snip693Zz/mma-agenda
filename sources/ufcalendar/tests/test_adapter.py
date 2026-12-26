@@ -138,6 +138,36 @@ class CardTests(OfflineCase):
         parsed = ad.parse_card({'data': {'card': rows}}, {'77': '78'})
         self.assertEqual((len(parsed['bouts']), parsed['duplicates_after_merge']), (2, []))
         self.assertEqual(parsed['bouts'][0]['fighters'][0]['canonical_id'], '78')
+        self.assertTrue(parsed['bouts'][0]['fighters'][0]['merge_affected'])
+        self.assertTrue(parsed['bouts'][1]['fighters'][0]['merge_affected'])
+
+    def test_comparison_after_fighter_merge_reports_identity_uncertainty_not_false_divergence(self):
+        rows = [bout(1, 'New Name', 'Opponent'), bout(2, 'Stable A', 'Stable B')]
+        rows[0]['fighter_a'] = {'id': '78', 'name': 'New Name'}
+        parsed = ad.parse_card(card(*rows), {'77': '78'})
+        baseline = {'cards': [{'fights': [
+            ['Old Name', 'Opponent'], ['Stable A', 'Stable B'], ['Missing A', 'Missing B']
+        ]}]}
+
+        result = ad.compare_card(parsed['bouts'], baseline, fold)
+
+        self.assertEqual(result['common'], 1)
+        self.assertEqual(result['only_provider'], [])
+        self.assertEqual(result['only_baseline'], [])
+        self.assertEqual(result['identity_unresolved_provider'], ['New Name vs Opponent'])
+        self.assertEqual(result['identity_unresolved_baseline'], [
+            'missing a vs missing b', 'old name vs opponent'
+        ])
+        self.assertEqual(result['merge_affected_provider_bouts'], 1)
+        self.assertEqual(result['identity_resolution'], 'partial_due_to_fighter_merge')
+
+        # Si les noms concordent malgré la fusion, le combat reste rapprochable par nom.
+        unchanged = ad.compare_card(
+            ad.parse_card(card(bout(1, 'Old Name', 'Opponent')), {'77': '78'})['bouts'],
+            {'cards': [{'fights': [['Old Name', 'Opponent']]}]}, fold
+        )
+        self.assertEqual((unchanged['common'], unchanged['only_baseline']), (1, []))
+        self.assertEqual(unchanged['identity_unresolved_provider'], [])
 
     def test_comparison_with_baseline(self):
         base = {'cards': [{'fights': [['Alex Pereira', 'Jiri Prochazka'], ['Éric Mas', 'Bo Nickal']]}]}
