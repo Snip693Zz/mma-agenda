@@ -367,10 +367,10 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
             if item["source_kind"] == "secondary"
         )
         self.assertEqual(
-            official["field_coverage"]["event"]["event.date"], "not_provided"
+            official["field_coverage"]["event"]["event.date"]["state"], "not_provided"
         )
         self.assertEqual(
-            secondary["field_coverage"]["event"]["event.date"], "returned"
+            secondary["field_coverage"]["event"]["event.date"]["state"], "returned"
         )
         expected = fixture["expected_resolution"]
         self.assertEqual(
