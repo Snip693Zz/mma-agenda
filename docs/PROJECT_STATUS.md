@@ -1642,7 +1642,7 @@ Les URL sont sous `example.invalid` ; aucun événement, combat, combattant ou i
 ### Vérifications et limites
 
 - Les cinq fichiers JSON ont été relus depuis la branche et leur syntaxe JSON a été vérifiée par analyse ; ce contrôle ne constitue pas une suite de tests.
-- **Aucun test automatisé n'a été écrit ou exécuté.** Aucune collecte réseau, aucun appel UFCalendar, aucun workflow, aucune écriture Supabase et aucune modification du code applicatif n'ont été effectués.
+- **Aucun test spécifique aux fixtures n'a été écrit ou exécuté dans cette mission.** GitHub a automatiquement déclenché le workflow `verify.yml` à la suite de la mise à jour de la PR ; au dernier contrôle, ses vérifications de fichiers/syntaxe, de workflows et de migrations étaient réussies, tandis que les tests navigateur étaient encore en cours. Ce workflow automatique n'a pas été lancé manuellement et ne valide pas les fixtures elles-mêmes. Aucune collecte réseau, aucun appel UFCalendar, aucune écriture Supabase et aucune modification du code applicatif n'ont été effectués.
 - Aucun schéma JSON formel, résolveur, adaptateur ou mécanisme de publication n'est ajouté.
 - La PR #148 reste ouverte et non fusionnée. Sa fusion n'est pas autorisée par la présente décision.
 
