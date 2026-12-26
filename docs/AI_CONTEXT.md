@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 26 décembre 2026 (PR #139 fusionnée ; pilote UFCalendar toujours report-only).
+Dernière révision : 26 décembre 2026 (décisions complémentaires sur la classification des quatre organisations et la provenance de discipline UFCalendar ; pilote toujours report-only).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -56,16 +56,16 @@ La cible de MMA Agenda n'est pas limitée aux quatre organisations historiques U
 
 ## 3.1. Périmètre des organisations, disciplines et priorités de sources — décisions des 21, 24 et 26 décembre 2026
 
-**Décision du propriétaire du 24 décembre 2026 — organisations multidisciplinaires**
+**Décisions du propriétaire — organisations et disciplines**
 
 - Une organisation n'est pas exclue au seul motif qu'elle organise plusieurs disciplines de sports de combat. Les organisations multidisciplinaires peuvent être admises après vérification de leur identité, de leur couverture et de la fiabilité des données.
-- Dans la première phase, seuls les événements et combats dont la discipline MMA est identifiée de manière suffisamment fiable peuvent alimenter la publication MMA. Les autres disciplines ne doivent jamais être présentées comme du MMA.
-- Décision complémentaire du propriétaire du 26 décembre 2026 : la cible est d'ajouter progressivement les autres disciplines présentes dans les organisations couvertes par UFCalendar. Préparer dès maintenant une structure générique multidisciplinaire, puis activer ces disciplines après validation du pilote ; cette évolution future ne vaut pas autorisation de publication immédiate.
-- Distinguer trois dimensions : discipline de l'organisation, discipline de l'événement et discipline de chaque combat. Elles ne sont pas interchangeables et doivent être qualifiées séparément.
-- Conserver, lorsque disponibles, la valeur de discipline fournie par la source, la valeur normalisée, la provenance, la fiabilité et l'incertitude. Une valeur inconnue reste inconnue : ne jamais la convertir implicitement en MMA.
-- L'héritage automatique de la discipline de l'organisation ou de l'événement vers un combat n'est pas une règle validée. Ne pas l'activer sans décision explicite et sémantique traçable.
-- La règle générale d'affichage « titre exploitable + date exploitable » reste applicable aux événements du calendrier. La question de savoir si un événement mixte doit déjà contenir au moins un combat MMA identifié pour être affiché reste ouverte ; ne pas ajouter ce critère comme règle générale.
-- L'identité de l'organisation, la preuve de l'événement, la discipline et la provenance doivent être vérifiées. En cas d'ambiguïté persistante, conserver l'incertitude et ne pas publier comme MMA une donnée non qualifiée.
+- La classification « exclusivement MMA » décidée par le propriétaire s'applique spécifiquement à UFC, PFL, ARES et Hexagone MMA, et uniquement à leurs données issues de sources officielles. Dans ce périmètre précis, leur classification d'organisation suffit à qualifier leurs événements et combats officiels comme MMA.
+- Cette exception ne s'étend ni aux données secondaires de ces organisations, ni à d'autres organisations. Si une source officielle indique explicitement qu'un combat de l'une des quatre organisations relève d'une autre discipline, conserver cette contradiction et la signaler ; ne pas l'écraser silencieusement par la classification générale.
+- Pour les autres organisations, notamment les organisations multidisciplinaires, distinguer la discipline de l'organisation, de l'événement et de chaque combat. Elles ne sont pas interchangeables et doivent être qualifiées selon les informations réellement disponibles.
+- La cible est d'ajouter progressivement les autres disciplines présentes dans les organisations couvertes par UFCalendar. Préparer une structure générique multidisciplinaire ; l'activation de nouvelles disciplines reste une étape distincte qui nécessite validation et mise en œuvre.
+- Conserver les valeurs brutes et normalisées, leur provenance, leur fiabilité et les incertitudes. Une discipline inconnue ou non reconnue ne devient jamais implicitement du MMA.
+- **Règle d'affichage des événements :** le titre exploitable et la date exploitable sont les deux seuls prérequis de contenu pour l'affichage d'un événement dans le calendrier public. Aucun critère général supplémentaire exigeant qu'au moins un combat MMA soit déjà identifié ne doit être ajouté. Un événement mixte ou dont la carte est encore inconnue peut donc être affiché avec son titre et sa date. La qualification de discipline reste nécessaire au niveau des combats avant de les inclure comme combats MMA.
+- Les contrôles d'identité, de cohérence, de provenance et d'intégrité restent obligatoires. En cas de contradiction ou d'incertitude, conserver les éléments et leur statut au lieu de deviner.
 
 **Règle générale — coexistence des sources officielles et secondaires, décision du propriétaire du 26 décembre 2026**
 
@@ -94,6 +94,24 @@ Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOUR
 - Cette limite de pilote ne modifie pas la politique générale de publication progressive des sources secondaires déjà définie en section 4. Elle ne constitue pas une interdiction globale de publication des données secondaires.
 - Aucune méthode candidate ne remplace un collecteur existant avant comparaison de couverture, tests de non-régression et autorisation explicite.
 - Aucun service payant, abonnement, API payante ou crédit supplémentaire ne doit être introduit sans décision expresse du propriétaire.
+
+## 3.2. Discipline UFCalendar — valeur effective et origine non toujours déterminable (26 décembre 2026)
+
+**Décision du propriétaire :** la discipline de l'organisation fournie par UFCalendar peut servir à qualifier la discipline d'un combat lorsque l'API renvoie cette valeur effective. Cette qualification reste secondaire/non officielle et conserve explicitement l'incertitude sur l'origine de la valeur.
+
+**Limite technique documentée :** pour `GET /v1/fights/{id}`, la documentation consultée décrit `sport` comme « bout override, else the org sport ». Le champ renvoie donc le sport propre au combat lorsqu'il existe, sinon le sport de l'organisation. Aucun champ distinct d'origine ou indicateur d'héritage n'a été identifié dans les éléments consultés. La spécification actuelle complète et une réponse réelle authentifiée n'ont pas été vérifiées dans cette investigation ; l'absence absolue d'un tel champ n'est donc pas démontrée.
+
+- Séparer la **valeur de discipline** de son **origine**. Valeur normalisée : `MMA`, `NON_MMA` ou `UNKNOWN`. Origine : `EXPLICIT_FIGHT_SPORT`, `INHERITED_ORGANIZATION_SPORT`, `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED` ou `NONE`.
+- Pour UFCalendar, lorsque le sport effectif du combat est identique au sport de l'organisation, l'origine est `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED` : la valeur peut être explicite ou héritée.
+- Une différence entre le sport du combat et celui de l'organisation peut prouver une valeur propre au combat uniquement si les deux valeurs ont été observées dans le même contexte de collecte et sont comparables. Si le sport de l'organisation est absent, ancien ou non vérifié, ne pas conclure à une origine explicite.
+- L'adaptateur doit identifier le champ lu comme un emplacement de donnée (par exemple `bout.sport`), et non le présenter automatiquement comme une preuve d'origine explicite (`fight.sport`).
+- Conserver la valeur brute, la valeur normalisée, l'emplacement du champ fournisseur, le sport d'organisation observé au même moment lorsqu'il est disponible, la règle documentaire appliquée et l'origine retenue.
+- Une valeur effective `MMA` peut qualifier le combat au niveau de fiabilité « secondaire à confirmer », mais ne devient ni une donnée officielle ni une preuve d'origine explicite. Une valeur explicitement non-MMA reste non-MMA, qu'elle soit propre au combat ou héritée.
+- Ne pas attribuer `INHERITED_ORGANIZATION_SPORT` pour UFCalendar tant que le fournisseur ne fournit pas un indicateur ou une preuve exploitable. Les autres fournisseurs peuvent utiliser cet état s'ils documentent réellement l'héritage.
+- Le comportement du champ `event.sport` ne doit pas être déduit de la documentation du champ combat : son éventuel héritage reste à vérifier séparément.
+- Deux champs ou endpoints UFCalendar ne constituent pas deux sources indépendantes. Ils ne suffisent donc pas à établir le niveau « confirmé ».
+
+Cette règle décrit la qualification cible. Elle ne modifie pas le pilote actuel, qui reste en mode rapport uniquement, et ne prouve pas que le code ou le schéma stocke déjà ces deux axes.
 
 ## 4. Qualité, provenance et publication des données
 
