@@ -469,7 +469,7 @@ Cette section actualise les décisions de portée et de publication. Les section
 - L'objectif est de maximiser progressivement le nombre d'organisations MMA couvertes et les informations fiables publiables. UFC, PFL, ARES et Hexagone MMA sont le socle historique, pas la limite du produit.
 - Une organisation n'est pas exclue parce qu'elle est multidisciplinaire ou parce qu'elle ne dispose pas d'une API officielle exploitable. Les sources secondaires sérieuses peuvent être utilisées pour étendre la couverture.
 - Distinguer la discipline de l'organisation, de l'événement et de chaque combat. Conserver la valeur brute fournie par la source et la valeur normalisée lorsqu'une correspondance certaine existe. Une discipline inconnue n'est jamais assimilée au MMA.
-- La première phase de publication concerne les événements et combats explicitement identifiés comme MMA. L'architecture doit permettre d'ajouter progressivement d'autres disciplines après validation ; cela ne vaut pas activation immédiate de leur publication.
+- La première phase de publication concerne les événements et combats dont la discipline effective est qualifiée comme MMA. Pour UFCalendar, la valeur effective `MMA` renvoyée par le champ `bout.sport` peut servir à qualifier un combat même lorsque son origine (valeur propre au combat ou héritée de l'organisation) reste indéterminée ; elle demeure alors une information secondaire à confirmer, jamais officielle. Cette provenance indéterminée doit être conservée conformément à la section 18.3. L'architecture doit permettre d'ajouter progressivement d'autres disciplines après validation ; cela ne vaut pas activation immédiate de leur publication.
 
 ### 17.2 Priorité et complémentarité des sources
 
