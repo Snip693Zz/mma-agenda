@@ -5,7 +5,7 @@ Document créé le 24 décembre 2026 par une PR documentaire. Il consigne un aud
 ## 0. Statut et portée de ce document
 
 - Ce document **ne remplace et ne supprime aucune décision historique**. Les règles durables restent dans [AI_CONTEXT.md](AI_CONTEXT.md), l'état courant dans [PROJECT_STATUS.md](PROJECT_STATUS.md), la feuille de route dans [ROADMAP.md](ROADMAP.md) et l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md).
-- Il **précise une évolution** : la décision du propriétaire du 24 décembre 2026 (section 1) remplace, pour l'admissibilité des organisations, la règle du 21 décembre 2026 « uniquement les organisations exclusivement MMA », qui figure encore dans `AI_CONTEXT.md` (section 3.1) et dans `SOURCE_MANAGEMENT.md`. Ces deux documents n'ont **pas encore été mis à jour** (voir section 13). Tant qu'ils ne le sont pas, la décision du 24 décembre, consignée ici, prime sur la règle du 21 décembre pour l'admissibilité des organisations.
+- La règle historique du 21 décembre 2026 limitant le projet aux organisations exclusivement MMA a été remplacée par les décisions du 24 et du 26 décembre, désormais consolidées dans `AI_CONTEXT.md`, `PROJECT_STATUS.md`, `ROADMAP.md` et `SOURCE_MANAGEMENT.md`. Les organisations multidisciplinaires sont admissibles ; la discipline de l'organisation, de l'événement et de chaque combat doit être distinguée.
 - Tout le reste des règles existantes reste en vigueur, notamment la règle prioritaire du 22 décembre 2026 (publication progressive, traitement champ par champ, titre et date obligatoires pour le calendrier public), la règle d'or d'automatisation et les limites d'autorisation.
 - Chaque affirmation porte une qualification : **[Décision]** du propriétaire, **[Fait]** vérifié à la date indiquée, **[Déclaré]** rapporté par un compte rendu non revérifié, **[Proposition]** recommandation non validée, **[Hypothèse]** déduction non prouvée, **[Non vérifié]**.
 
@@ -23,8 +23,9 @@ Cette décision ne donne **aucune autorisation** de modifier le code, les workfl
 
 ### Rôle d’UFCalendar
 
-- **[Décision]** UFC, PFL, ARES et Hexagone MMA conservent leurs collectes et sources officielles actuelles. UFCalendar ne les remplace pas : il sert uniquement de contrôle secondaire et de signalement des divergences. Il ne complète ni ne modifie leurs données officielles et ne déclenche aucune publication concurrente.
-- **[Décision]** La priorité du pilote est d’intégrer des organisations supplémentaires en tant que source secondaire, non officielle. Pour ces organisations supplémentaires, UFCalendar peut fournir les données secondaires nécessaires à leur intégration et à leur publication, selon les règles de provenance et de fiabilité. Tout signal de divergence concernant une organisation historique conserve sa provenance secondaire.
+- **[Décision]** UFC, PFL, ARES et Hexagone MMA conservent leurs collectes officielles historiques. L'ajout de sources secondaires ne doit ni remplacer ni dégrader ces pipelines.
+- **[Décision complémentaire du 26 décembre]** Cette protection ne constitue pas une interdiction générale d'enrichissement secondaire des quatre organisations historiques. Une source secondaire admissible peut compléter un champ absent ou inexploitable, y compris pour ces organisations, avec sa provenance et son niveau de fiabilité visibles ; une valeur officielle pertinente et actuelle reste prioritaire sur le même champ.
+- **[Décision]** UFCalendar est actuellement livré uniquement en mode rapport pour UFC/PFL. Ce périmètre technique limité ne définit pas la couverture cible du projet. Les autres organisations peuvent être évaluées et ajoutées progressivement après qualification ; toute alimentation persistée et toute publication nécessitent une voie commune testée et une autorisation distincte.
 
 ## 2. Organisation, événement, combat, discipline
 
@@ -101,7 +102,7 @@ Conclusion prudente : `/v1/changes` est **documentée par la page développeurs 
 2. **Connecteurs** : un connecteur par source, qui ne fait que lire et produire des observations brutes. Les collecteurs officiels existants restent inchangés.
 3. **Normalisation et identification** : format commun d'observation (organisation, événement, combat, combattants, disciplines d'origine, identifiants externes, dates, provenance) et identification de l'entité locale correspondante.
 4. **Observations et provenance** : conservation de chaque valeur observée avec sa source, sa nature (officielle ou secondaire), son niveau de fiabilité, la date de mise à jour de la source lorsqu'elle existe, la date de collecte et l'historique.
-5. **Résolution automatique** : choix de la valeur retenue champ par champ selon les règles de priorité d'`AI_CONTEXT.md` (officiel prioritaire ; pour UFCalendar, complément des champs manquants réservé aux organisations supplémentaires, contrôle seul pour les quatre historiques), traitement automatique des changements ordinaires et conservation des divergences.
+5. **Résolution automatique** : choix de la valeur retenue champ par champ selon les règles de priorité d'`AI_CONTEXT.md` : l'officiel est prioritaire pour le champ qu'il documente ; une source secondaire admissible peut compléter un champ absent, y compris pour les quatre organisations historiques, sans écraser une valeur officielle actuelle. Traiter les changements ordinaires et conserver les divergences.
 6. **Règles de publication** : prérequis titre exploitable et date exploitable, discipline autorisée (MMA en première phase), niveau de fiabilité affiché, aucune requalification d'un champ par un autre.
 7. **Supabase** : écriture par des fonctions contrôlées, avec journal.
 8. **Site** : affichage de la provenance et du niveau de fiabilité ; JSON de secours cohérent.
@@ -120,7 +121,7 @@ Contraintes : préserver les collectes officielles, ne pas créer de chaîne iso
 
 ## 6. Provenance, fiabilité et résolution
 
-- **[Décision]** (règles du 22 décembre 2026, rappelées) Chaque champ est traité indépendamment, avec sa valeur, sa source, sa nature officielle ou secondaire, son niveau de fiabilité, ses dates et son historique ; l'officiel prime sur le secondaire pour le champ qu'il documente ; une donnée secondaire n'est jamais présentée comme officielle. Pour UFCalendar, le complément de champs manquants est réservé aux organisations supplémentaires intégrées par cette source, sans dégrader une valeur officielle. Pour UFC, PFL, ARES et Hexagone MMA, UFCalendar sert uniquement au contrôle secondaire et au signalement des divergences : aucun complément, aucune modification des données officielles, aucune publication concurrente.
+- **[Décision]** Chaque champ est traité indépendamment, avec sa valeur, sa source, sa nature officielle ou secondaire, son niveau de fiabilité, ses dates et son historique. L'officiel prime sur le secondaire pour le champ qu'il documente ; une source secondaire admissible peut compléter un champ absent, y compris pour UFC, PFL, ARES et Hexagone MMA, sans remplacer une valeur officielle pertinente et actuelle. Une donnée secondaire n'est jamais présentée comme officielle. Le pilote UFCalendar actuel reste toutefois limité au rapport seul et ne réalise aucun complément persistant.
 - **[Décision]** Pour départager plusieurs données secondaires, utiliser la date réelle de mise à jour de la source lorsqu'elle est disponible, et non uniquement la date de récupération.
 - **[Fait]** Le schéma actuel conserve un niveau de fiabilité par carte (`event_cards.level`) et une provenance libre dans les champs JSON `extra`, mais pas de provenance structurée par champ ni d'historique par champ dans les tables métier. Le journal de publication (`publication_log`) enregistre les opérations publiées.
 - **[Proposition]** Résoudre automatiquement : ajout et retrait de combat, remplacement d'adversaire, annulation et rétablissement, déplacement d'ordre, changement de date ou de lieu et changement de slug. Pour un changement incomplet ou ambigu, déclencher les récupérations complémentaires pertinentes (carte complète) dans la limite du quota.
@@ -131,7 +132,7 @@ Contraintes : préserver les collectes officielles, ne pas créer de chaîne iso
 - **[Décision]** Un événement peut être publié dès qu'il a un titre exploitable et une date exploitable ; les autres champs sont enrichis indépendamment.
 - **[Fait]** Aujourd'hui, la publication est assurée par des fonctions et politiques spécifiques à UFC et PFL. Aucune proposition secondaire n'existe dans la base.
 - **[Proposition]** Intégrer les données secondaires dans le **mécanisme de publication commun** (propositions → contrôles → fonction de publication → journal), avec `source_kind = secondary`, sans chaîne propre à UFCalendar. La voie secondaire est désactivée par défaut et activée organisation par organisation, uniquement après autorisation.
-- **[Proposition]** UFCalendar peut fournir les données secondaires nécessaires à l’intégration et à la publication des organisations supplémentaires, selon les règles de provenance et de fiabilité, sans remplacer de champ officiel existant. Pour UFC, PFL, ARES et Hexagone MMA, ses données servent uniquement au contrôle secondaire et au signalement des divergences : elles ne complètent ni ne modifient les données officielles et ne déclenchent aucune publication concurrente. Les cartes officielles existantes ne sont ni remplacées ni désactivées par une source secondaire.
+- **[Proposition]** Les sources secondaires retenues, dont UFCalendar lorsque son intégration sera étendue au-delà du rapport actuel, peuvent alimenter la voie commune pour toute organisation couverte. Elles peuvent compléter les champs absents, y compris pour UFC, PFL, ARES et Hexagone MMA, sans remplacer les champs officiels actuels. Les cartes et données officielles existantes ne sont ni remplacées ni désactivées par une source secondaire.
 - **[Hypothèse]** Risques de régression pour UFC, PFL, ARES et Hexagone : modification de `PROMOTIONS` ou de `refine()`, d'un rapprochement par titre, ou d'une fonction de publication existante ; création d'un événement en doublon d'un événement officiel ; écrasement d'une carte officielle. Des tests de non-régression sur les quatre organisations sont une condition préalable.
 - **[Non vérifié]** Le code du site et l'export de secours n'ont pas été examinés pour savoir comment ils traiteraient une organisation ou une discipline nouvelles.
 
@@ -193,14 +194,42 @@ Décisions encore ouvertes (à trancher par le propriétaire) :
 
 ## 13. Mises à jour à faire dans les documents existants
 
-Cette PR n'ajoute que le présent document. **Aucun lien ni aucune modification n'a été ajouté dans les documents existants**, car l'outil d'écriture exige de réécrire un fichier entier et leur contenu complet n'a pas pu être lu (lecture tronquée). Restent à faire, par une méthode permettant une modification ciblée et sur autorisation :
-
-- `AI_CONTEXT.md` : remplacer l'admissibilité de la section 3.1 par la décision du 24 décembre 2026, ajouter la distinction organisation, événement, combat, discipline et un lien vers ce document.
-- `SOURCE_MANAGEMENT.md` : mettre à jour les règles d'admissibilité des organisations et ajouter la gestion des disciplines.
-- `PROJECT_STATUS.md` : consigner la décision du 24 décembre, l'état réel du pilote, l'état de la PR #139 et le point de reprise.
-- `ROADMAP.md` : ajouter les étapes de la section 10.
-- `CHANTIER_SOURCES_SECONDAIRES.md` : mentionner l'évolution des organisations admissibles et la vérification de `/v1/changes`.
+Les mises à jour documentaires initialement listées ci-dessous ont été réalisées ou consolidées dans la branche documentaire de décembre 2026 : `AI_CONTEXT.md`, `PROJECT_STATUS.md`, `ROADMAP.md`, `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md`. La présente mise à jour complète l'architecture avec la décision du 26 décembre sur l'enrichissement secondaire champ par champ et actualise le statut du pilote. Le contenu historique des sections 3 à 14 reste daté de l'audit du 24 décembre et ne doit pas être interprété comme un audit actuel du schéma ou du code.
 
 ## 14. Limites de l'audit du 24 décembre 2026
 
 `ROADMAP.md` n'a pas été lu ; `SOURCE_MANAGEMENT.md` n'a été vu que par extraits ; `AI_CONTEXT.md` et `PROJECT_STATUS.md` ont été lus partiellement (lecture tronquée). Le code des collecteurs ARES et Hexagone, les workflows quotidiens, le code du site et l'export de secours n'ont pas été examinés en détail. Aucun appel à l'API UFCalendar n'a été effectué. La publication effective sur le site public n'a pas été vérifiée. Ce document doit être revu à chaque étape de construction.
+
+## 15. Actualisation — stratégie multi-organisations et multi-sources (26 décembre 2026)
+
+Cette section complète les décisions et propositions formulées le 24 décembre. Elle ne transforme pas l'architecture cible en fonctionnalité livrée.
+
+### 15.1 Portée produit
+
+- **[Décision du propriétaire]** Maximiser progressivement la couverture des organisations MMA et les informations fiables publiables. Les quatre organisations historiques UFC, PFL, ARES et Hexagone MMA sont le socle à préserver, pas une limite.
+- **[Décision du propriétaire]** Exploiter les sources officielles et secondaires sérieuses de manière complémentaire, en privilégiant les solutions gratuites. Ne pas exclure une organisation parce qu'elle est multidisciplinaire ou parce qu'elle ne dispose pas d'une API officielle exploitable.
+- **[Décision du propriétaire]** Une source secondaire admissible peut compléter un champ absent pour toute organisation, y compris les quatre organisations historiques. La valeur officielle pertinente et actuelle reste prioritaire pour le champ qu'elle documente ; les sources secondaires ne doivent jamais l'écraser ni dégrader les pipelines officiels.
+- **[Décision du propriétaire]** Les niveaux de fiabilité doivent être visibles et fidèles : officiel ; confirmé par au moins deux sources indépendantes ; non officiel / à confirmer. La publication d'une information secondaire crédible ne doit pas attendre inutilement une confirmation officielle lorsque la voie commune aura été développée, testée et autorisée.
+- **[Décision du propriétaire]** Préparer une structure multidisciplinaire. Dans la première phase, ne publier comme MMA que les événements et combats dont la discipline est identifiée comme MMA ; les autres disciplines pourront être activées progressivement après validation. La discipline de l'organisation, de l'événement et du combat reste distincte.
+
+### 15.2 État technique constaté après fusion de la PR #139
+
+- **[Fait vérifié]** La PR #139 est fusionnée sur `main` (commit de fusion `d39f094da7fbe917768b511844948490bbe03288`). Le workflow post-fusion `51901955014` a terminé avec succès, job `browser` inclus.
+- **[Fait vérifié]** Le pilote UFCalendar reste un rapport seul, limité dans son exécution actuelle à UFC/PFL. Il n'écrit pas dans Supabase et ne publie pas.
+- **[Fait vérifié]** Le premier examen du code sur `main` montre que le filtre `PROMOTIONS` de `collector/v2.py` ne comprend que UFC, PFL, ARES et HEXAGONE. Le raccordement d'une nouvelle organisation dans un adaptateur ne suffit donc pas à la faire traverser automatiquement le collecteur commun.
+- **[Fait vérifié]** `collector/update_reconciliation.py` oriente actuellement les nouveaux combats provenant de sources non officielles vers `watch_only`. Une voie générique complète d'ingestion et de publication secondaire n'est donc pas démontrée.
+- **[Non vérifié dans cet audit]** Le schéma, les politiques et les fonctions Supabase n'ont pas été réexaminés le 26 décembre. Les descriptions de la section 8 restent celles de l'audit antérieur et doivent être revérifiées avant toute proposition de migration.
+
+### 15.3 Architecture cible actualisée
+
+1. Connecteurs simples, un par source, qui produisent des observations normalisées sans décider seuls de la publication.
+2. Registre des organisations et disciplines extensible, avec discipline conservée séparément au niveau organisation, événement et combat.
+3. Identifiants externes stables et correspondances locales historisées pour événements, combats et combattants.
+4. Moteur commun de résolution champ par champ, tenant compte de la pertinence de la source, du caractère officiel/secondaire, de la fiabilité, de l'indépendance et de la fraîcheur.
+5. Conservation des valeurs concurrentes, des contradictions, des preuves et de la provenance, sans effacement silencieux.
+6. Publication secondaire commune, avec niveaux de fiabilité affichés, contrôles automatiques et journalisation ; aucune voie nouvelle ne sera activée sans tests et autorisation distincte.
+7. Non-régression obligatoire des pipelines officiels historiques et cohérence entre Supabase, site public et export de secours.
+
+### 15.4 Prochaine étape
+
+Terminer l'audit en lecture seule du code commun, du schéma Supabase, des workflows et du site/export. À partir de ce diagnostic, proposer une première évolution limitée avec objectif, périmètre, risques, tests, critères d'arrêt et retour arrière. Aucun appel UFCalendar authentifié, aucune écriture Supabase et aucune modification de code ne sont autorisés par cette actualisation documentaire.
