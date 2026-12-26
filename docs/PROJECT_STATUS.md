@@ -32,7 +32,7 @@ Les fichiers suivants ont été relus sur `main` au commit indiqué ci-dessus :
 - Cet examen est un premier audit de raccordement du code, pas encore un audit exhaustif de tous les collecteurs, workflows, écrans et exports.
 - Le schéma et les politiques Supabase n'ont pas été relus dans cette mission. Les constats de schéma consignés dans les documents d'architecture proviennent d'un audit antérieur daté et doivent être revalidés avant toute proposition de migration.
 - Aucun appel UFCalendar authentifié, aucune lecture/écriture Supabase, aucune migration, aucun changement de code, de workflow, de secret ou de variable n'a été effectué pendant cette mission documentaire.
-- La mise à jour documentaire est préparée sur une branche dédiée et doit être relue dans sa PR ; elle n'est pas fusionnée dans `main`.
+- La mise à jour documentaire est proposée dans la PR [#144](https://github.com/Snip693Zz/mma-agenda/pull/144), branche `docs/coverage-strategy-sync-20261226`, tête `2c6e2ccb376fa994c4c91b932610d1058d6704f1`. La PR est ouverte et non fusionnée ; `main` n'a pas été modifié par cette mission.
 
 ### Point de reprise recommandé
 
