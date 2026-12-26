@@ -6,7 +6,9 @@ Ces fichiers sont des exemples de données **entièrement fictives**, destinés 
 - Les URL utilisent le domaine réservé `example.invalid`.
 - Aucun secret, jeton, appel réseau ou accès Supabase n'est requis.
 - Le champ `contract_version` reste `1.0-draft` : la structure logique est approuvée pour cette étape, mais son schéma formel et sa validation par un résolveur ne sont pas acquis.
-- Les propriétés `expected_resolution`, `source_relationships` et `fixture_notes` sont des annotations propres aux fixtures. Elles décrivent le résultat attendu ou les hypothèses du scénario ; elles ne sont pas toutes des champs normatifs d'une observation.
+- `source_relationships` est la métadonnée de lignée inter-sources définie par la section 17.5.1 du contrat. Dans la fixture 02, ses preuves sont explicitement synthétiques et ne démontrent aucune relation réelle entre fournisseurs.
+- `expected_resolution` et `fixture_notes` restent des annotations propres aux fixtures ; elles décrivent le résultat attendu ou les hypothèses du scénario, pas des observations de production.
+- Chaque entrée de `field_coverage` contient `state`, `basis`, `evidence` et `limitation`. Les onze fixtures utilisent `basis=synthetic_fixture`, `evidence=null` et une limite explicite : elles testent la structure sans prétendre fournir une preuve fournisseur réelle.
 - Les tests vérifient la structure des enveloppes et les invariants représentés. Ils ne constituent ni un résolveur, ni une implémentation du contrat, ni une preuve de publication de données.
 
 ## Scénarios couverts
@@ -29,3 +31,4 @@ Ces fichiers sont des exemples de données **entièrement fictives**, destinés 
 - Le cas d'origine héritée UFCalendar suppose explicitement, pour les besoins du test, une preuve directe du fournisseur. Il ne prouve pas que l'API réelle fournit actuellement cet indicateur.
 - Les tests ne valident pas un résolveur de bout en bout, la persistance Supabase, les collecteurs existants, les workflows de production ni la publication.
 - La version reste `1.0-draft` jusqu'à une revue technique du contrat et une décision explicite avant implémentation.
+- Les relations absentes du registre de lignée sont considérées `unknown`, jamais `independent` par défaut.
