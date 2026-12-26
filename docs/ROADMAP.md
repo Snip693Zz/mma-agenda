@@ -6,13 +6,12 @@ Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT
 
 ## État vérifié au 26 décembre 2026
 
-- Référence `main` avant la présente mise à jour documentaire : `3fb11676cc404e5f15d62803184126cd12a42185`.
-- PR #139 fusionnée par squash le 26 décembre 2026 ; pilote UFCalendar REST livré en mode rapport seul.
-- Workflow post-fusion [51901955014](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901955014) : terminé avec succès ; job `browser` réussi.
-- Le pilote UFCalendar ne persiste aucune proposition, n'écrit pas dans Supabase et ne publie pas. Son workflow réel reste manuel et plafonné à quatre appels API par exécution.
-- Le pilote actuellement livré ne couvre que UFC/PFL. La présence d'autres organisations dans le catalogue UFCalendar ne signifie pas que leur collecte ou leur publication est intégrée.
-- Premier examen du code commun : `collector/v2.py` limite encore son filtre d'organisations à UFC/PFL/ARES/HEXAGONE ; `collector/update_reconciliation.py` oriente les nouveaux combats secondaires vers `watch_only`. Il n'existe donc pas encore de voie générique de publication secondaire complète.
-- Aucun audit Supabase actualisé ni aucune migration n'ont été réalisés dans cette mission documentaire.
+- Référence `main` avant la présente mise à jour documentaire : `e78d44953d4f9858e89b99923f011d4444e9c589` (fusion de la PR #146). Aucune PR ouverte n'a été retournée au contrôle préalable.
+- La PR #139 a livré le pilote UFCalendar REST en mode rapport seul ; le workflow post-fusion [51901955014](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901955014) s'est terminé avec succès, avec le job `browser` réussi.
+- Le pilote UFCalendar ne persiste aucune proposition, n'écrit pas dans Supabase et ne publie pas. Son workflow réel reste manuel, limité à UFC/PFL et plafonné à quatre appels API par exécution.
+- L'audit transversal en lecture seule est terminé ; ses constats détaillés, les exécutions observées et les limites sont consignés dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
+- Le système ne dispose pas encore d'un registre commun d'observations, d'un résolveur multi-sources champ par champ ni d'une voie générique de publication secondaire opérationnelle.
+- Aucune modification de code, de workflow, de configuration ou de Supabase n'a été effectuée dans le cadre de cet audit.
 
 ## Objectif produit et décisions structurantes
 
@@ -29,15 +28,15 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 ## Priorités de travail
 
-### 1. Terminer l'audit de raccordement commun — lecture seule
+### 1. Audit de raccordement commun — TERMINÉ (lecture seule)
 
-- Cartographier les connecteurs, le format des observations, le filtrage des organisations, le rapprochement des événements/combats et la production des propositions.
-- Vérifier les points où le code exclut actuellement les nouvelles organisations ou détourne les données secondaires vers `watch_only`.
-- Relire le schéma Supabase, les contraintes, fonctions et politiques en lecture seule ; distinguer les capacités présentes des besoins réels.
-- Examiner le site et l'export de secours pour comprendre comment de nouvelles organisations, disciplines et provenances seraient affichées.
-- Livrable : diagnostic vérifié, écarts, risques, architecture pragmatique et critères de réussite. Aucun changement de code ou de base dans cette étape.
+- Le diagnostic a confirmé des chemins spécialisés UFC/PFL, une découverte d'événements ARES/Hexagone sans collecte complète de cartes et combats démontrée, et un pilote UFCalendar rapport seul.
+- Aucun registre commun d'observations, résolveur générique champ par champ ou pipeline générique de publication secondaire n'est opérationnel.
+- Les fonctions de réconciliation génériques présentes dans le dépôt ne sont pas démontrées comme raccordées à un workflow de production.
+- L'audit des workflows a relevé le couplage du rafraîchissement quotidien au résultat PFL, des tests non bloquants et un risque de saut du workflow de secours après un échec quotidien.
+- Les contrôles Supabase et de l'interface sont détaillés dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43. Aucun changement de code, de workflow ou de base n'a été effectué.
 
-### 2. Définir le contrat commun des sources
+### 2. Définir le contrat commun des sources — PROCHAINE ÉTAPE
 
 - Un connecteur par source, avec une interface commune et sans logique de publication spécifique au fournisseur.
 - Normaliser les observations d'événements, de combats, de combattants et de disciplines, en conservant les valeurs brutes.
@@ -86,13 +85,14 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Ne contourner aucune authentification, CAPTCHA, protection anti-automatisation, quota, limitation de débit ou blocage volontaire.
 - Une donnée secondaire reste identifiée comme secondaire, même si elle provient d'une API structurée.
 - Une donnée secondaire crédible ne doit pas être bloquée uniquement parce que l'officiel ne l'a pas encore publiée ; les contrôles d'identité, de discipline, de cohérence et d'intégrité restent obligatoires.
-- Une discipline inconnue n'est jamais présumée MMA. L'héritage automatique de discipline n'est pas activé sans règle explicite, preuve et tests.
+- Une discipline inconnue n'est jamais présumée MMA. Pour UFCalendar, la discipline effective du combat peut qualifier celui-ci au niveau secondaire même si elle est héritée de l'organisation ; l'origine doit alors rester explicitement indéterminée lorsque l'API ne permet pas de la distinguer. Voir `AI_CONTEXT.md` section 3.2.
 - Préserver les données existantes ; aucune suppression ni fusion d'identité locale sans règle traçable et retour arrière.
 - La fusion d'une PR, une migration de production, l'activation d'une publication et le lancement d'un workflow d'écriture sont des décisions distinctes.
 - Toute première évolution de code doit être limitée, testable, réversible et accompagnée de critères d'arrêt.
 
 ## Repères historiques
 
-- La PR #139 a livré le pilote UFCalendar REST en rapport seul ; elle est fusionnée sur `main`. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 41.
+- La PR #139 a livré le pilote UFCalendar REST en rapport seul ; elle est fusionnée sur `main`. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 40.
+- L'audit transversal en lecture seule est clôturé et consigné dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
 - L'architecture commune reste une proposition de conception : les adaptateurs, la résolution et la publication secondaire génériques ne sont pas considérés comme opérationnels tant qu'ils ne sont pas démontrés dans le code et les données.
 - Les relevés anciens de volumes Supabase et les audits de schéma doivent être datés et revérifiés avant toute décision opérationnelle.
