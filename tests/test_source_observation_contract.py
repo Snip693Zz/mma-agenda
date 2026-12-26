@@ -33,6 +33,11 @@ COLLECTION_STATUSES = {"success", "partial", "failed"}
 COLLECTION_COVERAGE = {"complete", "partial", "unknown"}
 OBSERVATION_KINDS = {"field_value", "entity_relation"}
 VALUE_STATES = {"value", "explicit_null", "unreadable"}
+COVERAGE_BASES = {
+    "response_payload", "provider_documentation", "request_scope",
+    "collection_error", "synthetic_fixture", "unknown",
+}
+SOURCE_RELATIONSHIPS = {"independent", "same_origin", "unknown"}
 
 
 def load_fixtures():
@@ -82,8 +87,25 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
                 self.assertTrue(collection["scope"]["entity_types"])
                 for entity_type, fields in collection["field_coverage"].items():
                     self.assertIn(entity_type, ENTITY_TYPES)
-                    for state in fields.values():
-                        self.assertIn(state, COVERAGE_STATES)
+                    for field_path, coverage in fields.items():
+                        self.assertIsInstance(coverage, dict)
+                        self.assertIn("state", coverage)
+                        self.assertIn(coverage["state"], COVERAGE_STATES)
+                        self.assertIn(coverage["basis"], COVERAGE_BASES)
+                        self.assertIn("evidence", coverage)
+                        self.assertIn("limitation", coverage)
+                        self.assertTrue(
+                            coverage["evidence"] is not None
+                            or bool(coverage["limitation"])
+                        )
+                        if coverage["basis"] == "synthetic_fixture":
+                            self.assertIsNone(coverage["evidence"])
+                            self.assertTrue(coverage["limitation"])
+                        if coverage["state"] == "returned" and coverage["basis"] != "synthetic_fixture":
+                            self.assertIsNotNone(coverage["evidence"])
+                        if coverage["state"] == "not_provided" and coverage["basis"] == "response_payload":
+                            self.assertIsNotNone(coverage["evidence"])
+                        self.assertTrue(field_path)
                 for counter in ("received", "parsed", "retained", "rejected"):
                     self.assertIsInstance(collection["counters"][counter], int)
                     self.assertGreaterEqual(collection["counters"][counter], 0)
@@ -101,6 +123,11 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
                 self.assertIn(observation["collection_id"], collections)
                 collection = collections[observation["collection_id"]]
                 self.assertEqual(observation["source_id"], collection["source_id"])
+                field_coverage = collection["field_coverage"].get(
+                    observation["entity_type"], {}
+                ).get(observation["field_path"])
+                self.assertIsNotNone(field_coverage)
+                self.assertEqual(field_coverage["state"], "returned")
                 # Observation-level qualification may be more precise than
                 # the collection default; do not force equality here.
                 self.assertIn(observation["source_kind"], SOURCE_KINDS)
@@ -156,14 +183,42 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
     def test_source_lineage_not_just_domain_count_controls_confirmation(self):
         fixture = self.fixtures["02_source_independence"]
         relationships = {
-            tuple(item["source_ids"]): item["relationship"]
+            tuple(item["source_ids"]): item
             for item in fixture["source_relationships"]
         }
         self.assertEqual(
-            relationships[("secondary_alpha", "secondary_beta")], "independent"
+            relationships[("secondary_alpha", "secondary_beta")]["relationship"],
+            "independent",
         )
         self.assertEqual(
-            relationships[("secondary_gamma", "secondary_delta")], "same_origin"
+            relationships[("secondary_gamma", "secondary_delta")]["relationship"],
+            "same_origin",
+        )
+        self.assertEqual(
+            relationships[("secondary_gamma", "secondary_delta")]["upstream_source_id"],
+            "secondary_gamma",
+        )
+        for relationship in relationships.values():
+            self.assertGreaterEqual(len(relationship["source_ids"]), 2)
+            self.assertEqual(len(set(relationship["source_ids"])), len(relationship["source_ids"]))
+            self.assertIn(relationship["relationship"], SOURCE_RELATIONSHIPS)
+            self.assertTrue(relationship["basis"])
+            if relationship["relationship"] in {"independent", "same_origin"}:
+                self.assertIsNotNone(relationship["evidence"])
+                self.assertIn(
+                    relationship["evidence"]["kind"],
+                    {"provider_attribution", "shared_origin_documentation",
+                     "direct_source_comparison", "synthetic_fixture"},
+                )
+                self.assertTrue(relationship["evidence"]["reference"])
+                self.assertTrue(relationship["evidence"]["observed_at"])
+            if relationship["relationship"] == "same_origin":
+                self.assertIn(relationship["upstream_source_id"], relationship["source_ids"])
+            if relationship["relationship"] == "independent":
+                self.assertNotIn("upstream_source_id", relationship)
+        self.assertEqual(
+            relationships[("secondary_alpha", "secondary_gamma")]["relationship"],
+            "unknown",
         )
         observations = {
             (item["source_id"], item["field_path"]): item
@@ -193,6 +248,39 @@ class SourceObservationContractFixtureTests(unittest.TestCase):
             fixture["expected_resolution"]["fight.status"]["reliability"],
             "NON-OFFICIAL — TO CONFIRM",
         )
+
+    def test_missing_source_lineage_evidence_never_counts_as_independence(self):
+        fixture = self.fixtures["02_source_independence"]
+        unknown = next(
+            item for item in fixture["source_relationships"]
+            if item["relationship"] == "unknown"
+        )
+        self.assertIsNone(unknown["evidence"])
+        self.assertEqual(
+            fixture["expected_resolution"]["fight.weight_class"]["independent_source_count"],
+            2,
+        )
+        self.assertEqual(
+            fixture["expected_resolution"]["fight.status"]["independent_source_count"],
+            1,
+        )
+
+    def test_every_field_coverage_state_has_evidence_or_an_explicit_limitation(self):
+        for fixture in self.fixtures.values():
+            for collection in fixture["collections"]:
+                for fields in collection["field_coverage"].values():
+                    for coverage in fields.values():
+                        self.assertIn("state", coverage)
+                        self.assertIn("basis", coverage)
+                        self.assertIn("evidence", coverage)
+                        self.assertIn("limitation", coverage)
+                        self.assertTrue(
+                            coverage["evidence"] is not None
+                            or bool(coverage["limitation"])
+                        )
+                        if fixture["synthetic"]:
+                            self.assertEqual(coverage["basis"], "synthetic_fixture")
+                            self.assertTrue(coverage["limitation"])
 
     def test_fight_position_change_does_not_change_external_or_local_identity(self):
         fixture = self.fixtures["03_stable_fight_identity"]
