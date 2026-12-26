@@ -1,3 +1,38 @@
+## 42. Vérifié — actualisation après fusion de la PR #145 (26 décembre 2026)
+
+**Référence GitHub vérifiée :** branche `main` au commit `06db178271bb97ca306805fc26cad79975d230fa`. La PR [#145](https://github.com/Snip693Zz/mma-agenda/pull/145) est fusionnée par squash. La branche de cette mise à jour documentaire part de ce commit ; cette PR de suivi ne modifie pas `main` directement.
+
+### Fusion et contrôles de la PR #145
+
+- Objet : préciser la classification de discipline et la provenance UFCalendar dans les documents du projet.
+- Fichiers intégrés par la PR #145 : `docs/AI_CONTEXT.md`, `docs/ARCHITECTURE_COMMUNE.md`, `docs/PROJECT_STATUS.md` et `docs/SOURCE_MANAGEMENT.md`.
+- Commit de fusion sur `main` : `06db178271bb97ca306805fc26cad79975d230fa`.
+- La PR a été fusionnée par squash après autorisation explicite du propriétaire.
+- Le workflow de validation de PR [#541](https://github.com/Snip693Zz/mma-agenda/actions/runs/52008889418) s'est terminé avec la conclusion `success` sur le commit de tête de PR `fd44dd3f9a5d36c9f1d17e003d122bb961616d5d`. Les contrôles de fichiers/syntaxe, de syntaxe des workflows, de migrations Supabase et les tests navigateur ont réussi.
+- Le workflow #541 a été exécuté avant la fusion sur la tête de PR. Aucun workflow distinct exécuté sur le commit de fusion n'a été confirmé dans cette vérification ; ne pas présenter le run #541 comme un contrôle post-fusion.
+
+### Portée et sécurité
+
+- Cette PR #145 était documentaire uniquement.
+- Aucun code applicatif, workflow GitHub Actions, secret, variable, schéma, migration, permission, politique ou donnée Supabase n'a été modifié.
+- Aucun appel API UFCalendar authentifié ni aucune opération sur les données Supabase n'a été effectué dans le cadre de cette fusion.
+- La fusion documentaire ne change pas le statut technique du pilote UFCalendar : il reste en mode rapport uniquement, manuel, sans persistance de propositions ni publication.
+
+### État documentaire après fusion
+
+Les règles durables et décisions du propriétaire sont désormais consignées dans `AI_CONTEXT.md` et les documents d'architecture/source concernés. La section 41 ci-dessous reste un compte rendu historique de la consolidation antérieure ; ses références à la PR #144 encore ouverte décrivent l'état au moment de ce relevé et ne doivent pas être interprétées comme l'état actuel.
+
+### Point de reprise
+
+1. Préserver les collectes officielles existantes et éviter toute dégradation de leur fonctionnement.
+2. Poursuivre l'analyse de fiabilité de la collecte et du raccordement au moteur commun, en lecture seule au départ.
+3. Définir un contrat commun d'observation, d'identifiants externes, de provenance, de fiabilité et de discipline avant d'étendre les connecteurs.
+4. Distinguer les capacités déjà opérationnelles des éléments encore conceptuels : le pilote UFCalendar n'est pas une voie générique d'alimentation ou de publication secondaire.
+5. Maintenir en pause les travaux spécifiques au PFL tant que le devenir de l'organisation n'est pas clarifié ; ne traiter que les risques de stabilité générale qui le justifient.
+6. Toute évolution de code, workflow, Supabase, collecte planifiée ou publication doit faire l'objet d'une mission délimitée, de contrôles adaptés et d'une autorisation distincte.
+
+---
+
 ## 41. Vérifié — consolidation de la stratégie multi-organisations et audit documentaire (26 décembre 2026)
 
 **Référence GitHub vérifiée avant cette mise à jour documentaire :** `main` au commit `3fb11676cc404e5f15d62803184126cd12a42185`. La liste GitHub des PR ouvertes était vide au moment du contrôle. La PR #139 est fusionnée ; les anciennes mentions de PR ouverte dans les sections historiques ci-dessous décrivent des états passés et ne doivent pas être utilisées comme état courant.
