@@ -23,17 +23,16 @@ Sans clé, le programme s'arrête avant tout appel réseau (code 3).
 
 ## Périmètre
 
-- Organisations retenues : `ufc` et `pfl`. `bkfc` et `rizin` sont exclues ; `oktagon` et `ksw` attendent la vérification MMA-only.
+- Organisations retenues : `ufc` et `pfl`. `bkfc` et `rizin` sont hors périmètre du pilote ; `oktagon` et `ksw` restent en attente de qualification.
 - Le rapport conserve `provider_event_id`, l'identifiant des combats (`provider_fight_id`) et des combattants, sans clé ni URL publique inventée.
 - Aucune section prelims/main n'est déduite : elle n'est reportée que si l'API la fournit.
 
 ## Limites connues
 
-- Les formes de réponse de `/v1/changes` et de la carte détaillée sont **inférées** (seul `/v1/events` est documenté par l'OpenAPI) :
-  à valider sur une première réponse réelle ; les parseurs sont tolérants et signalent ce qu'ils ne comprennent pas.
+- Les réponses suivent le schéma OpenAPI : le flux global `/v1/changes` porte un objet `event`, et la carte détaillée est dans `data.card`. Les changements de combat référencent le combat dans `before.fight_id` ou `after.fight_id` ; les fusions utilisent `after.merged_from_id` et `after.merged_into_id`.
 - La comparaison avec le flux ICS n'est pas faite dans ce pilote.
 - Le rapprochement par titre et par date de `refine()` reste prudent ; un événement déplacé est signalé par `possible_reschedule_of`.
-- Les conditions d'utilisation UFCalendar présentent des contradictions documentaires, consignées dans `docs/CHANTIER_SOURCES_SECONDAIRES.md`.
+- Le flux global des changements ne fournit pas le fuseau horaire ; le pilote reprend celui de l'événement lorsqu'il est disponible dans la liste des événements, sinon conserve l'impact horaire comme non résolu.
 
 ## Tests
 

@@ -9,14 +9,14 @@ from zoneinfo import ZoneInfo
 
 API = 'https://api.ufcalendar.com'
 ADMISSIBLE = {'ufc': 'UFC', 'pfl': 'PFL'}
-EXCLUDED = frozenset({'bkfc', 'rizin'})
+OUT_OF_PILOT = frozenset({'bkfc', 'rizin'})
 PENDING = frozenset({'oktagon', 'ksw'})
 CLOSED = frozenset({'cancelled', 'completed'})
 
 
 def classify_org(slug):
     value = str(slug or '').strip().lower()
-    return 'admissible' if value in ADMISSIBLE else 'excluded' if value in EXCLUDED else 'pending' if value in PENDING else 'unknown'
+    return 'admissible' if value in ADMISSIBLE else 'out_of_pilot' if value in OUT_OF_PILOT else 'pending' if value in PENDING else 'unknown'
 
 
 def ident(value):
@@ -93,7 +93,7 @@ def collect_events(items):
         if reason:
             if reason.startswith('org_'):
                 continue
-            rejected.append({'reason': reason, 'provider_event_id': item.get('id') if isinstance(item, dict) else None})
+            rejected.append({'reason': reason, 'provider_event_id': item.get('id') if isinstance(item, dict) else None, 'provider_title': item.get('title') if isinstance(item, dict) else None, 'provider_org': item.get('org') if isinstance(item, dict) else None, 'starts_at_utc': item.get('starts_at') if isinstance(item, dict) else None, 'provider_tz': item.get('tz') if isinstance(item, dict) else None})
             continue
         pid = ident(observation['provider_event_id'])
         if pid in seen:
@@ -106,43 +106,53 @@ def collect_events(items):
 
 def _compact(value):
     if isinstance(value, dict):
-        return {k: value[k] for k in ('id', 'name', 'starts_at', 'date', 'status', 'section') if k in value}
-    return value if isinstance(value, (int, float, bool)) or value is None else str(value)[:80]
+        allowed = ('fight_id', 'id', 'name', 'status', 'starts_at_utc', 'prelims_utc',
+                   'main_card_utc', 'merged_from_id', 'merged_into_id',
+                   'merged_from_slug', 'merged_into_slug')
+        return {k: value[k] for k in allowed if k in value}
+    return value if isinstance(value, (int, float, bool)) or value is None else str(value)[:120]
 
 
 def _change_date(value, zone):
-    if isinstance(value, dict):
-        zone = value.get('tz') or zone
-        value = value.get('starts_at') or value.get('date')
-    if isinstance(value, str):
-        try:
-            date = dt.date.fromisoformat(value)
-            if date.isoformat() == value:
-                return value
-        except ValueError:
-            pass
-    instant = parse_instant(value)
-    return local_date(instant, zone) if instant else None
+    instant = parse_instant(value.get('starts_at_utc')) if isinstance(value, dict) else None
+    return local_date(instant, zone) if instant and zone else None
 
 
-def summarize_changes(entries):
-    '''Regroupe les changements par événement, afin de ne télécharger qu'une fois la carte d'un événement.'''
-    events, merges, skipped = {}, {}, {'malformed': 0, 'no_event': 0, 'org_not_admissible': 0, 'merge_org_not_admissible': 0}
-    for index, entry in enumerate(entries):
+def _resolve_merge(fighter_id, merges):
+    current = ident(fighter_id)
+    visited = set()
+    while current in merges and current not in visited:
+        visited.add(current)
+        nxt = ident(merges[current])
+        if not nxt or nxt == current:
+            break
+        current = nxt
+    return current
+
+
+def summarize_changes(entries, event_metadata=None):
+    '''Interprète le flux global : chaque entrée porte un objet event.'''
+    metadata = {ident(e.get('id')): e for e in (event_metadata or [])
+                if isinstance(e, dict) and ident(e.get('id'))}
+    events, merges = {}, {}
+    skipped = {'malformed': 0, 'no_event': 0, 'org_not_admissible': 0,
+               'merge_org_not_admissible': 0}
+    for entry in entries:
         if not isinstance(entry, dict):
             skipped['malformed'] += 1
             continue
-        kind = str(entry.get('kind') or '').lower().replace('_', '-')
-        event = entry.get('event')
-        org = entry.get('org') or (event.get('org') if isinstance(event, dict) else None)
+        kind = str(entry.get('kind') or '').strip().lower()
+        event = entry.get('event') if isinstance(entry.get('event'), dict) else {}
+        eid = ident(event.get('id'))
+        org = str(event.get('org') or '').strip().lower()
         org_class = classify_org(org) if org else 'undetermined'
-        if 'merge' in kind and org_class == 'admissible':
-            before, after = ident(entry.get('before')), ident(entry.get('after'))
-            if before and after and before != after:
-                merges[before] = after
-        elif 'merge' in kind:
-            skipped['merge_org_not_admissible'] += 1
-        eid = ident(entry.get('event_id')) or ident(event)
+        if kind == 'fighter-merged':
+            after = entry.get('after') if isinstance(entry.get('after'), dict) else {}
+            source, target = ident(after.get('merged_from_id')), ident(after.get('merged_into_id'))
+            if org_class == 'admissible' and source and target and source != target:
+                merges[source] = target
+            else:
+                skipped['merge_org_not_admissible'] += 1
         if not eid:
             skipped['no_event'] += 1
             continue
@@ -150,34 +160,43 @@ def summarize_changes(entries):
             skipped['org_not_admissible'] += 1
             continue
         at = entry.get('observed_at') if isinstance(entry.get('observed_at'), str) else None
-        rec = events.setdefault(eid, {'provider_event_id': eid, 'count': 0, 'kinds': set(), 'first_observed_at': None,
-                                      'last_observed_at': None, 'status_trail': [], 'card_affecting': False, 'date_changed': False, 'entries': []})
+        rec = events.setdefault(eid, {'provider_event_id': eid, 'count': 0, 'kinds': set(),
+            'first_observed_at': None, 'last_observed_at': None, 'status_trail': [],
+            'fight_status_changes': [], 'card_affecting': False, 'date_changed': False, 'entries': []})
         rec['count'] += 1
         rec['kinds'].add(kind)
         if at:
             rec['first_observed_at'] = min(filter(None, [rec['first_observed_at'], at]))
             rec['last_observed_at'] = max(filter(None, [rec['last_observed_at'], at]))
-        if any(w in kind for w in ('fight', 'bout', 'opponent', 'swap', 'card', 'order')):
+        if kind in ('fight-added', 'fight-cancelled', 'fight-reinstated', 'opponent-changed'):
             rec['card_affecting'] = True
-        if any(w in kind for w in ('date', 'resched', 'moved')):
-            rec['date_changed'] = True
+        before = entry.get('before') if isinstance(entry.get('before'), dict) else {}
+        after = entry.get('after') if isinstance(entry.get('after'), dict) else {}
         if kind in ('fight-cancelled', 'fight-reinstated'):
-            rec.setdefault('fight_status_changes', []).append({
-                'kind': kind, 'at': at, 'provider_fight_id': ident(entry.get('fight_id')),
-                'status': kind.removeprefix('fight-'),
-            })
+            fid = ident(before.get('fight_id')) or ident(after.get('fight_id'))
+            old = before.get('status')
+            new = after.get('status') or ('cancelled' if kind == 'fight-cancelled' else 'announced')
+            transition = {'kind': kind, 'at': at, 'provider_fight_id': fid,
+                          'before_status': old, 'after_status': new}
+            rec['fight_status_changes'].append(transition)
+            rec['status_trail'].append(transition)
         if kind == 'time-changed':
-            zone = entry.get('tz') or (event.get('tz') if isinstance(event, dict) else None)
-            before, after = (_change_date(entry.get(k), zone) for k in ('before', 'after'))
-            impact = ('local_date_changed' if before != after else 'same_local_date') if before and after else 'unresolved'
+            zone = metadata.get(eid, {}).get('tz')
+            bd, adate = _change_date(before, zone), _change_date(after, zone)
+            impact = ('local_date_changed' if bd != adate else 'same_local_date') if bd and adate else 'unresolved'
             rec['date_changed'] |= impact == 'local_date_changed'
-            rec.setdefault('time_changes', []).append({'impact': impact, 'before_local_date': before,
-                'after_local_date': after, 'before': _compact(entry.get('before')), 'after': _compact(entry.get('after')), 'at': at})
+            rec.setdefault('time_changes', []).append({
+                'impact': impact, 'before_local_date': bd, 'after_local_date': adate,
+                'before_starts_at_utc': before.get('starts_at_utc'), 'after_starts_at_utc': after.get('starts_at_utc'),
+                'before_prelims_utc': before.get('prelims_utc'), 'after_prelims_utc': after.get('prelims_utc'),
+                'before_main_card_utc': before.get('main_card_utc'), 'after_main_card_utc': after.get('main_card_utc'), 'at': at})
         if len(rec['entries']) < 20:
-            rec['entries'].append({'kind': kind, 'observed_at': at, 'change_id': entry.get('id'), 'before': _compact(entry.get('before')), 'after': _compact(entry.get('after'))})
+            rec['entries'].append({'kind': kind, 'observed_at': at, 'change_id': entry.get('id'),
+                                   'before': _compact(entry.get('before')), 'after': _compact(entry.get('after'))})
     for rec in events.values():
         rec['kinds'] = sorted(rec['kinds'])
-        rec['status_trail'] = [{k: v for k, v in t.items() if k != 'n'} for t in sorted(rec['status_trail'], key=lambda t: (t['at'] or '', t['n']))]
+        rec['status_trail'].sort(key=lambda row: row.get('at') or '')
+    merges = {source: _resolve_merge(target, merges) for source, target in merges.items()}
     return events, merges, skipped
 
 
@@ -207,28 +226,42 @@ def _pair(row):
 
 
 def parse_card(payload, merges=None):
-    '''Lit une carte détaillée. La section n'est retenue que si elle est explicitement fournie.'''
+    '''Lit exclusivement data.card et conserve les attributs du fournisseur.'''
     merges = merges or {}
-    data = payload.get('data') if isinstance(payload.get('data'), dict) else payload
-    rows = next((data[k] for k in ('fights', 'bouts', 'card') if isinstance(data.get(k), list)), None)
+    data = payload.get('data') if isinstance(payload.get('data'), dict) else {}
+    rows = data.get('card')
     card = {'bouts': [], 'unresolved': [], 'duplicates_after_merge': []}
-    if rows is None:
+    if not isinstance(rows, list):
         card['unresolved'].append({'reason': 'card_absent'})
         return card
-    seen = set()
+    seen_ids = set()
     for index, row in enumerate(rows):
-        a, b = _pair(row) if isinstance(row, dict) else (None, None)
+        if not isinstance(row, dict):
+            card['unresolved'].append({'reason': 'malformed_fight', 'index': index})
+            continue
+        a, b = _pair(row)
+        fid = ident(row.get('id'))
         if not a or not b or not (a['name'] or a['id']) or not (b['name'] or b['id']):
-            card['unresolved'].append({'reason': 'incomplete_bout', 'index': index, 'provider_fight_id': ident(row.get('id')) if isinstance(row, dict) else None})
+            card['unresolved'].append({'reason': 'incomplete_bout', 'index': index, 'provider_fight_id': fid})
             continue
-        key = frozenset(merges.get(f['id'], f['id']) if f['id'] else (f['name'] or '').lower() for f in (a, b))
-        bout = {'provider_fight_id': ident(row.get('id')), 'order': next((row[k] for k in ('order', 'position', 'bout_order') if isinstance(row.get(k), int) and not isinstance(row.get(k), bool)), None),
-                'section': next((row[k] for k in ('section', 'segment', 'card_section') if isinstance(row.get(k), str) and row[k].strip()), None), 'fighters': [a, b]}
-        if key in seen:
-            card['duplicates_after_merge'].append(bout['provider_fight_id'])
+        if fid and fid in seen_ids:
+            card['duplicates_after_merge'].append(fid)
             continue
-        seen.add(key)
-        card['bouts'].append(bout)
+        if fid:
+            seen_ids.add(fid)
+        for fighter in (a, b):
+            if fighter.get('id'):
+                fighter['canonical_id'] = _resolve_merge(fighter['id'], merges)
+        ordering = row.get('ordering')
+        if isinstance(ordering, bool) or not isinstance(ordering, int):
+            ordering = None
+        section = row.get('card_section') if isinstance(row.get('card_section'), str) else None
+        status = row.get('status')
+        card['bouts'].append({'provider_fight_id': fid, 'order': ordering, 'section': section,
+            'status': status, 'sport': row.get('sport'),
+            'is_main': row.get('is_main') if isinstance(row.get('is_main'), bool) else None,
+            'weight_class': row.get('weight_class'), 'scheduled_rounds': row.get('scheduled_rounds'),
+            'active': status != 'cancelled', 'fighters': [a, b]})
     return card
 
 

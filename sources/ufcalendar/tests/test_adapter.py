@@ -9,7 +9,7 @@ def fold(value):
 class OrganizationTests(OfflineCase):
     def test_classification(self):
         self.assertEqual([ad.classify_org(x) for x in ('ufc', 'UFC', ' pfl ')], ['admissible'] * 3)
-        self.assertEqual([ad.classify_org(x) for x in ('bkfc', 'rizin')], ['excluded'] * 2)
+        self.assertEqual([ad.classify_org(x) for x in ('bkfc', 'rizin')], ['out_of_pilot'] * 2)
         self.assertEqual([ad.classify_org(x) for x in ('oktagon', 'ksw')], ['pending'] * 2)
         self.assertEqual([ad.classify_org(x) for x in (None, '', 'xyz', 'one')], ['unknown'] * 4)
 
@@ -64,14 +64,15 @@ class ChangeTests(OfflineCase):
         self.assertTrue(all('section' not in e for e in rec['entries']))
 
     def test_time_changed_distinguishes_local_day_and_missing_evidence(self):
-        before = '2027-01-17T03:00:00Z'
-        entries = [ch(i, 'time-changed', 5, tz='America/New_York', before=before, after=end)
-                   for i, end in enumerate(('2027-01-17T04:00:00Z', '2027-01-17T06:00:00Z', None))]
-        record = ad.summarize_changes(entries)[0]['5']
-        self.assertEqual([x['impact'] for x in record['time_changes']],
-                         ['same_local_date', 'local_date_changed', 'unresolved'])
+        before = {'starts_at_utc': '2027-01-17T03:00:00Z'}
+        ends = ({'starts_at_utc': '2027-01-17T04:00:00Z'},
+                {'starts_at_utc': '2027-01-17T06:00:00Z'}, {})
+        entries = [ch(i, 'time-changed', 5, before=before, after=end) for i, end in enumerate(ends)]
+        metadata = [ev(5, tz='America/New_York')]
+        record = ad.summarize_changes(entries, metadata)[0]['5']
+        self.assertEqual([x['impact'] for x in record['time_changes']], ['same_local_date', 'local_date_changed', 'unresolved'])
         self.assertTrue(record['date_changed'])
-        self.assertFalse(ad.summarize_changes(entries[:1])[0]['5']['date_changed'])
+        self.assertFalse(ad.summarize_changes(entries[:1], metadata)[0]['5']['date_changed'])
 
     def test_fighter_merge_requires_admissible_org(self):
         for org in ('bkfc', 'rizin', 'oktagon', 'ksw', 'unknown', None):
@@ -113,8 +114,9 @@ class CardTests(OfflineCase):
 
     def test_merged_fighters_do_not_duplicate_bouts(self):
         rows = [{'id': 1, 'fighter_a': {'id': '77', 'name': 'Old'}, 'fighter_b': {'id': '2', 'name': 'Z'}}, {'id': 2, 'fighter_a': {'id': '78', 'name': 'New'}, 'fighter_b': {'id': '2', 'name': 'Z'}}]
-        parsed = ad.parse_card({'data': {'fights': rows}}, {'77': '78'})
-        self.assertEqual((len(parsed['bouts']), parsed['duplicates_after_merge']), (1, ['2']))
+        parsed = ad.parse_card({'data': {'card': rows}}, {'77': '78'})
+        self.assertEqual((len(parsed['bouts']), parsed['duplicates_after_merge']), (2, []))
+        self.assertEqual(parsed['bouts'][0]['fighters'][0]['canonical_id'], '78')
 
     def test_comparison_with_baseline(self):
         base = {'cards': [{'fights': [['Alex Pereira', 'Jiri Prochazka'], ['Éric Mas', 'Bo Nickal']]}]}

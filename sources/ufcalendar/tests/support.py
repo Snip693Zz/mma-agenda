@@ -61,19 +61,32 @@ def page(items, more=False, cursor=None):
 
 
 def ch(n, kind, event_id, org='ufc', at='2026-12-22T10:00:00Z', **extra):
-    entry = {'id': n, 'kind': kind, 'event_id': event_id, 'org': org, 'observed_at': at, 'before': None, 'after': None}
+    event = {'id': event_id, 'org': org, 'title': 'UFC Synthetic Event', 'slug': 'synthetic-event', 'starts_at': '2027-01-17T03:00:00Z'}
+    entry = {'id': n, 'kind': kind, 'event': event, 'observed_at': at, 'before': None, 'after': None}
+    if kind == 'fighter-merged':
+        entry['after'] = {'merged_from_id': extra.pop('before', None), 'merged_into_id': extra.pop('after', None)}
+    elif kind in ('fight-cancelled', 'fight-reinstated'):
+        fid = extra.pop('fight_id', None)
+        entry['before'] = {'fight_id': fid, 'status': 'scheduled' if kind == 'fight-cancelled' else 'cancelled'}
+        entry['after'] = None if kind == 'fight-cancelled' else {'fight_id': fid, 'status': 'announced'}
     entry.update(extra)
     return entry
 
 
 def bout(i, a, b, **extra):
-    row = {'id': i, 'fighter_a': {'id': 'f%s' % i + 'a', 'name': a}, 'fighter_b': {'id': 'f%s' % i + 'b', 'name': b}}
+    row = {'id': i, 'ordering': i, 'card_section': 'main', 'status': 'confirmed', 'sport': 'mma',
+           'is_main': i == 1, 'weight_class': 'Lightweight', 'scheduled_rounds': 3,
+           'fighter_a': {'id': 'f%s' % i + 'a', 'name': a}, 'fighter_b': {'id': 'f%s' % i + 'b', 'name': b}}
+    if 'order' in extra:
+        extra['ordering'] = extra.pop('order')
+    if 'section' in extra:
+        extra['card_section'] = extra.pop('section')
     row.update(extra)
     return row
 
 
 def card(*rows):
-    return {'data': {'id': 0, 'fights': list(rows)}}
+    return {'data': {'id': 0, 'card': list(rows)}}
 
 
 BASELINE = {'events': [{'id': 'ufc-320', 'org': 'UFC', 'title': 'UFC 320', 'date': '2027-01-16', 'place': 'Las Vegas',

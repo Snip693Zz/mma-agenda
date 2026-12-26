@@ -65,7 +65,7 @@ def collect(client, since, baseline, today):
 
     def analyse():
         obs, rejected, orgs, dup = adapter.collect_events(data['events'])
-        changes, merges, skipped = adapter.summarize_changes(data['changes'])
+        changes, merges, skipped = adapter.summarize_changes(data['changes'], data['events'])
         return obs, rejected, orgs, dup, changes, merges, skipped
 
     obs, rejected, orgs, dup, changes, merges, skipped = analyse()
