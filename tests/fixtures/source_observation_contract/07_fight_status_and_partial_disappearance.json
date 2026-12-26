@@ -1,0 +1,201 @@
+{
+  "contract_version": "1.0-draft",
+  "synthetic": true,
+  "evidence_domain": "example.invalid",
+  "fixture_id": "07_fight_status_and_partial_disappearance",
+  "scenario": "Un combat reçoit une annulation explicite puis un rétablissement explicite ; sa disparition d'une collecte partielle ultérieure ne constitue pas un troisième changement de statut.",
+  "collections": [
+    {
+      "collection_id": "c-cancel",
+      "source_id": "secondary_changes",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.status"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.status": "returned"
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "c-reinstate",
+      "source_id": "secondary_changes",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.status"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.status": "returned"
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "success",
+      "coverage": "complete",
+      "counters": {
+        "received": 1,
+        "parsed": 1,
+        "retained": 1,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "collection_id": "c-partial",
+      "source_id": "secondary_changes",
+      "source_kind": "secondary",
+      "connector_version": "fixture-1",
+      "scope": {
+        "organizations": [
+          "ORG-SYNTHETIC"
+        ],
+        "entity_types": [
+          "fight"
+        ],
+        "fields_requested": [
+          "fight.status"
+        ]
+      },
+      "field_coverage": {
+        "fight": {
+          "fight.status": "unknown"
+        }
+      },
+      "started_at": "2026-12-27T00:00:00Z",
+      "finished_at": "2026-12-27T00:00:01Z",
+      "status": "partial",
+      "coverage": "partial",
+      "counters": {
+        "received": 3,
+        "parsed": 2,
+        "retained": 2,
+        "rejected": 0
+      },
+      "pagination": {
+        "pages_read": 1,
+        "has_more": true,
+        "next_cursor": "cursor-next"
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "o-cancel",
+      "observation_kind": "entity_relation",
+      "source_record_id": "change-cancel-1",
+      "collection_id": "c-cancel",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_changes",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-77",
+      "parent_external_ids": {},
+      "local_entity_id": "local-fight-77",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.status",
+      "source_field_path": "changes.status",
+      "value": {
+        "raw": "cancelled",
+        "normalized": "CANCELLED",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "fight.status"
+      }
+    },
+    {
+      "observation_id": "o-reinstate",
+      "observation_kind": "entity_relation",
+      "source_record_id": "change-reinstate-2",
+      "collection_id": "c-reinstate",
+      "contract_version": "1.0-draft",
+      "source_id": "secondary_changes",
+      "source_kind": "secondary",
+      "entity_type": "fight",
+      "external_id": "fight-77",
+      "parent_external_ids": {},
+      "local_entity_id": "local-fight-77",
+      "local_entity_resolution": "resolved",
+      "field_path": "fight.status",
+      "source_field_path": "changes.status",
+      "value": {
+        "raw": "reinstated",
+        "normalized": "SCHEDULED",
+        "state": "value"
+      },
+      "observed_at": "2026-12-27T00:00:00Z",
+      "source_updated_at": null,
+      "evidence": {
+        "url": "https://example.invalid/synthetic/record-1",
+        "locator": "fight.status"
+      }
+    }
+  ],
+  "expected_resolution": {
+    "fight_external_id": "fight-77",
+    "explicit_transitions": [
+      {
+        "status": "CANCELLED",
+        "source_record_id": "change-cancel-1"
+      },
+      {
+        "status": "SCHEDULED",
+        "source_record_id": "change-reinstate-2"
+      }
+    ],
+    "partial_collection_does_not_infer_status_change": true,
+    "deletion_or_cancellation_inferred_from_absence": false
+  },
+  "fixture_notes": [
+    "Les changements explicites sont des observations de relation avec identifiant propre au changement.",
+    "La collecte partielle ne permet aucune conclusion négative sur le combat absent."
+  ]
+}
