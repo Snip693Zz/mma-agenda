@@ -12,7 +12,7 @@
 
 - La section 17 de `ARCHITECTURE_COMMUNE.md` formalise une proposition v1 du contrat commun.
 - Le modèle distingue l'enveloppe de collecte et les observations individuelles par entité et par champ.
-- Il définit les métadonnées de source/connecteur, le périmètre et la couverture réelle, les statuts de collecte, les identifiants externes et locaux, les valeurs brutes/normalisées, les preuves et les horodatages.
+- Il définit les métadonnées de source/connecteur, le périmètre et la couverture réelle au niveau de la collecte et des champs, les statuts de collecte, les identifiants externes et locaux, les valeurs brutes/normalisées, les preuves et les horodatages.
 - Il distingue la nature officielle/secondaire d'une source du niveau de fiabilité d'un champ résolu. Le niveau `CONFIRMED` relève du résolveur et exige des sources réellement indépendantes.
 - Il formalise les états de valeur et les limites d'interprétation d'une collecte vide, partielle ou échouée. Une absence n'entraîne jamais automatiquement annulation, suppression ou désactivation.
 - Il conserve la discipline séparément pour organisation, événement et combat, avec l'origine de la discipline effective UFCalendar et les états d'incertitude déjà décidés.
