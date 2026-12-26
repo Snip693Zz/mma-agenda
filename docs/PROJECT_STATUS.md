@@ -1,3 +1,34 @@
+## 40. Vérifié — fusion du pilote UFCalendar en mode rapport uniquement (26 décembre 2026)
+
+**État vérifié après fusion sur `main`.** Cette section remplace, pour l'état courant, les mentions « PR ouverte / non fusionnée » des sections historiques précédentes, notamment la section 39.
+
+- PR [#139](https://github.com/Snip693Zz/mma-agenda/pull/139) fusionnée par squash le 26 décembre 2026.
+- Commit de fusion sur `main` : `d39f094da7fbe917768b511844948490bbe03288`.
+- Tête de la PR fusionnée : `f5804127b598063fcd67422933c6cb6347de8235`.
+- Le code livré comprend le premier adaptateur UFCalendar REST en mode rapport seul, la lecture des événements et changements, le parsing des cartes et disciplines, le filtrage des combats MMA actifs pour la comparaison, la déduplication par identifiant fournisseur et la gestion des fusions d'identité.
+- Après une fusion de combattants, si le nom du profil diffère et que la référence historique ne possède pas d'identifiants source, le comparateur classe prudemment les combats concernés comme identités non résolues plutôt que comme divergences certaines. Les combats historiques non rapprochés sont également signalés comme non résolus dans ce cas. Cela évite les faux positifs, mais peut élargir l'incertitude à d'autres combats de la carte ; une résolution certaine nécessitera des identifiants historiques fiables.
+
+### Vérifications effectuées
+
+- Tests hors ligne du pilote : workflow [51901558629](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901558629), **52 tests réussis**.
+- Vérification générale sur la tête de PR : workflow [51901558642](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901558642), terminé avec succès ; syntaxe, lint GitHub Actions, contrôles de migrations Supabase et tests navigateur réussis.
+- Validation réelle UFCalendar antérieure à la correction finale de fusion : workflow [51900263247](https://github.com/Snip693Zz/mma-agenda/actions/runs/51900263247), quatre appels API, rapport généré sans erreur. Une carte UFC existante a été comparée avec **13/13 combats concordants**.
+- Cette validation réelle ne couvre pas l'application de la nouvelle règle d'incertitude après fusion à une carte réelle : aucun nouvel appel API n'a été effectué après cette correction. Le parsing des identifiants de fusion avait toutefois été observé dans le rapport réel précédent.
+- Le run automatique déclenché par le push de fusion sur `main` est le workflow [51901955014](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901955014). Son résultat doit être revérifié séparément ; il ne faut pas le confondre avec les workflows de validation de la PR.
+
+### Périmètre et sécurité
+
+- Le pilote reste strictement en **rapport seul** : aucun accès Supabase, aucune écriture de données, aucune proposition persistée et aucune publication automatique.
+- Le workflow UFCalendar réel reste manuel (`workflow_dispatch`), sans planification. Le plafond de quatre appels API par exécution est conservé.
+- Le périmètre d'organisation exécuté reste UFC/PFL ; les autres organisations UFCalendar ne sont pas automatiquement admises par cette fusion. Aucune nouvelle organisation ni discipline n'est activée.
+- Aucun changement de secret, variable, schéma, migration, permission ou politique Supabase n'a été effectué.
+
+### Point de reprise
+
+Le pilote est intégré à `main`, mais il n'est pas encore une voie d'alimentation ni de publication. La suite consiste à contrôler le résultat du workflow automatique post-fusion, puis à évaluer séparément la qualification des organisations supplémentaires et les conditions d'une éventuelle intégration au pipeline commun. Toute écriture ou publication UFCalendar nécessitera une autorisation distincte.
+
+---
+
 ## 39. Vérifié — corrections de fiabilisation du pilote UFCalendar (26 décembre 2026)
 
 **Point de reprise vérifié sur la branche de la PR #139.** Ces corrections restent isolées de `main`.
