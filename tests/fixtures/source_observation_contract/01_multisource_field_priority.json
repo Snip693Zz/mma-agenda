@@ -25,9 +25,24 @@
       },
       "field_coverage": {
         "event": {
-          "event.title": "returned",
-          "event.date": "returned",
-          "event.venue": "not_provided"
+          "event.title": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.venue": {
+            "state": "not_provided",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T13:00:00Z",
@@ -68,9 +83,24 @@
       },
       "field_coverage": {
         "event": {
-          "event.title": "returned",
-          "event.date": "returned",
-          "event.venue": "returned"
+          "event.title": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.date": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          },
+          "event.venue": {
+            "state": "returned",
+            "basis": "synthetic_fixture",
+            "evidence": null,
+            "limitation": "Assertion synthétique de fixture ; aucune réponse fournisseur réelle ni preuve externe n'est jointe."
+          }
         }
       },
       "started_at": "2026-12-26T13:05:00Z",
