@@ -190,7 +190,7 @@ Décisions encore ouvertes (à trancher par le propriétaire) :
 - Confirmer la règle proposée en section 2 pour l’affichage des événements multidisciplinaires. Une discipline inconnue n’est pas présumée MMA.
 - Quelles organisations supplémentaires sont admises en premier (OKTAGON, BKFC, RIZIN, KSW), et dans quel ordre ?
 - Choix du stockage des disciplines et des identifiants externes (section 8).
-- Traitement de la PR #139 (mise à jour, conflit de workflow, fusion).
+- **Point historique clos :** le traitement de la PR #139 (mise à jour, conflit de workflow, fusion) était ouvert lors de l'audit du 24 décembre ; la PR a depuis été fusionnée le 26 décembre, comme indiqué en section 15.2 et dans `PROJECT_STATUS.md`.
 
 ## 13. Mises à jour à faire dans les documents existants
 
