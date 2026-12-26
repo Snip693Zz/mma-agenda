@@ -67,6 +67,7 @@
         "raw": "2027-03-20",
         "normalized": {
           "date": "2027-03-20",
+          "time": null,
           "precision": "day",
           "timezone": null,
           "local_datetime": null
