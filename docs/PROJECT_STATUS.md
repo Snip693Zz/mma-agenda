@@ -1,88 +1,3 @@
-## 44. Vérifié — proposition documentaire du contrat commun d'observation (26 décembre 2026)
-
-### Référence et périmètre
-
-- Référence de départ vérifiée : `main` au commit `81ca69d98dbd906046da064b5d859eb2c1f65310`, après fusion de la PR documentaire #147.
-- Aucun PR ouvert n'a été retourné au contrôle préalable.
-- Cette mission porte uniquement sur la conception et la documentation du contrat commun d'observation.
-- Fichiers concernés par la PR documentaire : `docs/ARCHITECTURE_COMMUNE.md` et `docs/PROJECT_STATUS.md`.
-- Aucun code, workflow, secret, variable, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Aucun workflow ni appel UFCalendar authentifié n'est lancé.
-
-### Livrable de conception
-
-- La section 17 de `ARCHITECTURE_COMMUNE.md` formalise une proposition v1 du contrat commun.
-- Le modèle distingue l'enveloppe de collecte et les observations individuelles par entité et par champ.
-- Il définit les métadonnées de source/connecteur, le périmètre et la couverture réelle au niveau de la collecte et des champs, les statuts de collecte, les identifiants externes et locaux, les valeurs brutes/normalisées, les preuves et les horodatages.
-- Il distingue la nature officielle/secondaire d'une source du niveau de fiabilité d'un champ résolu. Le niveau `CONFIRMED` relève du résolveur et exige des sources réellement indépendantes.
-- Il formalise les états de valeur et les limites d'interprétation d'une collecte vide, partielle ou échouée. Une absence n'entraîne jamais automatiquement annulation, suppression ou désactivation.
-- Il conserve la discipline séparément pour organisation, événement et combat, avec l'origine de la discipline effective UFCalendar et les états d'incertitude déjà décidés.
-- Il sépare strictement connecteurs, observations, résolveur et publication.
-- Il ajoute un exemple logique fictif et douze groupes de cas de validation préalables à une implémentation.
-- Les anciennes formulations contradictoires sur l'obligation d'avoir au moins un combat MMA pour afficher un événement sont remplacées par la règle validée : titre exploitable + date exploitable uniquement.
-
-### Statut et limites
-
-- **Statut : proposition de conception, non encore validée par le propriétaire.** La section 17 ne constitue ni une implémentation, ni un schéma Supabase, ni une autorisation de migration.
-- Au moment de la première rédaction de cette section, aucune suite n'avait été exécutée. La revue documentaire ultérieure des fixtures existantes, sans exécution de tests, est consignée en section 45.
-- Aucun appel API UFCalendar, aucune lecture/écriture Supabase et aucun workflow n'ont été effectués dans cette mission.
-- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle décision durable du propriétaire n'est introduite. La proposition reste à valider.
-- `ROADMAP.md` n'est pas modifié : l'étape 2 reste ouverte jusqu'à la revue et la validation du contrat.
-
-### Point de reprise
-
-1. Faire relire et valider ou corriger la proposition v1 de la section 17 par le propriétaire.
-2. Après validation, préparer une mission distincte de validation sur fixtures existantes/documentées, avec périmètre, cas, risques et critères d'arrêt.
-3. Concevoir ensuite le résolveur multi-sources champ par champ, sans implémentation avant autorisation.
-4. Ne pas modifier le code, les workflows ou Supabase et ne pas effectuer de nouvel appel UFCalendar sans autorisation explicite distincte.
-5. Maintenir en pause les travaux spécifiques PFL tant que le devenir de l'organisation n'est pas clarifié.
-
-## 45. Revue documentaire du contrat sur les fixtures existantes (26 décembre 2026)
-
-### Méthode et limites
-
-- Revue en lecture seule de fichiers de `main` : adaptateur et tests UFCalendar, tests de rapprochement UFC, tests d'identité PFL, captures de source et fixtures d'identité.
-- Les fichiers de tests ont été lus, mais **aucune suite de tests n'a été exécutée** dans cette mission. Les constats ci-dessous décrivent donc une couverture de tests existante inspectée, pas un résultat d'exécution.
-- Les fixtures UFCalendar sont explicitement synthétiques et hors ligne (`sources/ufcalendar/tests/support.py`). Aucune fixture réelle conservée dans le dépôt n'a été identifiée pour les changements UFCalendar examinés.
-- Aucune nouvelle collecte, aucun appel UFCalendar, aucune action GitHub de workflow, aucune écriture Supabase et aucune modification du code n'ont été effectués.
-
-### Cas déjà représentés par des tests ou fixtures existants
-
-- **Événement et identifiant fournisseur :** les tests UFCalendar couvrent l'identifiant externe d'événement, les doublons par identifiant, les titres/dates invalides, le fuseau horaire et la conservation de la discipline événementielle brute. Données synthétiques.
-- **Combat et identifiant fournisseur :** les tests UFCalendar construisent des combats avec identifiant, ordre, statut, discipline, catégorie de poids, rounds et identifiants de combattants. Ils vérifient aussi les formes incomplètes et les disciplines MMA, non-MMA et inconnues. Données synthétiques.
-- **Annulation/rétablissement :** les tests UFCalendar couvrent les changements `fight-cancelled` et `fight-reinstated`, avec identifiant de combat et historique de statut, distincts du statut de l'événement. Données synthétiques.
-- **Fusion d'identité :** les tests UFCalendar couvrent une relation d'identifiant combattant source → cible et le maintien de l'incertitude lorsque la base historique ne possède que les noms. Données synthétiques.
-- **Changement d'adversaire :** le parseur UFCalendar regroupe un type de changement `opponent-swapped` ; le rapprochement PFL traite un adversaire modifié comme une divergence à examiner, sans publication automatique. Ces tests ne démontrent pas un traitement générique par identifiant externe de combat.
-- **Carte absente ou incomplète :** les tests UFCalendar conservent une carte absente comme non résolue ; les tests UFC ne traitent pas une ligne manquante comme une annulation. Les tests PFL bloquent les identités ambiguës et empêchent les suppressions automatiques.
-- **Dates et horaires :** les tests UFCalendar couvrent les fuseaux, les changements d'heure et les changements de date locale ; les valeurs insuffisantes restent non résolues.
-- **Identité combattant sans identifiant fournisseur :** les vecteurs PFL couvrent de nombreuses variations de noms, collisions et refus de rapprochements incertains. Ils ne constituent pas des identifiants externes stables.
-
-### Lacunes constatées par rapport aux critères de la section 17.12
-
-1. **Aucune fixture commune multi-sources** ne représente un même événement et ses champs observés par une source officielle et une source secondaire.
-2. **Aucun test identifié** ne vérifie la priorité officielle champ par champ, le complément secondaire d'un champ absent, ou la conservation d'une valeur officielle valide face à une valeur secondaire plus récente.
-3. **Pas de registre d'indépendance des sources** ni de test différenciant deux sources secondaires indépendantes de deux sites qui recopient la même annonce.
-4. **Pas de modèle de collecte commun** testé avec statut, couverture globale, couverture par champ, pagination, compteurs et erreurs. Les tests client UFCalendar couvrent certains aspects de pagination/quota, mais pas l'enveloppe proposée en section 17.2.
-5. **Pas de test de stabilité d'identité de combat lors d'un changement de position** fondé sur un identifiant externe stable. Les tests UFC/PFL actuels utilisent notamment les paires de noms et les positions.
-6. **Les changements de relation** (remplacement d'adversaire, fusion de combattants, redirection d'identifiants) sont couverts par des tests spécifiques UFCalendar/PFL, mais pas encore sous une représentation commune d'observations de relation. La section 17 a été précisée pour représenter ces relations et conserver l'identifiant propre au changement fournisseur lorsqu'il existe.
-7. **La provenance exacte du champ fournisseur** n'est pas toujours conservée par l'adaptateur actuel sous forme de chemin brut exploitable. Par exemple, le parseur expose une provenance sémantique `fight.sport`; le contrat cible doit préserver le chemin exact de réponse, documenté pour UFCalendar comme `bout.sport`, sans confondre ce chemin fournisseur avec le chemin canonique MMA Agenda.
-8. **Les horodatages source** ne sont pas démontrés comme présents dans les fixtures UFCalendar ; un champ `updated_at` synthétique est ignoré par le test événementiel. Le contrat doit donc conserver `source_updated_at = null` lorsqu'il n'est pas fourni ou vérifiable.
-9. **Les fixtures de discipline UFCalendar** testent le sport explicite de l'événement et du combat, mais ne démontrent pas un cas réel où la discipline effective est héritée de l'organisation. L'origine doit rester indéterminée tant que la réponse réelle ne permet pas de la trancher.
-10. **Les cas officiels/secondaires concordants et contradictoires** ne sont pas testés de bout en bout dans un résolveur commun, puisque celui-ci n'existe pas encore.
-
-### Ajustement documentaire et verdict
-
-- La proposition de contrat v1 en section 17 est complétée par `observation_kind`, `source_record_id` et une représentation explicite des observations de relation pour les annulations/rétablissements, remplacements d'adversaire et fusions d'identifiants.
-- La validation documentaire montre que plusieurs cas sont représentés par des tests spécifiques existants, mais que les fixtures sont essentiellement synthétiques et cloisonnées par collecteur.
-- **Verdict : contrat partiellement représentable par les exemples existants ; validation complète non acquise.** Les lacunes listées doivent être couvertes par des fixtures contractuelles communes avant de considérer la v1 prête pour implémentation.
-- Aucune modification du code ou des tests n'est incluse dans cette PR. La création de fixtures contractuelles et leur exécution devront faire l'objet d'une mission distincte, après validation du propriétaire et avec autorisation explicite.
-
-### Point de reprise
-
-1. Faire relire la proposition v1 et les lacunes de cette section 45.
-2. Après validation, définir un petit jeu de fixtures contractuelles synthétiques, sans réseau ni secrets, couvrant d'abord les cas multi-sources, les priorités champ par champ, les identifiants stables et les relations de changement.
-3. Exécuter ces tests hors ligne dans une mission distincte ; ne pas lancer de workflow GitHub ni de collecte réelle sans autorisation.
-4. Concevoir le résolveur multi-sources uniquement après validation du contrat et de ses fixtures.
-
 ## 43. Vérifié — clôture de l'audit transversal en lecture seule et point de reprise (26 décembre 2026)
 
 ### Référence GitHub et périmètre
@@ -1619,3 +1534,87 @@ Séparer la valeur de discipline et l'origine de cette valeur.
 
 Mise à jour documentaire uniquement. Aucune clé ou requête UFCalendar authentifiée n'a été utilisée ; aucun quota n'a été consommé. Aucun code, workflow, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'a été modifié. Les constats tirés du rapport Perplexity sont identifiés comme tels et les limites de vérification sont conservées.
 
+## 44. Vérifié — proposition documentaire du contrat commun d'observation (26 décembre 2026)
+
+### Référence et périmètre
+
+- Référence de départ vérifiée : `main` au commit `81ca69d98dbd906046da064b5d859eb2c1f65310`, après fusion de la PR documentaire #147.
+- Aucun PR ouvert n'a été retourné au contrôle préalable.
+- Cette mission porte uniquement sur la conception et la documentation du contrat commun d'observation.
+- Fichiers concernés par la PR documentaire : `docs/ARCHITECTURE_COMMUNE.md` et `docs/PROJECT_STATUS.md`.
+- Aucun code, workflow, secret, variable, paramètre GitHub, schéma, migration, fonction, permission ou donnée Supabase n'est modifié. Aucun workflow ni appel UFCalendar authentifié n'est lancé.
+
+### Livrable de conception
+
+- La section 17 de `ARCHITECTURE_COMMUNE.md` formalise une proposition v1 du contrat commun.
+- Le modèle distingue l'enveloppe de collecte et les observations individuelles par entité et par champ.
+- Il définit les métadonnées de source/connecteur, le périmètre et la couverture réelle au niveau de la collecte et des champs, les statuts de collecte, les identifiants externes et locaux, les valeurs brutes/normalisées, les preuves et les horodatages.
+- Il distingue la nature officielle/secondaire d'une source du niveau de fiabilité d'un champ résolu. Le niveau `CONFIRMED` relève du résolveur et exige des sources réellement indépendantes.
+- Il formalise les états de valeur et les limites d'interprétation d'une collecte vide, partielle ou échouée. Une absence n'entraîne jamais automatiquement annulation, suppression ou désactivation.
+- Il conserve la discipline séparément pour organisation, événement et combat, avec l'origine de la discipline effective UFCalendar et les états d'incertitude déjà décidés.
+- Il sépare strictement connecteurs, observations, résolveur et publication.
+- Il ajoute un exemple logique fictif et douze groupes de cas de validation préalables à une implémentation.
+- Les anciennes formulations contradictoires sur l'obligation d'avoir au moins un combat MMA pour afficher un événement sont remplacées par la règle validée : titre exploitable + date exploitable uniquement.
+
+### Statut et limites
+
+- **Statut : proposition de conception, non encore validée par le propriétaire.** La section 17 ne constitue ni une implémentation, ni un schéma Supabase, ni une autorisation de migration.
+- Au moment de la première rédaction de cette section, aucune suite n'avait été exécutée. La revue documentaire ultérieure des fixtures existantes, sans exécution de tests, est consignée en section 45.
+- Aucun appel API UFCalendar, aucune lecture/écriture Supabase et aucun workflow n'ont été effectués dans cette mission.
+- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle décision durable du propriétaire n'est introduite. La proposition reste à valider.
+- `ROADMAP.md` n'est pas modifié : l'étape 2 reste ouverte jusqu'à la revue et la validation du contrat.
+
+### Point de reprise
+
+1. Faire relire et valider ou corriger la proposition v1 de la section 17 par le propriétaire.
+2. Après validation, préparer une mission distincte de validation sur fixtures existantes/documentées, avec périmètre, cas, risques et critères d'arrêt.
+3. Concevoir ensuite le résolveur multi-sources champ par champ, sans implémentation avant autorisation.
+4. Ne pas modifier le code, les workflows ou Supabase et ne pas effectuer de nouvel appel UFCalendar sans autorisation explicite distincte.
+5. Maintenir en pause les travaux spécifiques PFL tant que le devenir de l'organisation n'est pas clarifié.
+
+## 45. Revue documentaire du contrat sur les fixtures existantes (26 décembre 2026)
+
+### Méthode et limites
+
+- Revue en lecture seule de fichiers de `main` : adaptateur et tests UFCalendar, tests de rapprochement UFC, tests d'identité PFL, captures de source et fixtures d'identité.
+- Les fichiers de tests ont été lus, mais **aucune suite de tests n'a été exécutée** dans cette mission. Les constats ci-dessous décrivent donc une couverture de tests existante inspectée, pas un résultat d'exécution.
+- Les fixtures UFCalendar sont explicitement synthétiques et hors ligne (`sources/ufcalendar/tests/support.py`). Aucune fixture réelle conservée dans le dépôt n'a été identifiée pour les changements UFCalendar examinés.
+- Aucune nouvelle collecte, aucun appel UFCalendar, aucune action GitHub de workflow, aucune écriture Supabase et aucune modification du code n'ont été effectués.
+
+### Cas déjà représentés par des tests ou fixtures existants
+
+- **Événement et identifiant fournisseur :** les tests UFCalendar couvrent l'identifiant externe d'événement, les doublons par identifiant, les titres/dates invalides, le fuseau horaire et la conservation de la discipline événementielle brute. Données synthétiques.
+- **Combat et identifiant fournisseur :** les tests UFCalendar construisent des combats avec identifiant, ordre, statut, discipline, catégorie de poids, rounds et identifiants de combattants. Ils vérifient aussi les formes incomplètes et les disciplines MMA, non-MMA et inconnues. Données synthétiques.
+- **Annulation/rétablissement :** les tests UFCalendar couvrent les changements `fight-cancelled` et `fight-reinstated`, avec identifiant de combat et historique de statut, distincts du statut de l'événement. Données synthétiques.
+- **Fusion d'identité :** les tests UFCalendar couvrent une relation d'identifiant combattant source → cible et le maintien de l'incertitude lorsque la base historique ne possède que les noms. Données synthétiques.
+- **Changement d'adversaire :** le parseur UFCalendar regroupe un type de changement `opponent-swapped` ; le rapprochement PFL traite un adversaire modifié comme une divergence à examiner, sans publication automatique. Ces tests ne démontrent pas un traitement générique par identifiant externe de combat.
+- **Carte absente ou incomplète :** les tests UFCalendar conservent une carte absente comme non résolue ; les tests UFC ne traitent pas une ligne manquante comme une annulation. Les tests PFL bloquent les identités ambiguës et empêchent les suppressions automatiques.
+- **Dates et horaires :** les tests UFCalendar couvrent les fuseaux, les changements d'heure et les changements de date locale ; les valeurs insuffisantes restent non résolues.
+- **Identité combattant sans identifiant fournisseur :** les vecteurs PFL couvrent de nombreuses variations de noms, collisions et refus de rapprochements incertains. Ils ne constituent pas des identifiants externes stables.
+
+### Lacunes constatées par rapport aux critères de la section 17.12
+
+1. **Aucune fixture commune multi-sources** ne représente un même événement et ses champs observés par une source officielle et une source secondaire.
+2. **Aucun test identifié** ne vérifie la priorité officielle champ par champ, le complément secondaire d'un champ absent, ou la conservation d'une valeur officielle valide face à une valeur secondaire plus récente.
+3. **Pas de registre d'indépendance des sources** ni de test différenciant deux sources secondaires indépendantes de deux sites qui recopient la même annonce.
+4. **Pas de modèle de collecte commun** testé avec statut, couverture globale, couverture par champ, pagination, compteurs et erreurs. Les tests client UFCalendar couvrent certains aspects de pagination/quota, mais pas l'enveloppe proposée en section 17.2.
+5. **Pas de test de stabilité d'identité de combat lors d'un changement de position** fondé sur un identifiant externe stable. Les tests UFC/PFL actuels utilisent notamment les paires de noms et les positions.
+6. **Les changements de relation** (remplacement d'adversaire, fusion de combattants, redirection d'identifiants) sont couverts par des tests spécifiques UFCalendar/PFL, mais pas encore sous une représentation commune d'observations de relation. La section 17 a été précisée pour représenter ces relations et conserver l'identifiant propre au changement fournisseur lorsqu'il existe.
+7. **La provenance exacte du champ fournisseur** n'est pas toujours conservée par l'adaptateur actuel sous forme de chemin brut exploitable. Par exemple, le parseur expose une provenance sémantique `fight.sport`; le contrat cible doit préserver le chemin exact de réponse, documenté pour UFCalendar comme `bout.sport`, sans confondre ce chemin fournisseur avec le chemin canonique MMA Agenda.
+8. **Les horodatages source** ne sont pas démontrés comme présents dans les fixtures UFCalendar ; un champ `updated_at` synthétique est ignoré par le test événementiel. Le contrat doit donc conserver `source_updated_at = null` lorsqu'il n'est pas fourni ou vérifiable.
+9. **Les fixtures de discipline UFCalendar** testent le sport explicite de l'événement et du combat, mais ne démontrent pas un cas réel où la discipline effective est héritée de l'organisation. L'origine doit rester indéterminée tant que la réponse réelle ne permet pas de la trancher.
+10. **Les cas officiels/secondaires concordants et contradictoires** ne sont pas testés de bout en bout dans un résolveur commun, puisque celui-ci n'existe pas encore.
+
+### Ajustement documentaire et verdict
+
+- La proposition de contrat v1 en section 17 est complétée par `observation_kind`, `source_record_id` et une représentation explicite des observations de relation pour les annulations/rétablissements, remplacements d'adversaire et fusions d'identifiants.
+- La validation documentaire montre que plusieurs cas sont représentés par des tests spécifiques existants, mais que les fixtures sont essentiellement synthétiques et cloisonnées par collecteur.
+- **Verdict : contrat partiellement représentable par les exemples existants ; validation complète non acquise.** Les lacunes listées doivent être couvertes par des fixtures contractuelles communes avant de considérer la v1 prête pour implémentation.
+- Aucune modification du code ou des tests n'est incluse dans cette PR. La création de fixtures contractuelles et leur exécution devront faire l'objet d'une mission distincte, après validation du propriétaire et avec autorisation explicite.
+
+### Point de reprise
+
+1. Faire relire la proposition v1 et les lacunes de cette section 45.
+2. Après validation, définir un petit jeu de fixtures contractuelles synthétiques, sans réseau ni secrets, couvrant d'abord les cas multi-sources, les priorités champ par champ, les identifiants stables et les relations de changement.
+3. Exécuter ces tests hors ligne dans une mission distincte ; ne pas lancer de workflow GitHub ni de collecte réelle sans autorisation.
+4. Concevoir le résolveur multi-sources uniquement après validation du contrat et de ses fixtures.
