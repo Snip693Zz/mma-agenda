@@ -1,3 +1,90 @@
+## 43. Vérifié — clôture de l'audit transversal en lecture seule et point de reprise (26 décembre 2026)
+
+### Référence GitHub et périmètre
+
+- **Référence vérifiée :** `main` au commit `e78d44953d4f9858e89b99923f011d4444e9c589`, issu de la fusion de la PR documentaire #146.
+- **PR ouvertes :** aucune PR ouverte n'a été retournée lors du contrôle préalable.
+- **Périmètre :** audit en lecture seule du code, des workflows, des exécutions et artefacts GitHub Actions, ainsi que du schéma, des permissions et des compteurs Supabase par consultations de catalogue et requêtes `SELECT`.
+- Aucun workflow n'a été lancé pour cet audit. Aucun code, workflow, paramètre GitHub, secret, variable, schéma, migration, fonction, permission ou donnée Supabase n'a été modifié. Aucun nouvel appel authentifié UFCalendar n'a été effectué.
+
+### Architecture réellement constatée
+
+- `collector/discover.py` et `collector/v2.py` fournissent des chemins de découverte/dry-run pour UFC, PFL, ARES et Hexagone.
+- **Limite importante :** ARES et Hexagone disposent de points d'entrée de découverte d'événements, mais aucun collecteur complet de cartes et de combats n'a été identifié pour ces deux organisations. La collecte détaillée des cartes et combats reste principalement spécialisée UFC et PFL.
+- `collector/v2.py` constitue un chemin partiel de rapport/dry-run : il ne fournit pas un pipeline complet de publication, de palmarès, de validation/allocation ni des adaptateurs génériques de sources.
+- Le répertoire `sources/` ne contient que le connecteur UFCalendar. Celui-ci est un pilote rapport seul ; il ne constitue pas un système générique d'adaptateurs.
+- `collector/update_reconciliation.py` et une RPC SQL de réconciliation générique existent dans le dépôt, mais aucun chemin de workflow de production actif les utilisant n'a été démontré. Ils doivent être considérés comme dormants ou non prouvés opérationnellement, pas comme un résolveur commun en service.
+- Aucun connecteur opérationnel Next Fight, BoxeMag ou Fight Forensics n'a été identifié.
+- Aucun registre commun d'observations normalisées, catalogue générique d'organisations, résolveur multi-sources champ par champ ou mécanisme générique de publication secondaire n'est actuellement opérationnel.
+- Les propositions présentes en production lors du contrôle conservent toutes `source_kind='official'` ; aucune proposition secondaire persistée n'a été constatée.
+
+### Workflows et exécutions examinés
+
+- 31 workflows sont activés dans GitHub Actions. Cinq comportent une planification : `daily-refresh.yml`, `fallback-refresh.yml`, `ufc-reconciliation.yml`, `pfl-reconciliation.yml` et `pfl-news-refresh-simulation.yml`. Les autres workflows activés ne sont pas tous des automatisations quotidiennes : plusieurs sont manuels, de test ou déclenchés par push.
+- `daily-refresh.yml` est planifié quotidiennement et contient des étapes UFC et PFL. Il peut écrire des journaux/propositions et publier selon ses garde-fous. Le job de rafraîchissement ne dépend pas du job de tests ; ce dernier utilise `continue-on-error: true` et n'est pas une barrière bloquante au rafraîchissement.
+- Run quotidien [#51943483777](https://github.com/Snip693Zz/mma-agenda/actions/runs/51943483777), exécuté le 26 décembre sur le commit `6ddd290` :
+  - UFC : six entrées inchangées et deux propositions `watch_only`. La journalisation a effectivement écrit un run d'ingestion et enregistré deux propositions (`status=recorded`, `agenda_writes=false`, `proposals_recorded=2`).
+  - Le contrôle `publisher_control` avec résultat `disabled_verified` confirme uniquement le blocage de son test de sécurité à identifiant nul ; il ne démontre pas une désactivation globale du publisher.
+  - `publisher_run` a retourné `no_eligible_proposals`, avec zéro publication et zéro échec. Aucune écriture de l'agenda n'a eu lieu pendant cette étape.
+  - PFL : `PFL_APPLY` était actif et les indicateurs d'enregistrement/publication PFL étaient actifs. La création n'a produit aucun candidat ; la mise à jour a ignoré cinq fiches faute de dates. Le rapprochement a échoué sur quatre événements (zéro rapprochement, quatre manquants/invalides) et a bloqué l'enregistrement/publication. Les étapes PFL de positions et de publication ont ensuite été ignorées.
+  - Le workflow global a échoué à l'étape PFL après le chemin UFC. Il y a donc eu des écritures de journal/propositions UFC, mais aucune publication métier UFC/PFL pendant ce run.
+- Run de rapprochement PFL [#51941351736](https://github.com/Snip693Zz/mma-agenda/actions/runs/51941351736) : échec avant la collecte, lors de l'installation de Playwright. La version 1.56.1 ne prend pas en charge l'image Ubuntu 26.04 fournie par `ubuntu-latest`. Aucune opération métier Supabase n'a été effectuée par ce run.
+- Run de secours [#51939478608](https://github.com/Snip693Zz/mma-agenda/actions/runs/51939478608) : réussi ; export de 19 événements, 89 combattants, 32 cartes actives et 171 combats actifs. Le rapport indique `changed=false`, sans commit. Le déclencheur `workflow_run` du secours après le quotidien a été ignoré parce que le workflow quotidien avait échoué.
+- Risque d'orchestration : si UFC publie pendant le chemin quotidien puis que PFL fait échouer le workflow global, le workflow de secours déclenché uniquement après succès du quotidien peut ne pas effectuer son commit. Le run observé n'a entraîné aucun effet de ce type, car aucune publication UFC n'a eu lieu.
+- `daily-refresh-write.yml` est une voie UFC manuelle capable d'enregistrer des propositions et d'appeler le publisher ; aucun run récent correspondant n'a été identifié dans les 30 derniers runs examinés. Les workflows manuels de palmarès et de rapport PFL conservent leurs propres garde-fous. Ne pas les lancer sans autorisation distincte.
+
+### Supabase — relevé en lecture seule
+
+Compteurs constatés au moment de l'audit :
+
+- 19 événements.
+- 36 cartes au total, dont 32 actives.
+- 188 combats au total, dont 171 sur des cartes actives.
+- 89 combattants.
+- 395 propositions, toutes de source officielle.
+- 141 décisions de propositions.
+- 109 entrées de journal de publication.
+- 341 exécutions d'ingestion.
+
+### Permissions et sécurité — constats et limites
+
+- RLS est activé sur toutes les tables métier du schéma `public`.
+- Les rôles `anon` et `authenticated` ne disposent pas des privilèges INSERT/UPDATE sur les principales tables métier contrôlées (événements, cartes, combats, combattants, propositions et journaux).
+- Les fonctions sensibles de publication UFC/PFL sont `SECURITY DEFINER` et leur exécution est limitée à `service_role` dans le périmètre examiné. Les fonctions d'enregistrement contrôlées sont également limitées à ce rôle.
+- Une fonction historique, `record_update_event_report_v1`, conserve un droit EXECUTE plus large pour les rôles publics, mais elle est `SECURITY INVOKER`. Les rôles publics ne disposent pas des droits sous-jacents requis sur les tables contrôlées. Aucun scénario d'exploitation ou d'écriture réussie n'a été démontré ; il s'agit d'une surface API historique à réexaminer, pas d'une vulnérabilité confirmée.
+- La fonction de consultation des rapports PFL et les autres éléments historiques doivent être interprétés selon les contrôles ciblés déjà documentés ; le présent audit ne démontre pas une vulnérabilité exploitable.
+- La branche `main` est indiquée comme non protégée (`protected=false`) et aucun ruleset n'a été retourné. Les protections serveur de branche et les checks obligatoires ne sont donc pas établis par les contrôles disponibles ; la gouvernance repose largement sur la procédure et la revue.
+
+### Site et provenance affichée
+
+- Le site lit directement Supabase via `supabase-sync.js` ; en cas d'indisponibilité, il utilise `mma-data.json`.
+- `fallback-refresh.yml` exporte les données Supabase vers le JSON de secours et peut le commiter sur `main` lorsque le contenu change.
+- `app.js` affiche actuellement un booléen événementiel `official`, une source/un niveau au niveau carte, ainsi qu'une source/note au niveau combattant.
+- Aucune provenance individuelle de combat ni aucun champ de discipline au niveau du combat n'est actuellement consommé/affiché. La provenance complète champ par champ n'est pas disponible dans l'interface actuelle.
+
+### Conclusion et risques prioritaires
+
+L'audit confirme une architecture encore fragmentée : chemins spécialisés UFC/PFL, découverte partielle ARES/Hexagone et pilote UFCalendar rapport seul. Le moteur commun multi-sources et la publication secondaire générique restent à concevoir et à construire.
+
+Les risques opérationnels prioritaires sont :
+
+1. Le chantier PFL est stratégiquement en pause, mais les automatisations PFL du workflow quotidien et leurs indicateurs d'exécution restent actifs. Aucune désactivation n'a été effectuée ni autorisée par le présent audit.
+2. Le workflow quotidien couple le résultat global au succès PFL ; un échec PFL peut empêcher le déclenchement du workflow de secours après succès, même si le chemin UFC a déjà travaillé.
+3. Les tests ne constituent pas une barrière bloquante au rafraîchissement quotidien.
+4. La collecte de cartes et combats ARES/Hexagone n'est pas démontrée comme complète.
+5. La provenance et la discipline au niveau combat ne sont pas représentées de bout en bout dans le site.
+6. La branche `main` ne bénéficie pas de protection serveur vérifiée.
+
+### Point de reprise
+
+- **Étape 1 — audit transversal : terminée.** Le diagnostic ci-dessus est le livrable de la phase de lecture seule. Il ne justifie à lui seul aucune modification de code, de workflow ou de base.
+- **Étape 2 — prochaine étape proposée :** définir le contrat commun d'observation des sources (entités, identifiants externes, valeurs brutes/normalisées, provenance, fiabilité, horodatages source/collecte, discipline et origine de la discipline), sans implémentation ni écriture Supabase à ce stade.
+- Respecter ensuite l'ordre de la feuille de route : contrat d'observation, conception du résolveur multi-sources, publication secondaire générique, puis extension progressive des sources et organisations.
+- Maintenir les développements spécifiques PFL en pause tant que le devenir de l'organisation n'est pas clarifié. Le constat de workflows PFL encore actifs est un risque opérationnel distinct ; toute décision de suspension ou de modification doit être prise et autorisée séparément.
+- Toute mission de mise en œuvre ultérieure doit définir son objectif, son périmètre, ses risques, ses vérifications attendues et ses critères d'arrêt. Aucune modification de code, workflow, paramètre GitHub ou Supabase n'est incluse ici.
+
+---
+
 ## 42. Vérifié — actualisation après fusion de la PR #145 (26 décembre 2026)
 
 **Référence GitHub vérifiée :** branche `main` au commit `06db178271bb97ca306805fc26cad79975d230fa`. La PR [#145](https://github.com/Snip693Zz/mma-agenda/pull/145) est fusionnée par squash. La branche de cette mise à jour documentaire part de ce commit ; cette PR de suivi ne modifie pas `main` directement.
