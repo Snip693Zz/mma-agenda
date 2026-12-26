@@ -1,3 +1,50 @@
+## 45. Revue documentaire du contrat sur les fixtures existantes (26 décembre 2026)
+
+### Méthode et limites
+
+- Revue en lecture seule de fichiers de `main` : adaptateur et tests UFCalendar, tests de rapprochement UFC, tests d'identité PFL, captures de source et fixtures d'identité.
+- Les fichiers de tests ont été lus, mais **aucune suite de tests n'a été exécutée** dans cette mission. Les constats ci-dessous décrivent donc une couverture de tests existante inspectée, pas un résultat d'exécution.
+- Les fixtures UFCalendar sont explicitement synthétiques et hors ligne (`sources/ufcalendar/tests/support.py`). Aucune fixture réelle conservée dans le dépôt n'a été identifiée pour les changements UFCalendar examinés.
+- Aucune nouvelle collecte, aucun appel UFCalendar, aucune action GitHub de workflow, aucune écriture Supabase et aucune modification du code n'ont été effectués.
+
+### Cas déjà représentés par des tests ou fixtures existants
+
+- **Événement et identifiant fournisseur :** les tests UFCalendar couvrent l'identifiant externe d'événement, les doublons par identifiant, les titres/dates invalides, le fuseau horaire et la conservation de la discipline événementielle brute. Données synthétiques.
+- **Combat et identifiant fournisseur :** les tests UFCalendar construisent des combats avec identifiant, ordre, statut, discipline, catégorie de poids, rounds et identifiants de combattants. Ils vérifient aussi les formes incomplètes et les disciplines MMA, non-MMA et inconnues. Données synthétiques.
+- **Annulation/rétablissement :** les tests UFCalendar couvrent les changements `fight-cancelled` et `fight-reinstated`, avec identifiant de combat et historique de statut, distincts du statut de l'événement. Données synthétiques.
+- **Fusion d'identité :** les tests UFCalendar couvrent une relation d'identifiant combattant source → cible et le maintien de l'incertitude lorsque la base historique ne possède que les noms. Données synthétiques.
+- **Changement d'adversaire :** le parseur UFCalendar regroupe un type de changement `opponent-swapped` ; le rapprochement PFL traite un adversaire modifié comme une divergence à examiner, sans publication automatique. Ces tests ne démontrent pas un traitement générique par identifiant externe de combat.
+- **Carte absente ou incomplète :** les tests UFCalendar conservent une carte absente comme non résolue ; les tests UFC ne traitent pas une ligne manquante comme une annulation. Les tests PFL bloquent les identités ambiguës et empêchent les suppressions automatiques.
+- **Dates et horaires :** les tests UFCalendar couvrent les fuseaux, les changements d'heure et les changements de date locale ; les valeurs insuffisantes restent non résolues.
+- **Identité combattant sans identifiant fournisseur :** les vecteurs PFL couvrent de nombreuses variations de noms, collisions et refus de rapprochements incertains. Ils ne constituent pas des identifiants externes stables.
+
+### Lacunes constatées par rapport aux critères de la section 17.12
+
+1. **Aucune fixture commune multi-sources** ne représente un même événement et ses champs observés par une source officielle et une source secondaire.
+2. **Aucun test identifié** ne vérifie la priorité officielle champ par champ, le complément secondaire d'un champ absent, ou la conservation d'une valeur officielle valide face à une valeur secondaire plus récente.
+3. **Pas de registre d'indépendance des sources** ni de test différenciant deux sources secondaires indépendantes de deux sites qui recopient la même annonce.
+4. **Pas de modèle de collecte commun** testé avec statut, couverture globale, couverture par champ, pagination, compteurs et erreurs. Les tests client UFCalendar couvrent certains aspects de pagination/quota, mais pas l'enveloppe proposée en section 17.2.
+5. **Pas de test de stabilité d'identité de combat lors d'un changement de position** fondé sur un identifiant externe stable. Les tests UFC/PFL actuels utilisent notamment les paires de noms et les positions.
+6. **Les changements de relation** (remplacement d'adversaire, fusion de combattants, redirection d'identifiants) sont couverts par des tests spécifiques UFCalendar/PFL, mais pas encore sous une représentation commune d'observations de relation. La section 17 a été précisée pour représenter ces relations et conserver l'identifiant propre au changement fournisseur lorsqu'il existe.
+7. **La provenance exacte du champ fournisseur** n'est pas toujours conservée par l'adaptateur actuel sous forme de chemin brut exploitable. Par exemple, le parseur expose une provenance sémantique `fight.sport`; le contrat cible doit préserver le chemin exact de réponse, documenté pour UFCalendar comme `bout.sport`, sans confondre ce chemin fournisseur avec le chemin canonique MMA Agenda.
+8. **Les horodatages source** ne sont pas démontrés comme présents dans les fixtures UFCalendar ; un champ `updated_at` synthétique est ignoré par le test événementiel. Le contrat doit donc conserver `source_updated_at = null` lorsqu'il n'est pas fourni ou vérifiable.
+9. **Les fixtures de discipline UFCalendar** testent le sport explicite de l'événement et du combat, mais ne démontrent pas un cas réel où la discipline effective est héritée de l'organisation. L'origine doit rester indéterminée tant que la réponse réelle ne permet pas de la trancher.
+10. **Les cas officiels/secondaires concordants et contradictoires** ne sont pas testés de bout en bout dans un résolveur commun, puisque celui-ci n'existe pas encore.
+
+### Ajustement documentaire et verdict
+
+- La proposition de contrat v1 en section 17 est complétée par `observation_kind`, `source_record_id` et une représentation explicite des observations de relation pour les annulations/rétablissements, remplacements d'adversaire et fusions d'identifiants.
+- La validation documentaire montre que plusieurs cas sont représentés par des tests spécifiques existants, mais que les fixtures sont essentiellement synthétiques et cloisonnées par collecteur.
+- **Verdict : contrat partiellement représentable par les exemples existants ; validation complète non acquise.** Les lacunes listées doivent être couvertes par des fixtures contractuelles communes avant de considérer la v1 prête pour implémentation.
+- Aucune modification du code ou des tests n'est incluse dans cette PR. La création de fixtures contractuelles et leur exécution devront faire l'objet d'une mission distincte, après validation du propriétaire et avec autorisation explicite.
+
+### Point de reprise
+
+1. Faire relire la proposition v1 et les lacunes de cette section 45.
+2. Après validation, définir un petit jeu de fixtures contractuelles synthétiques, sans réseau ni secrets, couvrant d'abord les cas multi-sources, les priorités champ par champ, les identifiants stables et les relations de changement.
+3. Exécuter ces tests hors ligne dans une mission distincte ; ne pas lancer de workflow GitHub ni de collecte réelle sans autorisation.
+4. Concevoir le résolveur multi-sources uniquement après validation du contrat et de ses fixtures.
+
 ## 44. Vérifié — proposition documentaire du contrat commun d'observation (26 décembre 2026)
 
 ### Référence et périmètre
