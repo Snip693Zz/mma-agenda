@@ -279,7 +279,7 @@ Ces décisions définissent les exigences du contrat commun et du résolveur. El
 
 ## 17. Contrat commun d'observation — proposition v1 (26 décembre 2026)
 
-**Statut : contrat conceptuellement validé par le propriétaire le 26 décembre 2026 ; validation technique encore ouverte.** Cette section formalise le format logique visé ; elle ne décrit pas une fonctionnalité livrée, un schéma Supabase validé ou un contrat déjà consommé par les connecteurs. Les fixtures synthétiques préparées pour cette v1 sont décrites dans `tests/fixtures/source_observation_contract/`. Leur conformité automatisée n'a pas encore été vérifiée. La section précise les propositions générales des sections 4 à 8 et doit être lue avec les décisions des sections 15 et 16, qui prévalent en cas de contradiction.
+**Statut : contrat conceptuellement validé par le propriétaire le 26 décembre 2026 ; validation technique encore ouverte.** Cette section formalise le format logique visé ; elle ne décrit pas une fonctionnalité livrée, un schéma Supabase validé ou un contrat déjà consommé par les connecteurs. Les onze fixtures synthétiques préparées pour cette v1 sont décrites dans `tests/fixtures/source_observation_contract/` et contrôlées par `tests/test_source_observation_contract.py`. Ces contrôles valident la structure et les invariants des exemples fictifs ; ils ne prouvent pas la forme des réponses fournisseurs réelles. La section précise les propositions générales des sections 4 à 8 et doit être lue avec les décisions des sections 15 et 16, qui prévalent en cas de contradiction.
 
 ### 17.1 Principes normatifs
 
@@ -300,7 +300,7 @@ Chaque exécution de connecteur produit un relevé de collecte comprenant au min
 - `source_kind` : `official` ou `secondary`, déterminé pour le périmètre pertinent ; le fait qu'une API soit structurée ne la rend pas officielle.
 - `connector_version` : version du connecteur qui a produit le relevé.
 - `scope` : organisations, types d'entités, champs demandés, période, filtres et périmètre effectivement demandés.
-- `field_coverage` : état de couverture des champs par type d'entité et périmètre : `returned`, `not_provided`, `unsupported`, `not_requested`, `unreadable` ou `unknown`, avec la preuve ou la limite correspondante. `not_provided` signifie que le champ n'apparaît pas dans l'objet retourné ; `unsupported` que la source ne l'expose pas dans le périmètre documenté ; `not_requested` qu'il n'a pas été demandé. Ce relevé est indispensable pour distinguer un champ absent d'un champ non demandé ou non couvert.
+- `field_coverage` : objet indexé par type d'entité puis chemin canonique ; chaque entrée est un objet contenant obligatoirement `state`, `basis`, `evidence` et `limitation`. `state` vaut `returned`, `not_provided`, `unsupported`, `not_requested`, `unreadable` ou `unknown`. `basis` indique l'origine de la qualification : `response_payload`, `provider_documentation`, `request_scope`, `collection_error`, `synthetic_fixture` ou `unknown`. `evidence` est une référence structurée (`kind`, `reference`, et si possible `content_hash`/localisateur) ou `null` ; `limitation` est une explication textuelle ou `null`. Au moins l'un de `evidence` ou `limitation` DOIT être renseigné. Pour `returned`, une preuve localisable dans la réponse DOIT être fournie en production ; pour `not_provided`, la preuve DOIT localiser l'objet inspecté dans lequel le champ est absent. `unsupported` exige une référence de documentation fournisseur couvrant le périmètre ; `not_requested` exige une référence à la requête/périmètre ; `unreadable` renvoie à une erreur de collecte/lecture. `unknown` n'est jamais assimilé à `not_provided`. Les fixtures synthétiques utilisent `basis=synthetic_fixture`, `evidence=null` et une `limitation` explicite : elles ne constituent pas une preuve fournisseur réelle.
 - `started_at` et `finished_at` : horodatages UTC de l'exécution.
 - `status` : `success`, `partial` ou `failed`.
 - `coverage` : `complete`, `partial` ou `unknown`, avec une explication de ce que la source a réellement couvert.
@@ -373,6 +373,58 @@ Règles :
 - Pour chaque organisation et champ, la qualification officielle doit pouvoir être vérifiée dans un registre de couverture/autorité des sources. Un fournisseur ne devient pas officiel pour tous les champs et toutes les organisations par défaut.
 
 Le niveau de fiabilité appartient à la valeur résolue du champ et à son historique ; il ne doit pas être copié aveuglément depuis le niveau d'un événement, d'une carte ou d'une collecte.
+
+### 17.5.1 Représentation normative de la lignée entre sources
+
+Le résolveur reçoit, en plus des observations et collectes, un registre de relations entre sources nommé `source_relationships`. Il s'agit d'une métadonnée de lignée au niveau du lot d'observations (et non d'une observation métier ni d'un champ de collecte). Chaque entrée comprend :
+
+- `source_ids` : au moins deux identifiants stables de sources distinctes ;
+- `relationship` : `independent`, `same_origin` ou `unknown` ;
+- `basis` : justification concise de la qualification ;
+- `evidence` : objet comportant `kind`, `reference` et, lorsqu'il est connu, `observed_at` ; il peut être `null` uniquement lorsque la relation est `unknown` ;
+- `upstream_source_id` : obligatoire pour `same_origin`, et membre de `source_ids`.
+
+Valeurs admises pour `evidence.kind` : `provider_attribution`, `shared_origin_documentation`, `direct_source_comparison` ou `synthetic_fixture`. La référence doit permettre de retrouver la justification (URL, identifiant de document ou localisateur de preuve), sans secret ni donnée d'authentification. Une preuve `synthetic_fixture` ne vaut que pour un scénario de test et ne qualifie jamais deux fournisseurs réels.
+
+Règles normatives :
+
+- Une relation `independent` exige une preuve positive et vérifiable que les sources produisent leurs informations indépendamment pour le périmètre concerné. Des domaines, URL, endpoints, noms commerciaux ou clés d'accès différents ne suffisent pas.
+- Une relation `same_origin` indique que les deux publications appartiennent à une même lignée d'information ; `upstream_source_id` désigne la source amont connue. Les chaînes de republication doivent être ramenées à une seule lignée pour le calcul de confirmation.
+- Une relation `unknown`, une relation absente du registre ou une preuve insuffisante ne peut jamais être comptée comme une indépendance. L'absence de relation signifie donc `unknown`, pas `independent`.
+- Des déclarations contradictoires ou non datées qui ne permettent pas de trancher doivent rester `unknown` et être signalées.
+- Le niveau `CONFIRMED` exige au moins deux lignées indépendantes et explicitement établies qui concordent sur le même champ. Deux observations, collectes ou endpoints d'une même lignée ne comptent qu'une fois.
+
+Exemple purement synthétique :
+
+```json
+{
+  "source_relationships": [
+    {
+      "source_ids": ["secondary_alpha", "secondary_beta"],
+      "relationship": "independent",
+      "basis": "Origines éditoriales distinctes établies pour ce scénario.",
+      "evidence": {
+        "kind": "synthetic_fixture",
+        "reference": "fixture:02_source_independence",
+        "observed_at": "2026-12-26T14:04:00Z"
+      }
+    },
+    {
+      "source_ids": ["secondary_gamma", "secondary_delta"],
+      "relationship": "same_origin",
+      "upstream_source_id": "secondary_gamma",
+      "basis": "La seconde source republie l'annonce de la première.",
+      "evidence": {
+        "kind": "synthetic_fixture",
+        "reference": "fixture:02_source_independence",
+        "observed_at": "2026-12-26T14:04:00Z"
+      }
+    }
+  ]
+}
+```
+
+Cet exemple ne constitue pas une preuve réelle. Dans le contrat de production, la lignée doit être justifiée par une preuve vérifiable ; faute de quoi la relation reste inconnue.
 
 ### 17.6 Identité externe et correspondance locale
 
@@ -488,7 +540,8 @@ Le contrat ne sera considéré comme prêt pour une mission d'implémentation qu
 5. un remplacement d'adversaire et une fusion d'identifiants de combattant ;
 6. une annulation explicite, un rétablissement et une disparition dans une collecte partielle ;
 7. une collecte réussie sans résultat, une collecte partielle et une collecte échouée ;
-8. deux sources secondaires indépendantes concordantes, puis deux sites dépendant de la même annonce ;
+8. deux sources secondaires explicitement indépendantes et concordantes, deux sites de même origine, ainsi qu'une relation inconnue sans preuve ;
+13. chaque état de couverture de champ accompagné d'une preuve localisable ou d'une limite explicite, sans présenter une fixture synthétique comme preuve fournisseur ;
 9. une organisation multidisciplinaire, un événement mixte, un combat non-MMA et une discipline inconnue ;
 10. UFCalendar avec discipline effective égale ou différente de celle de l'organisation, en conservant correctement l'incertitude d'origine ;
 11. des dates avec précision et fuseaux différents, sans fabriquer d'heure ;
