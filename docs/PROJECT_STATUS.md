@@ -18,13 +18,13 @@
 
 - Un test hors ligne construit le rapport depuis la fixture existante issue de l'artifact UFCalendar réel du 26 décembre : 1 événement, 13 combats et 107 champs. Il vérifie leur passage dans le constructeur du rapport et le résolveur.
 - Le test de flux du pilote vérifie également que le rapport produit bien des observations de champs et une résolution sans effet de bord.
-- Les checks CI de la PR #161 étaient encore en attente au moment de cette mise à jour documentaire ; aucun résultat de test n'est annoncé comme réussi.
+- CI finale sur la tête `46df0b90fd6e98467b9509a87317ee499a7ef221` : le job [52147468378](https://github.com/Snip693Zz/mma-agenda/actions/runs/52147468378) a réussi avec **60 tests UFCalendar hors ligne** ; le job [52147468330](https://github.com/Snip693Zz/mma-agenda/actions/runs/52147468330) a réussi avec les contrôles de syntaxe, actionlint, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et 8 tests navigateur.
 - Aucun nouvel appel UFCalendar, aucune écriture Supabase, migration, publication métier, fusion d'identité locale ou modification de `collector/**`.
 - `AI_CONTEXT.md` n'est pas modifié : cette étape ne crée pas de règle durable nouvelle.
 
 ### Point de reprise
 
-- Examiner les résultats CI et les détails de la PR #161. Corriger tout échec avant de demander une revue.
+- Les contrôles CI finaux sont réussis. La PR [#161](https://github.com/Snip693Zz/mma-agenda/pull/161) est ouverte, `mergeable=true`, `mergeable_state=clean`, mais non fusionnée.
 - Ne pas fusionner la PR sans autorisation explicite distincte.
 - L'étape suivante éventuelle restera une mission séparée : validation sur d'autres échantillons déjà disponibles, puis seulement conception de la persistance, sans présumer que Supabase de test est actif.
 
