@@ -24,6 +24,12 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         if observed_at else []
     )
     field_paths = sorted({item['field_path'] for item in field_observations})
+    requested_field_paths = [
+        'event.title', 'event.date', 'event.sport',
+        'fight.sport', 'fight.fighter_a.name', 'fight.fighter_b.name',
+        'fight.weight_class', 'fight.scheduled_rounds', 'fight.order',
+        'fight.section', 'fight.status',
+    ]
     organizations = sorted({item['organization_scope'] for item in field_observations})
     entity_types = sorted({item['entity_type'] for item in field_observations})
     field_coverage = {}
@@ -65,7 +71,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             'scope': {
                 'organizations': organizations,
                 'entity_types': entity_types,
-                'fields_requested': field_paths,
+                'fields_requested': requested_field_paths,
                 'since': since,
                 'as_of': today,
             },
@@ -179,6 +185,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'entity_relation_resolution': relation_resolution,
         'entity_relation_skipped': entity_relation_skipped,
         'field_observations': field_observations,
+        'field_collections': field_collections,
         'field_resolution': field_resolution,
         'field_collections_count': len(field_collections),
         'organizations_seen': orgs, 'events_rejected': rejected, 'duplicate_events_dropped': duplicates,
