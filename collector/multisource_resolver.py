@@ -207,6 +207,41 @@ def _official_coverage_state(
     return "incomplete", sorted(set(reasons + ["INCOMPLETE_OFFICIAL_COVERAGE"]))
 
 
+def _scope_independence_relationships(
+    relationships: Iterable[dict[str, Any]],
+    observations: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Apply unscoped independence only when this batch has one shared field."""
+    fields_by_source: dict[str, set[str]] = {}
+    for item in observations:
+        if item.get("observation_kind", "field_value") != "field_value":
+            continue
+        source_id = item.get("source_id")
+        field_path = item.get("field_path")
+        if source_id and field_path:
+            fields_by_source.setdefault(source_id, set()).add(field_path)
+
+    scoped = []
+    for relationship in relationships or ():
+        if relationship.get("relationship") != "independent" or relationship.get("field_path"):
+            scoped.append(relationship)
+            continue
+        explicit_fields = relationship.get("field_paths")
+        if explicit_fields:
+            scoped.extend({**relationship, "field_path": field} for field in explicit_fields)
+            continue
+        source_ids = relationship.get("source_ids") or []
+        if len(source_ids) != 2:
+            continue
+        shared_fields = (
+            fields_by_source.get(source_ids[0], set())
+            & fields_by_source.get(source_ids[1], set())
+        )
+        if len(shared_fields) == 1:
+            scoped.append({**relationship, "field_path": next(iter(shared_fields))})
+    return scoped
+
+
 def _independent_pair(
     source_a: str,
     source_b: str,
@@ -218,7 +253,7 @@ def _independent_pair(
         if len(ids) != 2 or set(ids) != {source_a, source_b}:
             continue
         scoped_field = relationship.get("field_path")
-        if scoped_field and scoped_field != field_path:
+        if scoped_field != field_path:
             continue
         if (
             relationship.get("relationship") == "independent"
@@ -613,7 +648,9 @@ def resolve_observations(
     """Return a deterministic, explainable resolution report without side effects."""
     collection_list = list(collections or ())
     observation_list = list(observations or ())
-    relationship_list = list(source_relationships or ())
+    relationship_list = _scope_independence_relationships(
+        list(source_relationships or ()), observation_list
+    )
     identity_index, ambiguous_keys = _verified_identity_index(identity_registry)
 
     grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
