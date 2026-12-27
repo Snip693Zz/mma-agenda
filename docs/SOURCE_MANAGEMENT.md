@@ -525,7 +525,7 @@ Une collecte officielle en échec, partielle, illisible, non demandée ou hors c
 
 **Règle cible :**
 - Séparer la valeur normalisée (`MMA`, `NON_MMA`, `UNKNOWN`) de l'origine (`EXPLICIT_FIGHT_SPORT`, `INHERITED_ORGANIZATION_SPORT`, `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`, `NONE`).
-- Pour UFCalendar, lorsque le sport du combat est égal à celui de l'organisation, l'origine reste `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`.
+- Pour UFCalendar, lorsque le champ de sport effectif est présent et égal à celui de l'organisation, l'origine reste `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`. Si le champ effectif est absent, la discipline reste `UNKNOWN` : le consommateur ne refait pas un repli vers le sport de l'organisation.
 - Une différence entre les deux valeurs peut établir une origine explicite seulement si le sport de l'organisation a été observé au même moment et dans le même contexte. Sans cette comparaison fiable, conserver l'origine indéterminée.
 - Désigner le champ par son emplacement fournisseur (`bout.sport`), pas comme preuve d'origine (`fight.sport`).
 - Conserver valeur brute, valeur normalisée, emplacement, sport d'organisation observé, provenance, fiabilité, règle documentaire et incertitude.
