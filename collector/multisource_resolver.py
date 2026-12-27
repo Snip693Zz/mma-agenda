@@ -104,10 +104,12 @@ def _entity_identity(
     external_id = observation.get("external_id")
     if not entity_type or not source_id:
         return None, None, "ENTITY_MATCH_CANDIDATE"
+    if observation.get("local_entity_resolution") == "ambiguous":
+        return None, None, "ENTITY_IDENTITY_AMBIGUOUS"
     if not isinstance(external_id, str) or not external_id.strip():
         return None, None, "ENTITY_MATCH_CANDIDATE"
     key = (entity_type, source_id, external_id)
-    if key in ambiguous_keys or observation.get("local_entity_resolution") == "ambiguous":
+    if key in ambiguous_keys:
         return None, None, "ENTITY_IDENTITY_AMBIGUOUS"
     local_id = identity_index.get(key)
     if local_id:
@@ -143,6 +145,12 @@ def _official_coverage_state(
         item for item in collections
         if item.get("source_kind") == "official"
         and entity_type in (item.get("scope") or {}).get("entity_types", [])
+        and (
+            field_path in (
+                (item.get("field_coverage") or {}).get(entity_type, {})
+            )
+            or field_path in (item.get("scope") or {}).get("fields_requested", [])
+        )
     ]
     if not official:
         return "incomplete", ["INCOMPLETE_OFFICIAL_COVERAGE"]
@@ -220,7 +228,9 @@ def _freshness_winner(
         for item in observations
         if (parsed := _aware_datetime(item.get("source_updated_at"))) is not None
     ]
-    if not dated:
+    # A timestamp on only one candidate cannot prove that it is newer than
+    # candidates whose source update time is unknown.
+    if len(dated) != len(observations) or not dated:
         return None
     newest = max(item[0] for item in dated)
     winners = [item for stamp, item in dated if stamp == newest]
@@ -380,26 +390,58 @@ def _field_report(
 
 
 def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    relation_items = [
+        item for item in observations
+        if item.get("observation_kind") == "entity_relation"
+    ]
+    redirects: dict[tuple[str, str, str], str] = {}
+    for item in relation_items:
+        normalized = (item.get("value") or {}).get("normalized") or {}
+        source_external = normalized.get("source_external_id")
+        target_external = normalized.get("target_external_id")
+        if source_external and target_external and item.get("source_id"):
+            redirects[(
+                item.get("source_id"), item.get("entity_type"), str(source_external)
+            )] = str(target_external)
+
+    cycle_nodes = set()
+    for start in redirects:
+        path = []
+        current = start
+        while current in redirects:
+            if current in path:
+                cycle_nodes.update(path[path.index(current):])
+                break
+            path.append(current)
+            current = (current[0], current[1], redirects[current])
+
     reports = []
-    for item in observations:
-        if item.get("observation_kind") != "entity_relation":
-            continue
+    for item in relation_items:
         external_id = item.get("external_id")
-        normalized = (item.get("value") or {}).get("normalized")
+        normalized = (item.get("value") or {}).get("normalized)
+        normalized = normalized if isinstance(normalized, dict) else {}
+        source_external = normalized.get("source_external_id")
+        cycle_key = (
+            item.get("source_id"), item.get("entity_type"), str(source_external)
+        )
+        is_cycle = cycle_key in cycle_nodes
         reports.append({
             "observation_id": item.get("observation_id"),
             "source_id": item.get("source_id"),
             "entity_type": item.get("entity_type"),
             "external_id": external_id,
             "field_path": item.get("field_path"),
-            "relation": normalized,
+            "relation": normalized or (item.get("value") or {}).get("normalized"),
             "identity_status": (
-                "stable_source_entity" if external_id else "candidate"
+                "ambiguous_cycle" if is_cycle
+                else "stable_source_entity" if external_id
+                else "candidate"
             ),
             "local_identity_merged": False,
             "automatic_local_mutation": False,
             "reason": (
-                None if external_id else "ENTITY_MATCH_CANDIDATE"
+                "EXTERNAL_ID_REDIRECT_CYCLE" if is_cycle
+                else None if external_id else "ENTITY_MATCH_CANDIDATE"
             ),
         })
     return reports
