@@ -145,3 +145,38 @@ La branche `chore/restore-remote-migrations-20261220` propose de rétablir les 2
 - Aucun `db push`, `migration repair`, `apply_migration` ou autre changement Supabase n'a été exécuté pendant cette reconstitution. Aucune donnée ni aucun objet de production n'a été modifié.
 
 Avant toute opération future de synchronisation, vérifier à nouveau la liste des migrations locales et distantes, examiner les quatre divergences des fichiers existants, puis obtenir une autorisation distincte pour toute opération sur la base.
+
+## Relevé de compatibilité du 27 décembre 2026 — audit en lecture seule
+
+Ce relevé actualise les anciennes sections historiques ci-dessus. Il décrit le projet de production contrôlé le 27 décembre 2026 ; il ne signifie pas que les projets, droits ou volumes resteront inchangés.
+
+### Projets et migrations
+- Projet de production `mma-agenda` : actif.
+- Projet `mma-agenda-test` : signalé inactif lors du contrôle. Il n'a pas été réactivé et ne doit pas être considéré comme un environnement de test disponible.
+- Historique de production : 36 migrations. Le dépôt `main` contient 36 fichiers dans `supabase/migrations/`. Les versions et noms correspondent exactement entre le registre Supabase et les fichiers de `main`.
+- Cette concordance version/nom ne prouve pas à elle seule qu'une reconstruction complète de la base à partir de zéro fonctionnerait. Aucune migration n'a été appliquée pendant ce contrôle.
+
+### Schéma applicatif constaté
+Le schéma `public` comporte 13 tables applicatives : `create_event_policy`, `event_cards`, `events`, `fighters`, `fights`, `ingest_runs`, `pfl_card_refresh_policy`, `pfl_position_publication_policy`, `proposal_decisions`, `proposals`, `publication_log`, `publication_policy` et `ufc_publication_policy`.
+
+Clés locales constatées :
+- `events` : identifiant texte local ;
+- `event_cards` : clé liée à l'événement et à la position ;
+- `fights` : clé liée à l'événement, à la position de carte et à la position du combat ;
+- `fighters` : nom comme clé primaire.
+Aucune table générique de registre d'observations, de correspondance d'identifiants externes ou d'historique de résolution n'a été trouvée dans les schémas applicatifs inspectés. Les clés par position et par nom ne constituent pas des identifiants stables suffisants pour le résolveur.
+
+### Volumes et provenance observés
+- 19 événements, 36 cartes, 188 combats et 89 combattants.
+- Les cartes comportent 34 entrées de niveau officiel et 2 entrées secondaires. Les deux cartes secondaires identifiées proviennent de Sherdog : ARES 45 et Hexagone MMA 49.
+- 395 propositions ont été relevées ; toutes portent `source_kind=official`. Cela ne signifie donc pas qu'il n'existe aucune donnée secondaire en base : les deux cartes secondaires sont présentes, mais la chaîne de propositions observée ne constitue pas un pipeline secondaire générique.
+- 141 décisions de propositions, 109 entrées de journal de publication et 341 exécutions d'ingestion ont été relevées au même contrôle.
+
+### Sécurité et limites de permissions
+- RLS est activée sur les tables métier contrôlées.
+- Les rôles `anon` et `authenticated` disposent de droits de lecture sur les tables publiques d'événements, cartes, combats et combattants examinées ; aucun droit d'insertion ou de mise à jour sur ces tables n'a été relevé pour ces rôles.
+- Les tables internes de propositions, décisions, collectes, journaux et politiques ne sont pas ouvertes en lecture aux rôles publics examinés. Les droits précis des autres rôles et toutes les fonctions ne sont pas résumés ici ; consulter un audit dédié avant toute décision de sécurité.
+- Le contrôle n'a effectué aucune écriture, migration, appel de fonction métier ou modification de politique.
+
+### Conséquence pour le résolveur
+La base actuelle ne fournit pas encore les identifiants locaux, le registre d'observations, les correspondances externes ni l'historique nécessaires à une intégration générique persistante. La première phase recommandée est un moteur de résolution hors ligne, sans Supabase. Toute évolution du schéma fera l'objet d'un chantier séparé, avec comparaison des options, migration réversible lorsque possible et autorisation explicite.
