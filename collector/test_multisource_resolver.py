@@ -160,6 +160,24 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(result["official_coverage"], "verified_absence")
         self.assertIn("OFFICIAL_ABSENCE_VERIFIED", result["reasons"])
 
+    def test_real_official_absence_requires_response_payload_reference(self):
+        official = make_collection(
+            "official", "official", state="not_provided", field="event.venue")
+        field = official["field_coverage"]["event"]["event.venue"]
+        field["basis"] = "response_payload"
+        field["evidence"] = {
+            "kind": "response_payload",
+            "reference": "response:event-1:field-venue",
+        }
+        field["limitation"] = None
+        report = resolve_observations(
+            [official, make_collection("secondary", field="event.venue")],
+            [make_observation("secondary", field="event.venue", value="Arena")],
+        )
+        result = get_field(report, "event.venue")
+        self.assertEqual(result["official_coverage"], "verified_absence")
+        self.assertIn("OFFICIAL_ABSENCE_VERIFIED", result["reasons"])
+
     def test_official_not_provided_without_locatable_proof_is_not_verified_absence(self):
         official = make_collection(
             "official", "official", state="not_provided", field="event.venue")
