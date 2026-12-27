@@ -32,7 +32,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 - Le contrôle PFL conserve les annotations d'erreur, mais son échec ne fait plus échouer à lui seul le workflow quotidien.
 - L'échec de collecte UFC reste bloquant et le workflow de secours continue d'exiger le succès du quotidien.
-- La validation post-fusion a confirmé un run quotidien réussi avec erreurs PFL signalées, puis un workflow de secours réussi : voir `PROJECT_STATUS.md`, section 44.
+- La validation post-fusion a confirmé un run quotidien réussi avec erreurs PFL signalées, puis un workflow de secours réussi : voir `PROJECT_STATUS.md`, section 51.
 - Cette correction stabilise l'orchestration ; elle ne répare pas la collecte ni le rapprochement PFL. Les travaux PFL spécifiques restent en pause sauf nécessité de stabilité générale.
 
 ### 1. Audit de raccordement commun — TERMINÉ (lecture seule)
@@ -54,7 +54,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 - La spécification fonctionnelle validée par le propriétaire est consignée dans `ARCHITECTURE_COMMUNE.md`, section 18.
 - Elle couvre les cinq types d'entités, les correspondances d'identité, la résolution champ par champ, les lignées de sources, les contradictions, les collectes officielles incomplètes, l'historique, les disciplines, les simulations explicables, les codes de raison, les tests et les critères d'arrêt.
-- La conception a été confrontée en lecture seule au code, au schéma Supabase et au contrat commun. Les limites techniques réelles sont consignées dans `PROJECT_STATUS.md`, section 44.
+- La conception a été confrontée en lecture seule au code, au schéma Supabase et au contrat commun. Les limites techniques réelles sont consignées dans `PROJECT_STATUS.md`, section 51.
 - **La validation de conception n'est pas une validation d'implémentation.** Aucun résolveur opérationnel, registre d'identité, persistance générique ou publication secondaire n'est démontré.
 
 ### 4. Auditer la première implémentation du résolveur — PROCHAINE ÉTAPE (lecture seule)
@@ -131,7 +131,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - La PR #139 a livré le pilote UFCalendar REST en rapport seul ; elle est fusionnée sur `main`. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 40.
 - L'audit transversal en lecture seule est clôturé et consigné dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
 - Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49.
-- La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 44. La prochaine étape est l'audit de compatibilité de la première implémentation hors ligne, en lecture seule.
+- La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 50. La prochaine étape est l'audit de compatibilité de la première implémentation hors ligne, en lecture seule.
 - L'architecture commune reste une proposition de conception : les adaptateurs, la résolution et la publication secondaire génériques ne sont pas considérés comme opérationnels tant qu'ils ne sont pas démontrés dans le code et les données.
 - Les relevés anciens de volumes Supabase et les audits de schéma doivent être datés et revérifiés avant toute décision opérationnelle.
 
