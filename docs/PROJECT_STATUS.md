@@ -1,8 +1,8 @@
 ## 54. Vérifié — extension du test réel UFCalendar aux 13 combats (PR #158, 27 décembre 2026)
 
 ### Référence GitHub et périmètre
-- `main` au début de la mission : `cbedf37916e407924a00e7f31c7b2496e3adca83` (après fusion documentaire #157).
-- La PR [#158](https://github.com/Snip693Zz/mma-agenda/pull/158), « test: étendre le résolveur UFCalendar aux 13 combats réels », est ouverte en brouillon et **n'est pas fusionnée** à la date du présent relevé.
+- `main` avant fusion : `cbedf37916e407924a00e7f31c7b2496e3adca83` ; `main` après fusion : `666820761a0a6cfd9d496689db1bba1836dd0831`.
+- La PR [#158](https://github.com/Snip693Zz/mma-agenda/pull/158), « test: étendre le résolveur UFCalendar aux 13 combats réels », a été fusionnée par squash le 27 décembre 2026 à 14:55:45 UTC. Elle n'est donc plus une PR ouverte.
 - Branche : `test/ufcalendar-13-bout-resolver-20261227`. Tête vérifiée après correction du test : `7d72930c00a880c0c32be9703c25cf66151c63cf`.
 - Deux fichiers de test sont modifiés : la fixture réelle et `sources/ufcalendar/tests/test_real_resolver_fixture.py`. Aucun code de production ni workflow n'est modifié.
 
@@ -12,10 +12,10 @@
 - Le test exécute directement `collector/multisource_resolver.py` en simulation hors ligne. Il vérifie l'unicité des observations, la résolution de tous les champs, la fiabilité secondaire/non officielle, la qualification MMA de chaque combat, l'absence de correspondance avec une identité locale non prouvée et la visibilité événement fondée sur le titre et la date.
 - Le premier lancement CI a révélé une erreur dans le test lui-même : le rapport de résolution n'expose pas directement `external_id` à la racine des résultats de champ. Le test a été corrigé pour regrouper les résultats à partir du `source_record_id` des observations sélectionnées ; aucun changement du résolveur n'a été nécessaire.
 
-### Contrôles CI de la tête actuelle de PR
+### Contrôles CI avant fusion
 - Le workflow [52120840714](https://github.com/Snip693Zz/mma-agenda/actions/runs/52120840714), « Tests hors ligne du pilote UFCalendar », est terminé avec succès : **53 tests exécutés, aucun échec**, dont le nouveau test couvrant les 13 combats.
 - Le workflow [52120840816](https://github.com/Snip693Zz/mma-agenda/actions/runs/52120840816), « Vérifier l'agenda », est terminé avec succès : actionlint, syntaxe, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et **8 tests navigateur** réussis.
-- Ces contrôles valident la tête de PR `7d72930c00a880c0c32be9703c25cf66151c63cf`. Ils ne constituent pas une validation post-fusion.
+- Ces contrôles valident la tête de PR `7d72930c00a880c0c32be9703c25cf66151c63cf` avant fusion. Après fusion, le workflow GitHub Pages [52126172318](https://github.com/Snip693Zz/mma-agenda/actions/runs/52126172318) a réussi (build Jekyll, publication Pages et rapport). Ce succès Pages ne constitue pas une nouvelle validation du code applicatif.
 
 ### Portée, sécurité et limites
 - Aucun nouvel appel UFCalendar n'a été effectué ; l'artefact déjà téléchargé a été réutilisé. La CI bloque le réseau dans les tests UFCalendar.
@@ -24,10 +24,41 @@
 - Cette validation couvre les 13 combats et les huit champs retenus de l'événement 3554, à partir du rapport daté du 26 décembre. Elle ne prouve pas l'exhaustivité de la carte au-delà de cet échantillon, le traitement des changements historiques, les fusions/remplacements réels de combattants, ni un fonctionnement de bout en bout en production.
 
 ### Point de reprise
-1. Le test réel réduit d'un combat de la PR #156 est étendu à 13 combats par la PR #158 ; ses deux contrôles CI sont verts, mais la PR reste à fusionner.
+1. Le test réel réduit d'un combat de la PR #156 a été étendu aux 13 combats par la PR #158, fusionnée sur `main` au commit `666820761a0a6cfd9d496689db1bba1836dd0831`.
 2. Après décision de fusion, actualiser la référence `main` et conserver la distinction entre validation hors ligne et raccordement opérationnel.
 3. Prochaine validation utile : traiter d'autres cas déjà documentés (changements, remplacements/fusions d'identités et discipline inconnue ou contradictoire) avec des fixtures réelles minimisées, sans nouvel appel fournisseur si les données disponibles suffisent.
 4. Le raccordement des collecteurs, la persistance, toute migration, écriture Supabase ou publication restent des chantiers distincts nécessitant conception, tests et autorisation explicite.
+
+## 55. Vérification d'une fusion réelle d'identité combattant UFCalendar — tests hors ligne en préparation (27 décembre 2026)
+
+### Source réelle disponible et limites de la preuve
+
+- Le rapport UFCalendar existant, artifact `rapport-ufcalendar` du run [51900263247](https://github.com/Snip693Zz/mma-agenda/actions/runs/51900263247), contient une fusion réelle pour l'événement UFC « UFC Fight Night: Salkilld vs Saint Denis », identifiant fournisseur événement `3541`.
+- L'entrée est située dans le rapport à `$.events[3].ufcalendar_changes[0].entries[0]`. Elle indique `kind=fighter-merged`, `change_id=2422`, `observed_at=2026-12-22T18:40:06.854Z`, `fight_id=95694`, et la redirection combattant `314521` → `33100` (slugs `preston-la-grange` → `preston-lagrange`).
+- **Limite importante :** l'artifact conserve une projection compacte du changement dans le rapport, pas la réponse HTTP brute intégrale. La fixture de test doit donc être explicitement qualifiée de projection issue du rapport ; elle ne doit pas être présentée comme une capture brute de l'API.
+- Le champ `before` ne contient que `fight_id=95694`. L'identifiant source `314521` et la cible `33100` sont présents dans `after`. Aucun identifiant local de combattant n'est fourni.
+
+### Constat sur le code actuel
+
+- `sources/ufcalendar/adapter.py::summarize_changes` sait analyser une entrée fournisseur `fighter-merged`, vérifier l'admissibilité de l'organisation et produire une table de redirections fournisseur (`fighter_merges`). Il conserve également l'identifiant de changement, l'horodatage et les éléments compacts `before/after` dans le résumé d'événement.
+- **Le code actuel ne transforme pas encore lui-même cette sortie en observation commune `entity_relation` de type `fighter.identity_redirect`.** La conversion testée dans la mission suivante est donc un pont de test, pas une fonctionnalité de production ni un raccordement opérationnel.
+- Le contrat commun et le résolveur acceptent déjà ce type d'observation et savent la signaler sans fusionner automatiquement des identités locales.
+
+### Mission de test autorisée
+
+- Branche dédiée : `test/ufcalendar-real-fighter-merge-redirect-20261227`, créée depuis le commit `666820761a0a6cfd9d496689db1bba1836dd0831`.
+- Périmètre : fixture réduite issue du rapport existant, test du parseur `summarize_changes`, conversion de test en observation `entity_relation`, puis exécution du vrai résolveur hors ligne.
+- Vérifications attendues : conservation de l'identifiant de changement `2422`, de l'événement `3541`, du combat `95694`, des identifiants source/cible `314521` et `33100`, de l'horodatage et de la référence de preuve ; résultat `redirect_recorded` ; aucune fusion ou mutation locale automatique.
+- La CI de la PR est en attente au moment de cette mise à jour documentaire. Aucun résultat de test n'est anticipé ou déclaré avant son exécution.
+- Les workflows concernés par les fichiers prévus sont `ufcalendar-tests.yml` (tests du dossier `sources/ufcalendar/**`) et `verify.yml` (contrôles généraux sur PR). Aucun fichier `collector/**` ni workflow n'est modifié ; le filtre de push de `discovery-dry-run.yml` n'est donc pas activé par cette branche.
+
+### Sécurité et limites
+
+- Aucun nouvel appel UFCalendar : réutilisation exclusive de l'artifact existant.
+- Aucun accès ou changement Supabase, aucune migration, aucune publication, aucun secret ou paramètre de production modifié.
+- Aucun code de production ou workflow n'est modifié dans cette mission.
+- Même si les tests réussissent, ils valideront le parseur actuel et un pont de conversion de test vers le contrat commun ; ils ne prouveront pas que le collecteur de production émet ou persiste déjà ces relations.
+- Toute implémentation du pont dans l'adaptateur, tout raccordement aux collecteurs, toute persistance ou toute fusion locale restera un chantier séparé soumis à conception et autorisation explicite.
 
 ---
 
