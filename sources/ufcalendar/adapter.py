@@ -413,3 +413,105 @@ def compare_card(bouts, baseline_event, folded):
             'merge_affected_provider_bouts': sum(1 for b in mma_bouts if any(f.get('merge_affected') for f in b['fighters'])),
             'identity_resolution': 'partial_due_to_fighter_merge' if merge_affected else 'name_based',
             'unnamed_provider_bouts': len(mma_bouts) - len(new)}
+
+def build_field_observations(events, cards, collection_id, observed_at):
+    """Convertit les valeurs événement/carte déjà normalisées en observations communes.
+
+    Les observations restent secondaires et limitées aux champs effectivement
+    présents. Les absences ne sont jamais transformées en valeurs nulles.
+    """
+    if not isinstance(collection_id, str) or not collection_id.strip():
+        raise ValueError('collection_id requis')
+    if not parse_instant(observed_at):
+        raise ValueError('observed_at doit être un instant avec fuseau')
+    observations = []
+
+    def add(entity_type, external_id, event_id, organization, field_path,
+            source_field_path, raw, normalized, source_url, locator):
+        if not ident(external_id) or normalized is None:
+            return
+        if isinstance(normalized, str) and not normalized.strip():
+            return
+        external = ident(external_id)
+        event_external = ident(event_id) if event_id is not None else external
+        record_id = ('event:' if entity_type == 'event' else 'fight:') + external
+        observation_id = 'ufcalendar-%s-%s-%s' % (entity_type, external, field_path)
+        observations.append({
+            'observation_id': observation_id,
+            'observation_kind': 'field_value',
+            'source_record_id': record_id,
+            'collection_id': '%s:%s' % (collection_id, observation_id),
+            'contract_version': '1.0-draft',
+            'source_id': 'ufcalendar_rest',
+            'source_kind': 'secondary',
+            'entity_type': entity_type,
+            'external_id': external,
+            'parent_external_ids': {'event': event_external},
+            'organization_scope': organization,
+            'organization_code': organization,
+            'field_path': field_path,
+            'source_field_path': source_field_path,
+            'value': {'raw': raw, 'normalized': normalized, 'state': 'value'},
+            'observed_at': observed_at,
+            'source_updated_at': None,
+            'evidence': {
+                'url': source_url,
+                'reference': 'ufcalendar_rest:event:%s' % event_external,
+                'locator': locator,
+            },
+        })
+
+    events_by_id = {}
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        event_id = ident(event.get('provider_event_id'))
+        organization = event.get('org')
+        if not event_id or organization not in ADMISSIBLE.values():
+            continue
+        events_by_id[event_id] = event
+        source_url = event.get('source_url') or '%s/v1/events/%s' % (API, event_id)
+        add('event', event_id, event_id, organization, 'event.title',
+            'event.title', event.get('provider_title') or event.get('title'),
+            event.get('provider_title') or event.get('title'), source_url, 'data[].title')
+        add('event', event_id, event_id, organization, 'event.date',
+            'event.starts_at', event.get('raw_date'), event.get('date'),
+            source_url, 'data[].starts_at')
+        add('event', event_id, event_id, organization, 'event.sport',
+            'event.sport', event.get('provider_sport'), event.get('discipline'),
+            source_url, 'data[].sport')
+
+    fight_fields = (
+        ('fight.sport', 'fight.sport', 'provider_sport', 'discipline', 'normalized_card.bouts[].sport'),
+        ('fight.fighter_a.name', 'fight.fighter_a.name', 0, 'name', 'normalized_card.bouts[].fighters[0].name'),
+        ('fight.fighter_b.name', 'fight.fighter_b.name', 1, 'name', 'normalized_card.bouts[].fighters[1].name'),
+        ('fight.weight_class', 'fight.weight_class', 'weight_class', 'weight_class', 'normalized_card.bouts[].weight_class'),
+        ('fight.scheduled_rounds', 'fight.scheduled_rounds', 'scheduled_rounds', 'scheduled_rounds', 'normalized_card.bouts[].scheduled_rounds'),
+        ('fight.order', 'fight.order', 'order', 'order', 'normalized_card.bouts[].order'),
+        ('fight.section', 'fight.section', 'section', 'section', 'normalized_card.bouts[].section'),
+        ('fight.status', 'fight.status', 'status', 'status', 'normalized_card.bouts[].status'),
+    )
+    for event_id, card in cards.items():
+        event_external = ident(event_id)
+        event = events_by_id.get(event_external)
+        if not event or not isinstance(card, dict):
+            continue
+        organization = event['org']
+        source_url = '%s/v1/events/%s' % (API, event_external)
+        for bout in card.get('bouts', []):
+            if not isinstance(bout, dict):
+                continue
+            fight_id = ident(bout.get('provider_fight_id'))
+            if not fight_id:
+                continue
+            fighters = bout.get('fighters') if isinstance(bout.get('fighters'), list) else []
+            for field_path, source_field_path, raw_key, normalized_key, locator in fight_fields:
+                if isinstance(raw_key, int):
+                    fighter = fighters[raw_key] if len(fighters) > raw_key and isinstance(fighters[raw_key], dict) else {}
+                    raw = normalized = fighter.get('name')
+                else:
+                    raw = bout.get(raw_key)
+                    normalized = bout.get(normalized_key)
+                add('fight', fight_id, event_external, organization, field_path,
+                    source_field_path, raw, normalized, source_url, locator)
+    return observations
