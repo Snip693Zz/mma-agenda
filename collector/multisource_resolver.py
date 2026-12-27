@@ -908,13 +908,13 @@ def resolve_observations(
             # cross-source identity proof. These keys can never merge sources.
             entity_type = item.get("entity_type")
             source_id = item.get("source_id")
-            local_id = item.get("local_entity_id")
+            candidate_local_id = item.get("local_entity_id")
             record_id = item.get("source_record_id")
             if not entity_type or not source_id:
                 continue
-            if local_id:
+            if candidate_local_id:
                 entity_key = "source-local:" + _json_key(
-                    [entity_type, source_id, str(local_id)]
+                    [entity_type, source_id, str(candidate_local_id)]
                 )
             elif record_id:
                 entity_key = "source-record:" + _json_key(
