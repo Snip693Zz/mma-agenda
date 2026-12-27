@@ -776,7 +776,8 @@ def resolve_observations(
     relationship_list = _scope_independence_relationships(
         list(source_relationships or ()), observation_list
     )
-    identity_index, ambiguous_keys = _verified_identity_index(identity_registry)
+    identity_registry_list = list(identity_registry or ())
+    identity_index, ambiguous_keys = _verified_identity_index(identity_registry_list)
 
     grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     entity_meta: dict[str, tuple[str, str | None]] = {}
@@ -837,7 +838,7 @@ def resolve_observations(
             "collection_count": len(collection_list),
             "observation_count": len(observation_list),
             "source_relationship_count": len(relationship_list),
-            "identity_registry_entry_count": len(list(identity_registry or ())),
+            "identity_registry_entry_count": len(identity_registry_list),
             "field_count": len(fields),
             "resolved_count": sum(item["status"] == RESOLVED for item in fields),
             "conflict_count": sum(item["status"] == CONFLICT for item in fields),
