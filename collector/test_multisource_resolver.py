@@ -35,7 +35,8 @@ def make_observation(source, kind="secondary", entity_type="event",
                      field="event.title", value="Synthetic event",
                      observed_at="2026-12-27T10:00:00Z",
                      source_updated_at=None, resolution="resolved",
-                     observation_id=None, value_state="value"):
+                     observation_id=None, value_state="value",
+                     organization_scope=None):
     return {
         "observation_id": observation_id or "o-" + source + "-" + field,
         "observation_kind": "field_value",
@@ -46,6 +47,7 @@ def make_observation(source, kind="secondary", entity_type="event",
         "external_id": external_id,
         "local_entity_id": local_id,
         "local_entity_resolution": resolution,
+        "organization_scope": organization_scope,
         "field_path": field,
         "source_field_path": field,
         "value": {
@@ -68,8 +70,12 @@ def verified_registry(local_id, pairs, entity_type="event"):
         "evidence": {"kind": "synthetic_fixture", "reference": "fixture:test",
                      "observed_at": "2026-12-27T00:00:00Z"},
         "external_ids": [
-            {"source_id": source, "external_id": external}
-            for source, external in pairs
+            {
+                "source_id": pair[0],
+                "external_id": pair[1],
+                **({"organization_scope": pair[2]} if len(pair) > 2 else {}),
+            }
+            for pair in pairs
         ],
     }]
 
@@ -389,6 +395,28 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(report["relations"][0]["reason"],
                          "FIGHT_OPPONENT_REPLACEMENT_UNPROVEN")
         self.assertFalse(report["relations"][0]["local_identity_merged"])
+
+    def test_provider_external_ids_can_be_scoped_by_organization(self):
+        observations = [
+            make_observation("ufcalendar", external_id="event-77",
+                             organization_scope="UFC", value="UFC event"),
+            make_observation("ufcalendar", external_id="event-77",
+                             organization_scope="PFL", value="PFL event"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertEqual(len(report["fields"]), 2)
+        self.assertNotEqual(report["fields"][0]["entity_key"], report["fields"][1]["entity_key"])
+
+    def test_identity_registry_mapping_is_organization_scoped(self):
+        observation = make_observation(
+            "ufcalendar", external_id="event-77", organization_scope="PFL"
+        )
+        registry = verified_registry("local-ufc", [
+            ("ufcalendar", "event-77", "UFC")
+        ])
+        report = resolve_observations([], [observation], identity_registry=registry)
+        self.assertIsNone(report["fields"][0]["local_entity_id"])
+        self.assertTrue(report["fields"][0]["entity_key"].startswith("external:"))
 
     def test_external_ids_are_source_scoped_without_verified_cross_source_mapping(self):
         observations = [
