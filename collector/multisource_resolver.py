@@ -310,11 +310,11 @@ def _has_shared_lineage(
     return False
 
 
-def _independent_source_count(
+def _independent_source_group(
     observations: list[dict[str, Any]],
     relationships: Iterable[dict[str, Any]],
     field_path: str,
-) -> int:
+) -> list[str]:
     source_ids = sorted({
         item.get("source_id") for item in observations
         if item.get("source_id") and _has_evidence(item)
@@ -326,8 +326,21 @@ def _independent_source_count(
                 _independent_pair(a, b, relationships, field_path)
                 for a, b in combinations(group, 2)
             ):
-                return size
-    return 1 if source_ids else 0
+                return list(group)
+    return []
+
+
+def _independent_source_count(
+    observations: list[dict[str, Any]],
+    relationships: Iterable[dict[str, Any]],
+    field_path: str,
+) -> int:
+    group = _independent_source_group(observations, relationships, field_path)
+    source_ids = {
+        item.get("source_id") for item in observations
+        if item.get("source_id") and _has_evidence(item)
+    }
+    return len(group) if group else (1 if source_ids else 0)
 
 
 def _freshness_winner(
@@ -432,6 +445,7 @@ def _field_report(
     selected_group: list[dict[str, Any]] = []
     status = UNKNOWN
     reliability = None
+    confirmation_source_ids: list[str] = []
 
     if official:
         status, chosen, selected_group, tier_reasons = _resolve_same_tier(
@@ -452,6 +466,10 @@ def _field_report(
                 selected_group, relationships, field_path
             )
             reliability = CONFIRMED if independent_count >= 2 else NON_OFFICIAL
+            if reliability == CONFIRMED:
+                confirmation_source_ids = _independent_source_group(
+                    selected_group, relationships, field_path
+                )
             if reliability == NON_OFFICIAL:
                 if _has_shared_lineage(selected_group, relationships, field_path):
                     reasons.append("SOURCE_LINEAGE_SHARED")
@@ -498,6 +516,7 @@ def _field_report(
         ),
         "reliability": reliability,
         "selected_source_ids": selected_sources,
+        "confirmation_source_ids": confirmation_source_ids,
         "selected_observation_ids": selected_ids,
         "reasons": sorted(set(reasons)),
         "official_coverage": coverage_state,
