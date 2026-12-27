@@ -29,6 +29,16 @@ _ALLOWED_PROOF_KINDS = {
     "provider_attribution", "shared_origin_documentation",
     "direct_source_comparison", "synthetic_fixture"
 }
+_ALLOWED_IDENTITY_PROOF_KINDS = {
+    "provider_attribution", "direct_source_comparison", "synthetic_fixture"
+}
+_ALLOWED_INDEPENDENCE_PROOF_KINDS = {
+    "provider_attribution", "direct_source_comparison", "synthetic_fixture"
+}
+_ALLOWED_LINEAGE_PROOF_KINDS = {
+    "provider_attribution", "shared_origin_documentation",
+    "direct_source_comparison", "synthetic_fixture"
+}
 
 
 def _aware_datetime(value: Any) -> datetime | None:
@@ -97,6 +107,7 @@ def _verified_identity_index(
             continue
         if (
             not _proof_is_documented(entry.get("evidence"))
+            or entry.get("evidence", {}).get("kind") not in _ALLOWED_IDENTITY_PROOF_KINDS
             or entry.get("basis") not in _ALLOWED_IDENTITY_BASES
         ):
             continue
@@ -290,6 +301,8 @@ def _independent_pair(
             relationship.get("relationship") == "independent"
             and relationship.get("basis")
             and _proof_is_documented(relationship.get("evidence"))
+            and relationship.get("evidence", {}).get("kind")
+            in _ALLOWED_INDEPENDENCE_PROOF_KINDS
         ):
             return True
     return False
@@ -314,6 +327,8 @@ def _has_shared_lineage(
                 and relationship.get("upstream_source_id") in ids
                 and relationship.get("basis")
                 and _proof_is_documented(relationship.get("evidence"))
+                and relationship.get("evidence", {}).get("kind")
+                in _ALLOWED_LINEAGE_PROOF_KINDS
             ):
                 return True
     return False
