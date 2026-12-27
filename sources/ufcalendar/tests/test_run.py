@@ -181,7 +181,9 @@ class FlowTests(RunCase):
         self.assertEqual(relations[0]['parent_external_ids'], {
             'event': '812', 'fight': '95694'
         })
-        self.assertEqual(report['events'][0]['ufcalendar_entity_relations'], relations)
+        grouped_relations = report['events'][0]['ufcalendar_entity_relations']
+        self.assertEqual(len(grouped_relations), 1)
+        self.assertEqual(grouped_relations[0]['observation_id'], relations[0]['observation_id'])
         self.assertEqual(report['database_writes'], False)
         self.assertEqual(report['automatic_publication'], False)
 

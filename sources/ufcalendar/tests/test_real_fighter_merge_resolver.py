@@ -5,6 +5,7 @@ from pathlib import Path
 
 from collector.multisource_resolver import resolve_observations
 from sources.ufcalendar import adapter as ufcalendar_adapter
+from sources.ufcalendar.report import build_report
 
 FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_fighter_merge.json"
 
@@ -80,6 +81,26 @@ class RealUFCalendarFighterMergeTests(unittest.TestCase):
         })
         self.assertFalse(resolved["local_identity_merged"])
         self.assertFalse(resolved["automatic_local_mutation"])
+
+        # Le rapport du pilote exécute désormais lui-même le résolveur commun.
+        pilot_report = build_report(
+            observations=[], rejected=[], orgs={}, duplicates=0,
+            changes={}, merges={}, skipped_changes={},
+            entity_relation_observations=relations, entity_relation_skipped=skipped_relations,
+            relation_collection_id='ufcalendar-report-51900263247', cards={},
+            state={'pages': {'events': 0}, 'errors': [], 'truncated': [], 'not_fetched': []},
+            baseline=[], today='2026-12-27', since='2026-12-20', calls=[], call_cap=4,
+        )
+        integrated = pilot_report['ufcalendar']['entity_relation_resolution']
+        self.assertEqual(integrated['mode'], 'simulation_only')
+        self.assertFalse(integrated['side_effects'])
+        self.assertEqual(integrated['input_issues'], [])
+        self.assertEqual(integrated['relations'][0]['identity_status'], 'redirect_recorded')
+        self.assertEqual(integrated['relations'][0]['relation']['target_external_id'], '33100')
+        self.assertFalse(integrated['relations'][0]['local_identity_merged'])
+        self.assertFalse(integrated['relations'][0]['automatic_local_mutation'])
+        self.assertEqual(pilot_report['database_writes'], False)
+        self.assertEqual(pilot_report['automatic_publication'], False)
 
 
 if __name__ == "__main__":
