@@ -705,6 +705,19 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertIn("COLLECTION_COVERAGE_INCONSISTENT", result["reasons"])
         self.assertEqual(len(result["alternatives"]), 1)
 
+    def test_official_coverage_from_another_organization_is_not_applied(self):
+        collection = make_collection(
+            "official", "official", state="not_provided", field="event.venue")
+        collection["scope"]["organizations"] = ["UFC"]
+        observation = make_observation(
+            "secondary", field="event.venue", value="Venue B",
+            organization_scope="PFL")
+        report = resolve_observations([collection], [observation])
+        result = get_field(report, "event.venue")
+        self.assertEqual(result["official_coverage"], "incomplete")
+        self.assertIn("INCOMPLETE_OFFICIAL_COVERAGE", result["reasons"])
+        self.assertNotIn("OFFICIAL_ABSENCE_VERIFIED", result["reasons"])
+
     def test_secondary_value_can_fill_an_official_explicit_null(self):
         official = make_observation(
             "official", "official", value=None, value_state="explicit_null")
