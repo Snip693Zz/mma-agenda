@@ -13,7 +13,7 @@
 - Projet de production `mma-agenda` : `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.018, région `eu-central-1`.
 - Projet `mma-agenda-test` : `INACTIVE`, PostgreSQL 17.12.0.002. Il ne constitue pas un environnement de test actif utilisable à cette date.
 - L'historique de production contient **36 migrations**.
-- Le schéma `public` contient **13 tables métier**, toutes avec RLS activé : `events` (19 lignes), `event_cards` (36), `fights` (188), `fighters` (89), `ingest_runs` (345), `proposals` (403), `proposal_decisions` (141), `publication_log` (109) et cinq tables de politiques.
+- Le schéma `public` contient **13 tables**, toutes avec RLS activé : `events` (19 lignes), `event_cards` (36), `fights` (188), `fighters` (89), `ingest_runs` (345), `proposals` (403), `proposal_decisions` (141), `publication_log` (109) et cinq tables de politiques.
 - Aucun schéma métier `private` ou `internal`, aucune table de collections, d'observations, d'identités canoniques, de lignées ou de décisions du résolveur n'a été trouvé.
 - Les clés actuelles des tables métier ne permettent pas un rapprochement transversal sûr : `event_cards` utilise `(event_id, position)`, `fights` utilise `(event_id, card_position, position)`, et `fighters` utilise le nom comme clé primaire.
 - `ingest_runs` ne représente pas une enveloppe complète de collecte conforme au contrat commun. `proposals` est un mécanisme de workflow mutable et lié à la publication ; les tables de décisions et de journal de publication dépendent des propositions. **Ne pas réutiliser ces tables comme registre immuable d'observations.**
