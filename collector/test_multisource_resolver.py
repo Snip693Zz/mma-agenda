@@ -441,7 +441,18 @@ class MultiSourceResolverTests(unittest.TestCase):
             "local-B", [("secondary", "event-1")]
         )
         report = resolve_observations([], [observation], identity_registry=registry)
-        self.assertEqual(report["fields"], [])
+        self.assertEqual(len(report["fields"]), 1)
+        self.assertIsNone(report["fields"][0]["local_entity_id"])
+        self.assertEqual(report["identity_candidates"][0]["status"], AMBIGUOUS)
+
+    def test_stable_external_id_remains_resolvable_when_local_match_is_ambiguous(self):
+        observation = make_observation(
+            "secondary", external_id="event-1", local_id="maybe-same",
+            resolution="ambiguous", value="Source-scoped event")
+        report = resolve_observations([], [observation])
+        self.assertEqual(len(report["fields"]), 1)
+        self.assertEqual(report["fields"][0]["value"], "Source-scoped event")
+        self.assertIsNone(report["fields"][0]["local_entity_id"])
         self.assertEqual(report["identity_candidates"][0]["status"], AMBIGUOUS)
 
     def test_entity_relation_is_reported_without_local_identity_merge(self):
