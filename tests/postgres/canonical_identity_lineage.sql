@@ -51,7 +51,7 @@ CREATE TABLE private.identity_link_decisions (
     OR (
       basis IN ('stable_external_id_mapping', 'verified_provider_relation')
       AND evidence ? 'kind'
-      AND evidence ->> 'kind' IN ('provider_attribution', 'direct_source_comparison')
+      AND COALESCE(evidence ->> 'kind' IN ('provider_attribution', 'direct_source_comparison'), false)
       AND evidence ? 'reference'
       AND COALESCE(NULLIF(btrim(evidence ->> 'reference'), ''), '') <> ''
     )
@@ -86,7 +86,7 @@ CREATE TABLE private.source_lineages (
   )),
   CHECK (relationship <> 'same_origin' OR (
     upstream_source_id IS NOT NULL
-    AND evidence ->> 'kind' IN ('shared_origin_documentation', 'provider_attribution')
+    AND COALESCE(evidence ->> 'kind' IN ('shared_origin_documentation', 'provider_attribution'), false)
     AND COALESCE(NULLIF(btrim(evidence ->> 'reference'), ''), '') <> ''
   )),
   CHECK (upstream_source_id IS NULL OR btrim(upstream_source_id) <> '')
@@ -99,6 +99,14 @@ CREATE INDEX identity_link_canonical_lookup_idx
   ON private.identity_link_decisions (canonical_entity_id, decided_at DESC);
 CREATE INDEX source_lineage_pair_lookup_idx
   ON private.source_lineages (source_a_id, source_b_id, field_path, decided_at DESC);
+
+-- Each history is a single, explicit supersession chain; forks are rejected.
+CREATE UNIQUE INDEX identity_link_one_successor_idx
+  ON private.identity_link_decisions (supersedes_decision_id)
+  WHERE supersedes_decision_id IS NOT NULL;
+CREATE UNIQUE INDEX source_lineage_one_successor_idx
+  ON private.source_lineages (supersedes_decision_id)
+  WHERE supersedes_decision_id IS NOT NULL;
 
 ALTER TABLE private.canonical_entities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.identity_link_decisions ENABLE ROW LEVEL SECURITY;
