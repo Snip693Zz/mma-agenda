@@ -667,6 +667,32 @@ def _usable_event_date(value: Any) -> bool:
     return parsed.tzinfo is not None
 
 
+def _event_date_timezone_status(
+    date_value: Any, timezone_field: dict[str, Any] | None
+) -> str:
+    if not isinstance(date_value, str):
+        return "UNKNOWN"
+    try:
+        date.fromisoformat(date_value)
+        return "DATE_ONLY"
+    except ValueError:
+        pass
+    try:
+        parsed = datetime.fromisoformat(date_value.replace("Z", "+00:00"))
+    except ValueError:
+        return "UNKNOWN"
+    if parsed.tzinfo is None:
+        return "UNKNOWN"
+    if (
+        timezone_field
+        and timezone_field.get("status") == RESOLVED
+        and isinstance(timezone_field.get("value"), str)
+        and timezone_field["value"].strip()
+    ):
+        return "KNOWN"
+    return "LOCAL_DATE_UNKNOWN"
+
+
 def _event_visibility(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
     by_entity: dict[str, dict[str, dict[str, Any]]] = {}
     for item in fields:
@@ -685,10 +711,14 @@ def _event_visibility(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
             date and date["status"] == RESOLVED
             and _usable_event_date(date_value)
         )
+        timezone_status = _event_date_timezone_status(
+            date_value, values.get("event.timezone")
+        )
         result.append({
             "entity_key": entity_key,
             "local_entity_id": (title or date or {}).get("local_entity_id"),
             "visible": title_ok and date_ok,
+            "date_timezone_status": timezone_status,
             "reason": "TITLE_AND_DATE_USABLE" if title_ok and date_ok else "TITLE_OR_DATE_MISSING_OR_UNRESOLVED",
         })
     return result
