@@ -25,6 +25,10 @@ _VALID_VALUE_STATES = {"value", "explicit_null"}
 _ALLOWED_IDENTITY_BASES = {
     "stable_external_id_mapping", "verified_provider_relation"
 }
+_ALLOWED_PROOF_KINDS = {
+    "provider_attribution", "shared_origin_documentation",
+    "direct_source_comparison", "synthetic_fixture"
+}
 
 
 def _aware_datetime(value: Any) -> datetime | None:
@@ -52,7 +56,7 @@ def _has_evidence(observation: dict[str, Any]) -> bool:
 def _proof_is_documented(evidence: Any) -> bool:
     return (
         isinstance(evidence, dict)
-        and isinstance(evidence.get("kind"), str) and bool(evidence["kind"].strip())
+        and evidence.get("kind") in _ALLOWED_PROOF_KINDS
         and isinstance(evidence.get("reference"), str) and bool(evidence["reference"].strip())
         and _aware_datetime(evidence.get("observed_at")) is not None
     )
