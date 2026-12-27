@@ -65,7 +65,21 @@ class RealUFCalendarFighterMergeTests(unittest.TestCase):
         self.assertEqual(relation["evidence"]["locator"], "data[].after.merged_from_id+data[].after.merged_into_id")
         self.assertEqual(relation["evidence"]["url"], "https://api.ufcalendar.com/v1/changes")
         self.assertEqual(relation["evidence"]["reference"], "ufcalendar_rest:change:2422")
-        self.assertNotIn("local_entity_id", relation)
+        self.assertIsNone(relation["local_entity_id"])
+        repeated_relations, _ = ufcalendar_adapter.build_relation_observations(
+            [change], collection_id="ufcalendar-report-second-run"
+        )
+        self.assertEqual(len(repeated_relations), 1)
+        self.assertNotEqual(
+            relation["observation_id"],
+            repeated_relations[0]["observation_id"],
+        )
+        self.assertIn("ufcalendar-report-51900263247", relation["observation_id"])
+        self.assertIn(
+            "ufcalendar-report-second-run",
+            repeated_relations[0]["observation_id"],
+        )
+        self.assertIsNone(repeated_relations[0]["local_entity_id"])
 
         report = resolve_observations([], [relation])
         self.assertEqual(report["mode"], "simulation_only")

@@ -23,34 +23,56 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         adapter.build_field_observations(observations, cards, relation_collection_id, observed_at)
         if observed_at else []
     )
+    requested_fields_by_entity = {
+        'event': ('event.title', 'event.date', 'event.sport'),
+        'fight': (
+            'fight.sport', 'fight.fighter_a.name', 'fight.fighter_b.name',
+            'fight.weight_class', 'fight.scheduled_rounds', 'fight.order',
+            'fight.section', 'fight.status',
+        ),
+    }
     field_paths = sorted({item['field_path'] for item in field_observations})
     requested_field_paths = [
-        'event.title', 'event.date', 'event.sport',
-        'fight.sport', 'fight.fighter_a.name', 'fight.fighter_b.name',
-        'fight.weight_class', 'fight.scheduled_rounds', 'fight.order',
-        'fight.section', 'fight.status',
+        field_path
+        for paths in requested_fields_by_entity.values()
+        for field_path in paths
     ]
     organizations = sorted({item['organization_scope'] for item in field_observations})
-    entity_types = sorted({item['entity_type'] for item in field_observations})
-    field_coverage = {}
-    for item in field_observations:
-        entity_coverage = field_coverage.setdefault(item['entity_type'], {})
-        if item['field_path'] not in entity_coverage:
-            evidence = item['evidence']
-            entity_coverage[item['field_path']] = {
-                'state': 'returned',
-                'basis': 'response_payload',
-                'evidence': {
-                    'kind': 'response_payload',
-                    'reference': evidence['reference'],
-                    'locator': evidence['locator'],
-                },
+    # The scope describes what the connector attempted to collect, not only
+    # the entity types for which it happened to receive usable values.
+    entity_types = sorted(requested_fields_by_entity)
+    field_coverage = {
+        entity_type: {
+            field_path: {
+                'state': 'unknown',
+                'basis': 'unknown',
+                'evidence': None,
                 'limitation': (
-                    'Au moins une valeur a été observée dans la réponse ; '
-                    'la couverture de tous les enregistrements du périmètre '
-                    'n’est pas démontrée.'
+                    'Aucune valeur exploitable observée pour ce champ dans '
+                    'cette collecte partielle ; cela ne démontre pas que la '
+                    'source ne fournit pas le champ.'
                 ),
             }
+            for field_path in paths
+        }
+        for entity_type, paths in requested_fields_by_entity.items()
+    }
+    for item in field_observations:
+        evidence = item['evidence']
+        field_coverage[item['entity_type']][item['field_path']] = {
+            'state': 'returned',
+            'basis': 'response_payload',
+            'evidence': {
+                'kind': 'response_payload',
+                'reference': evidence['reference'],
+                'locator': evidence['locator'],
+            },
+            'limitation': (
+                'Au moins une valeur a été observée dans la réponse ; '
+                'la couverture de tous les enregistrements du périmètre '
+                'n’est pas démontrée.'
+            ),
+        }
     field_collections = []
     if field_observations:
         fight_records = sum(
@@ -85,10 +107,9 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
                 'Le pilote ne collecte qu’un échantillon limité de cartes ; '
                 'une valeur retournée ne prouve pas l’exhaustivité du champ.'
             ),
-            'counts': {
-                'unit': 'event_or_fight_record',
+            'counters': {
                 'received': received_records,
-                'analyzed': received_records,
+                'parsed': received_records,
                 'retained': retained_records,
                 'rejected': len(rejected),
                 'field_observations': len(field_observations),

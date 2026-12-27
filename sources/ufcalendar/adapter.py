@@ -262,7 +262,7 @@ def build_relation_observations(entries, collection_id):
         fight_id = ident(after.get('fight_id')) or ident(before.get('fight_id'))
         organization = ADMISSIBLE[organization_slug]
         observations.append({
-            'observation_id': 'ufcalendar-fighter-redirect-%s-%s' % (event_id, change_id),
+            'observation_id': 'ufcalendar-%s-fighter-redirect-%s-%s' % (collection_id, event_id, change_id),
             'observation_kind': 'entity_relation',
             'source_record_id': change_id,
             'collection_id': collection_id,
@@ -271,6 +271,7 @@ def build_relation_observations(entries, collection_id):
             'source_kind': 'secondary',
             'entity_type': 'fighter',
             'external_id': source_id,
+            'local_entity_id': None,
             'parent_external_ids': {
                 'event': event_id,
                 **({'fight': fight_id} if fight_id else {}),
@@ -489,6 +490,7 @@ def build_field_observations(events, cards, collection_id, observed_at):
             'source_kind': 'secondary',
             'entity_type': entity_type,
             'external_id': external,
+            'local_entity_id': None,
             'parent_external_ids': {'event': event_external},
             'organization_scope': organization,
             'organization_code': organization,

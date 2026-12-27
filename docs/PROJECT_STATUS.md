@@ -1,3 +1,36 @@
+## 59. Harmonisation du contrat UFCalendar — PR #163 ouverte, CI réussie (27 décembre 2026)
+
+### Référence et périmètre
+
+- `main` reste au commit `ccc0d3f48ce89006f53625e5125f346f1597c531`, après fusion de la PR #162.
+- La PR [#163](https://github.com/Snip693Zz/mma-agenda/pull/163) est ouverte depuis la branche `fix/ufcalendar-contract-phase0-20261227`.
+- Tête de PR vérifiée : `0ba371edd7e814d01e30c63c3c1e22d191b82552`, un commit au-dessus de `main`.
+- Le changement applicatif porte sur cinq fichiers : l'adaptateur et le rapport UFCalendar, ainsi que trois modules de tests hors ligne. `docs/PROJECT_STATUS.md` et `docs/ROADMAP.md` sont également actualisés dans la PR.
+
+### Corrections proposées dans la PR
+
+1. L'enveloppe de collecte utilise désormais `counters` avec les compteurs `received`, `parsed`, `retained` et `rejected` ; le compteur complémentaire `field_observations` est conservé.
+2. Les observations `field_value` et `entity_relation` exposent explicitement `local_entity_id: null` lorsqu'aucune identité locale vérifiée n'est fournie.
+3. Les identifiants des relations `fighter-merged` incluent désormais le `collection_id`, afin de différencier deux exécutions du même changement fournisseur.
+4. Tous les champs demandés figurent dans `field_coverage`. Sans valeur exploitable observée, leur état est `unknown`, avec une limite explicite et sans conclusion `not_provided`.
+
+### Tests et CI
+
+- La fixture réelle déjà archivée pour l'événement UFC 3554 et ses 13 combats est réutilisée hors ligne ; aucune nouvelle requête UFCalendar n'est effectuée.
+- Les tests vérifient les compteurs, les clés nullable, les champs demandés sans observation et l'unicité des identifiants entre deux collectes.
+- Tests UFCalendar hors ligne : [run 52157239408](https://github.com/Snip693Zz/mma-agenda/actions/runs/52157239408), terminé avec succès.
+- Vérification générale : [run 52157239445](https://github.com/Snip693Zz/mma-agenda/actions/runs/52157239445), terminée avec succès : syntaxe, actionlint, 30 tests de contrôle des migrations, 15 tests du contrat commun et tests navigateur.
+- Aucun fichier `collector/**` n'a été modifié ; le workflow de découverte avec requêtes HTTP n'a pas été déclenché.
+
+### Sécurité et point de reprise
+
+- Aucun nouvel appel UFCalendar, aucune écriture Supabase, aucune migration, aucun changement de secret/variable, aucune modification de donnée métier et aucune publication.
+- La correction est validée par la CI sur la tête de PR, mais elle n'est pas encore intégrée à `main`.
+- La PR #163 reste ouverte et non fusionnée. Toute fusion attend une autorisation distincte du propriétaire.
+- Après intégration, la Phase 0 sera terminée ; la suite sera la validation d'un schéma candidat sur PostgreSQL éphémère, sans toucher à Supabase hébergé.
+
+---
+
 ## 58. PR #161 fusionnée et conception de la persistance du résolveur — audit en lecture seule (27 décembre 2026)
 
 ### Fusion de la PR #161

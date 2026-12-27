@@ -15,6 +15,7 @@ def relation(observation_id, source_external_id, target_external_id, event_id="e
         "source_kind": "secondary",
         "entity_type": "fighter",
         "external_id": source_external_id,
+        "local_entity_id": None,
         "parent_external_ids": {"event": event_id},
         "organization_scope": "UFC",
         "organization_code": "UFC",
