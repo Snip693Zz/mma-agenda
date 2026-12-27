@@ -60,6 +60,8 @@ def _proof_is_documented(evidence: Any) -> bool:
 
 
 def _usable(observation: dict[str, Any]) -> bool:
+    if not _has_evidence(observation):
+        return False
     value = observation.get("value") or {}
     if value.get("state") not in _VALID_VALUE_STATES:
         return False
@@ -323,6 +325,8 @@ def _field_report(
     if len(eligible) != len(observations):
         reasons.append("SOURCE_NOT_ELIGIBLE")
     usable = [item for item in eligible if _usable(item)]
+    if any(not _has_evidence(item) for item in eligible):
+        reasons.append("EVIDENCE_MISSING")
     explicit_nulls = [
         item for item in usable
         if (item.get("value") or {}).get("state") == "explicit_null"
