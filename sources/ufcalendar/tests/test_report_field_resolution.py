@@ -27,6 +27,17 @@ def report_from_real_projection(sample):
         "source_kind": "secondary",
         "provider_event_id": metadata["event_provider_id"],
         "provider_status": "scheduled",
+        "_source_field_paths": {
+            path: row["locator"] for path, row in event_values.items()
+        },
+        "_field_evidence": {
+            path: {
+                "url": row["source_url"],
+                "reference": row["evidence_reference"],
+                "locator": row["locator"],
+            }
+            for path, row in event_values.items()
+        },
     }
     bouts = []
     for fight_id in metadata["fight_provider_ids"]:
@@ -47,6 +58,17 @@ def report_from_real_projection(sample):
             "order": fight_rows["fight.order"]["normalized"],
             "section": fight_rows["fight.section"]["normalized"],
             "status": fight_rows["fight.status"]["normalized"],
+            "_source_field_paths": {
+                path: row["locator"] for path, row in fight_rows.items()
+            },
+            "_field_evidence": {
+                path: {
+                    "url": row["source_url"],
+                    "reference": row["evidence_reference"],
+                    "locator": row["locator"],
+                }
+                for path, row in fight_rows.items()
+            },
         })
     return build_report(
         observations=[event], rejected=[], orgs={"ufc": 1}, duplicates=0,
