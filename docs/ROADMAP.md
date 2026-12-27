@@ -1,12 +1,12 @@
 # Feuille de route
 
-État documentaire au 27 décembre 2026, après fusion de la PR #156. `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
+État documentaire au 27 décembre 2026, après fusion de la PR #157 et validation CI de la PR #158 (encore ouverte, non fusionnée). `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
 
 Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), l'architecture cible dans [ARCHITECTURE_COMMUNE.md](ARCHITECTURE_COMMUNE.md), les méthodes détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
 
 ## État vérifié au 27 décembre 2026
 
-- Référence `main` après fusion de la PR #156 : `12631de4d3fd1c7d005272d6c0eb24688862fb10`. Les PR #151 et #154 ont livré puis renforcé le moteur expérimental hors ligne ; la PR #156 a ajouté une validation de ce moteur sur un échantillon réel UFCalendar réduit. La PR #152 a stabilisé l'orchestration quotidienne face aux erreurs PFL.
+- Référence `main` après fusion de la PR #157 : `cbedf37916e407924a00e7f31c7b2496e3adca83`. Les PR #151 et #154 ont livré puis renforcé le moteur expérimental hors ligne ; la PR #156 a validé un premier échantillon réel réduit ; la PR #158 étend le test à 13 combats et ses contrôles CI ont réussi, mais elle n'est pas encore fusionnée. La PR #152 a stabilisé l'orchestration quotidienne face aux erreurs PFL.
 - La PR [#148](https://github.com/Snip693Zz/mma-agenda/pull/148) a intégré par squash le contrat commun d'observation v1.0-draft, onze fixtures synthétiques, quinze tests hors ligne et leur exécution dans la CI.
 - Le workflow de validation de PR [#621](https://github.com/Snip693Zz/mma-agenda/actions/runs/52027670858) a réussi sur la tête de PR `f25635f2a7c9976e01832629048205526f1ce1a7` avant la fusion : 15 tests du contrat, 30 tests de contrôle des migrations, vérifications de syntaxe et tests navigateur. Ce n'est pas un contrôle post-fusion.
 - Le contrat est intégré, mais aucun registre commun persistant, connecteur générique ou pipeline de publication secondaire n'est encore démontré.
@@ -71,11 +71,12 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Le workflow `discovery-dry-run.yml` a été déclenché automatiquement par les commits de la branche et a effectué des requêtes HTTP GET de lecture. Les 22 exécutions sont terminées (12 succès, 10 échecs, aucune active) ; aucune écriture Supabase n'a été constatée. Voir `PROJECT_STATUS.md`, section 52.
 - **Le résolveur reste hors ligne et expérimental.** Ne pas le raccorder aux collecteurs ou à Supabase sur la seule base de cette fusion.
 
-### 6. Valider des échantillons réels et préparer le raccordement progressif — EN COURS (premier test du résolveur sur échantillon réel : PR #156)
+### 6. Valider des échantillons réels et préparer le raccordement progressif — EN COURS (extension à 13 combats : PR #158, CI réussie, non fusionnée)
 
-- **Réalisé :** un échantillon UFCalendar réel réduit (un événement et un combat) a été ajouté comme fixture et exécuté par le véritable `collector/multisource_resolver.py` en simulation hors ligne ; le test a réussi dans une suite de 53 tests. Voir `PROJECT_STATUS.md`, section 53.
-- **Réalisé auparavant :** le rapport UFCalendar réel portait sur une carte de 13 combats ; cela ne signifie pas que les 13 combats ont tous été traités par le résolveur dans le test #156.
-- **À poursuivre :** étendre les tests à d'autres cas réels représentatifs (plusieurs combats, changements, identités et disciplines), en minimisant les données et en respectant les quotas ; tout nouvel appel fournisseur doit être autorisé au préalable.
+- **Réalisé par #156 :** un événement et un combat UFCalendar réels ont été traités par le véritable `collector/multisource_resolver.py` en simulation hors ligne ; voir `PROJECT_STATUS.md`, section 53.
+- **Validé sur la tête de PR #158, mais pas encore intégré à main :** les 13 combats de l'événement UFC 3554 sont traités individuellement, avec 107 observations de champs (3 événement + 8 par combat). Les 53 tests UFCalendar et les contrôles généraux de PR, dont 8 tests navigateur, ont réussi. Voir `PROJECT_STATUS.md`, section 54.
+- **Limite :** cette fixture couvre les champs retenus dans le rapport réel du 26 décembre ; elle ne valide pas les changements historiques, les remplacements/fusions d'identité ni le raccordement de production.
+- **À poursuivre :** tester d'autres cas réels représentatifs (changements, identités et disciplines), en minimisant les données et en réutilisant les rapports déjà disponibles ; tout nouvel appel fournisseur doit être autorisé au préalable.
 - Comparer les observations réelles aux résultats des fixtures et simulations hors ligne ; conserver le pilote UFCalendar en mode rapport seul.
 - Ne pas inférer de correspondance d'identité à partir d'un nom, d'une position, d'une paire de combattants ou d'un texte de section.
 - Cette étape ne vaut pas autorisation de connecter le résolveur aux collecteurs, d'activer une collecte élargie, de persister des observations, d'écrire dans Supabase ou de publier.
@@ -97,7 +98,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 ### 9. Étendre progressivement la couverture des organisations et sources
 
-- UFCalendar : exploiter le pilote rapport seul comme base technique ; la PR #156 valide un premier échantillon réel réduit dans le résolveur, sans nouvel appel API pendant la CI. Qualifier progressivement les organisations et les données de discipline. Aucun nouvel appel API authentifié sans autorisation distincte.
+- UFCalendar : exploiter le pilote rapport seul comme base technique ; la PR #156 valide un premier échantillon réel réduit et la PR #158 étend le test à 13 combats (CI réussie, PR non fusionnée à la date du relevé), sans nouvel appel API pendant la CI. Qualifier progressivement les organisations et les données de discipline. Aucun nouvel appel API authentifié sans autorisation distincte.
 - Next Fight : évaluer les flux ICS, UID, annulations, changements et indépendance.
 - BoxeMag : réexaminer l'API WordPress, ses taxonomies, relations et données de discipline.
 - Fight Forensics : poursuivre uniquement par le parcours fournisseur normal et selon les conditions d'accès annoncées ; crédit visible accepté par le propriétaire.
@@ -128,7 +129,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 ## Repères historiques
 
 - La PR #139 a livré le pilote UFCalendar REST en rapport seul ; elle est fusionnée sur `main`. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 40.
-- La PR #156 a ajouté un test hors ligne du résolveur sur un échantillon UFCalendar réel réduit ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 53.
+- La PR #156 a ajouté un test hors ligne du résolveur sur un échantillon UFCalendar réel réduit ; la PR #158 étend le test aux 13 combats de l'événement 3554, avec CI réussie mais sans fusion à la date du relevé. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 53 et 54.
 - L'audit transversal en lecture seule est clôturé et consigné dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
 - Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49.
 - La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 50. L'audit de la première implémentation et son renforcement hors ligne sont terminés (PR #151 et #154) ; un premier test sur échantillon réel réduit a été ajouté par la PR #156. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 52 et 53.
