@@ -151,6 +151,40 @@ class FlowTests(RunCase):
         self.assertEqual((group['date'], group['possible_reschedule_of']), ('2027-01-23', ['ufc-320']))
         self.assertIn('changement de date', group['note'])
 
+    def test_fighter_merge_is_emitted_as_entity_relation_in_report(self):
+        change = {
+            'id': 2422,
+            'kind': 'fighter-merged',
+            'observed_at': '2026-12-22T18:40:06.854Z',
+            'event': {'id': 812, 'org': 'ufc', 'title': 'UFC 320'},
+            'before': {'fight_id': 95694},
+            'after': {
+                'fight_id': 95694,
+                'merged_from_id': 314521,
+                'merged_into_id': 33100,
+                'merged_from_slug': 'preston-la-grange',
+                'merged_into_slug': 'preston-lagrange',
+            },
+        }
+        code, report, opener, _, _ = self.run_main([
+            Resp(page([change])),
+            Resp(page([E812])),
+        ])
+        self.assertEqual(code, 0)
+        self.assertEqual(paths(opener), ['/v1/changes', '/v1/events'])
+        relations = report['ufcalendar']['entity_relation_observations']
+        self.assertEqual(len(relations), 1)
+        self.assertEqual(relations[0]['value']['normalized'], {
+            'source_external_id': '314521',
+            'target_external_id': '33100',
+        })
+        self.assertEqual(relations[0]['parent_external_ids'], {
+            'event': '812', 'fight': '95694'
+        })
+        self.assertEqual(report['events'][0]['ufcalendar_entity_relations'], relations)
+        self.assertEqual(report['database_writes'], False)
+        self.assertEqual(report['automatic_publication'], False)
+
     def test_fighter_merge_does_not_create_a_second_bout(self):
         rows = [{'id': 1, 'fighter_a': {'id': '77', 'name': 'Old Name'}, 'fighter_b': {'id': '2', 'name': 'Z'}}, {'id': 2, 'fighter_a': {'id': '78', 'name': 'New Name'}, 'fighter_b': {'id': '2', 'name': 'Z'}}]
         changes = page([ch(1, 'fighter-merged', None, before={'id': 77}, after={'id': 78}), ch(2, 'fight-added', 812)])

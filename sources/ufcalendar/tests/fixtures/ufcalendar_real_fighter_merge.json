@@ -1,0 +1,36 @@
+{
+  "fixture_metadata": {
+    "purpose": "Projection minimale d'un changement réel fighter-merged conservé dans le rapport UFCalendar ; ce n'est pas la réponse HTTP brute.",
+    "evidence_kind": "report_projection_not_raw_http",
+    "derived_from": "GitHub Actions artifact rapport-ufcalendar, run 51900263247, generated 2026-12-26T05:02:38.705816+00:00",
+    "artifact_as_of": "2026-12-26",
+    "source_id": "ufcalendar_rest",
+    "source_kind": "secondary",
+    "organization": "UFC",
+    "event_provider_id": "3541",
+    "event_title": "UFC Fight Night: Salkilld vs Saint Denis",
+    "event_date": "2027-02-07",
+    "report_locator": "$.events[3].ufcalendar_changes[0].entries[0]",
+    "source_endpoint": "https://api.ufcalendar.com/v1/changes?since=2026-12-19&limit=100",
+    "limitation": "The report stores a compact projection. The original complete HTTP response and a local fighter ID are not present in this artifact."
+  },
+  "adapter_input": {
+    "id": 2422,
+    "kind": "fighter-merged",
+    "observed_at": "2026-12-22T18:40:06.854Z",
+    "event": {
+      "id": "3541",
+      "org": "ufc"
+    },
+    "before": {
+      "fight_id": 95694
+    },
+    "after": {
+      "fight_id": 95694,
+      "merged_from_id": 314521,
+      "merged_into_id": 33100,
+      "merged_from_slug": "preston-la-grange",
+      "merged_into_slug": "preston-lagrange"
+    }
+  }
+}
