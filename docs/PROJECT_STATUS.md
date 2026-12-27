@@ -1,4 +1,4 @@
-## 44. Vérifié — fusion du résolveur expérimental et stabilisation du rafraîchissement quotidien (27 décembre 2026)
+## 51. Vérifié — fusion du résolveur expérimental et stabilisation du rafraîchissement quotidien (27 décembre 2026)
 
 ### Référence GitHub
 - **Référence vérifiée :** `main` au commit `499e43faf4a7c20ad6c634d0051725db3c4ac715`, après fusion de la PR [#152](https://github.com/Snip693Zz/mma-agenda/pull/152).
