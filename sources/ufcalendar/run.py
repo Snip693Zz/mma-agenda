@@ -4,6 +4,7 @@ import datetime as dt
 import json
 import os
 import re
+import uuid
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -61,6 +62,8 @@ def pick_targets(observations, changes, new_ids, today, existing_ids=()):
 
 def collect(client, since, baseline, today):
     from collector.v2 import refine
+    collection_started_at = dt.datetime.now(dt.timezone.utc).isoformat()
+    collection_id = 'ufcalendar-rest-' + uuid.uuid4().hex
     state = {'errors': [], 'truncated': [], 'not_fetched': [], 'fatal': None, 'pages': {'changes': 0, 'events': 0}}
     data = {'changes': [], 'events': []}
     cursors = {}
@@ -85,8 +88,6 @@ def collect(client, since, baseline, today):
     call('/v1/changes', {'since': since, 'limit': 100}, 'changes')
     call('/v1/events', {'limit': 100}, 'events')
     cards = {}
-
-    collection_id = 'ufcalendar-rest-changes-%s-%s' % (since, today)
 
     def analyse():
         obs, rejected, orgs, dup = adapter.collect_events(data['events'])
@@ -116,7 +117,7 @@ def collect(client, since, baseline, today):
         if cursors.get(kind):
             state['truncated'].append({'feed': kind, 'reason': 'call_budget' if client.remaining_calls <= 0 else state['fatal'] or 'not_requested'})
     obs, rejected, orgs, dup, changes, merges, skipped, relations, relations_skipped = analyse()
-    return dict(observations=obs, rejected=rejected, orgs=orgs, duplicates=dup, changes=changes, merges=merges, skipped_changes=skipped, entity_relation_observations=relations, entity_relation_skipped=relations_skipped, relation_collection_id=collection_id, cards=cards, state=state)
+    return dict(observations=obs, rejected=rejected, orgs=orgs, duplicates=dup, changes=changes, merges=merges, skipped_changes=skipped, entity_relation_observations=relations, entity_relation_skipped=relations_skipped, relation_collection_id=collection_id, collection_started_at=collection_started_at, cards=cards, state=state)
 
 
 def main(argv=None, env=None, opener=None, sleep=None, out=print):
