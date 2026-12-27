@@ -1,11 +1,11 @@
-## 56. Raccordement du résolveur commun aux relations UFCalendar dans le rapport pilote — PR #160 en préparation (27 décembre 2026)
+## 56. Raccordement du résolveur commun aux relations UFCalendar dans le rapport pilote — PR #160 ouverte, contrôles CI réussis (27 décembre 2026)
 
 ### Référence GitHub et objectif
 
 - `main` après fusion de la PR #159 : `c275d2d5eb7c07af74f40700eedc1b4926e1eaf4`.
 - La PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159) a été fusionnée par squash le 27 décembre 2026 à 15:20:14 UTC. Le commit de fusion est `c275d2d5eb7c07af74f40700eedc1b4926e1eaf4`.
 - Le déploiement GitHub Pages post-fusion [52129227858](https://github.com/Snip693Zz/mma-agenda/actions/runs/52129227858) s'est terminé avec succès (build Jekyll et publication Pages).
-- Objectif de la PR #160 : faire exécuter au rapport UFCalendar le résolveur commun sur les seules observations `entity_relation`, puis exposer les résultats de manière lisible, sans persistance.
+- Objectif de la PR [#160](https://github.com/Snip693Zz/mma-agenda/pull/160) : faire exécuter au rapport UFCalendar le résolveur commun sur les seules observations `entity_relation`, puis exposer les résultats de manière lisible, sans persistance. La PR a été créée le 27 décembre 2026 à 15:25 UTC ; elle reste ouverte et non fusionnée.
 
 ### Implémentation préparée
 
@@ -21,7 +21,7 @@
 - Le test de flux du pilote vérifie le passage automatique de la relation jusqu'au rapport et son statut `redirect_recorded`.
 - Le test sur la projection réelle UFCalendar `314521 → 33100` vérifie maintenant le résultat intégré par le constructeur réel du rapport, pas seulement un appel isolé au résolveur.
 - Un nouveau test hors ligne vérifie l'exposition d'une redirection simple, d'un cycle et de cibles contradictoires.
-- Les tests CI de la PR sont à exécuter après son ouverture ; aucun résultat n'est présumé à ce stade.
+- Validations CI sur la tête `71a6144b1cb2d726d4988a0db3293054facd2b3b` : le workflow [52129941593](https://github.com/Snip693Zz/mma-agenda/actions/runs/52129941593) a réussi avec **59 tests UFCalendar hors ligne** ; le workflow [52129941563](https://github.com/Snip693Zz/mma-agenda/actions/runs/52129941563) a réussi avec syntaxe, actionlint, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et 8 tests navigateur.
 
 ### Périmètre et garde-fous
 
