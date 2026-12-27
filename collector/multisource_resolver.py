@@ -79,8 +79,11 @@ def _usable(observation: dict[str, Any]) -> bool:
     value = observation.get("value") or {}
     if value.get("state") not in _VALID_VALUE_STATES:
         return False
+    # An explicit null is preserved as an observation, but is not a
+    # usable value for generic field resolution. A field-specific rule may
+    # promote it in a later, separately tested contract version.
     if value.get("state") == "explicit_null":
-        return True
+        return False
     normalized = value.get("normalized")
     return normalized is not None and not (
         isinstance(normalized, str) and not normalized.strip()
