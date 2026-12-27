@@ -131,7 +131,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - La PR #156 a ajouté un test hors ligne du résolveur sur un échantillon UFCalendar réel réduit ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 53.
 - L'audit transversal en lecture seule est clôturé et consigné dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
 - Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49.
-- La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 50. La prochaine étape est l'audit de compatibilité de la première implémentation hors ligne, en lecture seule.
+- La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 50. L'audit de la première implémentation et son renforcement hors ligne sont terminés (PR #151 et #154) ; un premier test sur échantillon réel réduit a été ajouté par la PR #156. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 52 et 53.
 - L'architecture commune reste une proposition de conception : les adaptateurs, la résolution et la publication secondaire génériques ne sont pas considérés comme opérationnels tant qu'ils ne sont pas démontrés dans le code et les données.
 - Les relevés anciens de volumes Supabase et les audits de schéma doivent être datés et revérifiés avant toute décision opérationnelle.
 
