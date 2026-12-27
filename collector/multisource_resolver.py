@@ -325,6 +325,7 @@ def _has_shared_lineage(
                 len(ids) == 2 and set(ids) == {source_a, source_b}
                 and relationship.get("relationship") == "same_origin"
                 and (not scoped_field or scoped_field == field_path)
+                and relationship.get("upstream_source_id") in ids
                 and relationship.get("basis")
                 and _proof_is_documented(relationship.get("evidence"))
             ):
