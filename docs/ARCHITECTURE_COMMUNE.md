@@ -449,7 +449,7 @@ Pour la discipline d'un combat, conserver également l'origine de la valeur :
 
 Règles particulières déjà décidées :
 
-- Pour UFCalendar, le champ documenté comme sport effectif du combat peut refléter le sport du combat ou, à défaut, celui de l'organisation. Si la source ne permet pas de trancher l'origine, conserver `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`. Ne pas prétendre que le champ est explicitement propre au combat.
+- Pour UFCalendar, le champ documenté comme sport effectif du combat peut refléter le sport du combat ou, à défaut, celui de l'organisation. Le consommateur utilise uniquement cette valeur effective fournie : si le champ effectif est absent, la discipline est `UNKNOWN` et aucun repli secondaire vers le sport de l'organisation n'est effectué côté consommateur. Si la source ne permet pas de trancher l'origine d'une valeur présente, conserver `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`. Ne pas prétendre que le champ est explicitement propre au combat.
 - Une différence entre sport du combat et sport de l'organisation ne permet de conclure à une origine explicite que si les deux valeurs sont observées dans le même contexte de collecte et sont comparables.
 - Ne pas extrapoler au champ événement une sémantique d'héritage qui n'est pas documentée.
 - Pour les données issues des sources officielles des quatre organisations historiques UFC, PFL, ARES et Hexagone MMA, la classification exclusivement MMA décidée par le propriétaire s'applique ; une indication explicite contraire au niveau d'un combat doit toutefois être conservée et signalée comme contradiction.
