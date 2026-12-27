@@ -15,11 +15,12 @@
 
 ### PR #159 et validations CI
 
-- PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159), ouverte et non fusionnée ; branche `test/ufcalendar-real-fighter-merge-redirect-20261227`, créée depuis le commit `666820761a0a6cfd9d496689db1bba1836dd0831`. Tête d'implémentation testée : `57954fca7625db0dba37e67a09fbe476a23cd60c`.
+- PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159), ouverte et non fusionnée ; branche `test/ufcalendar-real-fighter-merge-redirect-20261227`, créée depuis le commit `666820761a0a6cfd9d496689db1bba1836dd0831`. Tête finale testée : `dc0624b8e82d78c190c1ea3f4e84f3bb0ddb56d1`.
 - Périmètre initial étendu après autorisation du propriétaire : fixture réduite issue du rapport existant, émission `entity_relation` par l'adaptateur réel, propagation par le collecteur et le rapport, puis exécution du vrai résolveur hors ligne.
-- Vérifications réussies sur la tête `57954fca` : conservation de l'identifiant de changement `2422`, de l'événement `3541`, du combat `95694`, des identifiants source/cible `314521` et `33100`, de l'horodatage et de la preuve ; émission directe par l'adaptateur ; propagation dans le rapport ; résultat `redirect_recorded` ; aucune fusion ou mutation locale automatique.
-- Le workflow [52128143951](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128143951), « Tests hors ligne du pilote UFCalendar », a réussi : **55 tests exécutés, aucun échec**.
-- Le workflow [52128143955](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128143955), « Vérifier l'agenda », a réussi : syntaxe, actionlint, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et **8 tests navigateur** réussis.
+- Vérifications réussies sur la tête finale `dc0624b8` : conservation de l'identifiant de changement `2422`, de l'événement `3541`, du combat `95694`, des identifiants source/cible `314521` et `33100`, de l'horodatage et de la preuve ; émission directe par l'adaptateur ; propagation dans le rapport ; résultat `redirect_recorded` ; aucune fusion ou mutation locale automatique.
+- Un test de garde supplémentaire vérifie le rejet des événements absents, organisations non admissibles, identifiants de changement invalides, redirections identiques, horodatages invalides et entrées malformées.
+- Le workflow [52128365670](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128365670), « Tests hors ligne du pilote UFCalendar », a réussi : **56 tests exécutés, aucun échec**.
+- Le workflow [52128365669](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128365669), « Vérifier l'agenda », a réussi : syntaxe, actionlint, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et **8 tests navigateur** réussis.
 - Les workflows déclenchés par la PR sont `ufcalendar-tests.yml` (tests du dossier `sources/ufcalendar/**`) et `verify.yml` (contrôles généraux sur PR). Aucun fichier `collector/**` ni workflow n'est modifié ; `discovery-dry-run.yml` n'a pas été déclenché par cette branche.
 
 ### Sécurité et limites
