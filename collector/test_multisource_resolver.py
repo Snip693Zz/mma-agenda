@@ -646,12 +646,15 @@ class MultiSourceResolverTests(unittest.TestCase):
         observation = make_observation(
             "official", "official", value=None, value_state="explicit_null")
         report = resolve_observations(
-            [make_collection("official", "official")], [observation])
+            [make_collection("official", "official", state="not_provided")],
+            [observation])
         result = get_field(report, "event.title")
         self.assertEqual(result["status"], RESOLVED)
         self.assertIsNone(result["value"])
         self.assertEqual(result["selected_value_state"], "explicit_null")
+        self.assertEqual(result["official_coverage"], "mixed")
         self.assertIn("EXPLICIT_NULL", result["reasons"])
+        self.assertIn("COLLECTION_COVERAGE_INCONSISTENT", result["reasons"])
 
     def test_unreadable_values_are_not_selected(self):
         observation = make_observation("secondary", value=None, value_state="unreadable")
