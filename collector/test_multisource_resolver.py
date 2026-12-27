@@ -642,6 +642,17 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(result["status"], NOT_ELIGIBLE)
         self.assertIn("SOURCE_NOT_ELIGIBLE", result["reasons"])
 
+    def test_explicit_null_remains_distinct_from_missing_or_unreadable(self):
+        observation = make_observation(
+            "official", "official", value=None, value_state="explicit_null")
+        report = resolve_observations(
+            [make_collection("official", "official")], [observation])
+        result = get_field(report, "event.title")
+        self.assertEqual(result["status"], RESOLVED)
+        self.assertIsNone(result["value"])
+        self.assertEqual(result["selected_value_state"], "explicit_null")
+        self.assertIn("EXPLICIT_NULL", result["reasons"])
+
     def test_unreadable_values_are_not_selected(self):
         observation = make_observation("secondary", value=None, value_state="unreadable")
         result = get_field(resolve_observations([], [observation]), "event.title")
