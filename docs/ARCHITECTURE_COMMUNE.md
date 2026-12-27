@@ -1,6 +1,6 @@
 # Architecture commune des sources et de la publication
 
-Document créé le 24 décembre 2026 par une PR documentaire. Il consigne un audit en lecture seule, la décision du propriétaire du 24 décembre 2026 et une proposition de plan de construction. **Il ne décrit pas un système déjà développé.**
+Document créé le 24 décembre 2026 par une PR documentaire. Il consigne un audit en lecture seule, la décision du propriétaire du 24 décembre 2026 et une proposition de plan de construction. **Il distingue la conception cible des fonctions effectivement intégrées ; l'état implémenté est daté dans la section 10 et dans `PROJECT_STATUS.md`.**
 
 ## 0. Statut et portée de ce document
 
@@ -154,21 +154,22 @@ Aucune migration n'est proposée à exécuter par ce document.
 - **[Déclaré]** D’après les conditions UFCalendar précédemment examinées, celles-ci autorisent notamment l’affichage de faits sur son propre site ou application, ainsi que le stockage, la normalisation et la combinaison des données avec d’autres sources. Elles interdisent notamment une API publique donnant accès aux données UFCalendar, la distribution de jeux de données ou de dumps téléchargeables et un flux ou produit dont la valeur principale serait l’accès à ces données.
 - **[Non vérifié]** Aucune nouvelle vérification juridique n’a été effectuée. Revérifier les conditions applicables avant toute évolution importante de l’usage, notamment avant d’étendre un export ou une diffusion.
 
-## 10. Plan de construction progressif — état après conception du résolveur (27 décembre 2026)
+## 10. Plan de construction progressif — état après intégration du pilote UFCalendar (27 décembre 2026)
 
 Chaque étape est courte, vérifiable et réversible. Une validation documentaire ne vaut jamais autorisation technique.
 
 1. **Audit transversal en lecture seule — terminé.** Voir `PROJECT_STATUS.md`, section 43.
 2. **Contrat commun d'observation — intégré.** PR #148, section 17, statut `1.0-draft`, onze fixtures synthétiques et quinze tests hors ligne. Cela valide les structures testées, pas les fournisseurs réels.
-3. **Conception du résolveur multi-sources — conception validée.** Spécification fonctionnelle en section 18, validée par le propriétaire le 27 décembre 2026 et complétée par la présente mise à jour documentaire. Aucun résolveur n'est implémenté.
-4. **Implémentation hors ligne du résolveur — prochaine étape, autorisation distincte requise.** Commencer par un moteur Python isolé, des fixtures synthétiques, des simulations explicables et des tests ; aucune connexion Supabase, aucun appel fournisseur et aucune publication dans cette première phase.
-5. **Échantillons réels et intégration des connecteurs — étape ultérieure.** Exiger une autorisation distincte, un budget UFCalendar explicite et une validation des structures réelles ; conserver le mode rapport tant que les résultats ne sont pas validés.
-6. **Persistance et évolution Supabase — chantier séparé.** Définir les identifiants locaux, le registre d'observations, les correspondances externes, l'historique et le retour arrière. Toute migration nécessite une revue et une autorisation spécifiques.
-7. **Publication secondaire commune — chantier distinct.** Réutiliser les contrôles existants, tester en environnement temporaire et garder toute écriture/publication désactivée jusqu'à autorisation.
-8. **Extension des sources et organisations — progressive.** Qualifier couverture, fiabilité, discipline, coût nul et indépendance avant chaque activation.
-9. **Simplification des collectes officielles — sans régression.** Comparer les alternatives, tests de non-régression et retour arrière avant toute substitution.
+3. **Conception du résolveur multi-sources — validée.** Spécification fonctionnelle en section 18, validée par le propriétaire le 27 décembre 2026.
+4. **Implémentation hors ligne du résolveur — intégrée.** PR #151 et #154 : moteur Python isolé, simulation explicable, tests synthétiques et garde-fous d'identité. Le moteur n'effectue aucune entrée/sortie, connexion réseau, écriture de base ou publication.
+5. **Validation sur échantillons réels — intégrée.** PR #156 et #158 : fixtures UFCalendar réelles minimisées, jusqu'à 13 combats et 107 observations de champs, traitées hors ligne. PR #159 : émission directe des observations `entity_relation` par l'adaptateur UFCalendar.
+6. **Raccordement des relations au rapport pilote — en cours, PR #160.** Le rapport transmet les seules observations `entity_relation` au résolveur commun en mode `simulation_only`, expose les statuts de redirection/cycle/conflit et conserve les preuves brutes. Aucun champ métier ni connecteur supplémentaire n'est encore raccordé.
+7. **Persistance et évolution Supabase — chantier séparé.** Définir les identifiants locaux durables, le registre d'observations, les correspondances externes, l'historique et le retour arrière. Toute migration nécessite une revue et une autorisation spécifiques.
+8. **Publication secondaire commune — chantier distinct.** Réutiliser les contrôles existants, tester en environnement isolé et garder toute écriture/publication désactivée jusqu'à autorisation.
+9. **Extension des sources et organisations — progressive.** Qualifier couverture, fiabilité, discipline, coût nul et indépendance avant chaque activation.
+10. **Simplification des collectes officielles — sans régression.** Comparer les alternatives, tests de non-régression et retour arrière avant toute substitution.
 
-Le pilote UFCalendar reste en mode rapport seul. Aucun nouvel appel authentifié, aucune modification de code ou de base et aucune publication ne sont autorisés par cette spécification.
+Le pilote UFCalendar reste en mode rapport seul. La présente architecture n'autorise pas en elle-même un nouvel appel authentifié, une écriture Supabase, une migration, une fusion d'identité locale ou une publication ; chacune de ces opérations exige une autorisation distincte.
 
 ## 11. Stratégie de validation
 

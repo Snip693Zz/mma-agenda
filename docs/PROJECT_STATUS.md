@@ -1,3 +1,38 @@
+## 56. Raccordement du résolveur commun aux relations UFCalendar dans le rapport pilote — PR #160 en préparation (27 décembre 2026)
+
+### Référence GitHub et objectif
+
+- `main` après fusion de la PR #159 : `c275d2d5eb7c07af74f40700eedc1b4926e1eaf4`.
+- La PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159) a été fusionnée par squash le 27 décembre 2026 à 15:20:14 UTC. Le commit de fusion est `c275d2d5eb7c07af74f40700eedc1b4926e1eaf4`.
+- Le déploiement GitHub Pages post-fusion [52129227858](https://github.com/Snip693Zz/mma-agenda/actions/runs/52129227858) s'est terminé avec succès (build Jekyll et publication Pages).
+- Objectif de la PR #160 : faire exécuter au rapport UFCalendar le résolveur commun sur les seules observations `entity_relation`, puis exposer les résultats de manière lisible, sans persistance.
+
+### Implémentation préparée
+
+- Branche : `feat/ufcalendar-resolver-report-20261227`, créée depuis `c275d2d`.
+- Commit de code : `2812995149be23b099a655db3cfc90e0c53b592c`.
+- `sources/ufcalendar/report.py` appelle `resolve_observations([], entity_relation_observations)` pendant la construction du rapport. Le résolveur traite donc les relations réelles produites par l'adaptateur ; les observations de valeurs de champs ne sont volontairement pas encore raccordées à ce passage.
+- Le rapport global expose le résultat complet dans `ufcalendar.entity_relation_resolution` ; chaque relation rattachée à un groupe d'événement comporte également son résultat de résolution.
+- Les observations brutes restent conservées séparément, avec leur provenance, preuve, identifiants fournisseur et horodatage.
+- Les statuts du résolveur (redirection enregistrée, cycle ambigu, conflit ambigu) sont exposés. Aucune identité locale n'est fusionnée et aucune mutation automatique n'est exécutée.
+
+### Tests ajoutés ou étendus
+
+- Le test de flux du pilote vérifie le passage automatique de la relation jusqu'au rapport et son statut `redirect_recorded`.
+- Le test sur la projection réelle UFCalendar `314521 → 33100` vérifie maintenant le résultat intégré par le constructeur réel du rapport, pas seulement un appel isolé au résolveur.
+- Un nouveau test hors ligne vérifie l'exposition d'une redirection simple, d'un cycle et de cibles contradictoires.
+- Les tests CI de la PR sont à exécuter après son ouverture ; aucun résultat n'est présumé à ce stade.
+
+### Périmètre et garde-fous
+
+- Seuls `sources/ufcalendar/report.py` et les tests UFCalendar sont modifiés côté code ; aucun fichier `collector/**`, collecteur officiel, workflow ou configuration n'est touché.
+- Aucun nouvel appel UFCalendar : les tests réutilisent la fixture minimisée existante et des cas synthétiques.
+- Aucun accès ou changement Supabase, aucune migration, aucune publication, aucune écriture de données et aucune fusion locale.
+- Le rapport reste manuel et en lecture seule. La résolution des relations est un diagnostic explicable, pas un registre d'identité persistant.
+- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle règle durable n'est introduite par cette étape.
+
+---
+
 ## 55. Émission opérationnelle des relations d'identité UFCalendar dans le rapport pilote — PR #159 (27 décembre 2026)
 
 ### Source réelle disponible et limites de la preuve
@@ -15,12 +50,12 @@
 
 ### PR #159 et validations CI
 
-- PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159), ouverte et non fusionnée ; branche `test/ufcalendar-real-fighter-merge-redirect-20261227`, créée depuis le commit `666820761a0a6cfd9d496689db1bba1836dd0831`. Tête finale testée : `dc0624b8e82d78c190c1ea3f4e84f3bb0ddb56d1`.
+- PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159), fusionnée par squash le 27 décembre 2026 à 15:20:14 UTC au commit `c275d2d5eb7c07af74f40700eedc1b4926e1eaf4`. La tête finale testée avant fusion était `03010d9c0d381e018c2189e5cc00ccdbbeefec64`.
 - Périmètre initial étendu après autorisation du propriétaire : fixture réduite issue du rapport existant, émission `entity_relation` par l'adaptateur réel, propagation par le collecteur et le rapport, puis exécution du vrai résolveur hors ligne.
 - Vérifications réussies sur la tête finale `dc0624b8` : conservation de l'identifiant de changement `2422`, de l'événement `3541`, du combat `95694`, des identifiants source/cible `314521` et `33100`, de l'horodatage et de la preuve ; émission directe par l'adaptateur ; propagation dans le rapport ; résultat `redirect_recorded` ; aucune fusion ou mutation locale automatique.
 - Un test de garde supplémentaire vérifie le rejet des événements absents, organisations non admissibles, identifiants de changement invalides, redirections identiques, horodatages invalides et entrées malformées.
-- Le workflow [52128365670](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128365670), « Tests hors ligne du pilote UFCalendar », a réussi : **56 tests exécutés, aucun échec**.
-- Le workflow [52128365669](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128365669), « Vérifier l'agenda », a réussi : syntaxe, actionlint, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et **8 tests navigateur** réussis.
+- Le workflow final [52128513347](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128513347), « Tests hors ligne du pilote UFCalendar », a réussi : **56 tests exécutés, aucun échec**.
+- Le workflow final [52128513296](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128513296), « Vérifier l'agenda », a réussi : syntaxe, actionlint, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et **8 tests navigateur** réussis. Après fusion, le déploiement Pages [52129227858](https://github.com/Snip693Zz/mma-agenda/actions/runs/52129227858) a également réussi.
 - Les workflows déclenchés par la PR sont `ufcalendar-tests.yml` (tests du dossier `sources/ufcalendar/**`) et `verify.yml` (contrôles généraux sur PR). Aucun fichier `collector/**` ni workflow n'est modifié ; `discovery-dry-run.yml` n'a pas été déclenché par cette branche.
 
 ### Sécurité et limites
@@ -28,7 +63,7 @@
 - Aucun nouvel appel UFCalendar : réutilisation exclusive de l'artifact existant.
 - Aucun accès ou changement Supabase, aucune migration, aucune publication, aucun secret ou paramètre de production modifié.
 - Le code modifié est limité à l'adaptateur UFCalendar et au collecteur/rapport du pilote UFCalendar ; aucun autre collecteur officiel ni workflow n'est modifié.
-- Le pilote reste en rapport seul : aucune écriture Supabase, persistance métier, migration, publication ou fusion locale n'est réalisée. La production de l'observation est désormais réelle dans le rapport, mais son raccordement à une résolution persistante commune reste un chantier distinct.
+- Le pilote reste en rapport seul : aucune écriture Supabase, persistance métier, migration, publication ou fusion locale n'est réalisée. La production de l'observation est désormais réelle dans le rapport. Le raccordement au résolveur dans le rapport pilote est préparé séparément par la PR #160 ; la résolution persistante reste un chantier distinct.
 
 ---
 
