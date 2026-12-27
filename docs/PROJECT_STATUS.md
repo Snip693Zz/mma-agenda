@@ -1,3 +1,35 @@
+## 53. Vérifié — validation du résolveur sur un échantillon réel UFCalendar et fusion de la PR #156 (27 décembre 2026)
+
+### Référence GitHub et fusion
+- **Référence `main` après fusion de la PR #156 :** `12631de4d3fd1c7d005272d6c0eb24688862fb10`.
+- La PR [#156](https://github.com/Snip693Zz/mma-agenda/pull/156), « test: exécuter le résolveur sur un échantillon UFCalendar réel », a été fusionnée par squash le 27 décembre 2026 à 13:56:49 UTC.
+- **Commit de fusion :** `12631de4d3fd1c7d005272d6c0eb24688862fb10`. GitHub confirme que la PR est fermée et fusionnée et que `main` pointe sur ce commit.
+- La PR ajoute deux fichiers de test : `sources/ufcalendar/tests/fixtures/ufcalendar_real_resolver_sample.json` et `sources/ufcalendar/tests/test_real_resolver_fixture.py`. Aucun fichier de production n'a été modifié.
+
+### Ce que valide le test réel
+- La fixture est dérivée du rapport UFCalendar réel `rapport-ufcalendar` du workflow [51900263247](https://github.com/Snip693Zz/mma-agenda/actions/runs/51900263247), relatif à l'événement UFC `3554` (Rodriguez vs Garcia).
+- Le test importe et exécute directement `collector/multisource_resolver.py` avec une observation réelle réduite (un événement et un combat), une configuration explicite d'éligibilité des sources et un registre de confiance. Il ne contourne pas le moteur par une résolution synthétique simplifiée.
+- Le test vérifie notamment la simulation sans effet de bord, la résolution des champs représentés, la qualification secondaire/non officielle, la discipline MMA, l'exploitabilité du titre et de la date, ainsi que l'absence de rapprochement automatique avec une identité locale non établie.
+- Le rapport réel antérieur portait sur une carte de 13 combats. **Le test du résolveur intégré dans #156 n'exécute toutefois qu'un échantillon réduit d'un combat** ; il ne valide pas les 13 combats individuellement dans le moteur.
+
+### Vérifications CI avant fusion
+- Le workflow [52116601928](https://github.com/Snip693Zz/mma-agenda/actions/runs/52116601928), « Tests hors ligne du pilote UFCalendar », s'est terminé avec succès : **53 tests exécutés, aucun échec**, dont le nouveau test sur l'échantillon réel.
+- Le workflow [52116601829](https://github.com/Snip693Zz/mma-agenda/actions/runs/52116601829), « Vérifier l'agenda », s'est terminé avec succès. Les contrôles de syntaxe, actionlint, migrations Supabase, contrat commun des observations et tests navigateur ont réussi ; l'étape de téléversement d'artifact a été ignorée et n'était pas bloquante.
+- Ces deux workflows ont validé la tête de PR avant sa fusion. Aucun contrôle post-fusion distinct n'est affirmé ici.
+
+### Périmètre et limites
+- La PR #156 est strictement un ajout de fixture et de test hors ligne. Aucun appel UFCalendar supplémentaire, aucune lecture ou écriture Supabase, aucune migration, aucune publication et aucun changement de workflow ou de configuration n'ont été effectués.
+- Le résolveur reste **expérimental et non raccordé** aux collecteurs de production, à un registre persistant, à Supabase ou à la publication.
+- Cette validation prouve que le moteur peut traiter cet échantillon réel réduit dans le cadre du test ; elle ne prouve ni la compatibilité avec toutes les organisations/champs UFCalendar, ni une résolution complète de cartes, ni le fonctionnement opérationnel de bout en bout.
+
+### Point de reprise
+1. **Étape 5 — correction et renforcement hors ligne : terminée par la PR #154.**
+2. **Première validation du moteur sur un échantillon fournisseur réel : terminée par la PR #156**, sur un événement et un combat réduits, sans réseau ni effet de bord pendant la CI.
+3. **Prochaine étape proposée :** étendre prudemment la validation hors ligne à d'autres cas réels représentatifs (plusieurs combats, changements, identités et disciplines), à partir d'échantillons autorisés et minimisés. Respecter le quota UFCalendar ; ne pas multiplier les appels fournisseur sans nécessité.
+4. Le raccordement des collecteurs, la persistance, toute migration, écriture Supabase ou publication restent des chantiers distincts nécessitant conception, tests et autorisation explicite.
+
+---
+
 ## 52. Vérifié — sécurisation hors ligne du résolveur et fusion de la PR #154 (27 décembre 2026)
 
 ### Référence GitHub et fusion
