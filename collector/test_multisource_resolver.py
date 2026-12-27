@@ -558,7 +558,8 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertTrue(report["fields"][0]["entity_key"].startswith("source-local:"))
         self.assertEqual(report["fields"][0]["local_entity_id"], None)
         self.assertEqual(report["identity_candidates"][0]["status"], "AMBIGUOUS")
-        self.assertEqual(report["summary"]["candidate_identity_count"], 1)
+        self.assertEqual(report["summary"]["candidate_identity_count"], 0)
+        self.assertEqual(report["summary"]["ambiguous_identity_count"], 1)
 
     def test_conflicting_verified_identity_registry_entries_become_ambiguous(self):
         observation = make_observation("secondary")
