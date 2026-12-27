@@ -788,6 +788,40 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(selected["evidence"]["url"],
                          "https://example.invalid/secondary")
 
+    def test_synthetic_identity_proof_is_rejected_outside_explicit_test_mode(self):
+        registry = verified_registry("local-event", [("alpha", "event-1")])
+        observation = make_observation("alpha", local_id="local-event")
+        report = _resolve_observations([], [observation], identity_registry=registry)
+        self.assertIsNone(report["fields"][0]["local_entity_id"])
+        self.assertTrue(report["fields"][0]["entity_key"].startswith("external:"))
+
+    def test_event_discipline_is_applied_and_explicit_non_mma_is_not_visible(self):
+        observations = [
+            make_observation("secondary", field="event.title", value="Kickboxing Night"),
+            make_observation("secondary", field="event.date", value="2027-05-01"),
+            make_observation("secondary", field="event.sport", value="KICKBOXING"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertEqual(get_field(report, "event.sport")["discipline_qualification"]["discipline"],
+                         "NON_MMA")
+        self.assertFalse(report["event_visibility"][0]["visible"])
+        self.assertEqual(report["event_visibility"][0]["reason"], "EXPLICIT_NON_MMA")
+
+    def test_source_local_observations_without_external_ids_are_retained_separately(self):
+        observations = [
+            make_observation("secondary", external_id=None, local_id="local-a",
+                             field="event.title", value="Local record A"),
+            make_observation("secondary", external_id=None, local_id="local-a",
+                             field="event.date", value="2027-05-01"),
+            make_observation("other", external_id=None, local_id="local-a",
+                             field="event.title", value="Other source record"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertEqual(len(report["fields"]), 3)
+        source_keys = {item["entity_key"] for item in report["fields"]}
+        self.assertEqual(len(source_keys), 2)
+        self.assertTrue(all(item["entity_key"].startswith("source-local:") for item in report["fields"]))
+
     def test_output_is_deterministic_and_input_is_not_mutated(self):
         observations = [make_observation("secondary")]
         original = copy.deepcopy(observations)
@@ -835,7 +869,9 @@ class MultiSourceResolverTests(unittest.TestCase):
     def test_existing_contract_fixture_11_keeps_ambiguous_records_out_of_resolution(self):
         fixture = json.loads((FIXTURES / "11_missing_external_id_ambiguous_local_match.json").read_text())
         report = resolve_observations(fixture["collections"], fixture["observations"])
-        self.assertEqual(report["fields"], [])
+        self.assertEqual(len(report["fields"]), 2)
+        self.assertNotEqual(report["fields"][0]["entity_key"], report["fields"][1]["entity_key"])
+        self.assertEqual(report["event_visibility"], [])
         self.assertEqual(len(report["identity_candidates"]), 2)
         self.assertTrue(all(item["status"] == "AMBIGUOUS" for item in report["identity_candidates"]))
 
