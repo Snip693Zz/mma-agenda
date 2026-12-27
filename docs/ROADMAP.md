@@ -6,7 +6,7 @@ Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT
 
 ## État vérifié au 27 décembre 2026
 
-- Référence `main` au début de cette mission : `499e43faf4a7c20ad6c634d0051725db3c4ac715`, après fusion de la PR #149. La PR #148 avait intégré le contrat commun d'observation.
+- Référence `main` au début de cette mission : `499e43faf4a7c20ad6c634d0051725db3c4ac715`, après fusion des PR #151 et #152. La PR #148 avait intégré le contrat commun d'observation.
 - La PR [#148](https://github.com/Snip693Zz/mma-agenda/pull/148) a intégré par squash le contrat commun d'observation v1.0-draft, onze fixtures synthétiques, quinze tests hors ligne et leur exécution dans la CI.
 - Le workflow de validation de PR [#621](https://github.com/Snip693Zz/mma-agenda/actions/runs/52027670858) a réussi sur la tête de PR `f25635f2a7c9976e01832629048205526f1ce1a7` avant la fusion : 15 tests du contrat, 30 tests de contrôle des migrations, vérifications de syntaxe et tests navigateur. Ce n'est pas un contrôle post-fusion.
 - Le contrat est intégré, mais aucun registre commun persistant, connecteur générique ou pipeline de publication secondaire n'est encore démontré.
@@ -38,7 +38,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 ### 1. Audit de raccordement commun — TERMINÉ (lecture seule)
 
 - Le diagnostic a confirmé des chemins spécialisés UFC/PFL, une découverte d'événements ARES/Hexagone sans collecte complète de cartes et combats démontrée, et un pilote UFCalendar rapport seul.
-- Aucun registre commun d'observations, résolveur générique champ par champ ou pipeline générique de publication secondaire n'est opérationnel.
+- Aucun registre commun d'observations persistant, résolveur multi-sources opérationnel ou pipeline générique de publication secondaire n'est opérationnel ; la PR #151 n'a livré qu'une brique expérimentale hors ligne.
 - Les fonctions de réconciliation génériques présentes dans le dépôt ne sont pas démontrées comme raccordées à un workflow de production.
 - L'audit des workflows a relevé le couplage du rafraîchissement quotidien au résultat PFL, des tests non bloquants et un risque de saut du workflow de secours après un échec quotidien.
 - Les contrôles Supabase et de l'interface sont détaillés dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43. Aucun changement de code, de workflow ou de base n'a été effectué.
@@ -74,7 +74,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Ne pas modifier les collecteurs officiels ni réutiliser l'heuristique de rapprochement PFL comme preuve d'identité.
 - Toute étape ultérieure utilisant des échantillons réels, Supabase ou des écritures fera l'objet d'une autorisation séparée.
 
-### 6. Valider des échantillons réels et raccorder progressivement les connecteurs — après l'étape 4
+### 6. Valider des échantillons réels et raccorder progressivement les connecteurs — après l'étape 5
 
 - Vérifier les structures réelles des fournisseurs sur un périmètre réduit, après autorisation explicite et annonce du coût/quota ; pour UFCalendar, respecter le budget mensuel gratuit et le rythme convenu.
 - Comparer les observations réelles aux résultats des fixtures et simulations hors ligne ; conserver le pilote UFCalendar en mode rapport seul.
