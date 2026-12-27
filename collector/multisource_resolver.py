@@ -850,7 +850,27 @@ def resolve_observations(
                 "reason": identity_reason,
             })
         if entity_key is None:
-            continue
+            # Resolve source-local records without treating local labels as
+            # cross-source identity proof. These keys can never merge sources.
+            entity_type = item.get("entity_type")
+            source_id = item.get("source_id")
+            local_id = item.get("local_entity_id")
+            record_id = item.get("source_record_id")
+            if not entity_type or not source_id:
+                continue
+            if local_id:
+                entity_key = "source-local:" + _json_key(
+                    [entity_type, source_id, str(local_id)]
+                )
+            elif record_id:
+                entity_key = "source-record:" + _json_key(
+                    [entity_type, source_id, str(record_id)]
+                )
+            else:
+                entity_key = "observation:" + str(
+                    item.get("observation_id") or _json_key(item)
+                )
+            identity_reason = identity_reason or "SOURCE_LOCAL_IDENTITY_ONLY"
         field_path = item.get("field_path")
         entity_type = item.get("entity_type")
         if not field_path or not entity_type:
