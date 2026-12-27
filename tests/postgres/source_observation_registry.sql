@@ -13,7 +13,7 @@ BEGIN
     CREATE ROLE service_role NOLOGIN BYPASSRLS;
   END IF;
 END
-$;
+$$;
 
 -- Les rôles sont globaux au cluster : un test PostgreSQL précédent peut les avoir créés.
 ALTER ROLE service_role BYPASSRLS;
@@ -314,6 +314,17 @@ BEGIN
   IF p_filter IS NULL OR pg_catalog.jsonb_typeof(p_filter) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'filter must be a JSON object';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.jsonb_object_keys(p_filter) AS keys(key)
+    WHERE key NOT IN ('collection_id', 'source_id', 'entity_type', 'external_id', 'field_path', 'limit', 'offset')
+  ) THEN
+    RAISE EXCEPTION 'filter contains unsupported keys';
+  END IF;
+  IF (p_filter ? 'collection_id' AND NULLIF(pg_catalog.btrim(p_filter ->> 'collection_id'), '') IS NULL)
+     OR (p_filter ? 'source_id' AND NULLIF(pg_catalog.btrim(p_filter ->> 'source_id'), '') IS NULL)
+     OR (p_filter ? 'entity_type' AND NULLIF(pg_catalog.btrim(p_filter ->> 'entity_type'), '') IS NULL) THEN
+    RAISE EXCEPTION 'selector filters must have non-empty values';
+  END IF;
   IF NOT (p_filter ? 'collection_id')
      AND NOT (p_filter ? 'source_id')
      AND NOT (p_filter ? 'entity_type') THEN
@@ -463,6 +474,28 @@ BEGIN
   );
   IF pg_catalog.jsonb_array_length(v_rows) <> 1 THEN
     RAISE EXCEPTION 'read RPC filters returned an unexpected row count';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.read_source_observations_v1('{}'::jsonb);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'read RPC accepted a request without a selector';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.read_source_observations_v1(
+      pg_catalog.jsonb_build_object('source_id', 'ufcalendar', 'unexpected', 'ignored')
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'read RPC silently ignored an unsupported filter';
   END IF;
 
   v_bad_batch := pg_catalog.jsonb_set(
