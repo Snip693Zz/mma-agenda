@@ -14,7 +14,7 @@
 - `sources/ufcalendar/run.py` réutilise le même horodatage UTC pour la génération du rapport et `observed_at` des observations.
 - Les relations d'identité conservent leur résolution distincte dans `entity_relation_resolution`. Aucune correspondance locale n'est ajoutée.
 
-### Tests et validations attendues
+### Tests et validations
 
 - Un test hors ligne construit le rapport depuis la fixture existante issue de l'artifact UFCalendar réel du 26 décembre : 1 événement, 13 combats et 107 champs. Il vérifie leur passage dans le constructeur du rapport et le résolveur.
 - Le test de flux du pilote vérifie également que le rapport produit bien des observations de champs et une résolution sans effet de bord.
@@ -24,7 +24,7 @@
 
 ### Point de reprise
 
-- Les contrôles CI finaux sont réussis. La PR [#161](https://github.com/Snip693Zz/mma-agenda/pull/161) est ouverte, `mergeable=true`, `mergeable_state=clean`, mais non fusionnée.
+- Les contrôles CI finaux sont réussis. La PR [#161](https://github.com/Snip693Zz/mma-agenda/pull/161) est ouverte et non fusionnée.
 - Ne pas fusionner la PR sans autorisation explicite distincte.
 - L'étape suivante éventuelle restera une mission séparée : validation sur d'autres échantillons déjà disponibles, puis seulement conception de la persistance, sans présumer que Supabase de test est actif.
 
