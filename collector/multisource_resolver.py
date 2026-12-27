@@ -493,13 +493,33 @@ def _field_report(
         item.get("observation_id") for item in selected_group
         if item.get("observation_id")
     })
+    selected_observations = [
+        {
+            "observation_id": item.get("observation_id"),
+            "source_record_id": item.get("source_record_id"),
+            "collection_id": item.get("collection_id"),
+            "source_id": item.get("source_id"),
+            "source_kind": item.get("source_kind"),
+            "raw_value": (item.get("value") or {}).get("raw"),
+            "normalized_value": (item.get("value") or {}).get("normalized"),
+            "observed_at": item.get("observed_at"),
+            "source_updated_at": item.get("source_updated_at"),
+            "evidence": item.get("evidence"),
+        }
+        for item in selected_group
+    ]
     alternatives = [
         {
             "observation_id": item.get("observation_id"),
+            "source_record_id": item.get("source_record_id"),
+            "collection_id": item.get("collection_id"),
             "source_id": item.get("source_id"),
             "source_kind": item.get("source_kind"),
+            "raw_value": (item.get("value") or {}).get("raw"),
             "normalized_value": (item.get("value") or {}).get("normalized"),
+            "observed_at": item.get("observed_at"),
             "source_updated_at": item.get("source_updated_at"),
+            "evidence": item.get("evidence"),
         }
         for item in observations
         if chosen is None or item not in selected_group
@@ -518,6 +538,7 @@ def _field_report(
         "selected_source_ids": selected_sources,
         "confirmation_source_ids": confirmation_source_ids,
         "selected_observation_ids": selected_ids,
+        "selected_observations": selected_observations,
         "reasons": sorted(set(reasons)),
         "official_coverage": coverage_state,
         "alternatives": alternatives,
