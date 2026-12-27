@@ -1,12 +1,12 @@
 # Feuille de route
 
-État documentaire au 27 décembre 2026. `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
+État documentaire au 27 décembre 2026, après fusion de la PR #154. `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
 
 Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), l'architecture cible dans [ARCHITECTURE_COMMUNE.md](ARCHITECTURE_COMMUNE.md), les méthodes détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
 
 ## État vérifié au 27 décembre 2026
 
-- Référence `main` au début de cette mission : `499e43faf4a7c20ad6c634d0051725db3c4ac715`, après fusion des PR #151 et #152. La PR #148 avait intégré le contrat commun d'observation.
+- Référence `main` après fusion de la PR #154 : `2e0e1bce3da629f001e2c0a11121ef5a575c265a`. Les PR #151 et #154 ont livré puis renforcé le moteur expérimental hors ligne ; la PR #152 a stabilisé l'orchestration quotidienne face aux erreurs PFL.
 - La PR [#148](https://github.com/Snip693Zz/mma-agenda/pull/148) a intégré par squash le contrat commun d'observation v1.0-draft, onze fixtures synthétiques, quinze tests hors ligne et leur exécution dans la CI.
 - Le workflow de validation de PR [#621](https://github.com/Snip693Zz/mma-agenda/actions/runs/52027670858) a réussi sur la tête de PR `f25635f2a7c9976e01832629048205526f1ce1a7` avant la fusion : 15 tests du contrat, 30 tests de contrôle des migrations, vérifications de syntaxe et tests navigateur. Ce n'est pas un contrôle post-fusion.
 - Le contrat est intégré, mais aucun registre commun persistant, connecteur générique ou pipeline de publication secondaire n'est encore démontré.
@@ -54,32 +54,30 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 - La spécification fonctionnelle validée par le propriétaire est consignée dans `ARCHITECTURE_COMMUNE.md`, section 18.
 - Elle couvre les cinq types d'entités, les correspondances d'identité, la résolution champ par champ, les lignées de sources, les contradictions, les collectes officielles incomplètes, l'historique, les disciplines, les simulations explicables, les codes de raison, les tests et les critères d'arrêt.
-- La conception a été confrontée en lecture seule au code, au schéma Supabase et au contrat commun. Les limites techniques réelles sont consignées dans `PROJECT_STATUS.md`, section 51.
+- La conception a été confrontée en lecture seule au code, au schéma Supabase et au contrat commun. Les limites techniques initiales et leur correction hors ligne sont consignées dans `PROJECT_STATUS.md`, sections 50 à 52.
 - **La validation de conception n'est pas une validation d'implémentation.** Aucun résolveur opérationnel, registre d'identité, persistance générique ou publication secondaire n'est démontré.
 
-### 4. Auditer la première implémentation du résolveur — PROCHAINE ÉTAPE (lecture seule)
+### 4. Auditer la première implémentation du résolveur — TERMINÉ (lecture seule)
 
-- La PR #151 a déjà livré `collector/multisource_resolver.py` et ses tests hors ligne. Il s'agit d'une première brique expérimentale, pas d'un moteur opérationnel.
-- Relire le code, les tests et les fixtures par rapport au contrat commun et à la conception validée dans `ARCHITECTURE_COMMUNE.md`, sections 17 et 18.
-- Vérifier explicitement les limites reconnues dans la PR #151 : périmètre des organisations, registre de confiance, éligibilité des champs, discipline en conflit, identifiants scopés, entrées malformées, déterminisme, redirections et explications des décisions.
-- Distinguer les défauts confirmés par le code des risques seulement théoriques ; établir des cas de test et un ordre de correction.
-- Aucun changement de code, appel fournisseur, accès Supabase ou publication pendant cet audit.
+- L'audit de `collector/multisource_resolver.py`, de ses tests et des fixtures a été réalisé par rapport au contrat commun et à la conception validée dans `ARCHITECTURE_COMMUNE.md`, sections 17 et 18.
+- Les limites confirmées et les corrections prioritaires ont été consignées avant toute modification.
+- Le résolveur de la PR #151 était une brique expérimentale hors ligne, pas un moteur opérationnel. Voir `PROJECT_STATUS.md`, sections 50 à 52.
 
-### 5. Corriger et renforcer le résolveur hors ligne — après l'audit et autorisation distincte
+### 5. Corriger et renforcer le résolveur hors ligne — TERMINÉ (PR #154 fusionnée)
 
-- Corriger uniquement les limites confirmées et prioritaires, dans le moteur isolé et ses tests.
-- Conserver les preuves synthétiques explicitement réservées aux tests ; exiger une configuration de confiance indépendante des observations.
-- Ajouter des tests de permutation/déterminisme, de données malformées, de couverture par organisation, de discipline contradictoire et de redirections.
-- Produire des simulations explicables et vérifier les cas ambigus, les contradictions et les collectes incomplètes.
-- Ne pas modifier les collecteurs officiels ni réutiliser l'heuristique de rapprochement PFL comme preuve d'identité.
-- Toute étape ultérieure utilisant des échantillons réels, Supabase ou des écritures fera l'objet d'une autorisation séparée.
+- La PR [#154](https://github.com/Snip693Zz/mma-agenda/pull/154) a renforcé la portée organisation × champ, le registre de confiance, les preuves d'absence officielle, la qualification de discipline, les redirections d'identité, la validation des entrées et le déterminisme.
+- Le fichier dédié contient 72 fonctions de test ; les quatre contrôles CI de la tête finale de PR ont réussi.
+- Les modifications restent confinées au moteur expérimental et à ses tests. Aucun collecteur de production, workflow, schéma, migration, donnée Supabase ou publication n'a été modifié.
+- Le workflow `discovery-dry-run.yml` a été déclenché automatiquement par les commits de la branche et a effectué des requêtes HTTP GET de lecture. Les 22 exécutions sont terminées (12 succès, 10 échecs, aucune active) ; aucune écriture Supabase n'a été constatée. Voir `PROJECT_STATUS.md`, section 52.
+- **Le résolveur reste hors ligne et expérimental.** Ne pas le raccorder aux collecteurs ou à Supabase sur la seule base de cette fusion.
 
-### 6. Valider des échantillons réels et raccorder progressivement les connecteurs — après l'étape 5
+### 6. Valider des échantillons réels et préparer le raccordement progressif — PROCHAINE ÉTAPE
 
+- Définir un échantillon minimal et représentatif, les champs concernés, les critères de réussite et les limites d'arrêt avant tout appel fournisseur.
 - Vérifier les structures réelles des fournisseurs sur un périmètre réduit, après autorisation explicite et annonce du coût/quota ; pour UFCalendar, respecter le budget mensuel gratuit et le rythme convenu.
 - Comparer les observations réelles aux résultats des fixtures et simulations hors ligne ; conserver le pilote UFCalendar en mode rapport seul.
 - Ne pas inférer de correspondance d'identité à partir d'un nom, d'une position, d'une paire de combattants ou d'un texte de section.
-- Ne pas activer de collecte élargie, d'écriture ou de publication pendant cette étape.
+- Cette étape ne vaut pas autorisation de connecter le résolveur aux collecteurs, d'activer une collecte élargie, de persister des observations, d'écrire dans Supabase ou de publier.
 
 ### 7. Concevoir puis mettre en place la persistance — chantier Supabase distinct
 
