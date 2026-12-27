@@ -127,24 +127,25 @@ class RealUFCalendarResolverFixtureTests(unittest.TestCase):
         self.assertTrue(all(item["reliability"] == NON_OFFICIAL for item in report["fields"]))
         self.assertTrue(all(item["selected_source_ids"] == [SOURCE_ID] for item in report["fields"]))
 
-        fields = {
-            (item["entity_type"], item["external_id"], item["field_path"]): item
-            for item in report["fields"]
-        }
+        fields = {}
+        fights_by_id = defaultdict(dict)
+        for result in report["fields"]:
+            selected = result["selected_observations"]
+            self.assertEqual(len(selected), 1)
+            source_record_id = selected[0]["source_record_id"]
+            fields[(result["entity_type"], source_record_id, result["field_path"])] = result
+            if result["entity_type"] == "fight":
+                fights_by_id[source_record_id.removeprefix("fight:")][result["field_path"]] = result
+
         self.assertEqual(
-            fields[("event", "3554", "event.title")]["value"],
+            fields[("event", "event:3554", "event.title")]["value"],
             "UFC Fight Night: Rodriguez vs Garcia",
         )
-        self.assertEqual(fields[("event", "3554", "event.date")]["value"], "2027-01-16")
+        self.assertEqual(fields[("event", "event:3554", "event.date")]["value"], "2027-01-16")
         self.assertEqual(
-            fields[("event", "3554", "event.sport")]["discipline_qualification"]["discipline"],
+            fields[("event", "event:3554", "event.sport")]["discipline_qualification"]["discipline"],
             "MMA",
         )
-
-        fights_by_id = defaultdict(dict)
-        for (entity_type, external_id, field_path), result in fields.items():
-            if entity_type == "fight":
-                fights_by_id[external_id][field_path] = result
 
         expected_ids = set(metadata["fight_provider_ids"])
         self.assertEqual(set(fights_by_id), expected_ids)
