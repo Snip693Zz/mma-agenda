@@ -795,7 +795,9 @@ Des vues privées de lecture exposent le dernier état par entité/champ et les 
 - Les RPC utilisent `SECURITY INVOKER`, `search_path = ''`, des références qualifiées et des droits d'exécution réservés à `service_role`. Les rôles `anon` et `authenticated` ne reçoivent aucun accès au schéma privé ni aux RPC.
 - L'idempotence est vérifiée par comparaison du contenu de la collecte et de toutes ses observations ; un identifiant réutilisé avec un contenu différent est rejeté. Aucun contenu HTTP brut, secret ou jeton n'est ajouté.
 - **Limite :** une réussite sur PostgreSQL standard valide le candidat SQL et les droits PostgreSQL simulés ; elle ne prouve pas à elle seule le comportement de la Data API Supabase ni la compatibilité avec une migration hébergée.
-- La CI finale de la PR doit réussir avant que la Phase 1 soit considérée comme validée. La revue et la fusion restent séparées.
+- **[Fait vérifié]** La CI de la PR #164 a réussi sur sa tête finale `870f9ddb93b7feae79d535f442db15475163fd6c` : [tests du collecteur 52159798393](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798393) et [vérification générale 52159798410](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798410). Le nouveau test du registre PostgreSQL a réussi, de même que les tests PostgreSQL PFL existants, la suite Python et les tests navigateur.
+- Deux exécutions intermédiaires ont échoué sur des défauts du test (simulation du rôle `service_role` sans `BYPASSRLS`, puis assertion de privilège inversée) ; les deux causes ont été corrigées et le run final est entièrement réussi.
+- La PR #164 reste ouverte, non fusionnée et fusionnable. La réussite CI valide le candidat sur PostgreSQL 17 éphémère, pas le comportement de la Data API Supabase. La revue et la fusion restent séparées.
 
 **Étape C — migration hébergée éventuelle : non commencée.**
 

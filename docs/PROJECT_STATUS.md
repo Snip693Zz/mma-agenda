@@ -13,7 +13,10 @@
 - La RPC d'écriture insère une collecte et ses observations dans une même transaction ; les répétitions identiques sont idempotentes et une réutilisation d'identifiant avec un contenu différent doit être rejetée.
 - La RPC de lecture impose un filtre et une pagination bornée. Les RPC sont prévues en `SECURITY INVOKER`, avec `search_path` vide et exécution réservée à `service_role`.
 - Le workflow `.github/workflows/collector-tests.yml` est étendu pour exécuter ce script dans une base PostgreSQL 17 jetable distincte de la base utilisée par les tests existants.
-- La CI est encore à exécuter sur la tête finale de la branche. Les objets SQL ne sont donc pas encore déclarés validés.
+- **[Fait vérifié]** Tête finale : `870f9ddb93b7feae79d535f442db15475163fd6c`. La PR [#164](https://github.com/Snip693Zz/mma-agenda/pull/164) est ouverte, non fusionnée et fusionnable.
+- **[Fait vérifié]** Le workflow collecteur [52159798393](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798393) et la vérification générale [52159798410](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798410) sont terminés avec succès. Le nouveau test PostgreSQL du registre, les tests PostgreSQL PFL existants, la suite Python et les tests navigateur ont réussi.
+- Deux runs intermédiaires ont échoué sur la configuration RLS du rôle de test puis sur une assertion de privilège inversée ; les corrections sont intégrées à la tête finale et la CI finale réussit.
+- Les objets SQL sont validés sur PostgreSQL 17 éphémère pour ce périmètre. Ils ne sont pas encore fusionnés et ne sont pas appliqués à Supabase hébergé.
 
 ### Vérifications attendues et limites
 
@@ -26,10 +29,9 @@
 
 ### Point de reprise
 
-1. Finaliser la revue statique du SQL et du workflow.
-2. Exécuter les contrôles CI sur la tête exacte de la branche et corriger toute anomalie détectée.
-3. Présenter les résultats et le diff au propriétaire.
-4. Ne pas fusionner la PR sans autorisation explicite ; ne pas créer ni appliquer de migration Supabase dans cette phase.
+1. Effectuer la revue finale du diff et des résultats CI de la PR #164.
+2. Présenter le résultat au propriétaire et attendre sa décision de fusion.
+3. Ne pas fusionner la PR sans autorisation explicite ; ne pas créer ni appliquer de migration Supabase dans cette phase.
 
 ---
 
