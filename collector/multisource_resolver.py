@@ -438,10 +438,19 @@ def _source_eligibility(
     observation: dict[str, Any],
     field_path: str,
     eligible_sources: dict[str, list[str] | set[str]] | None,
+    source_registry: dict[str, str] | None,
 ) -> bool:
+    # No implicit trust: both source classification and field eligibility
+    # must be supplied by the caller's trusted configuration.
     if not eligible_sources or field_path not in eligible_sources:
-        return True
-    return observation.get("source_id") in set(eligible_sources[field_path])
+        return False
+    source_id = observation.get("source_id")
+    registered_kind = (source_registry or {}).get(source_id)
+    return (
+        source_id in set(eligible_sources[field_path])
+        and registered_kind in {"official", "secondary"}
+        and observation.get("source_kind") == registered_kind
+    )
 
 
 def _field_report(
@@ -453,11 +462,12 @@ def _field_report(
     collections: list[dict[str, Any]],
     relationships: list[dict[str, Any]],
     eligible_sources: dict[str, list[str] | set[str]] | None,
+    source_registry: dict[str, str] | None,
     *, allow_synthetic: bool = False,
 ) -> dict[str, Any]:
     eligible = [
         item for item in observations
-        if _source_eligibility(item, field_path, eligible_sources)
+        if _source_eligibility(item, field_path, eligible_sources, source_registry)
     ]
     reasons: list[str] = []
     if len(eligible) != len(observations):
@@ -853,6 +863,7 @@ def resolve_observations(
     source_relationships: Iterable[dict[str, Any]] = (),
     identity_registry: Iterable[dict[str, Any]] = (),
     eligible_sources: dict[str, list[str] | set[str]] | None = None,
+    source_registry: dict[str, str] | None = None,
     allow_synthetic_evidence: bool = False,
 ) -> dict[str, Any]:
     """Return a deterministic, explainable resolution report without side effects.
@@ -868,9 +879,11 @@ def resolve_observations(
     claims are ignored. Same-origin relations also require an upstream source
     ID before being described as a known shared lineage.
 
-    eligible_sources optionally maps each canonical field path to the source
-    IDs admissible for that field. No local identity is trusted from an
-    observation alone: a verified identity-registry entry is required.
+    eligible_sources maps each canonical field path to its admissible source
+    IDs. source_registry maps each source ID to its trusted kind ("official"
+    or "secondary"). Without both configurations, observations are ineligible.
+    No local identity is trusted from an observation alone: a verified
+    identity-registry entry is required.
     """
     collection_list = list(collections or ())
     observation_list = list(observations or ())
@@ -938,7 +951,7 @@ def resolve_observations(
         local_id = entity_meta[entity_key][1]
         field_result = _field_report(
             entity_key, entity_type, local_id, field_path, items,
-            collection_list, relationship_list, eligible_sources,
+            collection_list, relationship_list, eligible_sources, source_registry,
             allow_synthetic=allow_synthetic_evidence,
         )
         if field_path.endswith(".sport") or field_path.endswith(".discipline"):
