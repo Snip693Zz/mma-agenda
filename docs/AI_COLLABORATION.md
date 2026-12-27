@@ -1,6 +1,6 @@
 # Collaboration IA — MMA Agenda
 
-Dernière vérification documentaire : 20 décembre 2026. Capacités Perplexity : dernier relevé indépendant du 11 décembre 2026.
+Dernière actualisation : 27 décembre 2026. Les relevés historiques de capacités ci-dessous restent datés ; les outils réellement disponibles doivent être revérifiés dans chaque session.
 
 Ce document définit l’organisation durable du travail entre le propriétaire, ChatGPT, Perplexity, GitHub Actions et Supabase. Il complète [AI_CONTEXT.md](AI_CONTEXT.md), qui contient les règles générales du projet, et [PROJECT_STATUS.md](PROJECT_STATUS.md), qui décrit son état courant. En cas de conflit, les règles de `AI_CONTEXT.md` restent prioritaires.
 
@@ -13,12 +13,12 @@ Aucune IA ne doit supposer que l’autre a vérifié un élément. Les résultat
 ## 2. Répartition des rôles
 
 - **Propriétaire** : définit les objectifs, valide les changements, autorise les écritures, décide des fusions et des déploiements, et conserve la maîtrise des accès et des paramètres sensibles. Les explications et les manipulations doivent rester réalisables depuis un smartphone Android.
-- **Perplexity** : opérateur technique principal pour les opérations GitHub et Supabase autorisées. Il lit et analyse le dépôt, prépare et effectue les modifications expressément autorisées, ouvre les PR et produit les rapports nécessaires au contrôle indépendant.
-- **ChatGPT** : conseiller technique indépendant. Il analyse l’architecture et la stratégie, prépare les missions, contrôle de façon croisée les résultats, détecte les incohérences et les risques, et prépare les propositions de mise à jour documentaire.
+- **ChatGPT** : copilote technique principal dans les limites des connecteurs disponibles. Il consulte directement les documents, le code, les PR, les commits, les contrôles CI et Supabase lorsque les outils le permettent ; il mène les audits en lecture seule, prépare et réalise les changements explicitement autorisés, puis contrôle les résultats. Il signale toute limite d'accès au lieu de supposer qu'une opération a réussi.
+- **Perplexity** : appui ponctuel et deuxième regard. Il peut être sollicité pour une analyse ciblée, une lecture complémentaire ou une expertise lorsque ChatGPT identifie une limite concrète de ses outils ou un besoin de corroboration. Ses conclusions restent des déclarations jusqu'à vérification indépendante lorsque celle-ci est possible.
 - **GitHub Actions** : environnement d’exécution des contrôles automatisés du dépôt.
 - **Supabase** : référence de l’état réel de la base.
 
-Aucune IA ne doit supposer que l’autre a vérifié un élément. Un compte rendu d’une IA n’est jamais, à lui seul, une preuve indépendante de ce qu’elle affirme.
+Aucune IA ne doit supposer que l’autre a vérifié un élément. Un compte rendu de Perplexity est une source d'analyse, pas une preuve indépendante ; ChatGPT vérifie directement les éléments importants lorsque ses connecteurs le permettent. Si une limite technique empêche cette vérification, elle est explicitement signalée.
 
 ## 3. Capacités des connecteurs
 
@@ -32,7 +32,7 @@ Les capacités sont classées ainsi :
 
 L’existence d’un outil ne prouve pas qu’une capacité fonctionne. Les capacités doivent être revérifiées dans chaque session.
 
-### ChatGPT (relevé du 11 décembre 2026)
+### ChatGPT (relevé historique du 11 décembre 2026)
 
 ChatGPT a consulté des fichiers, des PR, des exécutions (runs), des jobs, des étapes, des journaux et des artefacts GitHub. Il a téléchargé et lu un artefact PFL. Ces constats sont rapportés à partir de sa session ; Perplexity ne les a pas reproduits.
 
@@ -111,3 +111,12 @@ ChatGPT a consulté des fichiers, des PR, des exécutions (runs), des jobs, des 
 - Perplexity : 46 outils GitHub et 37 outils Supabase.
 
 Ces nombres sont des relevés ponctuels, pas des garanties de capacité. Le dépôt est public d’après l’audit GitHub du 11 décembre 2026 ; ne pas le supposer privé. Les réglages « Automatic branching » et « Deploy to production » de l’intégration Supabase restent non vérifiés.
+
+## 10. Organisation opérationnelle actualisée — 27 décembre 2026
+
+- ChatGPT prend en charge en priorité les audits, la lecture des documents de référence sur `main`, les contrôles GitHub/Supabase en lecture seule, la préparation des missions, les changements explicitement autorisés et leur vérification.
+- Perplexity n'est pas présumé disposer des mêmes outils ni du même niveau d'accès. Il est sollicité uniquement lorsqu'une question précise dépasse les capacités disponibles ou qu'un deuxième avis apporte une réelle valeur.
+- Avant de solliciter Perplexity, préparer une demande étroite qui précise l'objectif, les fichiers ou éléments concernés, le mode lecture seule, les preuves attendues et les limites à respecter. Ne jamais lui demander d'exécuter une opération non autorisée.
+- Les rapports de Perplexity doivent séparer les observations directes, les interprétations, les hypothèses et les limites. ChatGPT ne considère pas ses déclarations comme vérifiées sans recoupement.
+- Si ChatGPT ne peut pas lire un fichier, un journal, un artefact ou une donnée via ses outils, il doit le dire et demander une aide ciblée plutôt que prétendre l'avoir contrôlé.
+- Les autorisations du propriétaire restent la condition préalable à toute écriture, même si un connecteur rend techniquement l'action possible.
