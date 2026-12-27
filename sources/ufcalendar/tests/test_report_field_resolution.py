@@ -8,7 +8,7 @@ from sources.ufcalendar.report import build_report
 FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_resolver_sample.json"
 
 
-def report_from_real_projection(sample):
+def report_from_real_projection(sample, collection_id="ufcalendar-real-report"):
     metadata = sample["fixture_metadata"]
     rows = sample["fields"]
     event_values = {
@@ -57,7 +57,7 @@ def report_from_real_projection(sample):
             "scheduled_rounds": fight_rows["fight.scheduled_rounds"]["normalized"],
             "order": fight_rows["fight.order"]["normalized"],
             "section": fight_rows["fight.section"]["normalized"],
-            "status": fight_rows["fight.status"]["normalized"],
+            "status": fight_rows.get("fight.status", {}).get("normalized"),
             "_source_field_paths": {
                 path: row["locator"] for path, row in fight_rows.items()
             },
@@ -74,7 +74,7 @@ def report_from_real_projection(sample):
         observations=[event], rejected=[], orgs={"ufc": 1}, duplicates=0,
         changes={}, merges={}, skipped_changes={},
         entity_relation_observations=[], entity_relation_skipped={},
-        relation_collection_id="ufcalendar-real-report", cards={
+        relation_collection_id=collection_id, cards={
             metadata["event_provider_id"]: {
                 "provider_event_id": metadata["event_provider_id"],
                 "bouts": bouts,
@@ -105,13 +105,19 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         self.assertEqual(collection["coverage"], "partial")
         self.assertTrue(collection["started_at"])
         self.assertTrue(collection["finished_at"])
-        self.assertEqual(collection["counts"]["retained"], 14)
-        self.assertEqual(collection["counts"]["unit"], "event_or_fight_record")
-        self.assertEqual(collection["counts"]["field_observations"], 107)
-        self.assertEqual(collection["counts"]["rejected"], 0)
+        self.assertEqual(collection["counters"]["received"], 14)
+        self.assertEqual(collection["counters"]["parsed"], 14)
+        self.assertEqual(collection["counters"]["retained"], 14)
+        self.assertEqual(collection["counters"]["field_observations"], 107)
+        self.assertEqual(collection["counters"]["rejected"], 0)
+        self.assertNotIn("counts", collection)
         self.assertEqual(collection["collection_id"], report["ufcalendar"]["field_observations"][0]["collection_id"])
         self.assertEqual(len({item["collection_id"] for item in report["ufcalendar"]["field_observations"]}), 1)
         self.assertEqual(len({item["observation_id"] for item in report["ufcalendar"]["field_observations"]}), 107)
+        self.assertTrue(all(
+            "local_entity_id" in item and item["local_entity_id"] is None
+            for item in report["ufcalendar"]["field_observations"]
+        ))
         self.assertEqual(
             collection["field_coverage"]["event"]["event.title"]["limitation"],
             "Au moins une valeur a été observée dans la réponse ; la couverture de tous les enregistrements du périmètre n’est pas démontrée."
@@ -132,6 +138,51 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         self.assertEqual(len(report["events"][0]["ufcalendar_field_resolution"]), 107)
         self.assertFalse(report["database_writes"])
         self.assertFalse(report["automatic_publication"])
+
+
+    def test_requested_field_without_observation_remains_unknown_not_absent(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        sample["fields"] = [
+            row for row in sample["fields"]
+            if row["field_path"] != "fight.status"
+        ]
+
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        coverage = collection["field_coverage"]["fight"]["fight.status"]
+
+        self.assertIn("fight.status", collection["scope"]["fields_requested"])
+        self.assertEqual(coverage["state"], "unknown")
+        self.assertEqual(coverage["basis"], "unknown")
+        self.assertIsNone(coverage["evidence"])
+        self.assertTrue(coverage["limitation"])
+        self.assertNotEqual(coverage["state"], "not_provided")
+        self.assertFalse(any(
+            item["field_path"] == "fight.status"
+            for item in report["ufcalendar"]["field_observations"]
+        ))
+
+    def test_field_observation_ids_are_scoped_to_each_collection(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        first = report_from_real_projection(sample, collection_id="collection-a")
+        second = report_from_real_projection(sample, collection_id="collection-b")
+        first_ids = {
+            item["observation_id"]
+            for item in first["ufcalendar"]["field_observations"]
+        }
+        second_ids = {
+            item["observation_id"]
+            for item in second["ufcalendar"]["field_observations"]
+        }
+
+        self.assertEqual(len(first_ids), 107)
+        self.assertEqual(len(second_ids), 107)
+        self.assertTrue(first_ids.isdisjoint(second_ids))
+        self.assertTrue(all(
+            item["collection_id"] == "collection-a"
+            and "collection-a" in item["observation_id"]
+            for item in first["ufcalendar"]["field_observations"]
+        ))
 
 
 if __name__ == "__main__":
