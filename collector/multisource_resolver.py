@@ -277,22 +277,21 @@ def _independent_pair(
     relationships: Iterable[dict[str, Any]],
     field_path: str,
 ) -> bool:
-    for relationship in relationships or ():
-        ids = relationship.get("source_ids") or []
-        if len(ids) != 2 or set(ids) != {source_a, source_b}:
-            continue
-        scoped_field = relationship.get("field_path")
-        if scoped_field != field_path:
-            continue
-        if (
-            relationship.get("relationship") == "independent"
-            and relationship.get("basis")
-            and _proof_is_documented(relationship.get("evidence"))
-            and relationship.get("evidence", {}).get("kind")
-            in _ALLOWED_INDEPENDENCE_PROOF_KINDS
-        ):
-            return True
-    return False
+    pair_relations = [
+        item for item in relationships or ()
+        if len(item.get("source_ids") or []) == 2
+        and set(item.get("source_ids") or []) == {source_a, source_b}
+        and item.get("field_path") == field_path
+    ]
+    # A contradictory same_origin/unknown claim invalidates independence.
+    if {item.get("relationship") for item in pair_relations} != {"independent"}:
+        return False
+    return any(
+        item.get("basis")
+        and _proof_is_documented(item.get("evidence"))
+        and item.get("evidence", {}).get("kind") in _ALLOWED_INDEPENDENCE_PROOF_KINDS
+        for item in pair_relations
+    )
 
 
 def _has_shared_lineage(
