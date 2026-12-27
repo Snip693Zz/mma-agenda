@@ -757,7 +757,7 @@ def _event_visibility(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
         )
         discipline = values.get("event.sport") or values.get("event.discipline")
         discipline_result = (discipline or {}).get("discipline_qualification") or {}
-        explicit_non_mma = discipline_result.get("discipline") == "NON_MMA"
+        explicit_non_mma = discipline_result.get("discipline") in {"NON_MMA", "MIXED"}
         visible = title_ok and date_ok and not explicit_non_mma
         result.append({
             "entity_key": entity_key,
@@ -834,7 +834,11 @@ def qualify_discipline(
             else None
         )
         return {"discipline": value, "origin": None, "reason": reason}
-    if value in {"KICKBOXING", "BOXING", "MUAY THAI", "WRESTLING", "BARE KNUCKLE"}:
+    if value in {
+        "KICKBOXING", "BOXING", "MUAY THAI", "WRESTLING",
+        "BARE KNUCKLE", "BARE-KNUCKLE", "BARE KNUCKLE BOXING",
+        "BARE-KNUCKLE-BOXING", "BARE_KNUCKLE_BOXING",
+    }:
         return {"discipline": "NON_MMA", "origin": None,
                 "reason": "OFFICIAL_NON_MMA_CONTRADICTION"
                 if known_mma_official else None}
