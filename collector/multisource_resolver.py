@@ -539,6 +539,10 @@ def _field_report(
             (chosen.get("value") or {}).get("normalized")
             if chosen is not None else None
         ),
+        "selected_value_state": (
+            (chosen.get("value") or {}).get("state")
+            if chosen is not None else None
+        ),
         "reliability": reliability,
         "selected_source_ids": selected_sources,
         "confirmation_source_ids": confirmation_source_ids,
