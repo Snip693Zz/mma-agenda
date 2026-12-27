@@ -459,11 +459,7 @@ def compare_card(bouts, baseline_event, folded):
             'unnamed_provider_bouts': len(mma_bouts) - len(new)}
 
 def build_field_observations(events, cards, collection_id, observed_at):
-    """Convertit les valeurs événement/carte déjà normalisées en observations communes.
-
-    Les observations restent secondaires et limitées aux champs effectivement
-    présents. Les absences ne sont jamais transformées en valeurs nulles.
-    """
+    """Convertit les valeurs événement/carte en observations communes traçables."""
     if not isinstance(collection_id, str) or not collection_id.strip():
         raise ValueError('collection_id requis')
     if not parse_instant(observed_at):
@@ -471,10 +467,13 @@ def build_field_observations(events, cards, collection_id, observed_at):
     observations = []
 
     def add(entity_type, external_id, event_id, organization, field_path,
-            source_field_path, raw, normalized, source_url, locator):
+            source_field_path, raw, normalized, source_url, locator,
+            evidence_reference=None):
         if not ident(external_id) or normalized is None:
             return
         if isinstance(normalized, str) and not normalized.strip():
+            return
+        if not isinstance(source_field_path, str) or not source_field_path.strip():
             return
         external = ident(external_id)
         event_external = ident(event_id) if event_id is not None else external
@@ -500,8 +499,8 @@ def build_field_observations(events, cards, collection_id, observed_at):
             'source_updated_at': None,
             'evidence': {
                 'url': source_url,
-                'reference': 'ufcalendar_rest:event:%s' % event_external,
-                'locator': locator,
+                'reference': evidence_reference or 'ufcalendar_rest:event:%s' % event_external,
+                'locator': locator or source_field_path,
             },
         })
 
@@ -514,26 +513,36 @@ def build_field_observations(events, cards, collection_id, observed_at):
         if not event_id or organization not in ADMISSIBLE.values():
             continue
         events_by_id[event_id] = event
-        source_url = event.get('source_url') or '%s/v1/events/%s' % (API, event_id)
-        add('event', event_id, event_id, organization, 'event.title',
-            'event.title', event.get('provider_title') or event.get('title'),
-            event.get('provider_title') or event.get('title'), source_url, 'data[].title')
-        add('event', event_id, event_id, organization, 'event.date',
-            'event.starts_at', event.get('raw_date'), event.get('date'),
-            source_url, 'data[].starts_at')
-        add('event', event_id, event_id, organization, 'event.sport',
-            'event.sport', event.get('provider_sport'), event.get('discipline'),
-            source_url, 'data[].sport')
+        source_paths = event.get('_source_field_paths') or {}
+        evidence_map = event.get('_field_evidence') or {}
+        defaults = (
+            ('event.title', 'data[].title', event.get('provider_title') or event.get('title')),
+            ('event.date', 'data[].starts_at', event.get('raw_date'), event.get('date')),
+            ('event.sport', 'data[].sport', event.get('provider_sport'), event.get('discipline')),
+        )
+        for field in defaults:
+            field_path, default_path = field[0], field[1]
+            raw = field[2]
+            normalized = field[3] if len(field) > 3 else raw
+            evidence = evidence_map.get(field_path) or {}
+            source_path = source_paths.get(field_path) or default_path
+            add(
+                'event', event_id, event_id, organization, field_path,
+                source_path, raw, normalized,
+                evidence.get('url') or API + '/v1/events',
+                evidence.get('locator') or source_path,
+                evidence.get('reference'),
+            )
 
     fight_fields = (
-        ('fight.sport', 'fight.sport', 'provider_sport', 'discipline', 'normalized_card.bouts[].sport'),
-        ('fight.fighter_a.name', 'fight.fighter_a.name', 0, 'name', 'normalized_card.bouts[].fighters[0].name'),
-        ('fight.fighter_b.name', 'fight.fighter_b.name', 1, 'name', 'normalized_card.bouts[].fighters[1].name'),
-        ('fight.weight_class', 'fight.weight_class', 'weight_class', 'weight_class', 'normalized_card.bouts[].weight_class'),
-        ('fight.scheduled_rounds', 'fight.scheduled_rounds', 'scheduled_rounds', 'scheduled_rounds', 'normalized_card.bouts[].scheduled_rounds'),
-        ('fight.order', 'fight.order', 'order', 'order', 'normalized_card.bouts[].order'),
-        ('fight.section', 'fight.section', 'section', 'section', 'normalized_card.bouts[].section'),
-        ('fight.status', 'fight.status', 'status', 'status', 'normalized_card.bouts[].status'),
+        ('fight.sport', 'provider_sport', 'discipline'),
+        ('fight.fighter_a.name', 0, 'name'),
+        ('fight.fighter_b.name', 1, 'name'),
+        ('fight.weight_class', 'weight_class', 'weight_class'),
+        ('fight.scheduled_rounds', 'scheduled_rounds', 'scheduled_rounds'),
+        ('fight.order', 'order', 'order'),
+        ('fight.section', 'section', 'section'),
+        ('fight.status', 'status', 'status'),
     )
     for event_id, card in cards.items():
         event_external = ident(event_id)
@@ -549,13 +558,24 @@ def build_field_observations(events, cards, collection_id, observed_at):
             if not fight_id:
                 continue
             fighters = bout.get('fighters') if isinstance(bout.get('fighters'), list) else []
-            for field_path, source_field_path, raw_key, normalized_key, locator in fight_fields:
+            source_paths = bout.get('_source_field_paths') or {}
+            evidence_map = bout.get('_field_evidence') or {}
+            for field_path, raw_key, normalized_key in fight_fields:
                 if isinstance(raw_key, int):
                     fighter = fighters[raw_key] if len(fighters) > raw_key and isinstance(fighters[raw_key], dict) else {}
                     raw = normalized = fighter.get('name')
                 else:
                     raw = bout.get(raw_key)
                     normalized = bout.get(normalized_key)
-                add('fight', fight_id, event_external, organization, field_path,
-                    source_field_path, raw, normalized, source_url, locator)
+                source_path = source_paths.get(field_path)
+                if not source_path:
+                    continue
+                evidence = evidence_map.get(field_path) or {}
+                add(
+                    'fight', fight_id, event_external, organization, field_path,
+                    source_path, raw, normalized,
+                    evidence.get('url') or source_url,
+                    evidence.get('locator') or source_path,
+                    evidence.get('reference'),
+                )
     return observations
