@@ -728,12 +728,21 @@ def _event_visibility(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
         timezone_status = _event_date_timezone_status(
             date_value, values.get("event.timezone")
         )
+        discipline = values.get("event.sport") or values.get("event.discipline")
+        discipline_result = (discipline or {}).get("discipline_qualification") or {}
+        explicit_non_mma = discipline_result.get("discipline") == "NON_MMA"
+        visible = title_ok and date_ok and not explicit_non_mma
         result.append({
             "entity_key": entity_key,
             "local_entity_id": (title or date or {}).get("local_entity_id"),
-            "visible": title_ok and date_ok,
+            "visible": visible,
             "date_timezone_status": timezone_status,
-            "reason": "TITLE_AND_DATE_USABLE" if title_ok and date_ok else "TITLE_OR_DATE_MISSING_OR_UNRESOLVED",
+            "discipline": discipline_result.get("discipline", "UNKNOWN"),
+            "reason": (
+                "EXPLICIT_NON_MMA" if explicit_non_mma
+                else "TITLE_AND_DATE_USABLE" if title_ok and date_ok
+                else "TITLE_OR_DATE_MISSING_OR_UNRESOLVED"
+            ),
         })
     return result
 
@@ -896,11 +905,25 @@ def resolve_observations(
     fields = []
     for (entity_key, entity_type, field_path), items in sorted(grouped.items()):
         local_id = entity_meta[entity_key][1]
-        fields.append(_field_report(
+        field_result = _field_report(
             entity_key, entity_type, local_id, field_path, items,
             collection_list, relationship_list, eligible_sources,
             allow_synthetic=allow_synthetic_evidence,
-        ))
+        )
+        if field_path.endswith(".sport") or field_path.endswith(".discipline"):
+            chosen_observation = next(
+                (obs for obs in items
+                 if obs.get("observation_id") in field_result["selected_observation_ids"]),
+                items[0] if items else {},
+            )
+            field_result["discipline_qualification"] = qualify_discipline(
+                field_result["value"],
+                entity_type=entity_type,
+                source_kind=chosen_observation.get("source_kind", "unknown"),
+                organization_code=chosen_observation.get("organization_code")
+                or chosen_observation.get("organization_scope"),
+            )
+        fields.append(field_result)
 
     return {
         "engine": "mma-agenda-offline-resolver",
