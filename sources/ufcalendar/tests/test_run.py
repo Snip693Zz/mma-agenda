@@ -57,6 +57,12 @@ class FlowTests(RunCase):
         self.assertTrue(report['ufcalendar']['discipline_policy']['unknown_never_inferred_as_mma'])
         self.assertEqual(report['bout_observations'], [])
         self.assertGreater(len(report['ufcalendar']['field_observations']), 0)
+        self.assertEqual(report['ufcalendar']['field_collections_count'], 1)
+        self.assertEqual(len(report['ufcalendar']['field_collections']), 1)
+        self.assertEqual(
+            len({item['collection_id'] for item in report['ufcalendar']['field_observations']}),
+            1,
+        )
         self.assertEqual(report['ufcalendar']['field_resolution']['mode'], 'simulation_only')
         self.assertFalse(report['ufcalendar']['field_resolution']['side_effects'])
         self.assertEqual(report['ufcalendar']['field_resolution']['input_issues'], [])
