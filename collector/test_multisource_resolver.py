@@ -191,6 +191,34 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(result["reliability"], CONFIRMED)
         self.assertEqual(result["selected_source_ids"], ["alpha", "beta"])
 
+    def test_unscoped_independence_is_not_reused_across_multiple_fields(self):
+        observations = [
+            make_observation("alpha", entity_type="fight", external_id="fight-1",
+                             field="fight.weight_class", value="Lightweight"),
+            make_observation("beta", entity_type="fight", external_id="fight-1",
+                             field="fight.weight_class", value="Lightweight"),
+            make_observation("alpha", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled",
+                             observation_id="alpha-status"),
+            make_observation("beta", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled",
+                             observation_id="beta-status"),
+        ]
+        registry = verified_registry("fight-local", [
+            ("alpha", "fight-1"), ("beta", "fight-1")
+        ], entity_type="fight")
+        relationship = [{
+            "source_ids": ["alpha", "beta"], "relationship": "independent",
+            "basis": "Unscoped evidence", "evidence": {
+                "kind": "synthetic_fixture", "reference": "fixture",
+                "observed_at": "2026-12-27T00:00:00Z"},
+        }]
+        report = resolve_observations(
+            [], observations, source_relationships=relationship,
+            identity_registry=registry)
+        self.assertEqual(get_field(report, "fight.weight_class")["reliability"], NON_OFFICIAL)
+        self.assertEqual(get_field(report, "fight.status")["reliability"], NON_OFFICIAL)
+
     def test_confirmed_pair_does_not_hide_a_contradictory_secondary_source(self):
         observations = [
             make_observation("alpha", entity_type="fight", external_id="fight-1",
