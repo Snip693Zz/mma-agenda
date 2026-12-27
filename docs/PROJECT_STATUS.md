@@ -9,8 +9,9 @@
 - Objets proposés : `private.canonical_entities`, `private.identity_link_decisions`, `private.source_lineages`, ainsi que les vues de lecture `private.current_identity_links` et `private.current_source_lineages`.
 - Les décisions de correspondance et les lignées sont append-only ; une nouvelle décision référence celle qu'elle remplace. Une redirection fournisseur conserve l'identifiant source et sa cible sans fusionner automatiquement deux identités canoniques.
 - Les identités vérifiées exigent une preuve positive et une base admise par le résolveur. Une indépendance de sources doit être démontrée par champ ; `unknown` et `same_origin` ne valent jamais indépendance.
-- Tests synthétiques prévus : évolution candidate → verified, redirection fournisseur distincte, évolution de lignée unknown → independent, rejet des chaînes incohérentes, rejet des preuves insuffisantes, permissions et immutabilité.
-- **Statut CI :** en attente de l'exécution déclenchée par la PR. Aucun résultat de test n'est encore déclaré.
+- Tests synthétiques exécutés : évolution candidate → verified, redirection fournisseur distincte, évolution de lignée unknown → independent, rejet des chaînes incohérentes, rejet des preuves insuffisantes, permissions et immutabilité. Deux tests supplémentaires prouvent qu'un second historique racine est rejeté lorsque `organization_scope` ou `field_path` vaut `NULL`.
+- **[Fait vérifié] Statut CI :** succès sur la tête `b79ac6bfb65f5ea79f0addc3a0c3292d818d5c2a`. Workflow collecteur PostgreSQL [52179446369](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446369) et vérification générale [52179446502](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446502) terminés avec succès. Le script Phase 2 a bien été exécuté après celui de Phase 1 dans PostgreSQL 17 éphémère.
+- La PR [#165](https://github.com/Snip693Zz/mma-agenda/pull/165) reste ouverte et non fusionnée. La validation concerne uniquement le candidat SQL et ses tests synthétiques.
 - Aucun connecteur, aucune collecte réelle, aucun appel UFCalendar, aucune fusion d'identité métier, aucune écriture Supabase hébergée, aucune migration et aucune publication.
 
 ### Critères d'arrêt
