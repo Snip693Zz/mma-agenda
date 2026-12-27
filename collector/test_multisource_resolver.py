@@ -656,6 +656,18 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertIn("EXPLICIT_NULL", result["reasons"])
         self.assertIn("COLLECTION_COVERAGE_INCONSISTENT", result["reasons"])
 
+    def test_unreadable_official_observation_blocks_verified_absence(self):
+        observation = make_observation(
+            "official", "official", value=None, value_state="unreadable")
+        report = resolve_observations(
+            [make_collection("official", "official", state="not_provided")],
+            [observation])
+        result = get_field(report, "event.title")
+        self.assertEqual(result["status"], NOT_ELIGIBLE)
+        self.assertEqual(result["official_coverage"], "mixed")
+        self.assertIn("COLLECTION_COVERAGE_INCONSISTENT", result["reasons"])
+        self.assertNotIn("OFFICIAL_ABSENCE_VERIFIED", result["reasons"])
+
     def test_unreadable_values_are_not_selected(self):
         observation = make_observation("secondary", value=None, value_state="unreadable")
         result = get_field(resolve_observations([], [observation]), "event.title")
