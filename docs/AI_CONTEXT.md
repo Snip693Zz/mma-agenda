@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 27 décembre 2026 (fusion de la PR #148 et intégration du contrat commun d'observation v1.0-draft ; voir PROJECT_STATUS.md section 49).
+Dernière révision : 27 décembre 2026 (conception du résolveur validée et audit de compatibilité ; voir PROJECT_STATUS.md section 50).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -30,7 +30,8 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 - Utiliser la documentation, les conversations, les résumés et les souvenirs pour retrouver le contexte, jamais comme preuve suffisante de l’état actuel.
 - Si la mémoire, la documentation et les sources réelles divergent, signaler l’écart avant de poursuivre. Ne pas transformer une inconnue en certitude.
 - `main` est la référence documentaire prioritaire pour les règles durables, les décisions consignées du propriétaire et la reprise du projet. En cas de divergence avec une copie importée, un ancien rapport ou un résumé, la version de `main` fait foi et l’écart doit être signalé. L’état réel du code, de la base et des exécutions se vérifie séparément.
-- Le contrat commun d'observation v1.0-draft est défini dans `ARCHITECTURE_COMMUNE.md`, section 17. Il est accompagné de onze fixtures synthétiques et de quinze tests hors ligne (PR #148, CI de PR #621 réussie). Cela valide les structures et invariants testés, pas des collecteurs réels, un résolveur opérationnel, une intégration Supabase ou une publication.
+- Le contrat commun d'observation v1.0-draft est défini dans `ARCHITECTURE_COMMUNE.md`, section 17 (PR #148 : onze fixtures synthétiques et quinze tests hors ligne). La conception du résolveur validée est dans la section 18 ; ni le résolveur ni le registre générique ne sont encore implémentés. Voir `PROJECT_STATUS.md`, section 50.
+- En cas de collecte officielle partielle ou échouée, ne jamais déclarer le champ officiellement absent. Si aucune valeur officielle valide n'est connue, une valeur secondaire admissible peut néanmoins être retenue avec le statut `INCOMPLETE_OFFICIAL_COVERAGE`, puis réévaluée après une collecte officielle complète. `OFFICIAL_ABSENCE_VERIFIED` exige une collecte officielle réussie avec couverture complète du champ.
 
 ## 2. Validation et périmètre des interventions
 
@@ -113,6 +114,18 @@ Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOUR
 - Deux champs ou endpoints UFCalendar ne constituent pas deux sources indépendantes. Ils ne suffisent donc pas à établir le niveau « confirmé ».
 
 Cette règle décrit la qualification cible. Elle ne modifie pas le pilote actuel, qui reste en mode rapport uniquement, et ne prouve pas que le code ou le schéma stocke déjà ces deux axes.
+
+
+## 3.3 Règles de conception du résolveur validées (27 décembre 2026)
+
+- La spécification fonctionnelle est dans `ARCHITECTURE_COMMUNE.md`, section 18. Elle est validée au niveau conception uniquement.
+- Couvrir les cinq entités : organisation, événement, carte, combat, combattant. Une correspondance automatique exige un identifiant externe stable ou une relation fournisseur explicite et vérifiée. Les noms, positions, dates et paires de combattants ne suffisent pas.
+- Résoudre chaque champ indépendamment. Conserver toute valeur officielle valide déjà connue ; si aucune valeur officielle valide n'est connue, un secondaire admissible peut compléter même pendant une collecte officielle incomplète, avec `INCOMPLETE_OFFICIAL_COVERAGE`. Une collecte incomplète ne prouve jamais l'absence officielle.
+- N'utiliser `OFFICIAL_ABSENCE_VERIFIED` que si la collecte officielle a réussi et couvert complètement le champ avec `not_provided`.
+- `CONFIRMED` exige au moins deux lignées réellement indépendantes, une indépendance positivement prouvée pour le champ, des valeurs concordantes et une entité vérifiée. Une relation inconnue ou des contenus copiés ne sont pas indépendants.
+- Ne jamais supprimer une entité sur simple absence ; ne jamais fusionner automatiquement des identités locales ; conserver les historiques et les possibilités de retour arrière.
+- Pour UFCalendar, le sport du combat est une valeur effective fournie par l'API. Si le champ est absent, la discipline est `UNKNOWN` ; ne pas reconstruire un sport par repli côté consommateur. L'origine explicite/héritée reste indéterminée sans preuve.
+- La conception n'autorise aucune implémentation, aucun appel fournisseur, aucune écriture Supabase ni publication. La prochaine étape proposée est un moteur Python hors ligne, sur fixtures synthétiques, après autorisation distincte.
 
 ## 4. Qualité, provenance et publication des données
 
