@@ -148,7 +148,7 @@ CREATE FUNCTION private.validate_identity_entity_type()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_entity_type text;
 BEGIN
@@ -160,7 +160,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER identity_link_decisions_validate_entity_type
   BEFORE INSERT ON private.identity_link_decisions
@@ -482,7 +482,7 @@ $$;
 RESET ROLE;
 
 -- Verify append-only triggers independently of the role ACL checks.
-DO $
+DO $$
 DECLARE
   v_failed boolean;
 BEGIN
@@ -509,9 +509,9 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'source lineage truncation was accepted'; END IF;
 END;
-$;
+$$;
 
-DO $
+DO $$
 BEGIN
   IF has_schema_privilege('anon', 'private', 'USAGE')
      OR has_schema_privilege('authenticated', 'private', 'USAGE') THEN
