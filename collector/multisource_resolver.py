@@ -276,9 +276,7 @@ def _scope_independence_relationships(
     del observations  # Batch contents must never determine the scope of proof.
     scoped = []
     for relationship in relationships or ():
-        if relationship.get("relationship") != "independent":
-            scoped.append(relationship)
-        elif relationship.get("field_path"):
+        if relationship.get("field_path"):
             scoped.append(relationship)
         elif relationship.get("field_paths"):
             scoped.extend(
@@ -286,6 +284,10 @@ def _scope_independence_relationships(
                 for field in relationship["field_paths"]
                 if isinstance(field, str) and field
             )
+        elif relationship.get("relationship") != "independent":
+            # Unscoped same_origin/unknown claims apply conservatively to all
+            # fields for this source pair and can invalidate a scoped claim.
+            scoped.append(relationship)
         # Unscoped independence is ignored rather than inferred from the batch.
     return scoped
 
@@ -301,7 +303,13 @@ def _independent_pair(
         item for item in relationships or ()
         if len(item.get("source_ids") or []) == 2
         and set(item.get("source_ids") or []) == {source_a, source_b}
-        and item.get("field_path") == field_path
+        and (
+            item.get("field_path") == field_path
+            or (
+                item.get("relationship") in {"same_origin", "unknown"}
+                and not item.get("field_path")
+            )
+        )
     ]
     # A contradictory same_origin/unknown claim invalidates independence.
     if {item.get("relationship") for item in pair_relations} != {"independent"}:
@@ -421,7 +429,10 @@ def _resolve_same_tier(
     if tier == "secondary":
         confirmed = [
             group for group in groups
-            if _independent_source_count(group, relationships, field_path) >= 2
+            if _independent_source_count(
+                group, relationships, field_path,
+                allow_synthetic=allow_synthetic,
+            ) >= 2
         ]
         # A proven pair cannot erase a contradictory observation from another
         # secondary lineage: CONFIRMED requires no unresolved contradiction.
@@ -767,7 +778,9 @@ def _event_visibility(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
         )
         discipline = values.get("event.sport") or values.get("event.discipline")
         discipline_result = (discipline or {}).get("discipline_qualification") or {}
-        explicit_non_mma = discipline_result.get("discipline") in {"NON_MMA", "MIXED"}
+        # A mixed event remains visible; individual fights are qualified
+        # independently through their own fight.sport / fight.discipline fields.
+        explicit_non_mma = discipline_result.get("discipline") == "NON_MMA"
         visible = title_ok and date_ok and not explicit_non_mma
         result.append({
             "entity_key": entity_key,
