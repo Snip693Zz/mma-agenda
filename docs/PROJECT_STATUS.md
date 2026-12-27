@@ -1,4 +1,58 @@
-## 57. Raccordement des observations de valeurs de champs UFCalendar au résolveur — PR #161 ouverte (27 décembre 2026)
+## 58. PR #161 fusionnée et conception de la persistance du résolveur — audit en lecture seule (27 décembre 2026)
+
+### Fusion de la PR #161
+
+- La PR [#161](https://github.com/Snip693Zz/mma-agenda/pull/161), « feat: raccorder les observations de champs UFCalendar au résolveur », a été fusionnée par squash le 27 décembre 2026 à 18:32:39 UTC.
+- Commit de fusion : \`27d849f90de4195f21171af8cc47029a10f3d4c4\`. La tête testée avant fusion était \`4944540e2124e9ddc28bc9459d9960aeb6e492e5\`; la base était \`63df441d4816d2085ab174f29be4f1ff36c2aa1e\`.
+- GitHub confirme la PR fermée et fusionnée et la branche \`main\` positionnée sur le commit de fusion.
+- Contrôles sur la tête finale avant fusion : [tests UFCalendar 52151624538](https://github.com/Snip693Zz/mma-agenda/actions/runs/52151624538) et [vérification générale 52151624516](https://github.com/Snip693Zz/mma-agenda/actions/runs/52151624516) réussis. La branche finale ne comportait plus que des changements documentaires après la tête ayant validé 60 tests UFCalendar hors ligne.
+- Le déploiement GitHub Pages post-fusion [52153031476](https://github.com/Snip693Zz/mma-agenda/actions/runs/52153031476) avait démarré sur le commit de fusion ; son état était encore \`in_progress\` au dernier contrôle effectué dans cette mission. Ne pas le déclarer réussi sans vérification ultérieure.
+
+### Audit Supabase en lecture seule
+
+- Projet de production \`mma-agenda\` : \`ACTIVE_HEALTHY\`, PostgreSQL 17.11.0.018, région \`eu-central-1\`.
+- Projet \`mma-agenda-test\` : \`INACTIVE\`, PostgreSQL 17.12.0.002. Il ne constitue pas un environnement de test actif utilisable à cette date.
+- L'historique de production contient **36 migrations**.
+- Le schéma \`public\` contient **13 tables métier**, toutes avec RLS activé : \`events\` (19 lignes), \`event_cards\` (36), \`fights\` (188), \`fighters\` (89), \`ingest_runs\` (345), \`proposals\` (403), \`proposal_decisions\` (141), \`publication_log\` (109) et cinq tables de politiques.
+- Aucun schéma métier \`private\` ou \`internal\`, aucune table de collections, d'observations, d'identités canoniques, de lignées ou de décisions du résolveur n'a été trouvé.
+- Les clés actuelles des tables métier ne permettent pas un rapprochement transversal sûr : \`event_cards\` utilise \`(event_id, position)\`, \`fights\` utilise \`(event_id, card_position, position)\`, et \`fighters\` utilise le nom comme clé primaire.
+- \`ingest_runs\` ne représente pas une enveloppe complète de collecte conforme au contrat commun. \`proposals\` est un mécanisme de workflow mutable et lié à la publication ; les tables de décisions et de journal de publication dépendent des propositions. **Ne pas réutiliser ces tables comme registre immuable d'observations.**
+- Le code actuel accède à Supabase via le client Python et l'API REST avec le rôle backend \`service_role\`. Un schéma privé non exposé à la Data API ne sera donc pas directement accessible par les appels de table actuels ; la conception proposée prévoit une fonction RPC publique très restreinte comme porte d'entrée, sans exposer les tables privées.
+- Contrôle des fonctions : \`public.record_ufc_report_v1(jsonb)\` suit le modèle \`SECURITY INVOKER\` et est exécutable par \`service_role\` uniquement. À l'inverse, la fonction de lecture existante \`public.pfl_reconciliation_reports_v1()\` est \`SECURITY DEFINER\` et exécutable par \`anon\` et \`authenticated\` ; son comportement observé dans l'audit précédent est en lecture seule. Ce constat ne suffit pas à qualifier une faille, mais ce modèle d'accès public ne doit pas être repris pour le registre d'observations.
+- Aucune donnée, permission, configuration, migration ou politique n'a été modifiée. Aucun projet n'a été activé ou créé.
+
+### Écarts du contrat à résoudre avant toute persistance
+
+Une revue ciblée du code fusionné sur \`main\` a relevé des différences entre la sortie du pilote UFCalendar et les attentes du contrat commun :
+
+1. L'enveloppe du rapport UFCalendar utilise la clé \`counts\`, tandis que les fixtures de validation du contrat commun exigent \`counters\`.
+2. Les observations produites par l'adaptateur ne matérialisent pas explicitement \`local_entity_id: null\`, alors que le contrat et ses tests exigent la présence de cette clé, même lorsqu'aucune identité locale n'est connue.
+3. Les identifiants des observations de relation \`fighter-merged\` ne comprennent pas actuellement l'identifiant de collecte ; leur unicité entre plusieurs exécutions doit être garantie avant stockage global.
+4. Le rapport déclare une liste de champs demandés, mais son objet \`field_coverage\` est construit à partir des seuls champs observés. Les champs demandés sans valeur observée doivent rester explicitement inconnus ou limités, sans être assimilés à \`not_provided\`.
+
+Ces écarts ne signifient pas que les tests de la PR #161 ont échoué : ils indiquent que les tests de flux du pilote et les fixtures du contrat commun ne vérifient pas encore intégralement le même objet de collecte. La première sous-étape devra harmoniser ce contrat et ajouter une validation directe du rapport UFCalendar.
+
+### Conception de persistance proposée
+
+La proposition détaillée figure dans \`ARCHITECTURE_COMMUNE.md\`, section 19. Elle n'est pas encore une autorisation de migration ou d'écriture.
+
+- Phase 0 : aligner le pilote et les fixtures sur le contrat versionné, puis ajouter une validation stricte de chaque enveloppe et observation.
+- Phase 1 : créer dans un schéma privé deux registres append-only : \`source_collections\` et \`source_observations\`. Conserver les enveloppes et observations brutes/normalisées sans les mélanger aux propositions de publication.
+- Phase 2 : ajouter les identifiants canoniques, les décisions de correspondance des identifiants externes et les relations de lignée entre sources. Aucune correspondance par nom, position ou paire de combattants.
+- Phase 3 : enregistrer les décisions de résolution champ par champ et exposer l'état courant par des vues de lecture, sans écraser l'historique.
+- Le chemin d'écriture envisagé est une fonction RPC \`SECURITY INVOKER\` exposée dans \`public\`, exécutable par \`service_role\` seulement, qui insère de façon transactionnelle dans les tables privées. Aucun accès direct Data API aux tables privées n'est prévu.
+- Le projet Supabase de test étant inactif, les premières validations SQL devront utiliser une base PostgreSQL éphémère en CI ou un environnement de test gratuit, actif et isolé dont l'existence aura été vérifiée. Aucune branche Supabase payante ou activation n'est présumée.
+
+### Périmètre et point de reprise
+
+- La fusion #161 raccorde les observations de champs au résolveur dans le rapport UFCalendar, en simulation. Elle ne livre aucune persistance, aucune mutation locale, aucune migration, aucune écriture Supabase et aucune publication secondaire.
+- Aucun nouvel appel UFCalendar n'a été effectué pendant cette mission.
+- La prochaine tâche technique est la correction du contrat de sortie UFCalendar et ses tests hors ligne, puis la validation d'un schéma SQL candidat sur PostgreSQL éphémère. La production Supabase reste hors périmètre.
+- La proposition de section 19 doit être revue avant toute implémentation ; chaque migration et chaque écriture hébergée nécessitera une autorisation explicite distincte.
+
+---
+
+## 57. Raccordement des observations de valeurs de champs UFCalendar au résolveur — état avant fusion (27 décembre 2026)
 
 ### Référence et objectif
 
