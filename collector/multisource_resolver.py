@@ -608,14 +608,18 @@ def qualify_discipline(
     entity_type: str,
     source_kind: str,
     organization_code: str | None = None,
-    official_mma_organizations: Iterable[str] = ("UFC", "PFL", "ARES", "HEXAGONE"),
+    official_mma_organizations: Iterable[str] = (
+        "UFC", "PFL", "ARES", "HEXAGONE", "HEXAGONE MMA", "HEXAGONE_MMA"
+    ),
 ) -> dict[str, Any]:
     """Qualify discipline without assuming unknown or secondary data is MMA."""
     if normalized_value is None:
         if (
             source_kind == "official"
             and organization_code
-            and organization_code.upper() in set(official_mma_organizations)
+            and organization_code.strip().upper() in {
+                str(item).strip().upper() for item in official_mma_organizations
+            }
         ):
             return {"discipline": "MMA", "origin": "OFFICIAL_ORGANIZATION_RULE",
                     "reason": None}
@@ -624,7 +628,9 @@ def qualify_discipline(
     known_mma_official = (
         source_kind == "official"
         and organization_code
-        and organization_code.upper() in set(official_mma_organizations)
+        and organization_code.strip().upper() in {
+            str(item).strip().upper() for item in official_mma_organizations
+        }
     )
     if isinstance(normalized_value, dict):
         discipline = normalized_value.get("discipline")
