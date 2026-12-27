@@ -21,10 +21,6 @@ AMBIGUOUS = "AMBIGUOUS"
 UNKNOWN = "UNKNOWN"
 NOT_ELIGIBLE = "NOT_ELIGIBLE"
 
-_COVERAGE_STATES = {
-    "returned", "not_provided", "unsupported", "not_requested",
-    "unreadable", "unknown",
-}
 _VALID_VALUE_STATES = {"value", "explicit_null"}
 _ALLOWED_IDENTITY_BASES = {
     "stable_external_id_mapping", "verified_provider_relation"
@@ -157,26 +153,6 @@ def _entity_identity(
     return _external_key(
         source_id, entity_type, external_id, organization_scope
     ), None, "ENTITY_MATCH_CANDIDATE" if local_match_claimed else None
-
-
-def _collection_field_coverage(
-    collections: Iterable[dict[str, Any]],
-    source_id: str,
-    entity_type: str,
-    field_path: str,
-) -> list[dict[str, Any]]:
-    matches = []
-    for collection in collections:
-        if collection.get("source_id") != source_id:
-            continue
-        coverage = (
-            (collection.get("field_coverage") or {})
-            .get(entity_type, {})
-            .get(field_path)
-        )
-        if coverage is not None:
-            matches.append({"collection": collection, "field": coverage})
-    return matches
 
 
 def _coverage_state_has_proof(field: dict[str, Any]) -> bool:
