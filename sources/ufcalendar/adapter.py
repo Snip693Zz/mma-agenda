@@ -440,7 +440,7 @@ def build_field_observations(events, cards, collection_id, observed_at):
             'observation_id': observation_id,
             'observation_kind': 'field_value',
             'source_record_id': record_id,
-            'collection_id': '%s:%s' % (collection_id, observation_id),
+            'collection_id': collection_id,
             'contract_version': '1.0-draft',
             'source_id': 'ufcalendar_rest',
             'source_kind': 'secondary',
