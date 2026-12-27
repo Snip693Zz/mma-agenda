@@ -13,7 +13,10 @@ BEGIN
     CREATE ROLE service_role NOLOGIN BYPASSRLS;
   END IF;
 END
-$$;
+$;
+
+-- Les rôles sont globaux au cluster : un test PostgreSQL précédent peut les avoir créés.
+ALTER ROLE service_role BYPASSRLS;
 
 CREATE SCHEMA private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
@@ -141,11 +144,30 @@ BEGIN
     RAISE EXCEPTION 'batch must contain collection and observations';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.jsonb_object_keys(p_batch) AS keys(key)
+    WHERE key NOT IN ('collection', 'observations')
+  ) THEN
+    RAISE EXCEPTION 'batch contains unsupported top-level keys';
+  END IF;
+
   v_collection_json := p_batch -> 'collection';
   v_observations_json := p_batch -> 'observations';
   IF pg_catalog.jsonb_typeof(v_collection_json) IS DISTINCT FROM 'object'
      OR pg_catalog.jsonb_typeof(v_observations_json) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'collection must be an object and observations an array';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.jsonb_object_keys(v_collection_json) AS keys(key)
+    WHERE key NOT IN (
+      'collection_id', 'source_id', 'source_kind', 'contract_version',
+      'connector_version', 'started_at', 'finished_at', 'status', 'coverage',
+      'scope', 'field_coverage', 'coverage_note', 'counters', 'pagination',
+      'errors', 'warnings', 'metadata'
+    )
+  ) THEN
+    RAISE EXCEPTION 'collection contains unsupported keys; use metadata for extensions';
   END IF;
 
   v_collection := pg_catalog.jsonb_populate_record(
@@ -203,6 +225,19 @@ BEGIN
   LOOP
     IF pg_catalog.jsonb_typeof(v_observation_json) IS DISTINCT FROM 'object' THEN
       RAISE EXCEPTION 'each observation must be an object';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM pg_catalog.jsonb_object_keys(v_observation_json) AS keys(key)
+      WHERE key NOT IN (
+        'observation_id', 'collection_id', 'observation_kind', 'source_record_id',
+        'contract_version', 'source_id', 'source_kind', 'entity_type', 'external_id',
+        'organization_scope', 'parent_external_ids', 'local_entity_id', 'field_path',
+        'source_field_path', 'raw_value', 'normalized_value', 'value_state',
+        'observed_at', 'source_updated_at', 'evidence', 'extra'
+      )
+    ) THEN
+      RAISE EXCEPTION 'observation contains unsupported keys; use extra for extensions';
     END IF;
 
     v_observation := pg_catalog.jsonb_populate_record(
@@ -496,6 +531,9 @@ BEGIN
   IF has_function_privilege('anon', 'public.record_source_batch_v1(jsonb)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.read_source_observations_v1(jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'public roles can execute the RPC';
+  END IF;
+  IF NOT (SELECT rolbypassrls FROM pg_roles WHERE rolname = 'service_role') THEN
+    RAISE EXCEPTION 'service_role must bypass RLS as it does in Supabase';
   END IF;
   IF NOT has_table_privilege('service_role', 'private.source_collections', 'SELECT')
      OR NOT has_table_privilege('service_role', 'private.source_observations', 'INSERT')
