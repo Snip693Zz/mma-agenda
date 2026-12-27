@@ -248,6 +248,23 @@ class WorkflowControlTests(TempDirTestCase):
         self.assertEqual(self.run_control("success"), 0)
         self.assertEqual(self.run_control("skipped"), 0)
 
+    def test_pfl_failure_is_reported_but_does_not_fail_the_daily_workflow(self):
+        step = workflow_step("Contrôler les étapes PFL")
+        self.assertIn("continue-on-error: true", step)
+        self.assertIn('echo "::error::Étape PFL en échec : $name"', step)
+        self.assertEqual(self.run_control("failure"), 1)
+
+    def test_ufc_collection_failure_remains_blocking(self):
+        step = workflow_step("Conserver le statut d’échec de la collecte")
+        self.assertIn("steps.collect.outcome == 'failure'", step)
+        self.assertIn("run: exit 1", step)
+        self.assertNotIn("continue-on-error: true", step)
+
+    def test_fallback_workflow_still_requires_successful_daily_refresh(self):
+        fallback = (ROOT / ".github" / "workflows" / "fallback-refresh.yml").read_text(encoding="utf-8")
+        self.assertIn("types: [completed]", fallback)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", fallback)
+
 
 if __name__ == "__main__":
     unittest.main()

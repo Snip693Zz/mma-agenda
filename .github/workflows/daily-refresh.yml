@@ -253,6 +253,7 @@ jobs:
           retention-days: 14
       - name: Contrôler les étapes PFL
         if: ${{ always() }}
+        continue-on-error: true
         env:
           PFL_STEPS: >-
             pfl_discovery=${{ steps.pfl_discovery.outcome }}
