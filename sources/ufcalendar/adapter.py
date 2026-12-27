@@ -323,6 +323,39 @@ def _pair(row):
     return None, None
 
 
+def _fighter_name_source_path(row, index):
+    for a, b in (('fighter_a', 'fighter_b'), ('corner_a', 'corner_b'),
+                 ('red', 'blue'), ('fighter1', 'fighter2')):
+        key = (a, b)[index]
+        if key not in row:
+            continue
+        value = row.get(key)
+        prefix = 'data.card[].' + key
+        if isinstance(value, dict) and isinstance(value.get('fighter'), dict):
+            value = value['fighter']
+            prefix += '.fighter'
+        if isinstance(value, dict):
+            if isinstance(value.get('name'), str) and value['name'].strip():
+                return prefix + '.name'
+            if isinstance(value.get('full_name'), str) and value['full_name'].strip():
+                return prefix + '.full_name'
+        elif isinstance(value, str) and value.strip():
+            return prefix
+        return None
+    fighters = row.get('fighters')
+    if isinstance(fighters, list) and len(fighters) > index:
+        value = fighters[index]
+        prefix = 'data.card[].fighters[%d]' % index
+        if isinstance(value, dict):
+            if isinstance(value.get('name'), str) and value['name'].strip():
+                return prefix + '.name'
+            if isinstance(value.get('full_name'), str) and value['full_name'].strip():
+                return prefix + '.full_name'
+        elif isinstance(value, str) and value.strip():
+            return prefix
+    return None
+
+
 def parse_card(payload, merges=None):
     '''Lit exclusivement data.card et conserve les attributs du fournisseur.'''
     merges = merges or {}
@@ -365,13 +398,24 @@ def parse_card(payload, merges=None):
             ordering = None
         section = row.get('card_section') if isinstance(row.get('card_section'), str) else None
         status = row.get('status')
+        source_field_paths = {
+            'fight.sport': 'data.card[].sport',
+            'fight.weight_class': 'data.card[].weight_class',
+            'fight.scheduled_rounds': 'data.card[].scheduled_rounds',
+            'fight.order': 'data.card[].ordering',
+            'fight.section': 'data.card[].card_section',
+            'fight.status': 'data.card[].status',
+        }
+        source_field_paths['fight.fighter_a.name'] = _fighter_name_source_path(row, 0)
+        source_field_paths['fight.fighter_b.name'] = _fighter_name_source_path(row, 1)
         card['bouts'].append({'provider_fight_id': fid, 'order': ordering, 'section': section,
             'status': status, 'sport': row.get('sport'), 'provider_sport': provider_sport,
             'discipline': discipline, 'discipline_status': 'identified' if discipline else 'unknown',
             'discipline_source': 'fight.sport' if discipline else None,
             'is_main': row.get('is_main') if isinstance(row.get('is_main'), bool) else None,
             'weight_class': row.get('weight_class'), 'scheduled_rounds': row.get('scheduled_rounds'),
-            'active': status != 'cancelled', 'fighters': [a, b]})
+            'active': status != 'cancelled', 'fighters': [a, b],
+            '_source_field_paths': source_field_paths})
     for bout in card['bouts']:
         key = bout.get('discipline') or 'unknown'
         card['discipline_counts'][key] = card['discipline_counts'].get(key, 0) + 1
@@ -413,3 +457,125 @@ def compare_card(bouts, baseline_event, folded):
             'merge_affected_provider_bouts': sum(1 for b in mma_bouts if any(f.get('merge_affected') for f in b['fighters'])),
             'identity_resolution': 'partial_due_to_fighter_merge' if merge_affected else 'name_based',
             'unnamed_provider_bouts': len(mma_bouts) - len(new)}
+
+def build_field_observations(events, cards, collection_id, observed_at):
+    """Convertit les valeurs événement/carte en observations communes traçables."""
+    if not isinstance(collection_id, str) or not collection_id.strip():
+        raise ValueError('collection_id requis')
+    if not parse_instant(observed_at):
+        raise ValueError('observed_at doit être un instant avec fuseau')
+    observations = []
+
+    def add(entity_type, external_id, event_id, organization, field_path,
+            source_field_path, raw, normalized, source_url, locator,
+            evidence_reference=None):
+        if not ident(external_id) or normalized is None:
+            return
+        if isinstance(normalized, str) and not normalized.strip():
+            return
+        if not isinstance(source_field_path, str) or not source_field_path.strip():
+            return
+        external = ident(external_id)
+        event_external = ident(event_id) if event_id is not None else external
+        record_id = ('event:' if entity_type == 'event' else 'fight:') + external
+        observation_id = 'ufcalendar-%s-%s-%s-%s' % (collection_id, entity_type, external, field_path)
+        observations.append({
+            'observation_id': observation_id,
+            'observation_kind': 'field_value',
+            'source_record_id': record_id,
+            'collection_id': collection_id,
+            'contract_version': '1.0-draft',
+            'source_id': 'ufcalendar_rest',
+            'source_kind': 'secondary',
+            'entity_type': entity_type,
+            'external_id': external,
+            'parent_external_ids': {'event': event_external},
+            'organization_scope': organization,
+            'organization_code': organization,
+            'field_path': field_path,
+            'source_field_path': source_field_path,
+            'value': {'raw': raw, 'normalized': normalized, 'state': 'value'},
+            'observed_at': observed_at,
+            'source_updated_at': None,
+            'evidence': {
+                'url': source_url,
+                'reference': evidence_reference or 'ufcalendar_rest:event:%s' % event_external,
+                'locator': locator or source_field_path,
+            },
+        })
+
+    events_by_id = {}
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        event_id = ident(event.get('provider_event_id'))
+        organization = event.get('org')
+        if not event_id or organization not in ADMISSIBLE.values():
+            continue
+        events_by_id[event_id] = event
+        source_paths = event.get('_source_field_paths') or {}
+        evidence_map = event.get('_field_evidence') or {}
+        defaults = (
+            ('event.title', 'data[].title', event.get('provider_title') or event.get('title')),
+            ('event.date', 'data[].starts_at', event.get('raw_date'), event.get('date')),
+            ('event.sport', 'data[].sport', event.get('provider_sport'), event.get('discipline')),
+        )
+        for field in defaults:
+            field_path, default_path = field[0], field[1]
+            raw = field[2]
+            normalized = field[3] if len(field) > 3 else raw
+            evidence = evidence_map.get(field_path) or {}
+            source_path = source_paths.get(field_path) or default_path
+            add(
+                'event', event_id, event_id, organization, field_path,
+                source_path, raw, normalized,
+                evidence.get('url') or API + '/v1/events',
+                evidence.get('locator') or source_path,
+                evidence.get('reference'),
+            )
+
+    fight_fields = (
+        ('fight.sport', 'provider_sport', 'discipline'),
+        ('fight.fighter_a.name', 0, 'name'),
+        ('fight.fighter_b.name', 1, 'name'),
+        ('fight.weight_class', 'weight_class', 'weight_class'),
+        ('fight.scheduled_rounds', 'scheduled_rounds', 'scheduled_rounds'),
+        ('fight.order', 'order', 'order'),
+        ('fight.section', 'section', 'section'),
+        ('fight.status', 'status', 'status'),
+    )
+    for event_id, card in cards.items():
+        event_external = ident(event_id)
+        event = events_by_id.get(event_external)
+        if not event or not isinstance(card, dict):
+            continue
+        organization = event['org']
+        source_url = '%s/v1/events/%s' % (API, event_external)
+        for bout in card.get('bouts', []):
+            if not isinstance(bout, dict):
+                continue
+            fight_id = ident(bout.get('provider_fight_id'))
+            if not fight_id:
+                continue
+            fighters = bout.get('fighters') if isinstance(bout.get('fighters'), list) else []
+            source_paths = bout.get('_source_field_paths') or {}
+            evidence_map = bout.get('_field_evidence') or {}
+            for field_path, raw_key, normalized_key in fight_fields:
+                if isinstance(raw_key, int):
+                    fighter = fighters[raw_key] if len(fighters) > raw_key and isinstance(fighters[raw_key], dict) else {}
+                    raw = normalized = fighter.get('name')
+                else:
+                    raw = bout.get(raw_key)
+                    normalized = bout.get(normalized_key)
+                source_path = source_paths.get(field_path)
+                if not source_path:
+                    continue
+                evidence = evidence_map.get(field_path) or {}
+                add(
+                    'fight', fight_id, event_external, organization, field_path,
+                    source_path, raw, normalized,
+                    evidence.get('url') or source_url,
+                    evidence.get('locator') or source_path,
+                    evidence.get('reference'),
+                )
+    return observations

@@ -1,0 +1,138 @@
+"""Offline tests for real UFCalendar field observations in the pilot report."""
+import json
+import unittest
+from pathlib import Path
+
+from sources.ufcalendar.report import build_report
+
+FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_resolver_sample.json"
+
+
+def report_from_real_projection(sample):
+    metadata = sample["fixture_metadata"]
+    rows = sample["fields"]
+    event_values = {
+        row["field_path"]: row for row in rows
+        if row["entity_type"] == "event"
+    }
+    event = {
+        "org": metadata["organization"],
+        "title": metadata["event_title"],
+        "provider_title": metadata["event_title"],
+        "date": event_values["event.date"]["normalized"],
+        "raw_date": event_values["event.date"]["raw"],
+        "discipline": event_values["event.sport"]["normalized"],
+        "provider_sport": event_values["event.sport"]["raw"],
+        "source_url": metadata["event_source_url"],
+        "source_kind": "secondary",
+        "provider_event_id": metadata["event_provider_id"],
+        "provider_status": "scheduled",
+        "_source_field_paths": {
+            path: row["locator"] for path, row in event_values.items()
+        },
+        "_field_evidence": {
+            path: {
+                "url": row["source_url"],
+                "reference": row["evidence_reference"],
+                "locator": row["locator"],
+            }
+            for path, row in event_values.items()
+        },
+    }
+    bouts = []
+    for fight_id in metadata["fight_provider_ids"]:
+        fight_rows = {
+            row["field_path"]: row for row in rows
+            if row["entity_type"] == "fight" and row["external_id"] == fight_id
+        }
+        bouts.append({
+            "provider_fight_id": fight_id,
+            "provider_sport": fight_rows["fight.sport"]["raw"],
+            "discipline": fight_rows["fight.sport"]["normalized"],
+            "fighters": [
+                {"id": None, "name": fight_rows["fight.fighter_a.name"]["normalized"]},
+                {"id": None, "name": fight_rows["fight.fighter_b.name"]["normalized"]},
+            ],
+            "weight_class": fight_rows["fight.weight_class"]["normalized"],
+            "scheduled_rounds": fight_rows["fight.scheduled_rounds"]["normalized"],
+            "order": fight_rows["fight.order"]["normalized"],
+            "section": fight_rows["fight.section"]["normalized"],
+            "status": fight_rows["fight.status"]["normalized"],
+            "_source_field_paths": {
+                path: row["locator"] for path, row in fight_rows.items()
+            },
+            "_field_evidence": {
+                path: {
+                    "url": row["source_url"],
+                    "reference": row["evidence_reference"],
+                    "locator": row["locator"],
+                }
+                for path, row in fight_rows.items()
+            },
+        })
+    return build_report(
+        observations=[event], rejected=[], orgs={"ufc": 1}, duplicates=0,
+        changes={}, merges={}, skipped_changes={},
+        entity_relation_observations=[], entity_relation_skipped={},
+        relation_collection_id="ufcalendar-real-report", cards={
+            metadata["event_provider_id"]: {
+                "provider_event_id": metadata["event_provider_id"],
+                "bouts": bouts,
+                "unresolved": [],
+                "discipline_unresolved": [],
+            },
+        },
+        state={"pages": {"events": 1}, "errors": [], "truncated": [], "not_fetched": []},
+        baseline=[], today=metadata["artifact_as_of"], since="2026-12-19",
+        calls=[], call_cap=4, observed_at=metadata["observed_at"],
+    )
+
+
+class UFCalendarReportFieldResolutionTests(unittest.TestCase):
+    def test_real_event_and_all_13_bouts_flow_through_report_resolver(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        resolution = report["ufcalendar"]["field_resolution"]
+
+        self.assertEqual(len(report["ufcalendar"]["field_observations"]), 107)
+        self.assertEqual(report["ufcalendar"]["field_collections_count"], 1)
+        self.assertEqual(len(report["ufcalendar"]["field_collections"]), 1)
+        collection = report["ufcalendar"]["field_collections"][0]
+        self.assertEqual(collection["contract_version"], "1.0-draft")
+        self.assertEqual(collection["source_id"], "ufcalendar_rest")
+        self.assertEqual(collection["source_kind"], "secondary")
+        self.assertEqual(collection["status"], "success")
+        self.assertEqual(collection["coverage"], "partial")
+        self.assertTrue(collection["started_at"])
+        self.assertTrue(collection["finished_at"])
+        self.assertEqual(collection["counts"]["retained"], 14)
+        self.assertEqual(collection["counts"]["unit"], "event_or_fight_record")
+        self.assertEqual(collection["counts"]["field_observations"], 107)
+        self.assertEqual(collection["counts"]["rejected"], 0)
+        self.assertEqual(collection["collection_id"], report["ufcalendar"]["field_observations"][0]["collection_id"])
+        self.assertEqual(len({item["collection_id"] for item in report["ufcalendar"]["field_observations"]}), 1)
+        self.assertEqual(len({item["observation_id"] for item in report["ufcalendar"]["field_observations"]}), 107)
+        self.assertEqual(
+            collection["field_coverage"]["event"]["event.title"]["limitation"],
+            "Au moins une valeur a été observée dans la réponse ; la couverture de tous les enregistrements du périmètre n’est pas démontrée."
+        )
+        self.assertIn("fight.status", collection["scope"]["fields_requested"])
+        self.assertEqual(resolution["mode"], "simulation_only")
+        self.assertFalse(resolution["side_effects"])
+        self.assertEqual(resolution["input_issues"], [])
+        self.assertEqual(resolution["summary"]["observation_count"], 107)
+        self.assertEqual(len(resolution["fields"]), 107)
+        self.assertTrue(all(item["status"] == "RESOLVED" for item in resolution["fields"]))
+        self.assertTrue(all(
+            item["reliability"] == "NON-OFFICIAL — TO CONFIRM"
+            for item in resolution["fields"]
+        ))
+        self.assertTrue(all(item["local_entity_id"] is None for item in resolution["fields"]))
+        self.assertEqual(len(report["events"]), 1)
+        self.assertEqual(len(report["events"][0]["ufcalendar_field_resolution"]), 107)
+        self.assertFalse(report["database_writes"])
+        self.assertFalse(report["automatic_publication"])
+
+
+if __name__ == "__main__":
+    unittest.main()
