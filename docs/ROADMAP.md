@@ -43,21 +43,20 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - La CI de PR #148 a réussi sur sa tête avant fusion. Les fixtures restent synthétiques : aucune validation fournisseur réelle n'est acquise.
 - Cette étape formalise le langage commun ; elle ne livre ni connecteur générique, ni résolveur, ni persistance, ni publication.
 
-### 3. Concevoir le résolveur multi-sources — PROCHAINE ÉTAPE (conception uniquement)
+### 3. Concevoir le résolveur multi-sources — TERMINÉ (conception validée le 27 décembre 2026)
 
-- Définir le modèle de rapprochement des événements, combats et combattants à partir des identifiants externes, relations et éléments de preuve ; ne jamais dédupliquer sur le seul nom ou la seule position.
-- Définir la résolution indépendante de chaque champ : priorité officielle sur le champ documenté, recours secondaire admissible, fraîcheur, fiabilité, indépendance et preuve.
-- Formaliser les lignées de sources : les republications d'une même origine ne comptent pas comme confirmations indépendantes ; une indépendance non prouvée reste inconnue.
-- Définir le traitement des contradictions, valeurs absentes, collectes partielles/échouées, changements de statut, remplacements d'adversaire et redirections d'identité.
-- Préserver l'historique et la provenance des valeurs retenues/remplacées ; isoler l'incertitude au champ concerné.
-- Prévoir une sortie explicable en mode simulation, avec décisions, preuves, raisons de non-résolution et cas ambigus ; aucune mutation automatique d'identité locale sans preuve suffisante.
-- Livrable attendu : conception documentée, exemples de décisions et scénarios de test complémentaires. **Aucun code, appel fournisseur, changement Supabase, écriture de production ou publication dans cette étape.**
+- La spécification fonctionnelle validée par le propriétaire est consignée dans `ARCHITECTURE_COMMUNE.md`, section 18.
+- Elle couvre les cinq types d'entités, les correspondances d'identité, la résolution champ par champ, les lignées de sources, les contradictions, les collectes officielles incomplètes, l'historique, les disciplines, les simulations explicables, les codes de raison, les tests et les critères d'arrêt.
+- La conception a été confrontée en lecture seule au code, au schéma Supabase et au contrat commun. Les limites techniques réelles sont consignées dans `PROJECT_STATUS.md`, section 50.
+- **La validation de conception n'est pas une validation d'implémentation.** Aucun résolveur opérationnel, registre d'identité, persistance générique ou publication secondaire n'est démontré.
 
-### 4. Implémenter et tester le résolveur — après validation de la conception
+### 4. Implémenter et tester le résolveur — PROCHAINE ÉTAPE (hors ligne uniquement, autorisation distincte)
 
-- Transformer la conception approuvée en composants limités, réversibles et testés hors ligne.
-- Commencer par des fixtures synthétiques puis des échantillons fournisseurs réels explicitement autorisés ; comparer les résultats sans écriture de production.
-- Mesurer les faux rapprochements, non-rapprochements, conflits et décisions automatiques ; arrêter si les identités ou la provenance ne peuvent pas être établies de façon sûre.
+- Construire un moteur Python isolé et pur, sans connexion Supabase, appel fournisseur, écriture, workflow de production ou publication.
+- Utiliser d'abord des fixtures synthétiques et des tests unitaires hors ligne, idéalement dans `collector/` pour bénéficier du parcours `collector-tests.yml`.
+- Produire des simulations explicables et comparer les résultats attendus, notamment les cas ambigus, les contradictions et les collectes incomplètes.
+- Ne pas modifier les collecteurs officiels ni réutiliser l'heuristique de rapprochement PFL comme preuve d'identité.
+- Toute étape ultérieure utilisant des échantillons réels, Supabase ou des écritures fera l'objet d'une autorisation séparée.
 
 ### 5. Préparer la publication secondaire commune
 
@@ -101,6 +100,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 - La PR #139 a livré le pilote UFCalendar REST en rapport seul ; elle est fusionnée sur `main`. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 40.
 - L'audit transversal en lecture seule est clôturé et consigné dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
-- Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; son suivi et ses limites sont consignés dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49. La prochaine étape est la conception du résolveur, sans implémentation.
+- Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49.
+- La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 50. La prochaine étape est son implémentation hors ligne, après autorisation.
 - L'architecture commune reste une proposition de conception : les adaptateurs, la résolution et la publication secondaire génériques ne sont pas considérés comme opérationnels tant qu'ils ne sont pas démontrés dans le code et les données.
 - Les relevés anciens de volumes Supabase et les audits de schéma doivent être datés et revérifiés avant toute décision opérationnelle.
