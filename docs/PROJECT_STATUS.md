@@ -15,7 +15,7 @@
 - Le workflow `.github/workflows/collector-tests.yml` est étendu pour exécuter ce script dans une base PostgreSQL 17 jetable distincte de la base utilisée par les tests existants.
 - **[Fait vérifié]** Tête code/test validée : `870f9ddb93b7feae79d535f442db15475163fd6c`. Le suivi documentaire a ensuite été ajouté au commit `501443488e2b4d0a72ce99f913ee05901b187d4e`. La PR [#164](https://github.com/Snip693Zz/mma-agenda/pull/164) est ouverte, non fusionnée et fusionnable.
 - **[Fait vérifié]** Le workflow collecteur [52159798393](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798393) et la vérification générale [52159798410](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798410) sont terminés avec succès sur la tête code/test. Ils ont été rejoués avec succès après le suivi documentaire : [collecteur 52160059071](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059071) et [vérification générale 52160059106](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059106). Le nouveau test PostgreSQL du registre, les tests PostgreSQL PFL existants, la suite Python et les tests navigateur ont réussi.
-- Deux runs intermédiaires ont échoué sur la configuration RLS du rôle de test puis sur une assertion de privilège inversée ; les corrections sont intégrées à la tête finale et la CI finale réussit.
+- Trois runs intermédiaires ont échoué sur des défauts du script de test : configuration RLS du rôle de test, terminateur SQL, puis assertion de privilège inversée. Les trois corrections sont intégrées à la tête code/test validée.
 - Les objets SQL sont validés sur PostgreSQL 17 éphémère pour ce périmètre. Ils ne sont pas encore fusionnés et ne sont pas appliqués à Supabase hébergé.
 
 ### Vérifications attendues et limites
