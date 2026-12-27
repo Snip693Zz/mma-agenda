@@ -71,11 +71,11 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Le workflow `discovery-dry-run.yml` a été déclenché automatiquement par les commits de la branche et a effectué des requêtes HTTP GET de lecture. Les 22 exécutions sont terminées (12 succès, 10 échecs, aucune active) ; aucune écriture Supabase n'a été constatée. Voir `PROJECT_STATUS.md`, section 52.
 - **Le résolveur reste hors ligne et expérimental.** Ne pas le raccorder aux collecteurs ou à Supabase sur la seule base de cette fusion.
 
-### 6. Valider des échantillons réels et préparer le raccordement progressif — EN COURS (13 combats intégrés ; relation réelle d'identité en test hors ligne)
+### 6. Valider des échantillons réels et préparer le raccordement progressif — EN COURS (13 combats intégrés ; fusion réelle d'identité validée hors ligne, PR #159 non fusionnée)
 
 - **Réalisé par #156 :** un événement et un combat UFCalendar réels ont été traités par le véritable `collector/multisource_resolver.py` en simulation hors ligne ; voir `PROJECT_STATUS.md`, section 53.
 - **Intégré à main par la PR #158 :** les 13 combats de l'événement UFC 3554 sont traités individuellement, avec 107 observations de champs (3 événement + 8 par combat). Les 53 tests UFCalendar et les contrôles généraux de PR, dont 8 tests navigateur, ont réussi avant fusion. Voir `PROJECT_STATUS.md`, section 54.
-- **Nouvelle validation en préparation :** un changement réel `fighter-merged` du rapport UFCalendar (événement 3541, changement 2422, combattant fournisseur 314521 → 33100) sert de base à une fixture réduite. Le parseur actuel produit une table de redirections fournisseur ; la transformation en observation `entity_relation` n'est pas encore une fonctionnalité de l'adaptateur de production. La branche de test vérifie ce pont sans modifier le code de production. Voir `PROJECT_STATUS.md`, section 55.
+- **Validé sur la tête de PR #159, non fusionnée :** un changement réel `fighter-merged` du rapport UFCalendar (événement 3541, changement 2422, combattant fournisseur 314521 → 33100) sert de base à une fixture réduite. Le parseur actuel produit une table de redirections fournisseur ; un pont de test la convertit en observation `entity_relation`, ensuite traitée par le résolveur. Les 54 tests UFCalendar et les contrôles généraux, dont 8 tests navigateur, ont réussi. Cette conversion n'est pas encore une fonctionnalité de l'adaptateur de production. Voir `PROJECT_STATUS.md`, section 55.
 - **Limite :** cette fixture couvre les champs retenus dans le rapport réel du 26 décembre ; elle ne valide pas les changements historiques, les remplacements/fusions d'identité ni le raccordement de production.
 - **À poursuivre :** tester d'autres cas réels représentatifs (changements, identités et disciplines), en minimisant les données et en réutilisant les rapports déjà disponibles ; tout nouvel appel fournisseur doit être autorisé au préalable.
 - Comparer les observations réelles aux résultats des fixtures et simulations hors ligne ; conserver le pilote UFCalendar en mode rapport seul.
@@ -99,7 +99,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 ### 9. Étendre progressivement la couverture des organisations et sources
 
-- UFCalendar : exploiter le pilote rapport seul comme base technique ; la PR #156 valide un premier échantillon réel réduit et la PR #158, fusionnée, étend le test à 13 combats. Une fixture de fusion réelle d'identité est en cours de validation hors ligne, sans nouvel appel API. Qualifier progressivement les organisations et les données de discipline. Aucun nouvel appel API authentifié sans autorisation distincte.
+- UFCalendar : exploiter le pilote rapport seul comme base technique ; la PR #156 valide un premier échantillon réel réduit et la PR #158, fusionnée, étend le test à 13 combats. Une fixture de fusion réelle d'identité est validée hors ligne sur la tête de PR #159 (54 tests UFCalendar réussis), sans nouvel appel API ; la PR reste ouverte. Qualifier progressivement les organisations et les données de discipline. Aucun nouvel appel API authentifié sans autorisation distincte.
 - Next Fight : évaluer les flux ICS, UID, annulations, changements et indépendance.
 - BoxeMag : réexaminer l'API WordPress, ses taxonomies, relations et données de discipline.
 - Fight Forensics : poursuivre uniquement par le parcours fournisseur normal et selon les conditions d'accès annoncées ; crédit visible accepté par le propriétaire.
@@ -130,7 +130,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 ## Repères historiques
 
 - La PR #139 a livré le pilote UFCalendar REST en rapport seul ; elle est fusionnée sur `main`. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 40.
-- La PR #156 a ajouté un test hors ligne du résolveur sur un échantillon UFCalendar réel réduit ; la PR #158, fusionnée, étend le test aux 13 combats de l'événement 3554. Une validation distincte d'une fusion réelle d'identité fournisseur est en préparation. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 53 à 55.
+- La PR #156 a ajouté un test hors ligne du résolveur sur un échantillon UFCalendar réel réduit ; la PR #158, fusionnée, étend le test aux 13 combats de l'événement 3554. Une validation distincte d'une fusion réelle d'identité fournisseur est passée en CI sur la tête de PR #159, non fusionnée. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 53 à 55.
 - L'audit transversal en lecture seule est clôturé et consigné dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
 - Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49.
 - La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 50. L'audit de la première implémentation et son renforcement hors ligne sont terminés (PR #151 et #154) ; un premier test sur échantillon réel réduit a été ajouté par la PR #156. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 52 et 53.
