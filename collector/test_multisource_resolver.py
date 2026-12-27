@@ -1,0 +1,386 @@
+"""Offline tests for the isolated multi-source resolver (synthetic data only)."""
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from multisource_resolver import (
+    AMBIGUOUS, CONFLICT, CONFIRMED, NON_OFFICIAL, OFFICIAL, RESOLVED,
+    NOT_ELIGIBLE, qualify_discipline, resolve_observations,
+)
+
+FIXTURES = Path(__file__).parent.parent / "tests" / "fixtures" / "source_observation_contract"
+
+
+def make_collection(source, kind="secondary", state="returned",
+                   status="success", coverage="complete",
+                   entity_type="event", field="event.title"):
+    return {
+        "collection_id": "c-" + source,
+        "source_id": source,
+        "source_kind": kind,
+        "connector_version": "test",
+        "scope": {"entity_types": [entity_type]},
+        "field_coverage": {entity_type: {field: {
+            "state": state, "basis": "synthetic_fixture",
+            "evidence": None, "limitation": "Synthetic test only",
+        }}},
+        "status": status,
+        "coverage": coverage,
+    }
+
+
+def make_observation(source, kind="secondary", entity_type="event",
+                     external_id="event-1", local_id="local-1",
+                     field="event.title", value="Synthetic event",
+                     observed_at="2026-12-27T10:00:00Z",
+                     source_updated_at=None, resolution="resolved",
+                     observation_id=None, value_state="value"):
+    return {
+        "observation_id": observation_id or "o-" + source + "-" + field,
+        "observation_kind": "field_value",
+        "collection_id": "c-" + source,
+        "source_id": source,
+        "source_kind": kind,
+        "entity_type": entity_type,
+        "external_id": external_id,
+        "local_entity_id": local_id,
+        "local_entity_resolution": resolution,
+        "field_path": field,
+        "source_field_path": field,
+        "value": {
+            "raw": value,
+            "normalized": value,
+            "state": value_state,
+        },
+        "observed_at": observed_at,
+        "source_updated_at": source_updated_at,
+        "evidence": {"url": "https://example.invalid/" + source, "locator": field},
+    }
+
+
+def verified_registry(local_id, pairs, entity_type="event"):
+    return [{
+        "entity_type": entity_type,
+        "local_entity_id": local_id,
+        "status": "verified",
+        "basis": "stable_external_id_mapping",
+        "evidence": {"kind": "synthetic_fixture", "reference": "fixture:test"},
+        "external_ids": [
+            {"source_id": source, "external_id": external}
+            for source, external in pairs
+        ],
+    }]
+
+
+def get_field(report, field):
+    return next(item for item in report["fields"] if item["field_path"] == field)
+
+
+class MultiSourceResolverTests(unittest.TestCase):
+    def test_official_wins_and_secondary_fills_a_different_missing_field(self):
+        collections = [
+            make_collection("official", "official", field="event.title"),
+            make_collection("official", "official", field="event.date"),
+            make_collection("official", "official", state="not_provided", field="event.venue"),
+            make_collection("secondary", field="event.title"),
+            make_collection("secondary", field="event.date"),
+            make_collection("secondary", field="event.venue"),
+        ]
+        observations = [
+            make_observation("official", "official", field="event.title", value="Official Night"),
+            make_observation("official", "official", field="event.date", value="2027-03-01"),
+            make_observation("secondary", field="event.title", value="Secondary Night"),
+            make_observation("secondary", field="event.date", value="2027-03-02"),
+            make_observation("secondary", field="event.venue", value="Example Arena"),
+        ]
+        registry = verified_registry("local-1", [
+            ("official", "event-1"), ("secondary", "event-1")
+        ])
+        report = resolve_observations(collections, observations, identity_registry=registry)
+        self.assertEqual(get_field(report, "event.title")["value"], "Official Night")
+        self.assertEqual(get_field(report, "event.title")["reliability"], OFFICIAL)
+        self.assertEqual(get_field(report, "event.date")["value"], "2027-03-01")
+        venue = get_field(report, "event.venue")
+        self.assertEqual(venue["value"], "Example Arena")
+        self.assertEqual(venue["reliability"], NON_OFFICIAL)
+        self.assertEqual(venue["official_coverage"], "verified_absence")
+        self.assertTrue(report["event_visibility"][0]["visible"])
+
+    def test_secondary_fills_when_official_collection_is_partial(self):
+        collections = [
+            make_collection("official", "official", status="partial",
+                            coverage="partial", state="unknown"),
+            make_collection("secondary", field="event.date"),
+        ]
+        observations = [
+            make_observation("secondary", field="event.date", value="2027-04-04")
+        ]
+        report = resolve_observations(collections, observations)
+        result = get_field(report, "event.date")
+        self.assertEqual(result["status"], RESOLVED)
+        self.assertEqual(result["value"], "2027-04-04")
+        self.assertEqual(result["reliability"], NON_OFFICIAL)
+        self.assertEqual(result["official_coverage"], "incomplete")
+        self.assertIn("INCOMPLETE_OFFICIAL_COVERAGE", result["reasons"])
+
+    def test_secondary_fills_when_official_collection_failed(self):
+        collections = [
+            make_collection("official", "official", status="failed",
+                            coverage="unknown", state="unreadable"),
+            make_collection("secondary", field="event.title"),
+        ]
+        observations = [
+            make_observation("secondary", field="event.title", value="Fallback")
+        ]
+        result = get_field(resolve_observations(collections, observations), "event.title")
+        self.assertEqual(result["value"], "Fallback")
+        self.assertEqual(result["official_coverage"], "incomplete")
+
+    def test_only_complete_successful_not_provided_proves_official_absence(self):
+        collections = [
+            make_collection("official", "official", state="not_provided"),
+            make_collection("secondary", field="event.venue"),
+        ]
+        observations = [make_observation("secondary", field="event.venue", value="Arena")]
+        result = get_field(resolve_observations(collections, observations), "event.venue")
+        self.assertEqual(result["official_coverage"], "verified_absence")
+        self.assertIn("OFFICIAL_ABSENCE_VERIFIED", result["reasons"])
+
+    def test_no_official_collection_is_not_proof_of_absence(self):
+        report = resolve_observations(
+            [make_collection("secondary")],
+            [make_observation("secondary")],
+        )
+        self.assertEqual(get_field(report, "event.title")["official_coverage"], "incomplete")
+
+    def test_confirmed_requires_proven_independence_and_same_verified_entity(self):
+        observations = [
+            make_observation("alpha", value="Lightweight", entity_type="fight",
+                             field="fight.weight_class"),
+            make_observation("beta", value="Lightweight", entity_type="fight",
+                             field="fight.weight_class"),
+        ]
+        registry = verified_registry("fight-local", [
+            ("alpha", "fight-1"), ("beta", "fight-1")
+        ], entity_type="fight")
+        collections = [
+            make_collection("alpha", entity_type="fight", field="fight.weight_class"),
+            make_collection("beta", entity_type="fight", field="fight.weight_class"),
+        ]
+        unknown = [{"source_ids": ["alpha", "beta"], "relationship": "unknown",
+                    "basis": "No proof", "evidence": None}]
+        report = resolve_observations(collections, observations,
+                                      source_relationships=unknown,
+                                      identity_registry=registry)
+        self.assertEqual(get_field(report, "fight.weight_class")["reliability"], NON_OFFICIAL)
+        independent = [{"source_ids": ["alpha", "beta"], "relationship": "independent",
+                        "basis": "Direct comparison", "evidence": {"reference": "fixture"}}]
+        report = resolve_observations(collections, observations,
+                                      source_relationships=independent,
+                                      identity_registry=registry)
+        result = get_field(report, "fight.weight_class")
+        self.assertEqual(result["reliability"], CONFIRMED)
+        self.assertEqual(result["selected_source_ids"], ["alpha", "beta"])
+
+    def test_same_origin_sources_do_not_confirm_each_other(self):
+        observations = [
+            make_observation("gamma", entity_type="fight", field="fight.status", value="scheduled"),
+            make_observation("delta", entity_type="fight", field="fight.status", value="scheduled"),
+        ]
+        collections = [
+            make_collection("gamma", entity_type="fight", field="fight.status"),
+            make_collection("delta", entity_type="fight", field="fight.status"),
+        ]
+        registry = verified_registry("fight-local", [
+            ("gamma", "fight-1"), ("delta", "fight-1")
+        ], entity_type="fight")
+        relationship = [{
+            "source_ids": ["gamma", "delta"], "relationship": "same_origin",
+            "upstream_source_id": "gamma", "basis": "Republished",
+            "evidence": {"reference": "fixture"},
+        }]
+        result = get_field(resolve_observations(
+            collections, observations, source_relationships=relationship,
+            identity_registry=registry), "fight.status")
+        self.assertEqual(result["reliability"], NON_OFFICIAL)
+
+    def test_same_level_conflict_is_not_broken_by_observation_time(self):
+        observations = [
+            make_observation("alpha", value="A", observed_at="2026-12-27T12:00:00Z"),
+            make_observation("beta", value="B", observed_at="2026-12-27T13:00:00Z"),
+        ]
+        registry = verified_registry("local-1", [
+            ("alpha", "event-1"), ("beta", "event-1")
+        ])
+        result = get_field(resolve_observations([], observations,
+                                               identity_registry=registry), "event.title")
+        self.assertEqual(result["status"], CONFLICT)
+        self.assertIn("SAME_LEVEL_CONFLICT", result["reasons"])
+
+    def test_verified_source_updated_at_can_break_a_same_tier_conflict(self):
+        observations = [
+            make_observation("alpha", value="Old", source_updated_at="2026-12-26T10:00:00Z"),
+            make_observation("beta", value="New", source_updated_at="2026-12-27T10:00:00Z"),
+        ]
+        registry = verified_registry("local-1", [
+            ("alpha", "event-1"), ("beta", "event-1")
+        ])
+        result = get_field(resolve_observations([], observations,
+                                               identity_registry=registry), "event.title")
+        self.assertEqual(result["status"], RESOLVED)
+        self.assertEqual(result["value"], "New")
+        self.assertIn("VERIFIED_SOURCE_FRESHNESS", result["reasons"])
+
+    def test_missing_source_updated_at_prevents_freshness_comparison(self):
+        observations = [
+            make_observation("alpha", value="Dated", source_updated_at="2026-12-27T10:00:00Z"),
+            make_observation("beta", value="Undated", source_updated_at=None),
+        ]
+        registry = verified_registry("local-1", [
+            ("alpha", "event-1"), ("beta", "event-1")
+        ])
+        result = get_field(resolve_observations([], observations,
+                                               identity_registry=registry), "event.title")
+        self.assertEqual(result["status"], CONFLICT)
+
+    def test_external_ids_are_source_scoped_without_verified_cross_source_mapping(self):
+        observations = [
+            make_observation("alpha", value="A"),
+            make_observation("beta", value="B"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertEqual(len(report["fields"]), 2)
+        self.assertNotEqual(report["fields"][0]["entity_key"], report["fields"][1]["entity_key"])
+
+    def test_missing_external_id_remains_a_candidate_even_with_local_name_match(self):
+        observation = make_observation("secondary", external_id=None, local_id="maybe-same",
+                                       resolution="ambiguous")
+        report = resolve_observations([], [observation])
+        self.assertEqual(report["fields"], [])
+        self.assertEqual(report["identity_candidates"][0]["status"], "AMBIGUOUS")
+        self.assertEqual(report["summary"]["candidate_identity_count"], 0)
+
+    def test_conflicting_verified_identity_registry_entries_become_ambiguous(self):
+        observation = make_observation("secondary")
+        registry = verified_registry("local-A", [("secondary", "event-1")]) + verified_registry(
+            "local-B", [("secondary", "event-1")]
+        )
+        report = resolve_observations([], [observation], identity_registry=registry)
+        self.assertEqual(report["fields"], [])
+        self.assertEqual(report["identity_candidates"][0]["status"], AMBIGUOUS)
+
+    def test_entity_relation_is_reported_without_local_identity_merge(self):
+        relation = make_observation("secondary", entity_type="fighter",
+                                    external_id="fighter-old", local_id="fighter-local",
+                                    field="fighter.identity_redirect", value={
+                                        "source_external_id": "fighter-old",
+                                        "target_external_id": "fighter-new",
+                                    })
+        relation["observation_kind"] = "entity_relation"
+        report = resolve_observations([], [relation])
+        self.assertEqual(len(report["relations"]), 1)
+        self.assertFalse(report["relations"][0]["local_identity_merged"])
+        self.assertFalse(report["relations"][0]["automatic_local_mutation"])
+
+    def test_event_display_requires_only_usable_title_and_date(self):
+        observations = [
+            make_observation("secondary", field="event.title", value="Night 1"),
+            make_observation("secondary", field="event.date", value="2027-05-01"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertTrue(report["event_visibility"][0]["visible"])
+
+    def test_event_without_date_is_not_displayable(self):
+        report = resolve_observations(
+            [], [make_observation("secondary", field="event.title", value="Night 1")]
+        )
+        self.assertFalse(report["event_visibility"][0]["visible"])
+
+    def test_field_source_eligibility_is_applied(self):
+        observations = [make_observation("blocked", value="Do not use")]
+        result = get_field(resolve_observations(
+            [], observations, eligible_sources={"event.title": {"allowed"}}
+        ), "event.title")
+        self.assertEqual(result["status"], NOT_ELIGIBLE)
+        self.assertIn("SOURCE_NOT_ELIGIBLE", result["reasons"])
+
+    def test_unreadable_values_are_not_selected(self):
+        observation = make_observation("secondary", value=None, value_state="unreadable")
+        result = get_field(resolve_observations([], [observation]), "event.title")
+        self.assertEqual(result["status"], NOT_ELIGIBLE)
+        self.assertIsNone(result["value"])
+
+    def test_discipline_is_never_inferred_from_secondary_organization(self):
+        self.assertEqual(qualify_discipline(
+            None, entity_type="fight", source_kind="secondary",
+            organization_code="UFC")["discipline"], "UNKNOWN")
+        self.assertEqual(qualify_discipline(
+            None, entity_type="fight", source_kind="official",
+            organization_code="UFC")["discipline"], "MMA")
+        self.assertEqual(qualify_discipline(
+            "KICKBOXING", entity_type="fight", source_kind="official",
+            organization_code="UFC")["discipline"], "NON_MMA")
+
+    def test_ufcalendar_effective_sport_origin_uncertainty_is_preserved(self):
+        result = qualify_discipline({
+            "discipline": "MMA",
+            "origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED",
+        }, entity_type="fight", source_kind="secondary")
+        self.assertEqual(result["discipline"], "MMA")
+        self.assertEqual(result["origin"], "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED")
+
+    def test_output_is_deterministic_and_input_is_not_mutated(self):
+        observations = [make_observation("secondary")]
+        original = copy.deepcopy(observations)
+        first = resolve_observations([], observations)
+        second = resolve_observations([], observations)
+        self.assertEqual(first, second)
+        self.assertEqual(observations, original)
+        self.assertFalse(first["side_effects"])
+        self.assertEqual(first["mode"], "simulation_only")
+
+    def test_existing_contract_fixture_01_matches_field_priority_expectation(self):
+        fixture = json.loads((FIXTURES / "01_multisource_field_priority.json").read_text())
+        registry = verified_registry("local-event-100", [
+            ("ufc_official", "event-100"), ("secondary_calendar", "event-100")
+        ])
+        report = resolve_observations(
+            fixture["collections"], fixture["observations"],
+            identity_registry=registry,
+        )
+        expected = fixture["expected_resolution"]
+        self.assertEqual(get_field(report, "event.title")["value"],
+                         expected["event.title"]["value"])
+        self.assertEqual(get_field(report, "event.date")["value"],
+                         expected["event.date"]["value"])
+        self.assertEqual(get_field(report, "event.venue")["value"],
+                         expected["event.venue"]["value"])
+        self.assertTrue(report["event_visibility"][0]["visible"])
+
+    def test_existing_contract_fixture_02_only_proves_the_alpha_beta_pair(self):
+        fixture = json.loads((FIXTURES / "02_source_independence.json").read_text())
+        registry = verified_registry("local-fight-200", [
+            ("secondary_alpha", "fight-200"), ("secondary_beta", "fight-200"),
+            ("secondary_gamma", "fight-200"), ("secondary_delta", "fight-200"),
+        ], entity_type="fight")
+        report = resolve_observations(
+            fixture["collections"], fixture["observations"],
+            source_relationships=fixture["source_relationships"],
+            identity_registry=registry,
+        )
+        weight = get_field(report, "fight.weight_class")
+        status = get_field(report, "fight.status")
+        self.assertEqual(weight["reliability"], CONFIRMED)
+        self.assertEqual(status["reliability"], NON_OFFICIAL)
+
+    def test_existing_contract_fixture_11_keeps_ambiguous_records_out_of_resolution(self):
+        fixture = json.loads((FIXTURES / "11_missing_external_id_ambiguous_local_match.json").read_text())
+        report = resolve_observations(fixture["collections"], fixture["observations"])
+        self.assertEqual(report["fields"], [])
+        self.assertEqual(len(report["identity_candidates"]), 2)
+        self.assertTrue(all(item["status"] == "AMBIGUOUS" for item in report["identity_candidates"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
