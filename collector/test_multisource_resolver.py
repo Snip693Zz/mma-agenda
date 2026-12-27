@@ -6,8 +6,13 @@ from pathlib import Path
 
 from multisource_resolver import (
     AMBIGUOUS, CONFLICT, CONFIRMED, NON_OFFICIAL, OFFICIAL, RESOLVED,
-    NOT_ELIGIBLE, qualify_discipline, resolve_observations,
+    NOT_ELIGIBLE, qualify_discipline, resolve_observations as _resolve_observations,
 )
+
+def resolve_observations(*args, **kwargs):
+    """Test harness explicitly enables synthetic-only evidence."""
+    kwargs["allow_synthetic_evidence"] = True
+    return _resolve_observations(*args, **kwargs)
 
 FIXTURES = Path(__file__).parent.parent / "tests" / "fixtures" / "source_observation_contract"
 
