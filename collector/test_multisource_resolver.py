@@ -681,6 +681,20 @@ class MultiSourceResolverTests(unittest.TestCase):
             "KICKBOXING", entity_type="fight", source_kind="official",
             organization_code="UFC")["discipline"], "NON_MMA")
 
+    def test_unknown_official_discipline_uses_known_mma_organization_rule(self):
+        string_value = qualify_discipline(
+            "UNKNOWN", entity_type="fight", source_kind="official",
+            organization_code="UFC")
+        object_value = qualify_discipline(
+            {"discipline": None}, entity_type="fight", source_kind="official",
+            organization_code="PFL")
+        secondary_value = qualify_discipline(
+            "UNKNOWN", entity_type="fight", source_kind="secondary",
+            organization_code="UFC")
+        self.assertEqual(string_value["discipline"], "MMA")
+        self.assertEqual(object_value["discipline"], "MMA")
+        self.assertEqual(secondary_value["discipline"], "UNKNOWN")
+
     def test_official_non_mma_contradiction_is_scoped_to_the_four_known_organizations(self):
         contradiction = qualify_discipline(
             "KICKBOXING", entity_type="fight", source_kind="official",
