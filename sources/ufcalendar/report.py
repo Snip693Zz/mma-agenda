@@ -9,15 +9,70 @@ NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar 
           'Les réponses réelles du fournisseur restent à valider par le pilote.')
 
 
-def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, entity_relation_observations, entity_relation_skipped, relation_collection_id, cards, state, baseline, today, since, calls, call_cap):
+def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, entity_relation_observations, entity_relation_skipped, relation_collection_id, cards, state, baseline, today, since, calls, call_cap, observed_at=None):
     from collector.v2 import folded, refine
     raw = {'as_of': today, 'sources': [{'org': None, 'url': adapter.API + '/v1/events', 'status': 'observations_found' if observations else 'needs_adapter_or_review',
                                          'pages_read': state['pages']['events'], 'errors': [e for e in state['errors'] if e['path'] == '/v1/events'], 'coverage': 'partial'}],
            'candidates': observations, 'review': []}
     report = refine(raw, baseline)
     # Résolution des relations dans le moteur commun, en simulation pure.
-    # Les observations de champs ne sont pas encore raccordées à ce pilote.
     relation_resolution = resolve_observations([], entity_relation_observations)
+    # Les champs sont produits uniquement à partir des valeurs réellement
+    # présentes dans les événements et cartes déjà collectés par ce pilote.
+    field_observations = (
+        adapter.build_field_observations(observations, cards, relation_collection_id, observed_at)
+        if observed_at else []
+    )
+    field_collections = []
+    field_paths = sorted({item['field_path'] for item in field_observations})
+    organizations = sorted({item['organization_scope'] for item in field_observations})
+    for item in field_observations:
+        evidence = item['evidence']
+        field_collections.append({
+            'collection_id': item['collection_id'],
+            'source_id': item['source_id'],
+            'source_kind': item['source_kind'],
+            'connector_version': 'ufcalendar-rest',
+            'scope': {
+                'organizations': [item['organization_scope']],
+                'entity_types': [item['entity_type']],
+                'fields_requested': [item['field_path']],
+            },
+            'field_coverage': {
+                item['entity_type']: {
+                    item['field_path']: {
+                        'state': 'returned',
+                        'basis': 'response_payload',
+                        'evidence': {
+                            'kind': 'response_payload',
+                            'reference': evidence['reference'],
+                            'locator': evidence['locator'],
+                        },
+                    },
+                },
+            },
+            'status': 'success',
+            'coverage': 'partial',
+        })
+    source_registry = {
+        'ufcalendar_rest': {
+            'kind': 'secondary',
+            'organizations': organizations,
+            'fields': field_paths,
+        },
+    }
+    eligible_sources = {
+        field_path: {
+            organization.casefold(): ['ufcalendar_rest']
+            for organization in organizations
+        }
+        for field_path in field_paths
+    }
+    field_resolution = resolve_observations(
+        field_collections, field_observations,
+        eligible_sources=eligible_sources,
+        source_registry=source_registry,
+    )
     resolved_relations = {
         item.get('observation_id'): item
         for item in relation_resolution['relations']
@@ -35,8 +90,23 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         event_id = (relation.get('parent_external_ids') or {}).get('event')
         if event_id:
             relations_by_event.setdefault(str(event_id), []).append(relation)
+    fields_by_event = {}
+    for field in field_resolution['fields']:
+        selected = field.get('selected_observations') or []
+        for selected_observation in selected:
+            parent = selected_observation.get('parent_external_ids') or {}
+            event_id = parent.get('event')
+            if event_id is None and selected_observation.get('entity_type') == 'event':
+                event_id = selected_observation.get('external_id')
+            if event_id is not None:
+                fields_by_event.setdefault(str(event_id), []).append(field)
     for group in report['events']:
         ids = sorted({str(o['provider_event_id']) for o in group['observations'] if 'provider_event_id' in o})
+        group['ufcalendar_field_resolution'] = [
+            field
+            for event_id in ids
+            for field in fields_by_event.get(event_id, [])
+        ]
         group['ufcalendar_entity_relations'] = [
             with_relation_resolution(relation)
             for event_id in ids
@@ -65,6 +135,9 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'entity_relation_observations': entity_relation_observations,
         'entity_relation_resolution': relation_resolution,
         'entity_relation_skipped': entity_relation_skipped,
+        'field_observations': field_observations,
+        'field_resolution': field_resolution,
+        'field_collections_count': len(field_collections),
         'organizations_seen': orgs, 'events_rejected': rejected, 'duplicate_events_dropped': duplicates,
         'changes_skipped': skipped_changes, 'fighter_merges': merges, 'status_conflicts': [],
         'discipline_policy': {'event_and_fight_separate': True, 'unknown_never_inferred_as_mma': True,
