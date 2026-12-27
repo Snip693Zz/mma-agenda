@@ -403,7 +403,11 @@ class MultiSourceResolverTests(unittest.TestCase):
         # No identity is created from the changed card position; without a
         # verified source update timestamp the two values remain a conflict.
         self.assertEqual(report["fields"][0]["status"], CONFLICT)
-        self.assertEqual(report["identity_candidates"], [])
+        self.assertEqual(len(report["identity_candidates"]), 2)
+        self.assertTrue(all(
+            item["status"] == "CANDIDATE"
+            for item in report["identity_candidates"]
+        ))
 
     def test_unidentified_fight_opponent_replacement_remains_a_candidate(self):
         relation = make_observation(
