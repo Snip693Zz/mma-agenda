@@ -169,12 +169,17 @@ def _official_coverage_state(
     complete_absence = False
     complete_returned = False
     incomplete = False
+    reasons = []
     for collection in official:
         field = (
             (collection.get("field_coverage") or {})
             .get(entity_type, {})
             .get(field_path)
         )
+        if collection.get("status") == "failed":
+            reasons.extend(["OFFICIAL_COLLECTION_FAILED", "COLLECTION_ERROR"])
+        elif collection.get("status") == "partial" or collection.get("coverage") == "partial":
+            reasons.append("COLLECTION_PARTIAL")
         if (
             collection.get("status") == "success"
             and collection.get("coverage") == "complete"
@@ -191,13 +196,15 @@ def _official_coverage_state(
             complete_returned = True
         else:
             incomplete = True
+            if field and field.get("state") == "unreadable":
+                reasons.append("COLLECTION_ERROR")
     if complete_returned and not incomplete:
-        return "covered", []
+        return "covered", sorted(set(reasons))
     if complete_absence and not incomplete and not complete_returned:
-        return "verified_absence", ["OFFICIAL_ABSENCE_VERIFIED"]
+        return "verified_absence", sorted(set(reasons + ["OFFICIAL_ABSENCE_VERIFIED"]))
     if complete_returned or complete_absence:
-        return "mixed", ["INCOMPLETE_OFFICIAL_COVERAGE"]
-    return "incomplete", ["INCOMPLETE_OFFICIAL_COVERAGE"]
+        return "mixed", sorted(set(reasons + ["INCOMPLETE_OFFICIAL_COVERAGE"]))
+    return "incomplete", sorted(set(reasons + ["INCOMPLETE_OFFICIAL_COVERAGE"]))
 
 
 def _independent_pair(
@@ -219,6 +226,27 @@ def _independent_pair(
             and _proof_is_documented(relationship.get("evidence"))
         ):
             return True
+    return False
+
+
+def _has_shared_lineage(
+    observations: list[dict[str, Any]],
+    relationships: Iterable[dict[str, Any]],
+    field_path: str,
+) -> bool:
+    source_ids = sorted({
+        item.get("source_id") for item in observations if item.get("source_id")
+    })
+    for source_a, source_b in combinations(source_ids, 2):
+        for relationship in relationships or ():
+            ids = relationship.get("source_ids") or []
+            scoped_field = relationship.get("field_path")
+            if (
+                len(ids) == 2 and set(ids) == {source_a, source_b}
+                and relationship.get("relationship") == "same_origin"
+                and (not scoped_field or scoped_field == field_path)
+            ):
+                return True
     return False
 
 
@@ -352,18 +380,23 @@ def _field_report(
         reasons.extend(tier_reasons)
         if status == RESOLVED:
             reliability = OFFICIAL
+            reasons.append("OFFICIAL_VALUE_SELECTED")
     elif secondary:
         status, chosen, selected_group, tier_reasons = _resolve_same_tier(
             secondary, relationships, field_path, "secondary"
         )
         reasons.extend(tier_reasons)
         if status == RESOLVED:
+            reasons.append("SECONDARY_VALUE_SELECTED")
             independent_count = _independent_source_count(
                 selected_group, relationships, field_path
             )
             reliability = CONFIRMED if independent_count >= 2 else NON_OFFICIAL
             if reliability == NON_OFFICIAL:
-                reasons.append("SOURCE_INDEPENDENCE_UNKNOWN")
+                if _has_shared_lineage(selected_group, relationships, field_path):
+                    reasons.append("SOURCE_LINEAGE_SHARED")
+                else:
+                    reasons.append("SOURCE_INDEPENDENCE_UNKNOWN")
     elif observations and not usable:
         status = NOT_ELIGIBLE
     elif not observations:
@@ -371,6 +404,8 @@ def _field_report(
 
     if status == CONFLICT:
         reliability = None
+        if _freshness_winner(official or secondary) is None:
+            reasons.append("FRESHNESS_NOT_VERIFIED")
     if not usable and observations:
         reasons.append("FIELD_NOT_PROVIDED")
     selected_sources = sorted({
@@ -526,22 +561,32 @@ def qualify_discipline(
             and organization_code
             and organization_code.upper() in set(official_mma_organizations)
         ):
-            return {"discipline": "MMA", "origin": "OFFICIAL_ORGANIZATION_RULE"}
-        return {"discipline": "UNKNOWN", "origin": None}
+            return {"discipline": "MMA", "origin": "OFFICIAL_ORGANIZATION_RULE",
+                    "reason": None}
+        return {"discipline": "UNKNOWN", "origin": None,
+                "reason": "DISCIPLINE_UNKNOWN"}
     if isinstance(normalized_value, dict):
         discipline = normalized_value.get("discipline")
         origin = normalized_value.get("origin")
         if discipline is None:
-            return {"discipline": "UNKNOWN", "origin": origin}
-        if origin == "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED":
-            return {"discipline": str(discipline).upper(), "origin": origin}
-        return {"discipline": str(discipline).upper(), "origin": origin}
+            return {"discipline": "UNKNOWN", "origin": origin,
+                    "reason": "DISCIPLINE_UNKNOWN"}
+        reason = (
+            "DISCIPLINE_ORIGIN_UNDETERMINED"
+            if origin == "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED" else None
+        )
+        return {"discipline": str(discipline).upper(), "origin": origin,
+                "reason": reason}
     value = str(normalized_value).strip().upper()
     if value in {"MMA", "MIXED", "NON_MMA", "UNKNOWN"}:
-        return {"discipline": value, "origin": None}
+        return {"discipline": value, "origin": None,
+                "reason": "DISCIPLINE_UNKNOWN" if value == "UNKNOWN" else None}
     if value in {"KICKBOXING", "BOXING", "MUAY THAI", "WRESTLING", "BARE KNUCKLE"}:
-        return {"discipline": "NON_MMA", "origin": None}
-    return {"discipline": "UNKNOWN", "origin": None}
+        return {"discipline": "NON_MMA", "origin": None,
+                "reason": "OFFICIAL_NON_MMA_CONTRADICTION"
+                if source_kind == "official" else None}
+    return {"discipline": "UNKNOWN", "origin": None,
+            "reason": "DISCIPLINE_UNKNOWN"}
 
 
 def resolve_observations(
