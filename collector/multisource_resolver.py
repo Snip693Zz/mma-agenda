@@ -73,15 +73,22 @@ def _usable(observation: dict[str, Any]) -> bool:
     )
 
 
-def _external_key(source_id: str, entity_type: str, external_id: str) -> str:
-    return "external:" + ":".join((entity_type, source_id, external_id))
+def _external_key(
+    source_id: str, entity_type: str, external_id: str,
+    organization_scope: str | None = None,
+) -> str:
+    # Organization scope is optional: some providers issue globally unique IDs,
+    # while others require a promotion namespace to avoid cross-org collisions.
+    return "external:" + _json_key([
+        entity_type, source_id, organization_scope, external_id
+    ])
 
 
 def _verified_identity_index(
     identity_registry: Iterable[dict[str, Any]],
-) -> tuple[dict[tuple[str, str, str], str], set[tuple[str, str, str]]]:
-    index: dict[tuple[str, str, str], str] = {}
-    ambiguous: set[tuple[str, str, str]] = set()
+) -> tuple[dict[tuple[str, str, str | None, str], str], set[tuple[str, str, str | None, str]]]:
+    index: dict[tuple[str, str, str | None, str], str] = {}
+    ambiguous: set[tuple[str, str, str | None, str]] = set()
     for entry in identity_registry or ():
         if entry.get("status") != "verified":
             continue
@@ -96,7 +103,10 @@ def _verified_identity_index(
             external_id = external.get("external_id")
             if not source_id or not external_id:
                 continue
-            key = (entity_type, source_id, str(external_id))
+            key = (
+                entity_type, source_id, external.get("organization_scope"),
+                str(external_id),
+            )
             previous = index.get(key)
             if previous is not None and previous != local_id:
                 ambiguous.add(key)
@@ -108,8 +118,8 @@ def _verified_identity_index(
 
 def _entity_identity(
     observation: dict[str, Any],
-    identity_index: dict[tuple[str, str, str], str],
-    ambiguous_keys: set[tuple[str, str, str]],
+    identity_index: dict[tuple[str, str, str | None, str], str],
+    ambiguous_keys: set[tuple[str, str, str | None, str]],
 ) -> tuple[str | None, str | None, str | None]:
     entity_type = observation.get("entity_type")
     source_id = observation.get("source_id")
@@ -120,14 +130,17 @@ def _entity_identity(
         return None, None, "ENTITY_IDENTITY_AMBIGUOUS"
     if not isinstance(external_id, str) or not external_id.strip():
         return None, None, "ENTITY_MATCH_CANDIDATE"
-    key = (entity_type, source_id, external_id)
+    organization_scope = observation.get("organization_scope")
+    key = (entity_type, source_id, organization_scope, external_id)
     if key in ambiguous_keys:
         return None, None, "ENTITY_IDENTITY_AMBIGUOUS"
     local_id = identity_index.get(key)
     if local_id:
         return "local:" + entity_type + ":" + local_id, local_id, None
     # A provider ID is stable only inside its source and entity type.
-    return _external_key(source_id, entity_type, external_id), None, None
+    return _external_key(
+        source_id, entity_type, external_id, organization_scope
+    ), None, None
 
 
 def _collection_field_coverage(
