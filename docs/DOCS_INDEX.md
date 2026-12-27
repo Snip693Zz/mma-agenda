@@ -2,7 +2,7 @@
 
 ## 1. Objet
 
-Cet index indique quel document consulter selon la mission. Il évite de confondre les règles durables, l’état actuel du projet, les propositions d’évolution et les relevés historiques.
+Cet index indique quel document consulter selon la mission. Il évite de confondre les règles durables, l’état actuel du projet, les conceptions validées, les propositions d’évolution et les relevés historiques.
 
 **Référence :** toujours vérifier les fichiers présents sur la branche `main` avant de considérer cet index ou un autre document comme à jour.
 
@@ -10,9 +10,9 @@ Cet index indique quel document consulter selon la mission. Il évite de confond
 
 1. `DOCS_INDEX.md` — orientation documentaire.
 2. `AI_CONTEXT.md` — règles durables, décisions métier et sécurité.
-3. `AI_COLLABORATION.md` — rôles, autorisations et méthode de travail.
+3. `AI_COLLABORATION.md` — rôles, autorisations, capacités des connecteurs et méthode de travail.
 4. `PROJECT_STATUS.md` — état du projet documenté, vérifications récentes et point de reprise ; à revalider dans les sources techniques.
-5. `ROADMAP.md` — priorités et travaux envisagés.
+5. `ROADMAP.md` — priorités, étapes terminées et travaux envisagés ou à autoriser.
 6. Les documents spécialisés correspondant à la mission.
 
 `PROJECT_HISTORY.md` est prévu pour conserver la chronologie des travaux, décisions et audits. Ce document n’existe pas encore sur `main` : il ne doit donc pas être considéré comme une étape de lecture disponible. Dans l’attente de sa création, consulter l’historique GitHub et les documents datés concernés.
@@ -25,7 +25,7 @@ Cet index indique quel document consulter selon la mission. Il évite de confond
 - `PROJECT_HISTORY.md` : document prévu pour conserver la chronologie des travaux, décisions et audits antérieurs. Il n’existe pas encore sur `main`.
 - `ROADMAP.md` : priorités et travaux envisagés.
 - `SOURCE_MANAGEMENT.md` : inventaire, rôles, couverture, provenance et réconciliation des sources.
-- `ARCHITECTURE_COMMUNE.md` : architecture cible et propositions de construction ; ne prouve pas leur implémentation.
+- `ARCHITECTURE_COMMUNE.md` : contrat commun d'observation (section 17) et conception validée du résolveur (section 18) ; ces documents décrivent le comportement attendu, pas une implémentation opérationnelle.
 - `CHANTIER_SOURCES_OFFICIELLES.md` : méthodes et optimisations des collecteurs officiels.
 - `CHANTIER_SOURCES_SECONDAIRES.md` : fournisseurs secondaires, formats, couverture et protocole d’évaluation.
 - `AUTOMATION.md` : description des workflows et de leurs déclencheurs, avec date de vérification.

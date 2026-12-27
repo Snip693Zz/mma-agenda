@@ -513,7 +513,7 @@ Cette section complète la section 17. Elle prévaut sur les formulations histor
 
 ### 18.2 Garde-fou de complémentarité
 
-Avant de considérer un champ comme absent de la source officielle, vérifier que la collecte officielle pertinente a effectivement été tentée et que son résultat est suffisamment complet pour ce champ. Une collecte en échec, partielle ou hors couverture ne prouve pas l'absence de donnée officielle. Cette précaution évite qu'une panne de collecte soit interprétée comme une autorisation de remplacer une valeur officielle.
+Une collecte officielle en échec, partielle, illisible, non demandée ou hors couverture ne prouve jamais l'absence d'une donnée officielle. Si une valeur officielle pertinente et valide est déjà connue, elle reste prioritaire. Si aucune valeur officielle valide n'est connue, une source secondaire admissible peut néanmoins compléter le champ ; la valeur doit être marquée `INCOMPLETE_OFFICIAL_COVERAGE` / « vérification officielle incomplète » et réévaluée après une collecte officielle complète. Seule une collecte officielle réussie avec couverture complète et état `not_provided` permet de qualifier `OFFICIAL_ABSENCE_VERIFIED`. Une panne de collecte ne doit donc ni écraser une valeur officielle connue, ni bloquer automatiquement tout complément secondaire.
 
 ### 18.3 Discipline UFCalendar : valeur et origine sur deux axes
 
@@ -525,7 +525,7 @@ Avant de considérer un champ comme absent de la source officielle, vérifier qu
 
 **Règle cible :**
 - Séparer la valeur normalisée (`MMA`, `NON_MMA`, `UNKNOWN`) de l'origine (`EXPLICIT_FIGHT_SPORT`, `INHERITED_ORGANIZATION_SPORT`, `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`, `NONE`).
-- Pour UFCalendar, lorsque le sport du combat est égal à celui de l'organisation, l'origine reste `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`.
+- Pour UFCalendar, lorsque le champ de sport effectif est présent et égal à celui de l'organisation, l'origine reste `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`. Si le champ effectif est absent, la discipline reste `UNKNOWN` : le consommateur ne refait pas un repli vers le sport de l'organisation.
 - Une différence entre les deux valeurs peut établir une origine explicite seulement si le sport de l'organisation a été observé au même moment et dans le même contexte. Sans cette comparaison fiable, conserver l'origine indéterminée.
 - Désigner le champ par son emplacement fournisseur (`bout.sport`), pas comme preuve d'origine (`fight.sport`).
 - Conserver valeur brute, valeur normalisée, emplacement, sport d'organisation observé, provenance, fiabilité, règle documentaire et incertitude.
@@ -537,3 +537,17 @@ Avant de considérer un champ comme absent de la source officielle, vérifier qu
 
 Le pilote UFCalendar reste en mode rapport seul et limité actuellement à UFC/PFL. La décision de complémentarité et les règles de discipline définissent le comportement cible ; elles ne rendent pas le connecteur générique, la persistance, la publication ou la couverture ARES/Hexagone opérationnels. Les changements de code et de schéma feront l'objet d'une mission distincte avec tests hors ligne et autorisation explicite.
 
+
+## 19. Conception validée du résolveur multi-sources — 27 décembre 2026
+
+La spécification fonctionnelle validée par le propriétaire est centralisée dans [ARCHITECTURE_COMMUNE.md](ARCHITECTURE_COMMUNE.md), section 18. La présente section rappelle les règles de gestion des sources ; elle ne décrit pas une intégration déjà opérationnelle.
+- Les observations doivent être rapprochées des cinq types d'entités du contrat : organisation, événement, carte, combat et combattant.
+- L'identité automatique repose sur un identifiant externe stable ou une relation fournisseur explicite vérifiée. Les noms, dates, positions, paires de combattants et textes de section ne sont que des indices de candidature.
+- L'admissibilité et la résolution sont propres à chaque champ. Une valeur officielle pertinente, valide et actuelle déjà connue reste prioritaire.
+- Si aucune valeur officielle valide n'est connue, une source secondaire admissible peut compléter même si la collecte officielle est incomplète ou échouée ; l'incertitude de couverture doit être visible et la décision réévaluée à la prochaine collecte officielle complète.
+- Les six états de couverture du contrat sont `returned`, `not_provided`, `unsupported`, `not_requested`, `unreadable`, `unknown`. `explicit_null` est un état de valeur ; les erreurs sont portées par l'enveloppe de collecte.
+- `CONFIRMED` exige une indépendance positivement prouvée pour le champ concerné. Les copies d'une même annonce, deux endpoints d'un même fournisseur ou une lignée inconnue ne sont pas deux confirmations.
+- Une absence d'observation, même lors d'une collecte complète, n'annule ni ne supprime automatiquement une entité. Les changements explicites et les redirections sont historisés.
+- Les valeurs retenues, les alternatives, les conflits, les preuves, la couverture et les raisons de décision doivent être exposés dans une simulation explicable.
+- Les niveaux de fiabilité et les états de résolution sont deux dimensions distinctes. Une ambiguïté sur un champ ne doit pas bloquer les champs indépendants.
+- La conception est validée, mais aucun résolveur, registre générique ou pipeline secondaire n'est opérationnel. La première étape technique proposée est un moteur Python hors ligne, sans Supabase ni appel fournisseur, après autorisation distincte.

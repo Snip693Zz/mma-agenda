@@ -1747,3 +1747,63 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - **Étape 3 — concevoir le résolveur multi-sources : prochaine étape.** Cette phase doit rester une conception sans implémentation : règles de rapprochement des entités, résolution champ par champ, gestion des lignées de sources, contradictions, historique et cas ambigus.
 - Ne pas commencer l'implémentation, modifier Supabase, lancer une collecte réelle ou activer une publication dans le cadre de cette prochaine étape sans autorisation distincte.
 
+
+
+---
+
+## 50. Vérifié — conception du résolveur et audit de compatibilité technique (27 décembre 2026)
+
+### Référence et périmètre
+
+- `main` au début de la mission : `2055f7bffe3ec89a5fd92897abba8ee3a72649b5` (fusion de la PR #149).
+- Lecture directe de huit documents de référence sur `main`, du code concerné, des migrations et du projet Supabase de production. Vérifications en lecture seule.
+- La conception fonctionnelle du résolveur (architecture §18) a été validée par le propriétaire le 27 décembre ; cette PR en intègre la version documentaire et les corrections de cohérence.
+- Aucun appel API UFCalendar, aucune exécution manuelle de workflow de collecte/production, aucune écriture Supabase, aucun changement de code ou de configuration n'a été réalisé dans cette mission. La CI de validation de la PR documentaire s'est ensuite déclenchée automatiquement et a réussi (run #624).
+
+### Conception et corrections intégrées
+
+- Modèle logique en cinq composants : observations, identité/correspondances, moteur de résolution, journal des décisions et rapport explicable.
+- Identité couverte pour organisation, événement, carte, combat et combattant. Identifiants externes stables et relations explicites vérifiées requis pour une correspondance automatique ; les rapprochements par nom, date, paire de combattants ou position restent candidats.
+- Résolution champ par champ, avec conservation des valeurs officielles valides, provenance, fiabilité, fraîcheur vérifiée, contradictions et historique.
+- Si aucune valeur officielle valide n'est connue, une valeur secondaire admissible peut être retenue même lorsque la collecte officielle est partielle ou échouée, mais elle doit être marquée `INCOMPLETE_OFFICIAL_COVERAGE`. Une collecte incomplète ne prouve jamais l'absence officielle. Une absence officielle n'est dite vérifiée que si la collecte a réussi et couvert complètement le champ.
+- Les six états de couverture du contrat §17 sont conservés ; `explicit_null` reste un état de valeur et les erreurs de collecte restent dans l'enveloppe.
+- Pour UFCalendar, le champ documenté est une discipline effective. Si le champ effectif est absent, la discipline est inconnue ; l'origine explicite/héritée reste indéterminée sauf preuve suffisante. Aucune valeur n'est reconstruite par un second repli côté consommateur.
+- Ajout des codes de raison, des garde-fous, des critères d'arrêt et des scénarios de tests hors ligne.
+
+### Audit technique — faits vérifiés
+
+**GitHub**
+- `main` était au commit `2055f7bffe3ec89a5fd92897abba8ee3a72649b5` ; aucune PR ouverte n'a été retournée au contrôle préalable.
+- Les documents de référence consultés présentaient des écarts : étape 3 encore annoncée comme à concevoir, collaboration IA encore décrite avec Perplexity comme opérateur principal, et relevé Supabase ancien.
+
+**Supabase de production — lecture seule**
+- Projet `mma-agenda` actif ; le projet `mma-agenda-test` est signalé inactif lors du contrôle. Il n'a pas été réactivé.
+- Les 36 migrations enregistrées en production correspondent exactement, par version et nom, aux 36 fichiers présents sur `main`. Cette comparaison ne constitue pas un test de reconstruction complète.
+- Le schéma applicatif `public` comporte 13 tables. Les tables métier sont protégées par RLS ; les rôles `anon` et `authenticated` disposent de droits de lecture sur les tables publiques d'événements/cartes/combats/combattants contrôlées, mais pas des droits d'insertion/mise à jour vérifiés sur les tables métier.
+- Volumes relevés : 19 événements, 36 cartes (34 officielles, 2 secondaires), 188 combats, 89 combattants, 395 propositions, 141 décisions, 109 entrées de journal de publication et 341 exécutions d'ingestion.
+- Les deux cartes secondaires recensées proviennent de Sherdog (ARES 45 et Hexagone MMA 49). Les 395 propositions ont `source_kind=official`. Il existe donc quelques données secondaires en base, mais pas de résolveur générique champ par champ.
+- Aucune table générique de registre d'observations, de correspondances d'identifiants externes ou d'historique de résolution n'a été trouvée dans les schémas applicatifs inspectés.
+
+**Code et automatisations**
+- Les clés locales de carte et de combat reposent sur les positions ; la clé primaire des combattants repose sur le nom. Aucun registre générique d'identité externe n'est présent.
+- `collector/update_reconciliation.py` utilise notamment des paires de noms de combattants et une heuristique de remplacement ; il n'est pas un résolveur générique validé et ne doit pas être réutilisé comme preuve d'identité.
+- L'adaptateur UFCalendar conserve des identifiants fournisseur dans les rapports, mais ne persiste pas les correspondances vers les identifiants locaux. `card_section` est textuel et ne constitue pas un identifiant stable de carte.
+- L'adaptateur rejette actuellement un événement sans fuseau horaire exploitable même si un horodatage UTC brut est disponible. La conservation UTC et l'absence d'inférence de date locale sont à traiter dans un chantier ultérieur.
+- Le maintien d'un identifiant UFCalendar de combat après remplacement d'adversaire n'est pas confirmé par un échantillon réel. Les rapports d'exécution disponibles sur quatorze jours ne remplacent pas un historique durable.
+- `.github/workflows/collector-tests.yml` fournit un parcours de tests hors ligne pour une future première implémentation Python dans `collector/`. Cette observation n'autorise pas son lancement ni une modification.
+
+### Risques et limites
+
+- Pas de rapprochement persistant sûr possible sans évolution du modèle d'identité et des clés locales ; ne pas confondre simulation hors ligne et intégration de production.
+- Ne pas considérer une paire de combattants, un nom, une date ou une position comme preuve suffisante d'identité.
+- L'inactivité du projet Supabase de test interdit de le considérer comme environnement immédiatement disponible.
+- La présente mission ne vérifie pas la totalité des droits, paramètres de connexion, secrets, variables Actions ou comportement de publication en production.
+- Aucun défaut de sécurité nouveau n'est déclaré confirmé par cette mission.
+
+### Point de reprise
+
+- Étape 1 — audit transversal : terminée.
+- Étape 2 — contrat commun d'observation : intégrée par PR #148, version `1.0-draft`.
+- Étape 3 — conception du résolveur : validée par le propriétaire et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18.
+- **Étape 4 — implémentation hors ligne du résolveur : prochaine étape**, après définition du périmètre et autorisation explicite. Recommandation : commencer par un moteur Python isolé, fixtures synthétiques et tests dans `collector/`, sans Supabase, sans appel fournisseur et sans publication.
+- La conception validée ne constitue aucune autorisation de code, de workflow, d'API, de migration, de modification Supabase ou de publication.

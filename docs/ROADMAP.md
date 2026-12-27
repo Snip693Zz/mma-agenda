@@ -6,7 +6,7 @@ Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT
 
 ## État vérifié au 27 décembre 2026
 
-- Référence main vérifiée après fusion de la PR #148 : `2a20712aa769c8f7fb6c91d4d53fabfeae63e143`.
+- Référence `main` au début de cette mission : `2055f7bffe3ec89a5fd92897abba8ee3a72649b5`, après fusion de la PR #149. La PR #148 avait intégré le contrat commun d'observation.
 - La PR [#148](https://github.com/Snip693Zz/mma-agenda/pull/148) a intégré par squash le contrat commun d'observation v1.0-draft, onze fixtures synthétiques, quinze tests hors ligne et leur exécution dans la CI.
 - Le workflow de validation de PR [#621](https://github.com/Snip693Zz/mma-agenda/actions/runs/52027670858) a réussi sur la tête de PR `f25635f2a7c9976e01832629048205526f1ce1a7` avant la fusion : 15 tests du contrat, 30 tests de contrôle des migrations, vérifications de syntaxe et tests navigateur. Ce n'est pas un contrôle post-fusion.
 - Le contrat est intégré, mais aucun registre commun opérationnel, résolveur multi-sources, connecteur générique ou pipeline de publication secondaire n'est encore démontré.
@@ -43,31 +43,44 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - La CI de PR #148 a réussi sur sa tête avant fusion. Les fixtures restent synthétiques : aucune validation fournisseur réelle n'est acquise.
 - Cette étape formalise le langage commun ; elle ne livre ni connecteur générique, ni résolveur, ni persistance, ni publication.
 
-### 3. Concevoir le résolveur multi-sources — PROCHAINE ÉTAPE (conception uniquement)
+### 3. Concevoir le résolveur multi-sources — TERMINÉ (conception validée le 27 décembre 2026)
 
-- Définir le modèle de rapprochement des événements, combats et combattants à partir des identifiants externes, relations et éléments de preuve ; ne jamais dédupliquer sur le seul nom ou la seule position.
-- Définir la résolution indépendante de chaque champ : priorité officielle sur le champ documenté, recours secondaire admissible, fraîcheur, fiabilité, indépendance et preuve.
-- Formaliser les lignées de sources : les republications d'une même origine ne comptent pas comme confirmations indépendantes ; une indépendance non prouvée reste inconnue.
-- Définir le traitement des contradictions, valeurs absentes, collectes partielles/échouées, changements de statut, remplacements d'adversaire et redirections d'identité.
-- Préserver l'historique et la provenance des valeurs retenues/remplacées ; isoler l'incertitude au champ concerné.
-- Prévoir une sortie explicable en mode simulation, avec décisions, preuves, raisons de non-résolution et cas ambigus ; aucune mutation automatique d'identité locale sans preuve suffisante.
-- Livrable attendu : conception documentée, exemples de décisions et scénarios de test complémentaires. **Aucun code, appel fournisseur, changement Supabase, écriture de production ou publication dans cette étape.**
+- La spécification fonctionnelle validée par le propriétaire est consignée dans `ARCHITECTURE_COMMUNE.md`, section 18.
+- Elle couvre les cinq types d'entités, les correspondances d'identité, la résolution champ par champ, les lignées de sources, les contradictions, les collectes officielles incomplètes, l'historique, les disciplines, les simulations explicables, les codes de raison, les tests et les critères d'arrêt.
+- La conception a été confrontée en lecture seule au code, au schéma Supabase et au contrat commun. Les limites techniques réelles sont consignées dans `PROJECT_STATUS.md`, section 50.
+- **La validation de conception n'est pas une validation d'implémentation.** Aucun résolveur opérationnel, registre d'identité, persistance générique ou publication secondaire n'est démontré.
 
-### 4. Implémenter et tester le résolveur — après validation de la conception
+### 4. Implémenter et tester le résolveur — PROCHAINE ÉTAPE (hors ligne uniquement, autorisation distincte)
 
-- Transformer la conception approuvée en composants limités, réversibles et testés hors ligne.
-- Commencer par des fixtures synthétiques puis des échantillons fournisseurs réels explicitement autorisés ; comparer les résultats sans écriture de production.
-- Mesurer les faux rapprochements, non-rapprochements, conflits et décisions automatiques ; arrêter si les identités ou la provenance ne peuvent pas être établies de façon sûre.
+- Construire un moteur Python isolé et pur, sans connexion Supabase, appel fournisseur, écriture, workflow de production ou publication.
+- Utiliser d'abord des fixtures synthétiques et des tests unitaires hors ligne, idéalement dans `collector/` pour bénéficier du parcours `collector-tests.yml`.
+- Produire des simulations explicables et comparer les résultats attendus, notamment les cas ambigus, les contradictions et les collectes incomplètes.
+- Ne pas modifier les collecteurs officiels ni réutiliser l'heuristique de rapprochement PFL comme preuve d'identité.
+- Toute étape ultérieure utilisant des échantillons réels, Supabase ou des écritures fera l'objet d'une autorisation séparée.
 
-### 5. Préparer la publication secondaire commune
+### 5. Valider des échantillons réels et raccorder progressivement les connecteurs — après l'étape 4
+
+- Vérifier les structures réelles des fournisseurs sur un périmètre réduit, après autorisation explicite et annonce du coût/quota ; pour UFCalendar, respecter le budget mensuel gratuit et le rythme convenu.
+- Comparer les observations réelles aux résultats des fixtures et simulations hors ligne ; conserver le pilote UFCalendar en mode rapport seul.
+- Ne pas inférer de correspondance d'identité à partir d'un nom, d'une position, d'une paire de combattants ou d'un texte de section.
+- Ne pas activer de collecte élargie, d'écriture ou de publication pendant cette étape.
+
+### 6. Concevoir puis mettre en place la persistance — chantier Supabase distinct
+
+- Définir les identifiants locaux durables, le registre d'observations, les correspondances externes, les lignées et l'historique des décisions.
+- Comparer les options de stockage, les contraintes d'intégrité, les index, les permissions et le retour arrière avant de proposer une migration.
+- Le projet Supabase de test était signalé inactif lors du contrôle du 27 décembre 2026 : ne pas le considérer comme un environnement isolé disponible. Identifier et vérifier un environnement de test actif avant tout essai de migration.
+- Aucune migration ou écriture Supabase sans revue spécifique et autorisation explicite.
+
+### 7. Préparer et tester la publication secondaire commune — après validation des étapes précédentes
 
 - Réutiliser autant que possible le mécanisme de propositions, contrôles, journalisation et publication existant.
 - Permettre à une source secondaire crédible de compléter un champ officiel absent, y compris pour les quatre organisations historiques, sans écraser une valeur officielle actuelle.
-- Afficher clairement les niveaux officiel, confirmé et secondaire à confirmer.
-- Tester sur une base temporaire et avec des fixtures avant toute écriture de production.
-- Garder l'activation de toute nouvelle voie d'écriture ou de publication désactivée jusqu'à autorisation explicite.
+- Afficher clairement les niveaux officiel, confirmé et secondaire à confirmer, ainsi que la provenance et les limites de couverture.
+- Tester sur un environnement réellement isolé et vérifié, avec fixtures et données de test ; le projet Supabase de test actuellement inactif ne peut pas être présumé utilisable.
+- Garder toute nouvelle voie d'écriture ou de publication désactivée jusqu'à autorisation explicite.
 
-### 6. Étendre progressivement la couverture des organisations et sources
+### 8. Étendre progressivement la couverture des organisations et sources
 
 - UFCalendar : exploiter le pilote rapport seul comme base technique ; qualifier progressivement les organisations et les données de discipline. Aucun nouvel appel API authentifié sans autorisation distincte.
 - Next Fight : évaluer les flux ICS, UID, annulations, changements et indépendance.
@@ -76,7 +89,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Cito : piste non validée ; ne pas supposer sa couverture ou ses limites.
 - Continuer à rechercher d'autres sources sérieuses, en évaluant leur apport réel, leur coût nul, leur stabilité et leur capacité à fournir des données exploitables.
 
-### 7. Simplifier les collectes officielles sans régression
+### 9. Simplifier les collectes officielles sans régression
 
 - UFC : comparer le flux JSON candidat au collecteur existant.
 - PFL : comparer l'appel HTTP direct aux résultats Playwright.
@@ -101,6 +114,8 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 - La PR #139 a livré le pilote UFCalendar REST en rapport seul ; elle est fusionnée sur `main`. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 40.
 - L'audit transversal en lecture seule est clôturé et consigné dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
-- Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; son suivi et ses limites sont consignés dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49. La prochaine étape est la conception du résolveur, sans implémentation.
+- Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49.
+- La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 50. La prochaine étape est son implémentation hors ligne, après autorisation.
 - L'architecture commune reste une proposition de conception : les adaptateurs, la résolution et la publication secondaire génériques ne sont pas considérés comme opérationnels tant qu'ils ne sont pas démontrés dans le code et les données.
 - Les relevés anciens de volumes Supabase et les audits de schéma doivent être datés et revérifiés avant toute décision opérationnelle.
+
