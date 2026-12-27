@@ -548,6 +548,12 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
             "automatic_local_mutation": False,
             "reason": (
                 "EXTERNAL_ID_REDIRECT_CYCLE" if is_cycle
+                else "EXTERNAL_ID_REDIRECT_CONFLICT" if is_conflict
+                else "EXTERNAL_ID_REDIRECT" if is_redirect
+                else "FIGHT_OPPONENT_REPLACEMENT_UNPROVEN"
+                if item.get("entity_type") == "fight"
+                and item.get("field_path") == "fight.participants"
+                and not external_id
                 else None if external_id else "ENTITY_MATCH_CANDIDATE"
             ),
         })
