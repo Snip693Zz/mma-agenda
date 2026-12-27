@@ -194,7 +194,8 @@
         "kind": "synthetic_fixture",
         "reference": "fixture:02_source_independence",
         "observed_at": "2026-12-26T14:04:00Z"
-      }
+      },
+      "field_path": "fight.weight_class"
     },
     {
       "source_ids": [

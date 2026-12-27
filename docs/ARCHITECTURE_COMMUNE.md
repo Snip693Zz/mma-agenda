@@ -381,6 +381,7 @@ Le résolveur reçoit, en plus des observations et collectes, un registre de rel
 
 - `source_ids` : au moins deux identifiants stables de sources distinctes ;
 - `relationship` : `independent`, `same_origin` ou `unknown` ;
+- `field_path` ou `field_paths` : obligatoire pour `independent`, avec un ou plusieurs chemins canoniques de champs concernés ; une relation `independent` non ciblée est ignorée ;
 - `basis` : justification concise de la qualification ;
 - `evidence` : objet comportant `kind`, `reference` et, lorsqu'il est connu, `observed_at` ; il peut être `null` uniquement lorsque la relation est `unknown` ;
 - `upstream_source_id` : obligatoire pour `same_origin`, et membre de `source_ids`.
@@ -389,9 +390,9 @@ Valeurs admises pour `evidence.kind` : `provider_attribution`, `shared_origin_do
 
 Règles normatives :
 
-- Une relation `independent` exige une preuve positive et vérifiable que les sources produisent leurs informations indépendamment pour le périmètre concerné. Des domaines, URL, endpoints, noms commerciaux ou clés d'accès différents ne suffisent pas.
-- Une relation `same_origin` indique que les deux publications appartiennent à une même lignée d'information ; `upstream_source_id` désigne la source amont connue. Les chaînes de republication doivent être ramenées à une seule lignée pour le calcul de confirmation.
-- Une relation `unknown`, une relation absente du registre ou une preuve insuffisante ne peut jamais être comptée comme une indépendance. L'absence de relation signifie donc `unknown`, pas `independent`.
+- Une relation `independent` exige une preuve positive et vérifiable que les sources produisent leurs informations indépendamment pour le ou les champs explicitement indiqués par `field_path` ou `field_paths`. Des domaines, URL, endpoints, noms commerciaux ou clés d'accès différents ne suffisent pas. Une relation `independent` sans portée de champ est ignorée ; la portée ne doit jamais être déduite des observations présentes dans le lot.
+- Une relation `same_origin` indique que les deux publications appartiennent à une même lignée d'information ; `upstream_source_id` désigne la source amont connue. Les chaînes de republication doivent être ramenées à une seule lignée pour le calcul de confirmation. Si elle est non ciblée, cette relation s'applique à tous les champs ; si elle porte un `field_path` ou des `field_paths`, elle ne s'applique qu'à ces champs.
+- Une relation `unknown`, une relation absente du registre ou une preuve insuffisante ne peut jamais être comptée comme une indépendance. Une relation `unknown` non ciblée s'applique à tous les champs de la paire de sources ; une relation ciblée ne s'applique qu'aux champs indiqués. Toute relation `same_origin` ou `unknown` applicable à une paire et à un champ invalide une déclaration `independent` concurrente pour cette même paire et ce champ. L'absence de relation signifie donc `unknown`, pas `independent`.
 - Des déclarations contradictoires ou non datées qui ne permettent pas de trancher doivent rester `unknown` et être signalées.
 - Le niveau `CONFIRMED` exige au moins deux lignées indépendantes et explicitement établies qui concordent sur le même champ. Deux observations, collectes ou endpoints d'une même lignée ne comptent qu'une fois.
 
@@ -403,6 +404,7 @@ Exemple purement synthétique :
     {
       "source_ids": ["secondary_alpha", "secondary_beta"],
       "relationship": "independent",
+      "field_path": "fight.weight_class",
       "basis": "Origines éditoriales distinctes établies pour ce scénario.",
       "evidence": {
         "kind": "synthetic_fixture",
