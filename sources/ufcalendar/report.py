@@ -90,16 +90,21 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         event_id = (relation.get('parent_external_ids') or {}).get('event')
         if event_id:
             relations_by_event.setdefault(str(event_id), []).append(relation)
+    field_event_by_observation_id = {}
+    for observation in field_observations:
+        parent = observation.get('parent_external_ids') or {}
+        event_id = parent.get('event')
+        if event_id is None and observation.get('entity_type') == 'event':
+            event_id = observation.get('external_id')
+        if event_id is not None:
+            field_event_by_observation_id[observation.get('observation_id')] = str(event_id)
     fields_by_event = {}
     for field in field_resolution['fields']:
         selected = field.get('selected_observations') or []
         for selected_observation in selected:
-            parent = selected_observation.get('parent_external_ids') or {}
-            event_id = parent.get('event')
-            if event_id is None and selected_observation.get('entity_type') == 'event':
-                event_id = selected_observation.get('external_id')
+            event_id = field_event_by_observation_id.get(selected_observation.get('observation_id'))
             if event_id is not None:
-                fields_by_event.setdefault(str(event_id), []).append(field)
+                fields_by_event.setdefault(event_id, []).append(field)
     for group in report['events']:
         ids = sorted({str(o['provider_event_id']) for o in group['observations'] if 'provider_event_id' in o})
         group['ufcalendar_field_resolution'] = [
