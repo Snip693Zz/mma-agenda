@@ -729,20 +729,21 @@ Cette phase n'est pas nécessaire pour enregistrer les premières observations, 
 
 **`private.canonical_entities`**
 
-- Identifiant interne UUID stable, type d'entité et date de création.
+- `id uuid primary key`, `entity_type text not null` (organisation, événement, carte, combat ou combattant) et `created_at timestamptz not null`.
 - Aucune identité n'est créée ou fusionnée sur la seule base d'un nom, d'une position, d'une date ou d'une paire de combattants.
 - L'identifiant canonique est distinct des clés actuelles des tables métier. Le lien vers une ligne publiée existante sera un chantier séparé, car ces clés sont hétérogènes et parfois instables.
 
 **`private.identity_link_decisions`**
 
-- Une décision immuable par lien entre `source_id`, `entity_type`, `external_id`, portée d'organisation éventuelle et `canonical_entity_id`.
-- Conserver le statut (`candidate`, `verified`, `rejected` ou `redirected`), la base de preuve, la preuve structurée, la version de règle, la date de décision et l'identifiant de la décision remplacée.
+- `decision_id uuid primary key`, `source_id`, `entity_type`, `external_id`, `organization_scope` nullable et `canonical_entity_id uuid not null references private.canonical_entities(id) on delete restrict`.
+- Conserver le statut (`candidate`, `verified`, `rejected` ou `redirected`), la base de preuve, la preuve structurée, la version de règle, la date de décision et `supersedes_decision_id` avec FK restrictive vers la décision remplacée.
 - Une vue de lecture détermine le dernier état applicable par clé externe. Les décisions antérieures restent disponibles.
 - Une redirection fournisseur conserve l'ancien identifiant et la chaîne complète ; elle ne fusionne jamais automatiquement des fiches locales.
 
 **`private.source_lineages`**
 
-- Une relation historisée entre deux `source_id`, avec `relationship` (`independent`, `same_origin` ou `unknown`), portée par champ, source amont éventuelle, justification, preuve, date et décision remplacée.
+- `lineage_decision_id uuid primary key`, `source_a_id`, `source_b_id`, `relationship` (`independent`, `same_origin` ou `unknown`), `field_path` nullable, `upstream_source_id` nullable, `basis`, `evidence`, `decided_at` et `supersedes_decision_id` nullable.
+- Une relation historisée est enregistrée par paire de sources et portée par champ ; une contrainte interdit qu'une source soit reliée à elle-même. La décision remplacée est conservée.
 - Une indépendance n'est reconnue que pour les champs couverts par une preuve positive. Une relation inconnue ou une republication ne peut jamais contribuer au niveau `CONFIRMED`.
 - Le registre d'admissibilité des sources par organisation et champ peut rester versionné dans le code au début ; il ne faut pas créer une table de configuration générique tant qu'un besoin opérationnel réel n'est pas démontré.
 
@@ -758,7 +759,7 @@ Chaque décision est une photographie immuable du résultat pour une entité can
 - `selected_observation_id text` nullable, avec FK restrictive vers `source_observations(observation_id)`.
 - `resolved_value jsonb` : copie de la valeur résolue à la date de décision, afin que l'historique reste intelligible même si les règles évoluent.
 - `reason_codes text[]`, `considered_observations jsonb`, `rule_version text not null`.
-- `decided_at timestamptz not null default now()`, `supersedes_decision_id uuid` nullable.
+- `decided_at timestamptz not null default now()`, `supersedes_decision_id uuid` nullable avec FK restrictive vers `resolution_decisions(decision_id)`.
 
 Les décisions sans valeur retenue restent enregistrées avec leur état et leurs raisons. Une nouvelle collecte entraîne une nouvelle résolution et, si nécessaire, une nouvelle décision ; elle n'actualise pas la précédente.
 
