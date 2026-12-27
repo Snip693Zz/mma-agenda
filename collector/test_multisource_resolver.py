@@ -700,6 +700,24 @@ class MultiSourceResolverTests(unittest.TestCase):
         )
         self.assertFalse(report["event_visibility"][0]["visible"])
 
+    def test_observation_is_not_trusted_without_source_registry_and_field_policy(self):
+        observation = make_observation("secondary")
+        report = _resolve_observations([], [observation])
+        result = get_field(report, "event.title")
+        self.assertEqual(result["status"], NOT_ELIGIBLE)
+        self.assertIn("SOURCE_NOT_ELIGIBLE", result["reasons"])
+
+    def test_observation_source_kind_must_match_trusted_registry(self):
+        observation = make_observation("secondary", kind="secondary")
+        report = _resolve_observations(
+            [], [observation],
+            source_registry={"secondary": "official"},
+            eligible_sources={"event.title": {"secondary"}},
+        )
+        result = get_field(report, "event.title")
+        self.assertEqual(result["status"], NOT_ELIGIBLE)
+        self.assertIn("SOURCE_NOT_ELIGIBLE", result["reasons"])
+
     def test_field_source_eligibility_is_applied(self):
         observations = [make_observation("blocked", value="Do not use")]
         result = get_field(resolve_observations(
