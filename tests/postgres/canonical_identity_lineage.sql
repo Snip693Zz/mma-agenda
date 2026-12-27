@@ -53,7 +53,7 @@ CREATE TABLE private.identity_link_decisions (
       AND evidence ? 'kind'
       AND evidence ->> 'kind' IN ('provider_attribution', 'direct_source_comparison')
       AND evidence ? 'reference'
-      AND btrim(evidence ->> 'reference') <> ''
+      AND COALESCE(NULLIF(btrim(evidence ->> 'reference'), ''), '') <> ''
     )
   ),
   CHECK (
@@ -84,7 +84,11 @@ CREATE TABLE private.source_lineages (
     AND evidence ? 'reference'
     AND btrim(evidence ->> 'reference') <> ''
   )),
-  CHECK (relationship <> 'same_origin' OR upstream_source_id IS NOT NULL),
+  CHECK (relationship <> 'same_origin' OR (
+    upstream_source_id IS NOT NULL
+    AND evidence ->> 'kind' IN ('shared_origin_documentation', 'provider_attribution')
+    AND COALESCE(NULLIF(btrim(evidence ->> 'reference'), ''), '') <> ''
+  )),
   CHECK (upstream_source_id IS NULL OR btrim(upstream_source_id) <> '')
 );
 
@@ -125,6 +129,31 @@ CREATE TRIGGER source_lineages_no_row_mutation
 CREATE TRIGGER source_lineages_no_truncate
   BEFORE TRUNCATE ON private.source_lineages
   FOR EACH STATEMENT EXECUTE FUNCTION private.reject_history_mutation();
+
+CREATE FUNCTION private.validate_identity_entity_type()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $
+DECLARE
+  v_entity_type text;
+BEGIN
+  SELECT entity_type INTO v_entity_type
+    FROM private.canonical_entities
+    WHERE id = NEW.canonical_entity_id;
+  IF v_entity_type IS DISTINCT FROM NEW.entity_type THEN
+    RAISE EXCEPTION 'identity link entity_type must match canonical entity_type';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER identity_link_decisions_validate_entity_type
+  BEFORE INSERT ON private.identity_link_decisions
+  FOR EACH ROW EXECUTE FUNCTION private.validate_identity_entity_type();
+
+REVOKE ALL ON FUNCTION private.validate_identity_entity_type()
+  FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE FUNCTION private.validate_identity_decision_chain()
 RETURNS trigger
