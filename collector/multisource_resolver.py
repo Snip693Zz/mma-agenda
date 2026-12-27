@@ -384,6 +384,7 @@ def _resolve_same_tier(
     relationships: Iterable[dict[str, Any]],
     field_path: str,
     tier: str,
+    *, allow_synthetic: bool = False,
 ) -> tuple[str, dict[str, Any] | None, list[dict[str, Any]], list[str]]:
     by_value: dict[str, list[dict[str, Any]]] = {}
     for item in observations:
@@ -394,7 +395,7 @@ def _resolve_same_tier(
     if len(groups) == 1:
         group = groups[0]
         independent_count = (
-            _independent_source_count(group, relationships, field_path)
+            _independent_source_count(group, relationships, field_path, allow_synthetic=allow_synthetic)
             if tier == "secondary" else 0
         )
         return RESOLVED, group[0], group, (
@@ -480,7 +481,8 @@ def _field_report(
 
     if official:
         status, chosen, selected_group, tier_reasons = _resolve_same_tier(
-            official, relationships, field_path, "official"
+            official, relationships, field_path, "official",
+            allow_synthetic=allow_synthetic,
         )
         reasons.extend(tier_reasons)
         if status == RESOLVED:
@@ -488,7 +490,8 @@ def _field_report(
             reasons.append("OFFICIAL_VALUE_SELECTED")
     elif secondary:
         status, chosen, selected_group, tier_reasons = _resolve_same_tier(
-            secondary, relationships, field_path, "secondary"
+            secondary, relationships, field_path, "secondary",
+            allow_synthetic=allow_synthetic,
         )
         reasons.extend(tier_reasons)
         if status == RESOLVED:
