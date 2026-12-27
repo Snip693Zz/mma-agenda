@@ -435,7 +435,7 @@ def build_field_observations(events, cards, collection_id, observed_at):
         external = ident(external_id)
         event_external = ident(event_id) if event_id is not None else external
         record_id = ('event:' if entity_type == 'event' else 'fight:') + external
-        observation_id = 'ufcalendar-%s-%s-%s' % (entity_type, external, field_path)
+        observation_id = 'ufcalendar-%s-%s-%s-%s' % (collection_id, entity_type, external, field_path)
         observations.append({
             'observation_id': observation_id,
             'observation_kind': 'field_value',
