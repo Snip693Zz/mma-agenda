@@ -1,0 +1,157 @@
+{
+  "fixture_metadata": {
+    "purpose": "Reduced real-data fixture for exercising the production offline resolver.",
+    "derived_from": "GitHub Actions artifact rapport-ufcalendar, run 51900263247, generated 2026-12-26T05:02:38.705816+00:00",
+    "artifact_as_of": "2026-12-26",
+    "source_id": "ufcalendar_rest",
+    "source_kind": "secondary",
+    "organization": "UFC",
+    "event_provider_id": "3554",
+    "event_source_url": "https://api.ufcalendar.com/v1/events/3554",
+    "event_title": "UFC Fight Night: Rodriguez vs Garcia",
+    "event_local_date": "2027-01-16",
+    "event_starts_at_utc": "2027-01-16T22:00:00+00:00",
+    "event_timezone": "America/Chicago",
+    "event_sport": "mma",
+    "fight_provider_id": "93823",
+    "fight_order": 1,
+    "fight_section": "main",
+    "fight_status": "announced",
+    "fight_sport": "mma",
+    "fighter_a": {
+      "provider_id": "1116",
+      "name": "Yair Rodriguez"
+    },
+    "fighter_b": {
+      "provider_id": "112",
+      "name": "Steve Garcia"
+    },
+    "weight_class": "Featherweight",
+    "scheduled_rounds": 5,
+    "observed_at": "2026-12-26T05:02:38.705816+00:00",
+    "coverage_note": "The source report marked overall coverage partial. This fixture preserves that limitation."
+  },
+  "fields": [
+    {
+      "entity_type": "event",
+      "external_id": "3554",
+      "source_record_id": "event:3554",
+      "field_path": "event.title",
+      "raw": "UFC Fight Night: Rodriguez vs Garcia",
+      "normalized": "UFC Fight Night: Rodriguez vs Garcia",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/events/0/observations/0/title",
+      "locator": "$.events[0].observations[0].title"
+    },
+    {
+      "entity_type": "event",
+      "external_id": "3554",
+      "source_record_id": "event:3554",
+      "field_path": "event.date",
+      "raw": "2027-01-16T22:00:00.000Z",
+      "normalized": "2027-01-16",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/events/0/observations/0/date",
+      "locator": "$.events[0].observations[0].date"
+    },
+    {
+      "entity_type": "event",
+      "external_id": "3554",
+      "source_record_id": "event:3554",
+      "field_path": "event.sport",
+      "raw": "mma",
+      "normalized": "mma",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/events/0/observations/0/discipline",
+      "locator": "$.events[0].observations[0].discipline"
+    },
+    {
+      "entity_type": "fight",
+      "external_id": "93823",
+      "source_record_id": "fight:93823",
+      "field_path": "fight.sport",
+      "raw": "mma",
+      "normalized": "mma",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/ufcalendar/cards/3554/bouts/0/sport",
+      "locator": "$.ufcalendar.cards[3554].bouts[0].sport"
+    },
+    {
+      "entity_type": "fight",
+      "external_id": "93823",
+      "source_record_id": "fight:93823",
+      "field_path": "fight.fighter_a.name",
+      "raw": "Yair Rodriguez",
+      "normalized": "Yair Rodriguez",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/ufcalendar/cards/3554/bouts/0/fighters/0/name",
+      "locator": "$.ufcalendar.cards[3554].bouts[0].fighters[0].name"
+    },
+    {
+      "entity_type": "fight",
+      "external_id": "93823",
+      "source_record_id": "fight:93823",
+      "field_path": "fight.fighter_b.name",
+      "raw": "Steve Garcia",
+      "normalized": "Steve Garcia",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/ufcalendar/cards/3554/bouts/0/fighters/1/name",
+      "locator": "$.ufcalendar.cards[3554].bouts[0].fighters[1].name"
+    },
+    {
+      "entity_type": "fight",
+      "external_id": "93823",
+      "source_record_id": "fight:93823",
+      "field_path": "fight.weight_class",
+      "raw": "Featherweight",
+      "normalized": "Featherweight",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/ufcalendar/cards/3554/bouts/0/weight_class",
+      "locator": "$.ufcalendar.cards[3554].bouts[0].weight_class"
+    },
+    {
+      "entity_type": "fight",
+      "external_id": "93823",
+      "source_record_id": "fight:93823",
+      "field_path": "fight.scheduled_rounds",
+      "raw": 5,
+      "normalized": 5,
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/ufcalendar/cards/3554/bouts/0/scheduled_rounds",
+      "locator": "$.ufcalendar.cards[3554].bouts[0].scheduled_rounds"
+    },
+    {
+      "entity_type": "fight",
+      "external_id": "93823",
+      "source_record_id": "fight:93823",
+      "field_path": "fight.order",
+      "raw": 1,
+      "normalized": 1,
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/ufcalendar/cards/3554/bouts/0/order",
+      "locator": "$.ufcalendar.cards[3554].bouts[0].order"
+    },
+    {
+      "entity_type": "fight",
+      "external_id": "93823",
+      "source_record_id": "fight:93823",
+      "field_path": "fight.section",
+      "raw": "main",
+      "normalized": "main",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/ufcalendar/cards/3554/bouts/0/section",
+      "locator": "$.ufcalendar.cards[3554].bouts[0].section"
+    },
+    {
+      "entity_type": "fight",
+      "external_id": "93823",
+      "source_record_id": "fight:93823",
+      "field_path": "fight.status",
+      "raw": "announced",
+      "normalized": "announced",
+      "source_url": "https://api.ufcalendar.com/v1/events/3554",
+      "evidence_reference": "artifact:rapport-ufcalendar.json#/ufcalendar/cards/3554/bouts/0/status",
+      "locator": "$.ufcalendar.cards[3554].bouts[0].status"
+    }
+  ]
+}
