@@ -570,7 +570,7 @@ BEGIN
   END IF;
   IF NOT has_table_privilege('service_role', 'private.source_collections', 'SELECT')
      OR NOT has_table_privilege('service_role', 'private.source_observations', 'INSERT')
-     OR has_table_privilege('service_role', 'private.source_observations', 'SELECT') THEN
+     OR NOT has_table_privilege('service_role', 'private.source_observations', 'SELECT') THEN
     RAISE EXCEPTION 'service_role lacks required minimal privileges';
   END IF;
   IF has_table_privilege('service_role', 'private.source_collections', 'UPDATE')
