@@ -1224,14 +1224,16 @@ def resolve_observations(
         identity_registry, "identity_registry", input_issues
     )
     observation_ids: dict[str, set[str]] = {}
+    observation_id_counts: dict[str, int] = {}
     for item in observation_list:
         observation_id = item.get("observation_id")
         if isinstance(observation_id, str) and observation_id.strip():
             observation_ids.setdefault(observation_id, set()).add(item["source_id"])
+            observation_id_counts[observation_id] = (
+                observation_id_counts.get(observation_id, 0) + 1
+            )
     for observation_id, source_ids in observation_ids.items():
-        if sum(
-            item.get("observation_id") == observation_id for item in observation_list
-        ) > 1:
+        if observation_id_counts[observation_id] > 1:
             input_issues.append({
                 "input": "observations",
                 "observation_id": observation_id,
