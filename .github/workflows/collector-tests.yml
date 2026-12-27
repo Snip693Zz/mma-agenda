@@ -72,6 +72,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
           psql -v ON_ERROR_STOP=1 -f tests/postgres/pfl_position_migration.sql
+      - name: Tester le registre commun des collectes et observations (base jetable)
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          createdb -h "$PGHOST" -U "$PGUSER" source_observation_registry_test
+          PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/source_observation_registry.sql
       - name: Tester la contention des verrous et la prévisualisation non bloquante
         env:
           PGHOST: localhost

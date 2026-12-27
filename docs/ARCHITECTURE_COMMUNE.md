@@ -781,28 +781,27 @@ Des vues privées de lecture exposent le dernier état par entité/champ et les 
 
 ### 19.7 Déploiement progressif et stratégie de tests
 
-**Étape A — conformité du contrat avant SQL**
+**Étape A — conformité du contrat avant SQL : terminée.**
 
-La sortie actuelle du pilote UFCalendar doit être alignée avec le contrat versionné avant d'être acceptée par un écrivain de base. La revue du 27 décembre a notamment relevé : `counts` contre `counters`, l'absence explicite de `local_entity_id`, des identifiants de relations qui ne sont pas globalement uniques entre collectes et une couverture qui ne représente que les champs retournés. Les corrections doivent être testées directement sur le rapport produit par le constructeur réel, avec la fixture existante ; aucun nouvel appel fournisseur n'est nécessaire.
+- **[Fait vérifié]** La PR #163 a aligné le rapport UFCalendar sur le contrat commun : enveloppe `counters`, `local_entity_id` explicite, identifiants de relation distincts entre collectes et couverture explicite des champs demandés mais non observés.
+- **[Fait vérifié]** La PR #163 a été fusionnée le 27 décembre 2026 au commit `027de381b45ded50d2f7f65748fc55b92ec8c8df`. Les contrôles UFCalendar et généraux ont réussi sur sa tête finale.
+- Aucun nouvel appel fournisseur n'a été nécessaire pour cette correction.
 
-**Étape B — tests PostgreSQL éphémères**
+**Étape B — tests PostgreSQL éphémères : en cours dans une PR dédiée.**
 
-Avant tout essai Supabase hébergé, tester le schéma et les fonctions sur une instance PostgreSQL jetable en CI, sans secret ni donnée de production. Vérifier au minimum :
+- Le candidat est testé dans une base PostgreSQL 17 jetable créée par le service PostgreSQL déjà utilisé dans `.github/workflows/collector-tests.yml`. Le nouveau test crée une base distincte afin d'isoler ses objets des tests PostgreSQL existants.
+- Le script `tests/postgres/source_observation_registry.sql` ne crée que les deux tables de phase 1 : `private.source_collections` et `private.source_observations`. Il ne s'agit pas d'une migration Supabase et il n'est pas destiné à être appliqué à une base hébergée.
+- Le script teste les contraintes de données, les index ciblés, RLS, la FK `ON DELETE RESTRICT`, l'immutabilité, les droits minimaux, les RPC `record_source_batch_v1(jsonb)` et `read_source_observations_v1(jsonb)`, l'atomicité, l'idempotence et les filtres/paginations.
+- Les RPC utilisent `SECURITY INVOKER`, `search_path = ''`, des références qualifiées et des droits d'exécution réservés à `service_role`. Les rôles `anon` et `authenticated` ne reçoivent aucun accès au schéma privé ni aux RPC.
+- L'idempotence est vérifiée par comparaison du contenu de la collecte et de toutes ses observations ; un identifiant réutilisé avec un contenu différent est rejeté. Aucun contenu HTTP brut, secret ou jeton n'est ajouté.
+- **Limite :** une réussite sur PostgreSQL standard valide le candidat SQL et les droits PostgreSQL simulés ; elle ne prouve pas à elle seule le comportement de la Data API Supabase ni la compatibilité avec une migration hébergée.
+- **[Fait vérifié]** La CI de la PR #164 a réussi sur la tête code/test `870f9ddb93b7feae79d535f442db15475163fd6c` : [tests du collecteur 52159798393](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798393) et [vérification générale 52159798410](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798410). Après le commit documentaire `501443488e2b4d0a72ce99f913ee05901b187d4e`, les deux workflows ont également réussi sur cette tête : [collecteur 52160059071](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059071) et [vérification générale 52160059106](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059106). Le nouveau test du registre PostgreSQL a réussi, de même que les tests PostgreSQL PFL existants, la suite Python et les tests navigateur.
+- Trois exécutions intermédiaires ont échoué sur des défauts du script de test (rôle `service_role` sans `BYPASSRLS`, terminateur d'un bloc SQL, puis assertion de privilège inversée) ; les trois causes ont été corrigées et le run final est entièrement réussi.
+- La PR #164 reste ouverte, non fusionnée et fusionnable. La réussite CI valide le candidat sur PostgreSQL 17 éphémère, pas le comportement de la Data API Supabase. La revue et la fusion restent séparées.
 
-1. création des tables, contraintes, index et vues ;
-2. insertion d'une collecte avec ses observations dans une transaction unique ;
-3. rejet d'une observation mal formée et rollback de l'ensemble du lot ;
-4. idempotence d'une relance strictement identique et rejet d'un identifiant réutilisé avec un contenu différent ;
-5. impossibilité pour `anon` et `authenticated` de lire ou écrire les données privées et d'exécuter la RPC ;
-6. capacité du rôle applicatif prévu à insérer et lire uniquement ce qui est nécessaire, sans modifier, supprimer ou tronquer l'historique ;
-7. respect des FK restrictives et conservation des observations après une correction ou une nouvelle décision ;
-8. comportement des vues courantes et déterminisme des décisions à partir des mêmes entrées.
+**Étape C — migration hébergée éventuelle : non commencée.**
 
-Le projet Supabase de test est `INACTIVE` au contrôle du 27 décembre 2026. Ne pas l'activer, le restaurer, créer une branche Supabase ou créer un nouveau projet sans vérification des coûts et autorisation distincte. Un environnement gratuit actif et réellement isolé devra être identifié avant toute migration hébergée.
-
-**Étape C — migration hébergée éventuelle**
-
-Une migration ne sera proposée qu'après validation de la conception, réussite des tests PostgreSQL, vérification de l'environnement isolé, revue des permissions, vérification de la cohérence de l'historique des migrations et préparation d'un retour arrière. La première migration hébergée ne devra contenir que les objets de la phase 1. Elle ne doit ni modifier les tables métier existantes ni activer la publication secondaire.
+Une migration ne sera proposée qu'après validation du candidat, réussite des tests PostgreSQL, vérification d'un environnement réellement isolé, revue des permissions, vérification de l'historique des migrations et préparation d'un retour arrière. La première migration hébergée ne devra contenir que les objets de la phase 1. Elle ne doit ni modifier les tables métier existantes ni activer la publication secondaire.
 
 ### 19.8 Critères d'arrêt
 

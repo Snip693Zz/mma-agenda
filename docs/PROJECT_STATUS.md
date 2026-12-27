@@ -1,8 +1,45 @@
-## 59. Harmonisation du contrat UFCalendar — PR #163 ouverte, CI réussie (27 décembre 2026)
+## 60. Phase 1 — validation du registre de collecte et d'observations (27 décembre 2026)
+
+### Référence et autorisation
+
+- **[Fait vérifié]** `main` est au commit `027de381b45ded50d2f7f65748fc55b92ec8c8df`, qui intègre la PR #163.
+- **[Décision du propriétaire]** Le passage à la Phase 1 est autorisé le 27 décembre 2026 : tester le schéma minimal `source_collections` + `source_observations` sur PostgreSQL éphémère en CI.
+- Cette autorisation ne couvre ni une migration Supabase hébergée, ni une écriture dans les projets Supabase, ni l'activation du projet de test, ni une publication.
+
+### Périmètre préparé sur une branche dédiée
+
+- Branche : `test/source-observation-registry-phase1-20261227`, créée depuis le commit `027de381b45ded50d2f7f65748fc55b92ec8c8df`.
+- Le script candidat `tests/postgres/source_observation_registry.sql` crée uniquement les deux tables de phase 1 dans un schéma privé `private`, leurs index, les protections RLS/append-only et deux RPC contrôlées.
+- La RPC d'écriture insère une collecte et ses observations dans une même transaction ; les répétitions identiques sont idempotentes et une réutilisation d'identifiant avec un contenu différent doit être rejetée.
+- La RPC de lecture impose un filtre et une pagination bornée. Les RPC sont prévues en `SECURITY INVOKER`, avec `search_path` vide et exécution réservée à `service_role`.
+- Le workflow `.github/workflows/collector-tests.yml` est étendu pour exécuter ce script dans une base PostgreSQL 17 jetable distincte de la base utilisée par les tests existants.
+- **[Fait vérifié]** Tête code/test validée : `870f9ddb93b7feae79d535f442db15475163fd6c`. Le suivi documentaire a ensuite été ajouté au commit `501443488e2b4d0a72ce99f913ee05901b187d4e`. La PR [#164](https://github.com/Snip693Zz/mma-agenda/pull/164) est ouverte, non fusionnée et fusionnable.
+- **[Fait vérifié]** Le workflow collecteur [52159798393](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798393) et la vérification générale [52159798410](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798410) sont terminés avec succès sur la tête code/test. Ils ont été rejoués avec succès après le suivi documentaire : [collecteur 52160059071](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059071) et [vérification générale 52160059106](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059106). Le nouveau test PostgreSQL du registre, les tests PostgreSQL PFL existants, la suite Python et les tests navigateur ont réussi.
+- Trois runs intermédiaires ont échoué sur des défauts du script de test : configuration RLS du rôle de test, terminateur SQL, puis assertion de privilège inversée. Les trois corrections sont intégrées à la tête code/test validée.
+- Les objets SQL sont validés sur PostgreSQL 17 éphémère pour ce périmètre. Ils ne sont pas encore fusionnés et ne sont pas appliqués à Supabase hébergé.
+
+### Vérifications attendues et limites
+
+- Création des deux tables, contraintes JSON/types/états, index et FK restrictive.
+- Insertion transactionnelle, rollback complet si une observation est invalide, idempotence stricte et rejet des identifiants réutilisés avec un contenu différent.
+- Absence d'accès direct ou d'exécution RPC pour `anon` et `authenticated` ; privilèges minimaux pour `service_role`.
+- Impossibilité de modifier, supprimer ou tronquer l'historique ; lecture filtrée et paginée.
+- Aucun secret, aucune clé API, aucun appel UFCalendar, aucune connexion Supabase et aucune donnée de production dans ces tests.
+- La réussite sur PostgreSQL éphémère ne vaut pas validation de la Data API Supabase ni autorisation de migration hébergée.
+
+### Point de reprise
+
+1. Effectuer la revue finale du diff et des résultats CI de la PR #164.
+2. Présenter le résultat au propriétaire et attendre sa décision de fusion.
+3. Ne pas fusionner la PR sans autorisation explicite ; ne pas créer ni appliquer de migration Supabase dans cette phase.
+
+---
+
+## 59. État de la PR #163 avant fusion — Phase 0 (27 décembre 2026)
 
 ### Référence et périmètre
 
-- `main` reste au commit `ccc0d3f48ce89006f53625e5125f346f1597c531`, après fusion de la PR #162.
+- **Photographie historique avant fusion :** `main` était au commit `ccc0d3f48ce89006f53625e5125f346f1597c531`, après fusion de la PR #162.
 - La PR [#163](https://github.com/Snip693Zz/mma-agenda/pull/163) est ouverte depuis la branche `fix/ufcalendar-contract-phase0-20261227`.
 - Tête de PR vérifiée : `0ba371edd7e814d01e30c63c3c1e22d191b82552`, un commit au-dessus de `main`.
 - Le changement applicatif porte sur cinq fichiers : l'adaptateur et le rapport UFCalendar, ainsi que trois modules de tests hors ligne. `docs/PROJECT_STATUS.md` et `docs/ROADMAP.md` sont également actualisés dans la PR.
