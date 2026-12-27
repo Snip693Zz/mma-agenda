@@ -279,7 +279,8 @@ class MultiSourceResolverTests(unittest.TestCase):
         relationship = [{
             "source_ids": ["gamma", "delta"], "relationship": "same_origin",
             "upstream_source_id": "gamma", "basis": "Republished",
-            "evidence": {"reference": "fixture"},
+            "evidence": {"kind": "synthetic_fixture", "reference": "fixture",
+                         "observed_at": "2026-12-27T00:00:00Z"},
         }]
         result = get_field(resolve_observations(
             collections, observations, source_relationships=relationship,
