@@ -36,9 +36,10 @@ def make_observation(source, kind="secondary", entity_type="event",
                      observed_at="2026-12-27T10:00:00Z",
                      source_updated_at=None, resolution="resolved",
                      observation_id=None, value_state="value",
-                     organization_scope=None):
+                     organization_scope=None, source_record_id=None):
     return {
         "observation_id": observation_id or "o-" + source + "-" + field,
+        "source_record_id": source_record_id,
         "observation_kind": "field_value",
         "collection_id": "c-" + source,
         "source_id": source,
@@ -609,6 +610,18 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(result["discipline"], "MMA")
         self.assertEqual(result["origin"], "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED")
         self.assertEqual(result["reason"], "DISCIPLINE_ORIGIN_UNDETERMINED")
+
+    def test_selected_provenance_preserves_source_record_and_evidence(self):
+        observation = make_observation(
+            "secondary", source_record_id="provider-record-42",
+            value="Traceable value")
+        result = get_field(resolve_observations([], [observation]), "event.title")
+        selected = result["selected_observations"][0]
+        self.assertEqual(selected["source_record_id"], "provider-record-42")
+        self.assertEqual(selected["source_id"], "secondary")
+        self.assertEqual(selected["raw_value"], "Traceable value")
+        self.assertEqual(selected["evidence"]["url"],
+                         "https://example.invalid/secondary")
 
     def test_output_is_deterministic_and_input_is_not_mutated(self):
         observations = [make_observation("secondary")]
