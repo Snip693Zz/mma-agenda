@@ -6,7 +6,7 @@ Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT
 
 ## État vérifié au 27 décembre 2026
 
-- Référence main vérifiée après fusion de la PR #148 : `2a20712aa769c8f7fb6c91d4d53fabfeae63e143`.
+- Référence `main` au début de cette mission : `2055f7bffe3ec89a5fd92897abba8ee3a72649b5`, après fusion de la PR #149. La PR #148 avait intégré le contrat commun d'observation.
 - La PR [#148](https://github.com/Snip693Zz/mma-agenda/pull/148) a intégré par squash le contrat commun d'observation v1.0-draft, onze fixtures synthétiques, quinze tests hors ligne et leur exécution dans la CI.
 - Le workflow de validation de PR [#621](https://github.com/Snip693Zz/mma-agenda/actions/runs/52027670858) a réussi sur la tête de PR `f25635f2a7c9976e01832629048205526f1ce1a7` avant la fusion : 15 tests du contrat, 30 tests de contrôle des migrations, vérifications de syntaxe et tests navigateur. Ce n'est pas un contrôle post-fusion.
 - Le contrat est intégré, mais aucun registre commun opérationnel, résolveur multi-sources, connecteur générique ou pipeline de publication secondaire n'est encore démontré.
