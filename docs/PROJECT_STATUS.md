@@ -1,3 +1,36 @@
+## 54. Vérifié — extension du test réel UFCalendar aux 13 combats (PR #158, 27 décembre 2026)
+
+### Référence GitHub et périmètre
+- `main` au début de la mission : `cbedf37916e407924a00e7f31c7b2496e3adca83` (après fusion documentaire #157).
+- La PR [#158](https://github.com/Snip693Zz/mma-agenda/pull/158), « test: étendre le résolveur UFCalendar aux 13 combats réels », est ouverte en brouillon et **n'est pas fusionnée** à la date du présent relevé.
+- Branche : `test/ufcalendar-13-bout-resolver-20261227`. Tête vérifiée après correction du test : `7d72930c00a880c0c32be9703c25cf66151c63cf`.
+- Deux fichiers de test sont modifiés : la fixture réelle et `sources/ufcalendar/tests/test_real_resolver_fixture.py`. Aucun code de production ni workflow n'est modifié.
+
+### Échantillon et validations
+- La fixture est dérivée de l'artefact UFCalendar `rapport-ufcalendar`, run [51900263247](https://github.com/Snip693Zz/mma-agenda/actions/runs/51900263247), pour l'événement UFC `3554` (Rodriguez vs Garcia).
+- Elle couvre les **13 identifiants de combats distincts**, les 26 identifiants de combattants et **107 observations de champs** : trois champs événement et huit champs par combat (discipline, deux noms de combattants, catégorie de poids, rounds prévus, ordre, section et statut).
+- Le test exécute directement `collector/multisource_resolver.py` en simulation hors ligne. Il vérifie l'unicité des observations, la résolution de tous les champs, la fiabilité secondaire/non officielle, la qualification MMA de chaque combat, l'absence de correspondance avec une identité locale non prouvée et la visibilité événement fondée sur le titre et la date.
+- Le premier lancement CI a révélé une erreur dans le test lui-même : le rapport de résolution n'expose pas directement `external_id` à la racine des résultats de champ. Le test a été corrigé pour regrouper les résultats à partir du `source_record_id` des observations sélectionnées ; aucun changement du résolveur n'a été nécessaire.
+
+### Contrôles CI de la tête actuelle de PR
+- Le workflow [52120840714](https://github.com/Snip693Zz/mma-agenda/actions/runs/52120840714), « Tests hors ligne du pilote UFCalendar », est terminé avec succès : **53 tests exécutés, aucun échec**, dont le nouveau test couvrant les 13 combats.
+- Le workflow [52120840816](https://github.com/Snip693Zz/mma-agenda/actions/runs/52120840816), « Vérifier l'agenda », est terminé avec succès : actionlint, syntaxe, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et **8 tests navigateur** réussis.
+- Ces contrôles valident la tête de PR `7d72930c00a880c0c32be9703c25cf66151c63cf`. Ils ne constituent pas une validation post-fusion.
+
+### Portée, sécurité et limites
+- Aucun nouvel appel UFCalendar n'a été effectué ; l'artefact déjà téléchargé a été réutilisé. La CI bloque le réseau dans les tests UFCalendar.
+- Aucun accès ou écriture Supabase, aucune migration, aucune publication, aucun secret ou paramètre de production modifié.
+- Le résolveur reste expérimental et non raccordé aux collecteurs de production, à un registre persistant, à Supabase ou à la publication.
+- Cette validation couvre les 13 combats et les huit champs retenus de l'événement 3554, à partir du rapport daté du 26 décembre. Elle ne prouve pas l'exhaustivité de la carte au-delà de cet échantillon, le traitement des changements historiques, les fusions/remplacements réels de combattants, ni un fonctionnement de bout en bout en production.
+
+### Point de reprise
+1. Le test réel réduit d'un combat de la PR #156 est étendu à 13 combats par la PR #158 ; ses deux contrôles CI sont verts, mais la PR reste à fusionner.
+2. Après décision de fusion, actualiser la référence `main` et conserver la distinction entre validation hors ligne et raccordement opérationnel.
+3. Prochaine validation utile : traiter d'autres cas déjà documentés (changements, remplacements/fusions d'identités et discipline inconnue ou contradictoire) avec des fixtures réelles minimisées, sans nouvel appel fournisseur si les données disponibles suffisent.
+4. Le raccordement des collecteurs, la persistance, toute migration, écriture Supabase ou publication restent des chantiers distincts nécessitant conception, tests et autorisation explicite.
+
+---
+
 ## 53. Vérifié — validation du résolveur sur un échantillon réel UFCalendar et fusion de la PR #156 (27 décembre 2026)
 
 ### Référence GitHub et fusion
