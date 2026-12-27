@@ -99,7 +99,7 @@ Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOUR
 
 ## 3.2. Discipline UFCalendar — valeur effective et origine non toujours déterminable (26 décembre 2026)
 
-**Décision du propriétaire :** la discipline de l'organisation fournie par UFCalendar peut servir à qualifier la discipline d'un combat lorsque l'API renvoie cette valeur effective. Cette qualification reste secondaire/non officielle et conserve explicitement l'incertitude sur l'origine de la valeur.
+**Décision du propriétaire :** la valeur effective de discipline fournie par UFCalendar peut servir à qualifier un combat comme information secondaire/non officielle, même lorsqu'elle est héritée de l'organisation ; l'origine doit alors rester explicitement incertaine. Le consommateur ne reconstruit pas cette valeur : si le champ de discipline effective est absent, la discipline est `UNKNOWN`.
 
 **Limite technique documentée :** pour `GET /v1/fights/{id}`, la documentation consultée décrit `sport` comme « bout override, else the org sport ». Le champ renvoie donc le sport propre au combat lorsqu'il existe, sinon le sport de l'organisation. Aucun champ distinct d'origine ou indicateur d'héritage n'a été identifié dans les éléments consultés. La spécification actuelle complète et une réponse réelle authentifiée n'ont pas été vérifiées dans cette investigation ; l'absence absolue d'un tel champ n'est donc pas démontrée.
 
