@@ -103,9 +103,11 @@ CREATE INDEX source_lineage_pair_lookup_idx
 -- Each history is a single, explicit supersession chain; forks are rejected.
 CREATE UNIQUE INDEX identity_link_one_root_idx
   ON private.identity_link_decisions (source_id, entity_type, organization_scope, external_id)
+  NULLS NOT DISTINCT
   WHERE supersedes_decision_id IS NULL;
 CREATE UNIQUE INDEX source_lineage_one_root_idx
   ON private.source_lineages (source_a_id, source_b_id, field_path)
+  NULLS NOT DISTINCT
   WHERE supersedes_decision_id IS NULL;
 CREATE UNIQUE INDEX identity_link_one_successor_idx
   ON private.identity_link_decisions (supersedes_decision_id)
@@ -428,6 +430,56 @@ BEGIN
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'forked identity decision history was accepted';
+  END IF;
+
+  -- NULL organization scopes must still identify one unique history root.
+  INSERT INTO private.identity_link_decisions (
+    decision_id, source_id, entity_type, external_id, organization_scope,
+    canonical_entity_id, status, basis, evidence, rule_version, decided_at
+  ) VALUES (
+    '20000000-0000-0000-0000-000000000031', 'ufcalendar', 'fighter', 'null-scope-id', NULL,
+    v_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
+    'identity-rules-0.1.0', '2026-12-27T12:04:00Z'
+  );
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.identity_link_decisions (
+      decision_id, source_id, entity_type, external_id, organization_scope,
+      canonical_entity_id, status, basis, evidence, rule_version, decided_at
+    ) VALUES (
+      '20000000-0000-0000-0000-000000000032', 'ufcalendar', 'fighter', 'null-scope-id', NULL,
+      v_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
+      'identity-rules-0.1.0', '2026-12-27T12:05:00Z'
+    );
+  EXCEPTION WHEN unique_violation THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'duplicate identity history root with NULL organization_scope was accepted';
+  END IF;
+
+  -- NULL field scopes must still identify one unique source-lineage history root.
+  INSERT INTO private.source_lineages (
+    lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+    basis, evidence, decided_at
+  ) VALUES (
+    '20000000-0000-0000-0000-000000000033', 'official_ufc', 'ufcalendar',
+    'unknown', NULL, 'not_assessed', '{}'::jsonb, '2026-12-27T12:04:00Z'
+  );
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.source_lineages (
+      lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+      basis, evidence, decided_at
+    ) VALUES (
+      '20000000-0000-0000-0000-000000000034', 'official_ufc', 'ufcalendar',
+      'unknown', NULL, 'not_assessed', '{}'::jsonb, '2026-12-27T12:05:00Z'
+    );
+  EXCEPTION WHEN unique_violation THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'duplicate source-lineage history root with NULL field_path was accepted';
   END IF;
 
   v_failed := false;
