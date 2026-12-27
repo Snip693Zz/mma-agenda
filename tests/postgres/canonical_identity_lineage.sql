@@ -410,6 +410,39 @@ BEGIN
   BEGIN
     INSERT INTO private.identity_link_decisions (
       decision_id, source_id, entity_type, external_id, organization_scope,
+      canonical_entity_id, status, basis, evidence, rule_version, decided_at,
+      supersedes_decision_id
+    ) VALUES (
+      '20000000-0000-0000-0000-000000000016', 'ufcalendar', 'fighter', '33100', 'ufc',
+      v_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
+      'identity-rules-0.1.2', '2026-12-27T12:03:00Z', v_candidate
+    );
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'forked identity decision history was accepted';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.source_lineages (
+      lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+      basis, evidence, decided_at, supersedes_decision_id
+    ) VALUES (
+      '20000000-0000-0000-0000-000000000025', 'official_ufc', 'ufcalendar',
+      'unknown', 'event.date', 'not_assessed', '{}'::jsonb,
+      '2026-12-27T12:03:00Z', v_lineage_unknown
+    );
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'forked source lineage history was accepted';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.identity_link_decisions (
+      decision_id, source_id, entity_type, external_id, organization_scope,
       canonical_entity_id, status, basis, evidence, rule_version, decided_at
     ) VALUES (
       '20000000-0000-0000-0000-000000000015', 'ufcalendar', 'fighter', 'bad-proof', 'ufc',
