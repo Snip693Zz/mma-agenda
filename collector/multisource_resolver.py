@@ -770,7 +770,24 @@ def resolve_observations(
     identity_registry: Iterable[dict[str, Any]] = (),
     eligible_sources: dict[str, list[str] | set[str]] | None = None,
 ) -> dict[str, Any]:
-    """Return a deterministic, explainable resolution report without side effects."""
+    """Return a deterministic, explainable resolution report without side effects.
+
+    Identity registry entries use:
+      entity_type, local_entity_id, status="verified",
+      basis in {stable_external_id_mapping, verified_provider_relation},
+      evidence={kind, reference, observed_at},
+      external_ids=[{source_id, external_id, organization_scope?}].
+
+    Source relationships use source_ids, relationship, basis and evidence.
+    An independence relation may include field_path or field_paths; an unscoped
+    relation is applied only when the current batch contains exactly one field
+    shared by the two sources. Same-origin relations also require an upstream
+    source ID before being described as a known shared lineage.
+
+    eligible_sources optionally maps each canonical field path to the source
+    IDs admissible for that field. No local identity is trusted from an
+    observation alone: a verified identity-registry entry is required.
+    """
     collection_list = list(collections or ())
     observation_list = list(observations or ())
     relationship_list = _scope_independence_relationships(
