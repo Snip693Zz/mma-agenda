@@ -1,3 +1,38 @@
+## 60. Phase 1 — validation du registre de collecte et d'observations (27 décembre 2026)
+
+### Référence et autorisation
+
+- **[Fait vérifié]** `main` est au commit `027de381b45ded50d2f7f65748fc55b92ec8c8df`, qui intègre la PR #163.
+- **[Décision du propriétaire]** Le passage à la Phase 1 est autorisé le 27 décembre 2026 : tester le schéma minimal `source_collections` + `source_observations` sur PostgreSQL éphémère en CI.
+- Cette autorisation ne couvre ni une migration Supabase hébergée, ni une écriture dans les projets Supabase, ni l'activation du projet de test, ni une publication.
+
+### Périmètre préparé sur une branche dédiée
+
+- Branche : `test/source-observation-registry-phase1-20261227`, créée depuis le commit `027de381b45ded50d2f7f65748fc55b92ec8c8df`.
+- Le script candidat `tests/postgres/source_observation_registry.sql` crée uniquement les deux tables de phase 1 dans un schéma privé `private`, leurs index, les protections RLS/append-only et deux RPC contrôlées.
+- La RPC d'écriture insère une collecte et ses observations dans une même transaction ; les répétitions identiques sont idempotentes et une réutilisation d'identifiant avec un contenu différent doit être rejetée.
+- La RPC de lecture impose un filtre et une pagination bornée. Les RPC sont prévues en `SECURITY INVOKER`, avec `search_path` vide et exécution réservée à `service_role`.
+- Le workflow `.github/workflows/collector-tests.yml` est étendu pour exécuter ce script dans une base PostgreSQL 17 jetable distincte de la base utilisée par les tests existants.
+- La CI est encore à exécuter sur la tête finale de la branche. Les objets SQL ne sont donc pas encore déclarés validés.
+
+### Vérifications attendues et limites
+
+- Création des deux tables, contraintes JSON/types/états, index et FK restrictive.
+- Insertion transactionnelle, rollback complet si une observation est invalide, idempotence stricte et rejet des identifiants réutilisés avec un contenu différent.
+- Absence d'accès direct ou d'exécution RPC pour `anon` et `authenticated` ; privilèges minimaux pour `service_role`.
+- Impossibilité de modifier, supprimer ou tronquer l'historique ; lecture filtrée et paginée.
+- Aucun secret, aucune clé API, aucun appel UFCalendar, aucune connexion Supabase et aucune donnée de production dans ces tests.
+- La réussite sur PostgreSQL éphémère ne vaut pas validation de la Data API Supabase ni autorisation de migration hébergée.
+
+### Point de reprise
+
+1. Finaliser la revue statique du SQL et du workflow.
+2. Exécuter les contrôles CI sur la tête exacte de la branche et corriger toute anomalie détectée.
+3. Présenter les résultats et le diff au propriétaire.
+4. Ne pas fusionner la PR sans autorisation explicite ; ne pas créer ni appliquer de migration Supabase dans cette phase.
+
+---
+
 ## 59. Harmonisation du contrat UFCalendar — PR #163 ouverte, CI réussie (27 décembre 2026)
 
 ### Référence et périmètre
