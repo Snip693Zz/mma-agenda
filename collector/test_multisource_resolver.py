@@ -313,6 +313,7 @@ class MultiSourceResolverTests(unittest.TestCase):
         ], entity_type="fight")
         relationships = [{
             "source_ids": ["alpha", "beta"], "relationship": "independent",
+            "field_path": "fight.weight_class",
             "basis": "Direct comparison",
             "evidence": {"kind": "synthetic_fixture", "reference": "fixture",
                          "observed_at": "2026-12-27T00:00:00Z"},
@@ -322,6 +323,78 @@ class MultiSourceResolverTests(unittest.TestCase):
             identity_registry=registry), "fight.weight_class")
         self.assertEqual(result["status"], CONFLICT)
         self.assertIsNone(result["reliability"])
+
+    def test_synthetic_independence_requires_explicit_opt_in(self):
+        observations = [
+            make_observation("alpha", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled"),
+            make_observation("beta", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled"),
+        ]
+        registry = verified_registry("fight-local", [
+            ("alpha", "fight-1"), ("beta", "fight-1")
+        ], entity_type="fight")
+        # Keep identity proof independent of the synthetic lineage proof under test.
+        registry[0]["evidence"]["kind"] = "direct_source_comparison"
+        relationships = [{
+            "source_ids": ["alpha", "beta"], "relationship": "independent",
+            "field_path": "fight.status",
+            "basis": "Synthetic test assertion",
+            "evidence": {"kind": "synthetic_fixture", "reference": "fixture",
+                         "observed_at": "2026-12-27T00:00:00Z"},
+        }]
+        config = {
+            "identity_registry": registry,
+            "source_relationships": relationships,
+            "source_registry": {"alpha": "secondary", "beta": "secondary"},
+            "eligible_sources": {"fight.status": {"alpha", "beta"}},
+        }
+        default_report = _resolve_observations([], observations, **config)
+        self.assertEqual(get_field(default_report, "fight.status")["reliability"],
+                         NON_OFFICIAL)
+        test_report = _resolve_observations(
+            [], observations, allow_synthetic_evidence=True, **config
+        )
+        self.assertEqual(get_field(test_report, "fight.status")["reliability"],
+                         CONFIRMED)
+
+    def test_unscoped_same_origin_or_unknown_invalidates_scoped_independence(self):
+        observations = [
+            make_observation("alpha", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled"),
+            make_observation("beta", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled"),
+        ]
+        registry = verified_registry("fight-local", [
+            ("alpha", "fight-1"), ("beta", "fight-1")
+        ], entity_type="fight")
+        scoped_independence = {
+            "source_ids": ["alpha", "beta"], "relationship": "independent",
+            "field_path": "fight.status",
+            "basis": "Scoped independence",
+            "evidence": {"kind": "synthetic_fixture", "reference": "fixture",
+                         "observed_at": "2026-12-27T00:00:00Z"},
+        }
+        for contradiction in (
+            {"relationship": "same_origin", "upstream_source_id": "alpha",
+             "basis": "Unscoped shared lineage",
+             "evidence": {"kind": "synthetic_fixture", "reference": "fixture",
+                          "observed_at": "2026-12-27T00:00:00Z"}},
+            {"relationship": "unknown", "basis": "Unscoped unknown lineage",
+             "evidence": None},
+        ):
+            with self.subTest(relationship=contradiction["relationship"]):
+                report = resolve_observations(
+                    [], observations,
+                    source_relationships=[
+                        scoped_independence,
+                        {"source_ids": ["alpha", "beta"], **contradiction},
+                    ],
+                    identity_registry=registry,
+                )
+                self.assertEqual(
+                    get_field(report, "fight.status")["reliability"], NON_OFFICIAL
+                )
 
     def test_independence_claim_without_complete_proof_is_not_accepted(self):
         observations = [
@@ -873,6 +946,25 @@ class MultiSourceResolverTests(unittest.TestCase):
                          "NON_MMA")
         self.assertFalse(report["event_visibility"][0]["visible"])
         self.assertEqual(report["event_visibility"][0]["reason"], "EXPLICIT_NON_MMA")
+
+    def test_mixed_event_remains_visible_while_each_fight_is_qualified(self):
+        observations = [
+            make_observation("secondary", entity_type="event", external_id="event-1",
+                             field="event.title", value="Mixed Rules Night"),
+            make_observation("secondary", entity_type="event", external_id="event-1",
+                             field="event.date", value="2027-05-01"),
+            make_observation("secondary", entity_type="event", external_id="event-1",
+                             field="event.sport", value="MIXED"),
+            make_observation("secondary", entity_type="fight", external_id="fight-1",
+                             field="fight.discipline", value="KICKBOXING"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertTrue(report["event_visibility"][0]["visible"])
+        self.assertEqual(report["event_visibility"][0]["discipline"], "MIXED")
+        self.assertEqual(
+            get_field(report, "fight.discipline")["discipline_qualification"]["discipline"],
+            "NON_MMA",
+        )
 
     def test_source_local_observations_without_external_ids_are_retained_separately(self):
         observations = [
