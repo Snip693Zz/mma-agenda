@@ -173,6 +173,23 @@ def _collection_field_coverage(
     return matches
 
 
+def _coverage_state_has_proof(field: dict[str, Any]) -> bool:
+    evidence = field.get("evidence")
+    if (
+        isinstance(evidence, dict)
+        and isinstance(evidence.get("kind"), str) and evidence["kind"].strip()
+        and isinstance(evidence.get("reference"), str) and evidence["reference"].strip()
+    ):
+        return True
+    # Synthetic fixtures may model coverage using an explicit limitation, but
+    # this exception cannot establish absence from a real provider response.
+    return (
+        field.get("basis") == "synthetic_fixture"
+        and isinstance(field.get("limitation"), str)
+        and bool(field["limitation"].strip())
+    )
+
+
 def _official_coverage_state(
     collections: Iterable[dict[str, Any]], entity_type: str, field_path: str
 ) -> tuple[str, list[str]]:
@@ -208,6 +225,7 @@ def _official_coverage_state(
             and collection.get("coverage") == "complete"
             and field
             and field.get("state") == "not_provided"
+            and _coverage_state_has_proof(field)
         ):
             complete_absence = True
         elif (
@@ -215,12 +233,15 @@ def _official_coverage_state(
             and collection.get("coverage") == "complete"
             and field
             and field.get("state") == "returned"
+            and _coverage_state_has_proof(field)
         ):
             complete_returned = True
         else:
             incomplete = True
             if field and field.get("state") == "unreadable":
                 reasons.append("COLLECTION_ERROR")
+            if field and field.get("state") == "not_provided":
+                reasons.append("OFFICIAL_ABSENCE_UNPROVEN")
     if complete_returned and not incomplete:
         return "covered", sorted(set(reasons))
     if complete_absence and not incomplete and not complete_returned:
