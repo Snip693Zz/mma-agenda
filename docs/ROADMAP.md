@@ -1,17 +1,17 @@
 # Feuille de route
 
-État documentaire au 26 décembre 2026. `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
+État documentaire au 27 décembre 2026. `main` est la référence pour ce qui est intégré. Une piste documentée, un compte fournisseur, une clé API, un test ponctuel, une PR ou un check CI réussi ne prouvent pas à eux seuls une intégration ou une publication métier de bout en bout.
 
 Le point de reprise et les preuves datées sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md). Les règles durables sont dans [AI_CONTEXT.md](AI_CONTEXT.md), l'inventaire des sources dans [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md), l'architecture cible dans [ARCHITECTURE_COMMUNE.md](ARCHITECTURE_COMMUNE.md), les méthodes détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md), les déclencheurs dans [AUTOMATION.md](AUTOMATION.md) et les constats de base dans [SUPABASE.md](SUPABASE.md).
 
-## État vérifié au 26 décembre 2026
+## État vérifié au 27 décembre 2026
 
-- Référence `main` avant la présente mise à jour documentaire : `e78d44953d4f9858e89b99923f011d4444e9c589` (fusion de la PR #146). Aucune PR ouverte n'a été retournée au contrôle préalable.
-- La PR #139 a livré le pilote UFCalendar REST en mode rapport seul ; le workflow post-fusion [51901955014](https://github.com/Snip693Zz/mma-agenda/actions/runs/51901955014) s'est terminé avec succès, avec le job `browser` réussi.
-- Le pilote UFCalendar ne persiste aucune proposition, n'écrit pas dans Supabase et ne publie pas. Son workflow réel reste manuel, limité à UFC/PFL et plafonné à quatre appels API par exécution.
-- L'audit transversal en lecture seule est terminé ; ses constats détaillés, les exécutions observées et les limites sont consignés dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
-- Le système ne dispose pas encore d'un registre commun d'observations, d'un résolveur multi-sources champ par champ ni d'une voie générique de publication secondaire opérationnelle.
-- Aucune modification de code, de workflow, de configuration ou de Supabase n'a été effectuée dans le cadre de cet audit.
+- Référence main vérifiée après fusion de la PR #148 : `2a20712aa769c8f7fb6c91d4d53fabfeae63e143`.
+- La PR [#148](https://github.com/Snip693Zz/mma-agenda/pull/148) a intégré par squash le contrat commun d'observation v1.0-draft, onze fixtures synthétiques, quinze tests hors ligne et leur exécution dans la CI.
+- Le workflow de validation de PR [#621](https://github.com/Snip693Zz/mma-agenda/actions/runs/52027670858) a réussi sur la tête de PR `f25635f2a7c9976e01832629048205526f1ce1a7` avant la fusion : 15 tests du contrat, 30 tests de contrôle des migrations, vérifications de syntaxe et tests navigateur. Ce n'est pas un contrôle post-fusion.
+- Le contrat est intégré, mais aucun registre commun opérationnel, résolveur multi-sources, connecteur générique ou pipeline de publication secondaire n'est encore démontré.
+- Le pilote UFCalendar reste en mode rapport seul ; aucune collecte réelle supplémentaire n'a été faite dans le cadre de la PR #148.
+- Aucun changement de collecteur de production, de données, schéma ou migration Supabase ni aucune activation de publication n'a été effectué.
 
 ## Objectif produit et décisions structurantes
 
@@ -36,23 +36,30 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - L'audit des workflows a relevé le couplage du rafraîchissement quotidien au résultat PFL, des tests non bloquants et un risque de saut du workflow de secours après un échec quotidien.
 - Les contrôles Supabase et de l'interface sont détaillés dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43. Aucun changement de code, de workflow ou de base n'a été effectué.
 
-### 2. Définir le contrat commun des sources — PROCHAINE ÉTAPE
+### 2. Définir le contrat commun des sources — TERMINÉ (PR #148, contrat v1.0-draft)
 
-- Un connecteur par source, avec une interface commune et sans logique de publication spécifique au fournisseur.
-- Normaliser les observations d'événements, de combats, de combattants et de disciplines, en conservant les valeurs brutes.
-- Conserver les identifiants externes stables, URLs, dates de mise à jour source lorsqu'elles existent, dates de collecte et historique.
-- Mesurer la couverture réelle par organisation, source et champ.
-- Éviter les développements redondants propres à chaque promotion.
+- Le contrat est documenté dans `ARCHITECTURE_COMMUNE.md`, section 17 : enveloppes de collecte, observations par entité/champ, identifiants, couverture, provenance, fiabilité, lignées de sources, discipline, horodatages, absences, erreurs et relations fournisseur.
+- Onze fixtures synthétiques et quinze tests `unittest` hors ligne couvrent les principaux invariants représentés par le contrat.
+- La CI de PR #148 a réussi sur sa tête avant fusion. Les fixtures restent synthétiques : aucune validation fournisseur réelle n'est acquise.
+- Cette étape formalise le langage commun ; elle ne livre ni connecteur générique, ni résolveur, ni persistance, ni publication.
 
-### 3. Construire la résolution multi-sources et la provenance champ par champ
+### 3. Concevoir le résolveur multi-sources — PROCHAINE ÉTAPE (conception uniquement)
 
-- Dédupliquer les entités sans s'appuyer uniquement sur les noms ou les positions de combat.
-- Distinguer les sources indépendantes des sources qui recopient une même annonce.
-- Résoudre les valeurs selon leur pertinence, fiabilité, indépendance et fraîcheur ; officiel prioritaire pour le champ qu'il documente.
-- Préserver les contradictions et les valeurs remplacées dans l'historique.
-- Résoudre automatiquement les changements ordinaires et limiter l'incertitude au champ concerné.
+- Définir le modèle de rapprochement des événements, combats et combattants à partir des identifiants externes, relations et éléments de preuve ; ne jamais dédupliquer sur le seul nom ou la seule position.
+- Définir la résolution indépendante de chaque champ : priorité officielle sur le champ documenté, recours secondaire admissible, fraîcheur, fiabilité, indépendance et preuve.
+- Formaliser les lignées de sources : les republications d'une même origine ne comptent pas comme confirmations indépendantes ; une indépendance non prouvée reste inconnue.
+- Définir le traitement des contradictions, valeurs absentes, collectes partielles/échouées, changements de statut, remplacements d'adversaire et redirections d'identité.
+- Préserver l'historique et la provenance des valeurs retenues/remplacées ; isoler l'incertitude au champ concerné.
+- Prévoir une sortie explicable en mode simulation, avec décisions, preuves, raisons de non-résolution et cas ambigus ; aucune mutation automatique d'identité locale sans preuve suffisante.
+- Livrable attendu : conception documentée, exemples de décisions et scénarios de test complémentaires. **Aucun code, appel fournisseur, changement Supabase, écriture de production ou publication dans cette étape.**
 
-### 4. Préparer la publication secondaire commune
+### 4. Implémenter et tester le résolveur — après validation de la conception
+
+- Transformer la conception approuvée en composants limités, réversibles et testés hors ligne.
+- Commencer par des fixtures synthétiques puis des échantillons fournisseurs réels explicitement autorisés ; comparer les résultats sans écriture de production.
+- Mesurer les faux rapprochements, non-rapprochements, conflits et décisions automatiques ; arrêter si les identités ou la provenance ne peuvent pas être établies de façon sûre.
+
+### 5. Préparer la publication secondaire commune
 
 - Réutiliser autant que possible le mécanisme de propositions, contrôles, journalisation et publication existant.
 - Permettre à une source secondaire crédible de compléter un champ officiel absent, y compris pour les quatre organisations historiques, sans écraser une valeur officielle actuelle.
@@ -60,7 +67,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Tester sur une base temporaire et avec des fixtures avant toute écriture de production.
 - Garder l'activation de toute nouvelle voie d'écriture ou de publication désactivée jusqu'à autorisation explicite.
 
-### 5. Étendre progressivement la couverture des organisations et sources
+### 6. Étendre progressivement la couverture des organisations et sources
 
 - UFCalendar : exploiter le pilote rapport seul comme base technique ; qualifier progressivement les organisations et les données de discipline. Aucun nouvel appel API authentifié sans autorisation distincte.
 - Next Fight : évaluer les flux ICS, UID, annulations, changements et indépendance.
@@ -69,7 +76,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Cito : piste non validée ; ne pas supposer sa couverture ou ses limites.
 - Continuer à rechercher d'autres sources sérieuses, en évaluant leur apport réel, leur coût nul, leur stabilité et leur capacité à fournir des données exploitables.
 
-### 6. Simplifier les collectes officielles sans régression
+### 7. Simplifier les collectes officielles sans régression
 
 - UFC : comparer le flux JSON candidat au collecteur existant.
 - PFL : comparer l'appel HTTP direct aux résultats Playwright.
@@ -94,5 +101,6 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 
 - La PR #139 a livré le pilote UFCalendar REST en rapport seul ; elle est fusionnée sur `main`. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 40.
 - L'audit transversal en lecture seule est clôturé et consigné dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 43.
+- Le contrat commun d'observation v1.0-draft a été intégré par la PR #148 ; son suivi et ses limites sont consignés dans [PROJECT_STATUS.md](PROJECT_STATUS.md), section 49. La prochaine étape est la conception du résolveur, sans implémentation.
 - L'architecture commune reste une proposition de conception : les adaptateurs, la résolution et la publication secondaire génériques ne sont pas considérés comme opérationnels tant qu'ils ne sont pas démontrés dans le code et les données.
 - Les relevés anciens de volumes Supabase et les audits de schéma doivent être datés et revérifiés avant toute décision opérationnelle.
