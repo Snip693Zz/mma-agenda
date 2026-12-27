@@ -181,7 +181,17 @@ class FlowTests(RunCase):
         self.assertEqual(relations[0]['parent_external_ids'], {
             'event': '812', 'fight': '95694'
         })
-        self.assertEqual(report['events'][0]['ufcalendar_entity_relations'], relations)
+        grouped_relations = report['events'][0]['ufcalendar_entity_relations']
+        self.assertEqual(len(grouped_relations), 1)
+        self.assertEqual(grouped_relations[0]['observation_id'], relations[0]['observation_id'])
+        resolution = report['ufcalendar']['entity_relation_resolution']
+        self.assertEqual(resolution['mode'], 'simulation_only')
+        self.assertFalse(resolution['side_effects'])
+        self.assertEqual(resolution['input_issues'], [])
+        self.assertEqual(resolution['relations'][0]['identity_status'], 'redirect_recorded')
+        self.assertFalse(resolution['relations'][0]['local_identity_merged'])
+        self.assertFalse(resolution['relations'][0]['automatic_local_mutation'])
+        self.assertEqual(grouped_relations[0]['resolution']['identity_status'], 'redirect_recorded')
         self.assertEqual(report['database_writes'], False)
         self.assertEqual(report['automatic_publication'], False)
 

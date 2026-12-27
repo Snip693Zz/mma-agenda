@@ -1,5 +1,6 @@
 '''Construction du rapport : rapprochement par refine() (inchangé), puis sections propres au pilote.'''
 from . import adapter
+from collector.multisource_resolver import resolve_observations
 
 NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar ; aucune écriture Supabase, aucune publication, '
           'aucune valeur retenue automatiquement. Un new_candidate est uniquement une proposition calculée dans ce rapport, '
@@ -14,6 +15,19 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
                                          'pages_read': state['pages']['events'], 'errors': [e for e in state['errors'] if e['path'] == '/v1/events'], 'coverage': 'partial'}],
            'candidates': observations, 'review': []}
     report = refine(raw, baseline)
+    # Résolution des relations dans le moteur commun, en simulation pure.
+    # Les observations de champs ne sont pas encore raccordées à ce pilote.
+    relation_resolution = resolve_observations([], entity_relation_observations)
+    resolved_relations = {
+        item.get('observation_id'): item
+        for item in relation_resolution['relations']
+        if item.get('observation_id')
+    }
+    def with_relation_resolution(relation):
+        return {
+            **relation,
+            'resolution': resolved_relations.get(relation.get('observation_id')),
+        }
     by_id = {b['id']: b for b in baseline if isinstance(b, dict) and 'id' in b}
     comparisons = {}
     relations_by_event = {}
@@ -23,7 +37,11 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             relations_by_event.setdefault(str(event_id), []).append(relation)
     for group in report['events']:
         ids = sorted({str(o['provider_event_id']) for o in group['observations'] if 'provider_event_id' in o})
-        group['ufcalendar_entity_relations'] = [relation for event_id in ids for relation in relations_by_event.get(event_id, [])]
+        group['ufcalendar_entity_relations'] = [
+            with_relation_resolution(relation)
+            for event_id in ids
+            for relation in relations_by_event.get(event_id, [])
+        ]
         group['provider_event_ids'] = ids
         group['provider_statuses'] = sorted({str(o.get('provider_status')) for o in group['observations']})
         group['provider_event_disciplines'] = sorted({o.get('discipline') or 'unknown' for o in group['observations']})
@@ -45,6 +63,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'errors': state['errors'], 'truncated': state['truncated'], 'cards_not_fetched': state['not_fetched'],
         'relation_collection_id': relation_collection_id,
         'entity_relation_observations': entity_relation_observations,
+        'entity_relation_resolution': relation_resolution,
         'entity_relation_skipped': entity_relation_skipped,
         'organizations_seen': orgs, 'events_rejected': rejected, 'duplicate_events_dropped': duplicates,
         'changes_skipped': skipped_changes, 'fighter_merges': merges, 'status_conflicts': [],
