@@ -9,7 +9,7 @@ NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar 
           'Les réponses réelles du fournisseur restent à valider par le pilote.')
 
 
-def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, entity_relation_observations, entity_relation_skipped, relation_collection_id, cards, state, baseline, today, since, calls, call_cap, observed_at=None):
+def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, entity_relation_observations, entity_relation_skipped, relation_collection_id, cards, state, baseline, today, since, calls, call_cap, observed_at=None, collection_started_at=None):
     from collector.v2 import folded, refine
     raw = {'as_of': today, 'sources': [{'org': None, 'url': adapter.API + '/v1/events', 'status': 'observations_found' if observations else 'needs_adapter_or_review',
                                          'pages_read': state['pages']['events'], 'errors': [e for e in state['errors'] if e['path'] == '/v1/events'], 'coverage': 'partial'}],
@@ -23,36 +23,74 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         adapter.build_field_observations(observations, cards, relation_collection_id, observed_at)
         if observed_at else []
     )
-    field_collections = []
     field_paths = sorted({item['field_path'] for item in field_observations})
     organizations = sorted({item['organization_scope'] for item in field_observations})
+    entity_types = sorted({item['entity_type'] for item in field_observations})
+    field_coverage = {}
     for item in field_observations:
-        evidence = item['evidence']
+        entity_coverage = field_coverage.setdefault(item['entity_type'], {})
+        if item['field_path'] not in entity_coverage:
+            evidence = item['evidence']
+            entity_coverage[item['field_path']] = {
+                'state': 'returned',
+                'basis': 'response_payload',
+                'evidence': {
+                    'kind': 'response_payload',
+                    'reference': evidence['reference'],
+                    'locator': evidence['locator'],
+                },
+                'limitation': (
+                    'Au moins une valeur a été observée dans la réponse ; '
+                    'la couverture de tous les enregistrements du périmètre '
+                    'n’est pas démontrée.'
+                ),
+            }
+    field_collections = []
+    if field_observations:
+        received_items = (
+            len(observations) + len(rejected)
+            + sum(len(card.get('bouts', [])) for card in cards.values()
+                  if isinstance(card, dict))
+        )
+        incomplete_run = bool(
+            state.get('errors') or state.get('fatal')
+            or state.get('not_fetched') or state.get('truncated')
+        )
         field_collections.append({
-            'collection_id': item['collection_id'],
-            'source_id': item['source_id'],
-            'source_kind': item['source_kind'],
+            'contract_version': '1.0-draft',
+            'collection_id': relation_collection_id,
+            'source_id': 'ufcalendar_rest',
+            'source_kind': 'secondary',
             'connector_version': 'ufcalendar-rest',
             'scope': {
-                'organizations': [item['organization_scope']],
-                'entity_types': [item['entity_type']],
-                'fields_requested': [item['field_path']],
+                'organizations': organizations,
+                'entity_types': entity_types,
+                'fields_requested': field_paths,
+                'since': since,
+                'as_of': today,
             },
-            'field_coverage': {
-                item['entity_type']: {
-                    item['field_path']: {
-                        'state': 'returned',
-                        'basis': 'response_payload',
-                        'evidence': {
-                            'kind': 'response_payload',
-                            'reference': evidence['reference'],
-                            'locator': evidence['locator'],
-                        },
-                    },
-                },
-            },
-            'status': 'success',
+            'field_coverage': field_coverage,
+            'started_at': collection_started_at or observed_at,
+            'finished_at': observed_at,
+            'status': 'partial' if incomplete_run else 'success',
             'coverage': 'partial',
+            'coverage_note': (
+                'Le pilote ne collecte qu’un échantillon limité de cartes ; '
+                'une valeur retournée ne prouve pas l’exhaustivité du champ.'
+            ),
+            'counts': {
+                'received': received_items,
+                'analyzed': received_items,
+                'retained': len(field_observations),
+                'rejected': len(rejected),
+            },
+            'pagination': {
+                'pages_read': dict(state.get('pages') or {}),
+                'truncated': list(state.get('truncated') or []),
+                'not_fetched': len(state.get('not_fetched') or []),
+            },
+            'errors': list(state.get('errors') or []),
+            'warnings': [],
         })
     source_registry = {
         'ufcalendar_rest': {
