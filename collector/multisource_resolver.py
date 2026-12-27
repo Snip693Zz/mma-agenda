@@ -444,6 +444,12 @@ def _field_report(
     coverage_state, coverage_reasons = _official_coverage_state(
         collections, entity_type, field_path
     )
+    if official and coverage_state == "verified_absence":
+        coverage_state = "mixed"
+        coverage_reasons = [
+            "COLLECTION_COVERAGE_INCONSISTENT",
+            "INCOMPLETE_OFFICIAL_COVERAGE",
+        ]
     reasons.extend(coverage_reasons)
 
     chosen = None
