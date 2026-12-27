@@ -392,6 +392,26 @@ class MultiSourceResolverTests(unittest.TestCase):
             for item in report["relations"]
         ))
 
+    def test_conflicting_redirect_targets_are_ambiguous_not_last_write_wins(self):
+        observations = []
+        for target in ("fighter-B", "fighter-C"):
+            item = make_observation(
+                "secondary", entity_type="fighter", external_id="fighter-A",
+                local_id=None, field="fighter.identity_redirect",
+                value={"source_external_id": "fighter-A",
+                       "target_external_id": target},
+            )
+            item["observation_kind"] = "entity_relation"
+            item["observation_id"] = "redirect-to-" + target
+            observations.append(item)
+        report = resolve_observations([], observations)
+        self.assertTrue(all(
+            item["identity_status"] == "ambiguous_conflict"
+            and item["reason"] == "EXTERNAL_ID_REDIRECT_CONFLICT"
+            and item["local_identity_merged"] is False
+            for item in report["relations"]
+        ))
+
     def test_event_display_requires_only_usable_title_and_date(self):
         observations = [
             make_observation("secondary", field="event.title", value="Night 1"),
