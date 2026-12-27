@@ -466,7 +466,7 @@ def _field_report(
     if any(not _has_evidence(item) for item in eligible):
         reasons.append("EVIDENCE_MISSING")
     explicit_nulls = [
-        item for item in usable
+        item for item in eligible
         if (item.get("value") or {}).get("state") == "explicit_null"
     ]
     if explicit_nulls:
