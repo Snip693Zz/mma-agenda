@@ -58,15 +58,29 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Ne pas modifier les collecteurs officiels ni réutiliser l'heuristique de rapprochement PFL comme preuve d'identité.
 - Toute étape ultérieure utilisant des échantillons réels, Supabase ou des écritures fera l'objet d'une autorisation séparée.
 
-### 5. Préparer la publication secondaire commune
+### 5. Valider des échantillons réels et raccorder progressivement les connecteurs — après l'étape 4
+
+- Vérifier les structures réelles des fournisseurs sur un périmètre réduit, après autorisation explicite et annonce du coût/quota ; pour UFCalendar, respecter le budget mensuel gratuit et le rythme convenu.
+- Comparer les observations réelles aux résultats des fixtures et simulations hors ligne ; conserver le pilote UFCalendar en mode rapport seul.
+- Ne pas inférer de correspondance d'identité à partir d'un nom, d'une position, d'une paire de combattants ou d'un texte de section.
+- Ne pas activer de collecte élargie, d'écriture ou de publication pendant cette étape.
+
+### 6. Concevoir puis mettre en place la persistance — chantier Supabase distinct
+
+- Définir les identifiants locaux durables, le registre d'observations, les correspondances externes, les lignées et l'historique des décisions.
+- Comparer les options de stockage, les contraintes d'intégrité, les index, les permissions et le retour arrière avant de proposer une migration.
+- Le projet Supabase de test était signalé inactif lors du contrôle du 27 décembre 2026 : ne pas le considérer comme un environnement isolé disponible. Identifier et vérifier un environnement de test actif avant tout essai de migration.
+- Aucune migration ou écriture Supabase sans revue spécifique et autorisation explicite.
+
+### 7. Préparer et tester la publication secondaire commune — après validation des étapes précédentes
 
 - Réutiliser autant que possible le mécanisme de propositions, contrôles, journalisation et publication existant.
 - Permettre à une source secondaire crédible de compléter un champ officiel absent, y compris pour les quatre organisations historiques, sans écraser une valeur officielle actuelle.
-- Afficher clairement les niveaux officiel, confirmé et secondaire à confirmer.
-- Tester sur une base temporaire et avec des fixtures avant toute écriture de production.
-- Garder l'activation de toute nouvelle voie d'écriture ou de publication désactivée jusqu'à autorisation explicite.
+- Afficher clairement les niveaux officiel, confirmé et secondaire à confirmer, ainsi que la provenance et les limites de couverture.
+- Tester sur un environnement réellement isolé et vérifié, avec fixtures et données de test ; le projet Supabase de test actuellement inactif ne peut pas être présumé utilisable.
+- Garder toute nouvelle voie d'écriture ou de publication désactivée jusqu'à autorisation explicite.
 
-### 6. Étendre progressivement la couverture des organisations et sources
+### 8. Étendre progressivement la couverture des organisations et sources
 
 - UFCalendar : exploiter le pilote rapport seul comme base technique ; qualifier progressivement les organisations et les données de discipline. Aucun nouvel appel API authentifié sans autorisation distincte.
 - Next Fight : évaluer les flux ICS, UID, annulations, changements et indépendance.
@@ -75,7 +89,7 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Cito : piste non validée ; ne pas supposer sa couverture ou ses limites.
 - Continuer à rechercher d'autres sources sérieuses, en évaluant leur apport réel, leur coût nul, leur stabilité et leur capacité à fournir des données exploitables.
 
-### 7. Simplifier les collectes officielles sans régression
+### 9. Simplifier les collectes officielles sans régression
 
 - UFC : comparer le flux JSON candidat au collecteur existant.
 - PFL : comparer l'appel HTTP direct aux résultats Playwright.
@@ -104,3 +118,4 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - La conception du résolveur a été validée et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18 ; voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 50. La prochaine étape est son implémentation hors ligne, après autorisation.
 - L'architecture commune reste une proposition de conception : les adaptateurs, la résolution et la publication secondaire génériques ne sont pas considérés comme opérationnels tant qu'ils ne sont pas démontrés dans le code et les données.
 - Les relevés anciens de volumes Supabase et les audits de schéma doivent être datés et revérifiés avant toute décision opérationnelle.
+
