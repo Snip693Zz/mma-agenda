@@ -66,10 +66,14 @@ def _has_evidence(observation: dict[str, Any]) -> bool:
 def _proof_is_documented(evidence: Any, *, allow_synthetic: bool = False) -> bool:
     return (
         isinstance(evidence, dict)
+        and isinstance(evidence.get("kind"), str)
         and evidence.get("kind") in _ALLOWED_PROOF_KINDS
         and (allow_synthetic or evidence.get("kind") != "synthetic_fixture")
         and isinstance(evidence.get("reference"), str) and bool(evidence["reference"].strip())
-        and _aware_datetime(evidence.get("observed_at")) is not None
+        and (
+            evidence.get("observed_at") in (None, "")
+            or _aware_datetime(evidence.get("observed_at")) is not None
+        )
     )
 
 
@@ -107,25 +111,45 @@ def _verified_identity_index(
     index: dict[tuple[str, str, str | None, str], str] = {}
     ambiguous: set[tuple[str, str, str | None, str]] = set()
     for entry in identity_registry or ():
-        if entry.get("status") != "verified":
+        if not isinstance(entry, dict) or entry.get("status") != "verified":
             continue
+        evidence = entry.get("evidence")
+        basis = entry.get("basis")
         if (
-            not _proof_is_documented(entry.get("evidence"), allow_synthetic=allow_synthetic)
-            or entry.get("evidence", {}).get("kind") not in _ALLOWED_IDENTITY_PROOF_KINDS
-            or entry.get("basis") not in _ALLOWED_IDENTITY_BASES
+            not _proof_is_documented(evidence, allow_synthetic=allow_synthetic)
+            or evidence.get("kind") not in _ALLOWED_IDENTITY_PROOF_KINDS
+            or not isinstance(basis, str)
+            or basis not in _ALLOWED_IDENTITY_BASES
         ):
             continue
         entity_type = entry.get("entity_type")
         local_id = entry.get("local_entity_id")
-        if not entity_type or not local_id:
+        if (
+            not isinstance(entity_type, str) or not entity_type.strip()
+            or not isinstance(local_id, str) or not local_id.strip()
+        ):
             continue
-        for external in entry.get("external_ids", []):
+        external_ids = entry.get("external_ids", [])
+        if not isinstance(external_ids, list):
+            continue
+        for external in external_ids:
+            if not isinstance(external, dict):
+                continue
             source_id = external.get("source_id")
             external_id = external.get("external_id")
-            if not source_id or not external_id:
+            organization_scope = external.get("organization_scope")
+            if (
+                not isinstance(source_id, str) or not source_id.strip()
+                or not isinstance(external_id, (str, int)) or not str(external_id).strip()
+                or (
+                    organization_scope is not None
+                    and not isinstance(organization_scope, str)
+                )
+            ):
                 continue
             key = (
-                entity_type, source_id, external.get("organization_scope"),
+                entity_type, source_id,
+                organization_scope.strip() if organization_scope else None,
                 str(external_id),
             )
             previous = index.get(key)
@@ -175,12 +199,17 @@ def _entity_identity(
 
 
 def _coverage_state_has_proof(field: dict[str, Any], *, allow_synthetic: bool = False) -> bool:
+    if not isinstance(field, dict):
+        return False
     evidence = field.get("evidence")
     if (
         field.get("basis") == "response_payload"
         and isinstance(evidence, dict)
-        and isinstance(evidence.get("kind"), str) and evidence["kind"].strip()
-        and isinstance(evidence.get("reference"), str) and evidence["reference"].strip()
+        and evidence.get("kind") == "response_payload"
+        and isinstance(evidence.get("reference"), str)
+        and bool(evidence["reference"].strip())
+        and isinstance(evidence.get("locator"), str)
+        and bool(evidence["locator"].strip())
     ):
         return True
     # Synthetic fixtures may model coverage using an explicit limitation, but
@@ -188,6 +217,7 @@ def _coverage_state_has_proof(field: dict[str, Any], *, allow_synthetic: bool = 
     return (
         allow_synthetic
         and field.get("basis") == "synthetic_fixture"
+        and field.get("evidence") is None
         and isinstance(field.get("limitation"), str)
         and bool(field["limitation"].strip())
     )
@@ -196,31 +226,65 @@ def _coverage_state_has_proof(field: dict[str, Any], *, allow_synthetic: bool = 
 def _official_coverage_state(
     collections: Iterable[dict[str, Any]], entity_type: str, field_path: str,
     *, organization_scope: str | None = None,
+    eligible_sources: dict[str, Any] | None = None,
+    source_registry: dict[str, Any] | None = None,
     allow_synthetic: bool = False,
 ) -> tuple[str, list[str]]:
-    def scope_matches(collection: dict[str, Any]) -> bool:
-        scope = collection.get("scope") or {}
-        organizations = scope.get("organizations")
-        if not organizations:
-            return True
-        if not organization_scope:
-            return False
-        return str(organization_scope).strip().casefold() in {
-            str(value).strip().casefold() for value in organizations
-        }
+    if not isinstance(organization_scope, str) or not organization_scope.strip():
+        return "incomplete", ["INCOMPLETE_OFFICIAL_COVERAGE"]
 
-    official = [
-        item for item in collections
-        if item.get("source_kind") == "official"
-        and entity_type in (item.get("scope") or {}).get("entity_types", [])
-        and scope_matches(item)
-        and (
-            field_path in (
-                (item.get("field_coverage") or {}).get(entity_type, {})
-            )
-            or field_path in (item.get("scope") or {}).get("fields_requested", [])
+    organization = organization_scope.strip().casefold()
+
+    def trusted_collection(item: dict[str, Any]) -> bool:
+        if not isinstance(item, dict) or item.get("source_kind") != "official":
+            return False
+        source_id = item.get("source_id")
+        if not isinstance(source_registry, dict):
+            return False
+        trusted = source_registry.get(source_id)
+        if not isinstance(trusted, dict) or trusted.get("kind") != "official":
+            return False
+        organizations = trusted.get("organizations")
+        fields = trusted.get("fields")
+        if not isinstance(organizations, list) or not isinstance(fields, list):
+            return False
+        if organization not in {
+            str(value).strip().casefold() for value in organizations
+            if isinstance(value, str) and value.strip()
+        }:
+            return False
+        if field_path not in fields or not isinstance(eligible_sources, dict):
+            return False
+        field_policy = eligible_sources.get(field_path)
+        if not isinstance(field_policy, dict):
+            return False
+        allowed_for_organization = next((
+            value for key, value in field_policy.items()
+            if isinstance(key, str) and key.strip().casefold() == organization
+        ), None)
+        if not isinstance(allowed_for_organization, (list, set, tuple)):
+            return False
+        if source_id not in allowed_for_organization:
+            return False
+        scope = item.get("scope")
+        if not isinstance(scope, dict):
+            return False
+        scoped_organizations = scope.get("organizations")
+        entity_types = scope.get("entity_types")
+        fields_requested = scope.get("fields_requested")
+        if not isinstance(scoped_organizations, list) or not scoped_organizations:
+            return False
+        if organization not in {
+            str(value).strip().casefold() for value in scoped_organizations
+            if isinstance(value, str) and value.strip()
+        }:
+            return False
+        return (
+            isinstance(entity_types, list) and entity_type in entity_types
+            and isinstance(fields_requested, list) and field_path in fields_requested
         )
-    ]
+
+    official = [item for item in collections if trusted_collection(item)]
     if not official:
         return "incomplete", ["INCOMPLETE_OFFICIAL_COVERAGE"]
     complete_absence = False
@@ -228,10 +292,13 @@ def _official_coverage_state(
     incomplete = False
     reasons = []
     for collection in official:
+        coverage = collection.get("field_coverage")
+        entity_coverage = (
+            coverage.get(entity_type) if isinstance(coverage, dict) else None
+        )
         field = (
-            (collection.get("field_coverage") or {})
-            .get(entity_type, {})
-            .get(field_path)
+            entity_coverage.get(field_path)
+            if isinstance(entity_coverage, dict) else None
         )
         if collection.get("status") == "failed":
             reasons.extend(["OFFICIAL_COLLECTION_FAILED", "COLLECTION_ERROR"])
@@ -276,6 +343,8 @@ def _scope_independence_relationships(
     del observations  # Batch contents must never determine the scope of proof.
     scoped = []
     for relationship in relationships or ():
+        if not isinstance(relationship, dict):
+            continue
         if relationship.get("field_path"):
             scoped.append(relationship)
         elif relationship.get("field_paths"):
@@ -437,30 +506,62 @@ def _resolve_same_tier(
         # A proven pair cannot erase a contradictory observation from another
         # secondary lineage: CONFIRMED requires no unresolved contradiction.
         if confirmed:
-            return CONFLICT, None, observations, ["SAME_LEVEL_CONFLICT"]
+            return CONFLICT, None, [], ["SAME_LEVEL_CONFLICT"]
 
     winner = _freshness_winner(observations)
     if winner is not None:
         return RESOLVED, winner, [winner], ["VERIFIED_SOURCE_FRESHNESS"]
-    return CONFLICT, None, observations, ["SAME_LEVEL_CONFLICT"]
+    return CONFLICT, None, [], ["SAME_LEVEL_CONFLICT"]
 
 
 def _source_eligibility(
     observation: dict[str, Any],
     field_path: str,
-    eligible_sources: dict[str, list[str] | set[str]] | None,
-    source_registry: dict[str, str] | None,
+    eligible_sources: dict[str, Any] | None,
+    source_registry: dict[str, Any] | None,
 ) -> bool:
-    # No implicit trust: both source classification and field eligibility
-    # must be supplied by the caller's trusted configuration.
-    if not eligible_sources or field_path not in eligible_sources:
+    # Trust is explicit and scoped to the organization and canonical field.
+    # A legacy field-only allow-list is deliberately not accepted.
+    if not isinstance(eligible_sources, dict):
         return False
+    field_policy = eligible_sources.get(field_path)
+    if not isinstance(field_policy, dict):
+        return False
+    organization = (
+        observation.get("organization_scope") or observation.get("organization_code")
+    )
+    if not isinstance(organization, str) or not organization.strip():
+        return False
+    organization = organization.strip().casefold()
     source_id = observation.get("source_id")
-    registered_kind = (source_registry or {}).get(source_id)
+    if not isinstance(source_registry, dict):
+        return False
+    trusted = source_registry.get(source_id)
+    if not isinstance(trusted, dict):
+        return False
+    registered_kind = trusted.get("kind")
+    if not isinstance(registered_kind, str):
+        return False
+    organizations = trusted.get("organizations")
+    fields = trusted.get("fields")
+    allowed_for_organization = next((
+        value for key, value in field_policy.items()
+        if isinstance(key, str) and key.strip().casefold() == organization
+    ), None)
+    if not isinstance(allowed_for_organization, (list, set, tuple)):
+        return False
+    if not isinstance(organizations, list) or not isinstance(fields, list):
+        return False
+    trusted_organizations = {
+        str(value).strip().casefold() for value in organizations
+        if isinstance(value, str) and value.strip()
+    }
     return (
-        source_id in set(eligible_sources[field_path])
+        source_id in allowed_for_organization
         and registered_kind in {"official", "secondary"}
         and observation.get("source_kind") == registered_kind
+        and organization in trusted_organizations
+        and field_path in fields
     )
 
 
@@ -472,9 +573,10 @@ def _field_report(
     observations: list[dict[str, Any]],
     collections: list[dict[str, Any]],
     relationships: list[dict[str, Any]],
-    eligible_sources: dict[str, list[str] | set[str]] | None,
-    source_registry: dict[str, str] | None,
+    eligible_sources: dict[str, Any] | None,
+    source_registry: dict[str, Any] | None,
     *, allow_synthetic: bool = False,
+    identity_issue: str | None = None,
 ) -> dict[str, Any]:
     eligible = [
         item for item in observations
@@ -508,6 +610,8 @@ def _field_report(
     coverage_state, coverage_reasons = _official_coverage_state(
         collections, entity_type, field_path,
         organization_scope=organization_scope,
+        eligible_sources=eligible_sources,
+        source_registry=source_registry,
         allow_synthetic=allow_synthetic,
     )
     if official_observations and coverage_state == "verified_absence":
@@ -572,6 +676,14 @@ def _field_report(
                 reasons.append("VALUE_UNUSABLE")
             else:
                 reasons.append("FIELD_NOT_PROVIDED")
+    if identity_issue:
+        status = AMBIGUOUS
+        chosen = None
+        selected_group = []
+        reliability = None
+        confirmation_source_ids = []
+        reasons.append(identity_issue)
+
     selected_sources = sorted({
         item.get("source_id") for item in selected_group if item.get("source_id")
     })
@@ -636,51 +748,73 @@ def _field_report(
     }
 
 
-def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+def _redirect_identity_issues(
+    observations: Iterable[dict[str, Any]],
+) -> dict[tuple[str, str, str], str]:
     relation_items = [
         item for item in observations
-        if item.get("observation_kind") == "entity_relation"
+        if isinstance(item, dict) and item.get("observation_kind") == "entity_relation"
     ]
     redirect_targets: dict[tuple[str, str, str], set[str]] = {}
     for item in relation_items:
-        normalized_value = (item.get("value") or {}).get("normalized")
-        normalized = normalized_value if isinstance(normalized_value, dict) else {}
+        value = item.get("value") or {}
+        normalized = value.get("normalized") if isinstance(value, dict) else None
+        normalized = normalized if isinstance(normalized, dict) else {}
         source_external = normalized.get("source_external_id")
         target_external = normalized.get("target_external_id")
-        if source_external and target_external and item.get("source_id"):
-            key = (item.get("source_id"), item.get("entity_type"), str(source_external))
+        source_id = item.get("source_id")
+        entity_type = item.get("entity_type")
+        if (
+            isinstance(source_external, (str, int))
+            and isinstance(target_external, (str, int))
+            and isinstance(source_id, str) and isinstance(entity_type, str)
+        ):
+            key = (source_id, entity_type, str(source_external))
             redirect_targets.setdefault(key, set()).add(str(target_external))
-    redirect_conflicts = {
-        key for key, targets in redirect_targets.items() if len(targets) > 1
-    }
+
+    conflicts = {key for key, targets in redirect_targets.items() if len(targets) > 1}
     redirects = {
         key: next(iter(targets))
         for key, targets in redirect_targets.items()
         if len(targets) == 1
     }
-
-    cycle_nodes = set()
-    for start in redirects:
-        path = []
+    issues: dict[tuple[str, str, str], str] = {}
+    for start in sorted(set(redirects) | conflicts):
+        path: list[tuple[str, str, str]] = []
+        positions: dict[tuple[str, str, str], int] = {}
         current = start
-        while current in redirects:
-            if current in path:
-                cycle_nodes.update(path[path.index(current):])
+        while True:
+            if current in conflicts:
+                for key in path + [current]:
+                    issues[key] = "EXTERNAL_ID_REDIRECT_CONFLICT"
                 break
+            if current in positions:
+                for key in path:
+                    issues[key] = "EXTERNAL_ID_REDIRECT_CYCLE"
+                break
+            positions[current] = len(path)
             path.append(current)
-            current = (current[0], current[1], redirects[current])
+            target = redirects.get(current)
+            if target is None:
+                break
+            current = (current[0], current[1], target)
+    return issues
 
+
+def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    relation_items = [
+        item for item in observations
+        if isinstance(item, dict) and item.get("observation_kind") == "entity_relation"
+    ]
+    identity_issues = _redirect_identity_issues(relation_items)
     reports = []
     for item in relation_items:
-        external_id = item.get("external_id")
-        normalized_value = (item.get("value") or {}).get("normalized")
+        value = item.get("value") or {}
+        normalized_value = value.get("normalized") if isinstance(value, dict) else None
         normalized = normalized_value if isinstance(normalized_value, dict) else {}
         source_external = normalized.get("source_external_id")
-        cycle_key = (
-            item.get("source_id"), item.get("entity_type"), str(source_external)
-        )
-        is_cycle = cycle_key in cycle_nodes
-        is_conflict = cycle_key in redirect_conflicts
+        key = (item.get("source_id"), item.get("entity_type"), str(source_external))
+        issue = identity_issues.get(key)
         is_redirect = bool(
             normalized.get("source_external_id") and normalized.get("target_external_id")
         )
@@ -688,30 +822,29 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
             "observation_id": item.get("observation_id"),
             "source_id": item.get("source_id"),
             "entity_type": item.get("entity_type"),
-            "external_id": external_id,
+            "external_id": item.get("external_id"),
             "field_path": item.get("field_path"),
             "relation": normalized or normalized_value,
             "identity_status": (
-                "ambiguous_cycle" if is_cycle
-                else "ambiguous_conflict" if is_conflict
+                "ambiguous_cycle" if issue == "EXTERNAL_ID_REDIRECT_CYCLE"
+                else "ambiguous_conflict" if issue == "EXTERNAL_ID_REDIRECT_CONFLICT"
                 else "redirect_recorded" if is_redirect
-                else "stable_source_entity" if external_id
+                else "stable_source_entity" if item.get("external_id")
                 else "candidate"
             ),
             "local_identity_merged": False,
             "automatic_local_mutation": False,
             "reason": (
-                "EXTERNAL_ID_REDIRECT_CYCLE" if is_cycle
-                else "EXTERNAL_ID_REDIRECT_CONFLICT" if is_conflict
+                issue if issue
                 else "EXTERNAL_ID_REDIRECT" if is_redirect
                 else "FIGHT_OPPONENT_REPLACEMENT_UNPROVEN"
                 if item.get("entity_type") == "fight"
                 and item.get("field_path") == "fight.participants"
-                and not external_id
-                else None if external_id else "ENTITY_MATCH_CANDIDATE"
+                and not item.get("external_id")
+                else None if item.get("external_id") else "ENTITY_MATCH_CANDIDATE"
             ),
         })
-    return reports
+    return sorted(reports, key=_json_key)
 
 
 def _usable_event_date(value: Any) -> bool:
@@ -869,14 +1002,193 @@ def qualify_discipline(
             "reason": "DISCIPLINE_UNKNOWN"}
 
 
+def _normalize_input_records(
+    values: Iterable[dict[str, Any]] | None,
+    label: str,
+    issues: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    if values is None:
+        return []
+    if isinstance(values, dict) or isinstance(values, (str, bytes)):
+        issues.append({"input": label, "reason": "INPUT_NOT_A_RECORD_LIST"})
+        return []
+    try:
+        records = list(values)
+    except TypeError:
+        issues.append({"input": label, "reason": "INPUT_NOT_ITERABLE"})
+        return []
+    normalized: list[dict[str, Any]] = []
+    for value in records:
+        if not isinstance(value, dict):
+            issues.append({"input": label, "reason": "RECORD_NOT_AN_OBJECT"})
+            continue
+        record = dict(value)
+        if label == "observations":
+            invalid = False
+            if not isinstance(record.get("source_kind"), str):
+                record["source_kind"] = None
+            if not isinstance(record.get("observation_kind", "field_value"), str):
+                issues.append({
+                    "input": label,
+                    "observation_id": record.get("observation_id"),
+                    "reason": "OBSERVATION_KIND_UNSUPPORTED",
+                })
+                continue
+            for key in ("source_id", "entity_type", "field_path"):
+                item = record.get(key)
+                if not isinstance(item, str) or not item.strip():
+                    issues.append({
+                        "input": label,
+                        "observation_id": record.get("observation_id"),
+                        "reason": "REQUIRED_FIELD_INVALID", "field": key,
+                    })
+                    invalid = True
+            if invalid:
+                continue
+            if record.get("observation_kind", "field_value") not in {
+                "field_value", "entity_relation"
+            }:
+                issues.append({
+                    "input": label,
+                    "observation_id": record.get("observation_id"),
+                    "reason": "OBSERVATION_KIND_UNSUPPORTED",
+                })
+                continue
+            for key in ("value", "evidence"):
+                nested = record.get(key)
+                if nested is not None and not isinstance(nested, dict):
+                    issues.append({
+                        "input": label,
+                        "observation_id": record.get("observation_id"),
+                        "reason": "NESTED_FIELD_NOT_AN_OBJECT", "field": key,
+                    })
+                    record[key] = {} if key == "value" else None
+            value_record = record.get("value")
+            if isinstance(value_record, dict) and not isinstance(
+                value_record.get("state"), str
+            ):
+                issues.append({
+                    "input": label,
+                    "observation_id": record.get("observation_id"),
+                    "reason": "VALUE_STATE_INVALID",
+                })
+                value_record["state"] = "unreadable"
+            for key in ("organization_scope", "organization_code", "observation_id",
+                        "source_record_id", "local_entity_id"):
+                item = record.get(key)
+                if item is not None and not isinstance(item, (str, int)):
+                    issues.append({
+                        "input": label,
+                        "observation_id": record.get("observation_id"),
+                        "reason": "IDENTIFIER_INVALID", "field": key,
+                    })
+                    record[key] = None
+                elif isinstance(item, int):
+                    record[key] = str(item)
+        elif label == "collections":
+            for key in ("source_id", "source_kind"):
+                item = record.get(key)
+                if item is not None and not isinstance(item, str):
+                    issues.append({
+                        "input": label,
+                        "reason": "COLLECTION_IDENTIFIER_INVALID", "field": key,
+                    })
+                    record[key] = None
+            scope = record.get("scope")
+            if scope is not None and not isinstance(scope, dict):
+                issues.append({"input": label, "reason": "SCOPE_NOT_AN_OBJECT"})
+                record["scope"] = {}
+            elif isinstance(scope, dict):
+                scope = dict(scope)
+                for key in ("organizations", "entity_types", "fields_requested"):
+                    if key in scope and not isinstance(scope[key], list):
+                        issues.append({
+                            "input": label,
+                            "reason": "SCOPE_FIELD_NOT_A_LIST", "field": key,
+                        })
+                        scope[key] = []
+                record["scope"] = scope
+            coverage = record.get("field_coverage")
+            if coverage is not None and not isinstance(coverage, dict):
+                issues.append({
+                    "input": label,
+                    "reason": "FIELD_COVERAGE_NOT_AN_OBJECT",
+                })
+                record["field_coverage"] = {}
+            elif isinstance(coverage, dict):
+                clean_coverage = {}
+                for entity, fields in coverage.items():
+                    if not isinstance(fields, dict):
+                        issues.append({
+                            "input": label,
+                            "reason": "ENTITY_COVERAGE_NOT_AN_OBJECT",
+                        })
+                        continue
+                    clean_fields = {}
+                    for field_path, field_value in fields.items():
+                        if isinstance(field_value, dict):
+                            clean_fields[field_path] = field_value
+                        else:
+                            issues.append({
+                                "input": label,
+                                "reason": "FIELD_COVERAGE_ENTRY_NOT_AN_OBJECT",
+                                "field": str(field_path),
+                            })
+                    clean_coverage[entity] = clean_fields
+                record["field_coverage"] = clean_coverage
+        elif label == "source_relationships":
+            if not isinstance(record.get("relationship"), str):
+                record["relationship"] = None
+            source_ids = record.get("source_ids")
+            if not isinstance(source_ids, list) or not all(
+                isinstance(item, str) and item.strip() for item in source_ids
+            ):
+                issues.append({
+                    "input": label,
+                    "reason": "RELATION_SOURCE_IDS_INVALID",
+                })
+                record["source_ids"] = []
+            field_paths = record.get("field_paths")
+            if field_paths is not None and (
+                not isinstance(field_paths, list)
+                or not all(isinstance(item, str) and item for item in field_paths)
+            ):
+                issues.append({
+                    "input": label,
+                    "reason": "RELATION_FIELD_PATHS_INVALID",
+                })
+                record["field_paths"] = []
+        elif label == "identity_registry":
+            external_ids = record.get("external_ids", [])
+            if not isinstance(external_ids, list):
+                issues.append({
+                    "input": label,
+                    "reason": "IDENTITY_EXTERNAL_IDS_NOT_A_LIST",
+                })
+                record["external_ids"] = []
+            else:
+                clean_ids = []
+                for external in external_ids:
+                    if isinstance(external, dict):
+                        clean_ids.append(external)
+                    else:
+                        issues.append({
+                            "input": label,
+                            "reason": "IDENTITY_EXTERNAL_ID_NOT_AN_OBJECT",
+                        })
+                record["external_ids"] = clean_ids
+        normalized.append(record)
+    return normalized
+
+
 def resolve_observations(
     collections: Iterable[dict[str, Any]],
     observations: Iterable[dict[str, Any]],
     *,
     source_relationships: Iterable[dict[str, Any]] = (),
     identity_registry: Iterable[dict[str, Any]] = (),
-    eligible_sources: dict[str, list[str] | set[str]] | None = None,
-    source_registry: dict[str, str] | None = None,
+    eligible_sources: dict[str, Any] | None = None,
+    source_registry: dict[str, Any] | None = None,
     allow_synthetic_evidence: bool = False,
 ) -> dict[str, Any]:
     """Return a deterministic, explainable resolution report without side effects.
@@ -892,18 +1204,40 @@ def resolve_observations(
     claims are ignored. Same-origin relations also require an upstream source
     ID before being described as a known shared lineage.
 
-    eligible_sources maps each canonical field path to its admissible source
-    IDs. source_registry maps each source ID to its trusted kind ("official"
-    or "secondary"). Without both configurations, observations are ineligible.
+    eligible_sources maps each canonical field path to organization-scoped
+    source IDs. source_registry maps each source ID to {kind, organizations,
+    fields}. Legacy field-only allow-lists and unscoped source classifications
+    are rejected. Without both configurations, observations are ineligible.
     No local identity is trusted from an observation alone: a verified
     identity-registry entry is required.
     """
-    collection_list = list(collections or ())
-    observation_list = list(observations or ())
-    relationship_list = _scope_independence_relationships(
-        list(source_relationships or ()), observation_list
+    input_issues: list[dict[str, Any]] = []
+    collection_list = _normalize_input_records(collections, "collections", input_issues)
+    observation_list = _normalize_input_records(observations, "observations", input_issues)
+    raw_relationships = _normalize_input_records(
+        source_relationships, "source_relationships", input_issues
     )
-    identity_registry_list = list(identity_registry or ())
+    relationship_list = _scope_independence_relationships(
+        raw_relationships, observation_list
+    )
+    identity_registry_list = _normalize_input_records(
+        identity_registry, "identity_registry", input_issues
+    )
+    observation_ids: dict[str, set[str]] = {}
+    for item in observation_list:
+        observation_id = item.get("observation_id")
+        if isinstance(observation_id, str) and observation_id.strip():
+            observation_ids.setdefault(observation_id, set()).add(item["source_id"])
+    for observation_id, source_ids in observation_ids.items():
+        if sum(
+            item.get("observation_id") == observation_id for item in observation_list
+        ) > 1:
+            input_issues.append({
+                "input": "observations",
+                "observation_id": observation_id,
+                "source_ids": sorted(source_ids),
+                "reason": "DUPLICATE_OBSERVATION_ID",
+            })
     identity_index, ambiguous_keys = _verified_identity_index(
         identity_registry_list, allow_synthetic=allow_synthetic_evidence
     )
@@ -947,9 +1281,9 @@ def resolve_observations(
                     [entity_type, source_id, str(record_id)]
                 )
             else:
-                entity_key = "observation:" + str(
-                    item.get("observation_id") or _json_key(item)
-                )
+                entity_key = "observation:" + _json_key([
+                    source_id, item.get("observation_id"), _json_key(item)
+                ])
             identity_reason = identity_reason or "SOURCE_LOCAL_IDENTITY_ONLY"
         field_path = item.get("field_path")
         entity_type = item.get("entity_type")
@@ -960,25 +1294,49 @@ def resolve_observations(
         entity_meta[entity_key] = (entity_type, local_id)
 
     fields = []
+    redirect_issues = _redirect_identity_issues(observation_list)
     for (entity_key, entity_type, field_path), items in sorted(grouped.items()):
+        items = sorted(items, key=_json_key)
         local_id = entity_meta[entity_key][1]
+        identity_issue_values = sorted({
+            redirect_issues.get((
+                item.get("source_id"), entity_type, str(item.get("external_id"))
+            ))
+            for item in items
+            if item.get("source_id") and item.get("external_id") is not None
+            and redirect_issues.get((
+                item.get("source_id"), entity_type, str(item.get("external_id"))
+            ))
+        })
         field_result = _field_report(
             entity_key, entity_type, local_id, field_path, items,
             collection_list, relationship_list, eligible_sources, source_registry,
             allow_synthetic=allow_synthetic_evidence,
+            identity_issue=identity_issue_values[0] if identity_issue_values else None,
         )
         if field_path.endswith(".sport") or field_path.endswith(".discipline"):
+            selected_observation_refs = {
+                (item.get("observation_id"), item.get("source_id"))
+                for item in field_result["selected_observations"]
+            }
             chosen_observation = next(
                 (obs for obs in items
-                 if obs.get("observation_id") in field_result["selected_observation_ids"]),
-                items[0] if items else {},
+                 if (obs.get("observation_id"), obs.get("source_id"))
+                 in selected_observation_refs),
+                None,
             )
             field_result["discipline_qualification"] = qualify_discipline(
                 field_result["value"],
                 entity_type=entity_type,
-                source_kind=chosen_observation.get("source_kind", "unknown"),
-                organization_code=chosen_observation.get("organization_code")
-                or chosen_observation.get("organization_scope"),
+                source_kind=(
+                    chosen_observation.get("source_kind", "unknown")
+                    if chosen_observation is not None else "unknown"
+                ),
+                organization_code=(
+                    chosen_observation.get("organization_code")
+                    or chosen_observation.get("organization_scope")
+                    if chosen_observation is not None else None
+                ),
             )
         fields.append(field_result)
 
@@ -989,14 +1347,9 @@ def resolve_observations(
         "mode": "simulation_only",
         "side_effects": False,
         "fields": fields,
-        "identity_candidates": sorted(
-            identity_candidates,
-            key=lambda item: (
-                str(item.get("entity_type")), str(item.get("source_id")),
-                str(item.get("observation_id")),
-            ),
-        ),
+        "identity_candidates": sorted(identity_candidates, key=_json_key),
         "relations": _relation_reports(observation_list),
+        "input_issues": sorted(input_issues, key=_json_key),
         "event_visibility": _event_visibility(fields),
         "summary": {
             "collection_count": len(collection_list),
@@ -1015,5 +1368,6 @@ def resolve_observations(
             "event_visible_count": sum(
                 item["visible"] for item in _event_visibility(fields)
             ),
+            "input_issue_count": len(input_issues),
         },
     }

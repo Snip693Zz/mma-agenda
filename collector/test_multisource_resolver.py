@@ -11,20 +11,91 @@ from multisource_resolver import (
 
 def resolve_observations(*args, **kwargs):
     """Test harness supplies explicit synthetic source and field configuration."""
-    observations = list(args[1] if len(args) > 1 else kwargs.get("observations", []))
+    collections = list(args[0] if args else kwargs.get("collections", []))
+    observations = [
+        ({**item, "organization_scope": item.get("organization_scope") or "UFC"}
+         if isinstance(item, dict) else item)
+        for item in (args[1] if len(args) > 1 else kwargs.get("observations", []))
+    ]
     if "source_registry" not in kwargs:
+        registry = {}
+        for item in collections:
+            if not isinstance(item, dict):
+                continue
+            source_id = item.get("source_id")
+            kind = item.get("source_kind")
+            scope = item.get("scope") if isinstance(item.get("scope"), dict) else {}
+            organizations = scope.get("organizations") or ["UFC"]
+            fields = scope.get("fields_requested") or list(
+                (item.get("field_coverage") or {}).get(
+                    next(iter(scope.get("entity_types") or ["event"])), {}
+                )
+            )
+            if source_id and kind:
+                registry.setdefault(source_id, {
+                    "kind": kind, "organizations": set(), "fields": set()
+                })
+                registry[source_id]["organizations"].update(organizations)
+                registry[source_id]["fields"].update(fields)
+        for item in observations:
+            if not isinstance(item, dict):
+                continue
+            source_id = item.get("source_id")
+            kind = item.get("source_kind")
+            organization = item.get("organization_scope") or item.get("organization_code") or "UFC"
+            field = item.get("field_path")
+            if source_id and kind:
+                registry.setdefault(source_id, {
+                    "kind": kind, "organizations": set(), "fields": set()
+                })
+                entry = registry[source_id]
+                if entry["kind"] != kind:
+                    entry["kind"] = "conflict"
+                entry["organizations"].add(organization)
+                if field:
+                    entry["fields"].add(field)
         kwargs["source_registry"] = {
-            item["source_id"]: item["source_kind"]
-            for item in observations
-            if item.get("source_id") and item.get("source_kind")
+            source_id: {
+                "kind": item["kind"],
+                "organizations": sorted(item["organizations"]),
+                "fields": sorted(item["fields"]),
+            }
+            for source_id, item in registry.items()
         }
     if "eligible_sources" not in kwargs:
         allowed = {}
+        for item in collections:
+            if not isinstance(item, dict) or not item.get("source_id"):
+                continue
+            scope = item.get("scope") if isinstance(item.get("scope"), dict) else {}
+            organizations = scope.get("organizations") or ["UFC"]
+            fields = scope.get("fields_requested") or list(
+                (item.get("field_coverage") or {}).get(
+                    next(iter(scope.get("entity_types") or ["event"])), {}
+                )
+            )
+            for organization in organizations:
+                if not isinstance(organization, str):
+                    continue
+                for field in fields:
+                    if isinstance(field, str):
+                        allowed.setdefault(field, {}).setdefault(
+                            organization.casefold(), set()
+                        ).add(item["source_id"])
         for item in observations:
+            if not isinstance(item, dict):
+                continue
+            organization = item.get("organization_scope") or item.get("organization_code") or "UFC"
             if item.get("field_path") and item.get("source_id"):
-                allowed.setdefault(item["field_path"], set()).add(item["source_id"])
+                allowed.setdefault(item["field_path"], {}).setdefault(
+                    organization.casefold(), set()
+                ).add(item["source_id"])
         kwargs["eligible_sources"] = allowed
     kwargs["allow_synthetic_evidence"] = True
+    if len(args) > 1:
+        args = (args[0], observations, *args[2:])
+    else:
+        kwargs["observations"] = observations
     return _resolve_observations(*args, **kwargs)
 
 FIXTURES = Path(__file__).parent.parent / "tests" / "fixtures" / "source_observation_contract"
@@ -38,7 +109,11 @@ def make_collection(source, kind="secondary", state="returned",
         "source_id": source,
         "source_kind": kind,
         "connector_version": "test",
-        "scope": {"entity_types": [entity_type]},
+        "scope": {
+            "organizations": ["UFC"],
+            "entity_types": [entity_type],
+            "fields_requested": [field],
+        },
         "field_coverage": {entity_type: {field: {
             "state": state, "basis": "synthetic_fixture",
             "evidence": None, "limitation": "Synthetic test only",
@@ -54,7 +129,7 @@ def make_observation(source, kind="secondary", entity_type="event",
                      observed_at="2026-12-27T10:00:00Z",
                      source_updated_at=None, resolution="resolved",
                      observation_id=None, value_state="value",
-                     organization_scope=None, source_record_id=None):
+                     organization_scope="UFC", source_record_id=None):
     return {
         "observation_id": observation_id or "o-" + source + "-" + field,
         "source_record_id": source_record_id,
@@ -92,7 +167,7 @@ def verified_registry(local_id, pairs, entity_type="event"):
             {
                 "source_id": pair[0],
                 "external_id": pair[1],
-                **({"organization_scope": pair[2]} if len(pair) > 2 else {}),
+                "organization_scope": pair[2] if len(pair) > 2 else "UFC",
             }
             for pair in pairs
         ],
@@ -185,7 +260,8 @@ class MultiSourceResolverTests(unittest.TestCase):
         field["basis"] = "response_payload"
         field["evidence"] = {
             "kind": "response_payload",
-            "reference": "response:event-1:field-venue",
+            "reference": "response:event-1",
+            "locator": "$.event",
         }
         field["limitation"] = None
         report = resolve_observations(
@@ -349,8 +425,13 @@ class MultiSourceResolverTests(unittest.TestCase):
         config = {
             "identity_registry": registry,
             "source_relationships": relationships,
-            "source_registry": {"alpha": "secondary", "beta": "secondary"},
-            "eligible_sources": {"fight.status": {"alpha", "beta"}},
+            "source_registry": {
+                "alpha": {"kind": "secondary", "organizations": ["UFC"],
+                          "fields": ["fight.status"]},
+                "beta": {"kind": "secondary", "organizations": ["UFC"],
+                         "fields": ["fight.status"]},
+            },
+            "eligible_sources": {"fight.status": {"ufc": {"alpha", "beta"}}},
         }
         default_report = _resolve_observations([], observations, **config)
         self.assertEqual(get_field(default_report, "fight.status")["reliability"],
@@ -787,8 +868,11 @@ class MultiSourceResolverTests(unittest.TestCase):
         observation = make_observation("secondary", kind="secondary")
         report = _resolve_observations(
             [], [observation],
-            source_registry={"secondary": "official"},
-            eligible_sources={"event.title": {"secondary"}},
+            source_registry={"secondary": {
+                "kind": "official", "organizations": ["UFC"],
+                "fields": ["event.title"],
+            }},
+            eligible_sources={"event.title": {"ufc": {"secondary"}}},
         )
         result = get_field(report, "event.title")
         self.assertEqual(result["status"], NOT_ELIGIBLE)
@@ -797,7 +881,7 @@ class MultiSourceResolverTests(unittest.TestCase):
     def test_field_source_eligibility_is_applied(self):
         observations = [make_observation("blocked", value="Do not use")]
         result = get_field(resolve_observations(
-            [], observations, eligible_sources={"event.title": {"allowed"}}
+            [], observations, eligible_sources={"event.title": {"ufc": {"allowed"}}}
         ), "event.title")
         self.assertEqual(result["status"], NOT_ELIGIBLE)
         self.assertIn("SOURCE_NOT_ELIGIBLE", result["reasons"])
@@ -993,6 +1077,225 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(observations, original)
         self.assertFalse(first["side_effects"])
         self.assertEqual(first["mode"], "simulation_only")
+
+    def test_official_coverage_requires_explicit_organization_and_requested_field(self):
+        for missing_scope_field in ("organizations", "fields_requested"):
+            collection = make_collection(
+                "official", "official", state="not_provided", field="event.venue")
+            collection["scope"].pop(missing_scope_field)
+            result = get_field(resolve_observations(
+                [collection, make_collection("secondary", field="event.venue")],
+                [make_observation("secondary", field="event.venue", value="Arena")],
+            ), "event.venue")
+            self.assertEqual(result["official_coverage"], "incomplete")
+            self.assertNotIn("OFFICIAL_ABSENCE_VERIFIED", result["reasons"])
+
+    def test_official_collection_kind_must_match_trusted_source_registry(self):
+        collection = make_collection(
+            "official", "official", state="not_provided", field="event.venue")
+        report = _resolve_observations(
+            [collection], [make_observation("secondary", field="event.venue")],
+            source_registry={
+                "official": {"kind": "secondary", "organizations": ["UFC"],
+                             "fields": ["event.venue"]},
+                "secondary": {"kind": "secondary", "organizations": ["UFC"],
+                              "fields": ["event.venue"]},
+            },
+            eligible_sources={"event.venue": {"ufc": {"secondary"}}},
+            allow_synthetic_evidence=True,
+        )
+        result = get_field(report, "event.venue")
+        self.assertEqual(result["official_coverage"], "incomplete")
+        self.assertNotIn("OFFICIAL_ABSENCE_VERIFIED", result["reasons"])
+
+    def test_official_coverage_cannot_use_registry_union_as_an_org_field_pair(self):
+        collection = make_collection(
+            "official", "official", state="not_provided", field="event.date")
+        collection["scope"]["organizations"] = ["UFC", "PFL"]
+        report = _resolve_observations(
+            [collection], [make_observation(
+                "secondary", field="event.date", organization_scope="UFC",
+                value="2027-05-01",
+            )],
+            source_registry={
+                "official": {
+                    "kind": "official", "organizations": ["UFC", "PFL"],
+                    "fields": ["event.date"],
+                },
+                "secondary": {
+                    "kind": "secondary", "organizations": ["UFC"],
+                    "fields": ["event.date"],
+                },
+            },
+            eligible_sources={
+                "event.date": {"ufc": {"secondary"}, "pfl": {"official"}},
+            },
+            allow_synthetic_evidence=True,
+        )
+        result = get_field(report, "event.date")
+        self.assertEqual(result["value"], "2027-05-01")
+        self.assertEqual(result["official_coverage"], "incomplete")
+        self.assertNotIn("OFFICIAL_ABSENCE_VERIFIED", result["reasons"])
+
+    def test_source_eligibility_is_scoped_to_organization_and_field(self):
+        observation = make_observation("source-a", kind="official", field="event.date")
+        report = _resolve_observations(
+            [], [observation],
+            source_registry={
+                "source-a": {"kind": "official", "organizations": ["UFC"],
+                             "fields": ["event.title"]},
+            },
+            eligible_sources={
+                "event.date": {"pfl": {"source-a"}},
+            },
+        )
+        result = get_field(report, "event.date")
+        self.assertEqual(result["status"], NOT_ELIGIBLE)
+        self.assertIn("SOURCE_NOT_ELIGIBLE", result["reasons"])
+
+    def test_conflicting_official_discipline_is_not_inferred_as_mma(self):
+        observations = [
+            make_observation(
+                "official", "official", field="fight.discipline", entity_type="fight",
+                external_id="fight-77", value="MMA"),
+            make_observation(
+                "official", "official", field="fight.discipline", entity_type="fight",
+                external_id="fight-77", value="KICKBOXING",
+                observation_id="official-conflicting-discipline"),
+        ]
+        report = resolve_observations(
+            [make_collection("official", "official", entity_type="fight",
+                             field="fight.discipline")],
+            observations,
+        )
+        result = get_field(report, "fight.discipline")
+        self.assertEqual(result["status"], CONFLICT)
+        self.assertEqual(result["selected_observation_ids"], [])
+        self.assertEqual(result["selected_observations"], [])
+        self.assertEqual(result["discipline_qualification"]["discipline"], "UNKNOWN")
+        self.assertEqual(
+            result["discipline_qualification"]["reason"], "DISCIPLINE_UNKNOWN"
+        )
+
+    def test_redirect_cycle_blocks_resolution_of_affected_external_identity(self):
+        field_observation = make_observation(
+            "secondary", entity_type="fighter", external_id="fighter-A",
+            local_id=None, field="fighter.name", value="Fighter A")
+        redirects = []
+        for source_external, target_external in (
+            ("fighter-A", "fighter-B"), ("fighter-B", "fighter-A")
+        ):
+            item = make_observation(
+                "secondary", entity_type="fighter", external_id=source_external,
+                local_id=None, field="fighter.identity_redirect",
+                value={"source_external_id": source_external,
+                       "target_external_id": target_external},
+            )
+            item["observation_kind"] = "entity_relation"
+            item["observation_id"] = "redirect-" + source_external
+            redirects.append(item)
+        report = resolve_observations([], [field_observation, *redirects])
+        result = get_field(report, "fighter.name")
+        self.assertEqual(result["status"], AMBIGUOUS)
+        self.assertIn("EXTERNAL_ID_REDIRECT_CYCLE", result["reasons"])
+        self.assertIsNone(result["value"])
+
+    def test_redirect_chain_into_cycle_blocks_its_ancestor_identity(self):
+        field_observation = make_observation(
+            "secondary", entity_type="fighter", external_id="fighter-A",
+            local_id=None, field="fighter.name", value="Fighter A")
+        redirects = []
+        for source_external, target_external in (
+            ("fighter-A", "fighter-B"),
+            ("fighter-B", "fighter-C"),
+            ("fighter-C", "fighter-B"),
+        ):
+            item = make_observation(
+                "secondary", entity_type="fighter", external_id=source_external,
+                local_id=None, field="fighter.identity_redirect",
+                value={"source_external_id": source_external,
+                       "target_external_id": target_external},
+            )
+            item["observation_kind"] = "entity_relation"
+            item["observation_id"] = "redirect-" + source_external
+            redirects.append(item)
+        report = resolve_observations([], [field_observation, *redirects])
+        result = get_field(report, "fighter.name")
+        self.assertEqual(result["status"], AMBIGUOUS)
+        self.assertIn("EXTERNAL_ID_REDIRECT_CYCLE", result["reasons"])
+        ancestor_relation = next(
+            item for item in report["relations"]
+            if item["observation_id"] == "redirect-fighter-A"
+        )
+        self.assertEqual(ancestor_relation["reason"], "EXTERNAL_ID_REDIRECT_CYCLE")
+
+    def test_same_observation_id_without_other_identity_is_source_scoped(self):
+        observations = [
+            make_observation(
+                source, external_id=None, local_id=None, source_record_id=None,
+                observation_id="duplicate-observation-id",
+                field="event.title", value="Same title",
+            )
+            for source in ("source-a", "source-b")
+        ]
+        report = resolve_observations([], observations)
+        self.assertEqual(len(report["fields"]), 2)
+        self.assertEqual(len({item["entity_key"] for item in report["fields"]}), 2)
+        self.assertIn(
+            "DUPLICATE_OBSERVATION_ID",
+            {item["reason"] for item in report["input_issues"]},
+        )
+
+    def test_malformed_nested_inputs_are_reported_and_do_not_abort_resolution(self):
+        observation = make_observation("secondary")
+        observation["value"] = "not-an-object"
+        malformed_collection = make_collection("official", "official")
+        malformed_collection["scope"] = "not-an-object"
+        malformed_collection["field_coverage"] = "not-an-object"
+        malformed_identity = {
+            "entity_type": "event", "local_entity_id": "local",
+            "status": "verified", "basis": "stable_external_id_mapping",
+            "evidence": "not-an-object", "external_ids": ["not-an-object"],
+        }
+        report = _resolve_observations(
+            [malformed_collection, None],
+            [observation, "not-an-observation"],
+            source_relationships=[{"source_ids": "not-a-list"}],
+            identity_registry=[malformed_identity],
+        )
+        self.assertGreaterEqual(len(report["input_issues"]), 5)
+        self.assertEqual(report["summary"]["input_issue_count"], len(report["input_issues"]))
+        self.assertEqual(report["summary"]["observation_count"], 1)
+
+    def test_determinism_is_preserved_when_observation_order_is_permuted(self):
+        observations = [
+            make_observation("source-b", value="Shared value"),
+            make_observation("source-a", value="Shared value"),
+        ]
+        first = resolve_observations([], observations)
+        second = resolve_observations([], list(reversed(observations)))
+        self.assertEqual(first, second)
+
+    def test_independence_proof_does_not_require_unknown_observed_at(self):
+        observations = [
+            make_observation("alpha", entity_type="fight", external_id="fight-88",
+                             field="fight.status", value="scheduled"),
+            make_observation("beta", entity_type="fight", external_id="fight-88",
+                             field="fight.status", value="scheduled"),
+        ]
+        relationship = [{
+            "source_ids": ["alpha", "beta"], "relationship": "independent",
+            "field_path": "fight.status", "basis": "Documented independent feeds",
+            "evidence": {"kind": "synthetic_fixture", "reference": "fixture:independent"},
+        }]
+        report = resolve_observations(
+            [], observations, source_relationships=relationship,
+            identity_registry=verified_registry(
+                "fight-88-local", [("alpha", "fight-88"), ("beta", "fight-88")],
+                entity_type="fight",
+            ),
+        )
+        self.assertEqual(get_field(report, "fight.status")["reliability"], CONFIRMED)
 
     def test_existing_contract_fixture_01_matches_field_priority_expectation(self):
         fixture = json.loads((FIXTURES / "01_multisource_field_priority.json").read_text())
