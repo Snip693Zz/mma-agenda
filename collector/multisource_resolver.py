@@ -439,12 +439,15 @@ def _field_report(
     ]
     if explicit_nulls:
         reasons.append("EXPLICIT_NULL")
+    official_observations = [
+        item for item in eligible if item.get("source_kind") == "official"
+    ]
     official = [item for item in usable if item.get("source_kind") == "official"]
     secondary = [item for item in usable if item.get("source_kind") == "secondary"]
     coverage_state, coverage_reasons = _official_coverage_state(
         collections, entity_type, field_path
     )
-    if official and coverage_state == "verified_absence":
+    if official_observations and coverage_state == "verified_absence":
         coverage_state = "mixed"
         coverage_reasons = [
             "COLLECTION_COVERAGE_INCONSISTENT",
