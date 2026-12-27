@@ -1,0 +1,549 @@
+"""Pure, offline multi-source resolver for MMA Agenda Phase A.
+
+This module consumes normalized source-observation contract dictionaries.
+It performs no I/O, network access, database access, publication, or mutation.
+Identity is deliberately conservative: cross-source grouping requires an
+explicit verified identity-registry entry; names and positions are never keys.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from itertools import combinations
+from typing import Any, Iterable
+
+OFFICIAL = "OFFICIAL"
+CONFIRMED = "CONFIRMED"
+NON_OFFICIAL = "NON-OFFICIAL — TO CONFIRM"
+RESOLVED = "RESOLVED"
+CONFLICT = "CONFLICT"
+AMBIGUOUS = "AMBIGUOUS"
+UNKNOWN = "UNKNOWN"
+NOT_ELIGIBLE = "NOT_ELIGIBLE"
+
+_COVERAGE_STATES = {
+    "returned", "not_provided", "unsupported", "not_requested",
+    "unreadable", "unknown",
+}
+_VALID_VALUE_STATES = {"value", "explicit_null"}
+
+
+def _aware_datetime(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
+def _json_key(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
+
+
+def _has_evidence(observation: dict[str, Any]) -> bool:
+    evidence = observation.get("evidence")
+    return isinstance(evidence, dict) and any(
+        value not in (None, "") for value in evidence.values()
+    )
+
+
+def _usable(observation: dict[str, Any]) -> bool:
+    value = observation.get("value") or {}
+    if value.get("state") not in _VALID_VALUE_STATES:
+        return False
+    if value.get("state") == "explicit_null":
+        return True
+    normalized = value.get("normalized")
+    return normalized is not None and not (
+        isinstance(normalized, str) and not normalized.strip()
+    )
+
+
+def _external_key(source_id: str, entity_type: str, external_id: str) -> str:
+    return "external:" + ":".join((entity_type, source_id, external_id))
+
+
+def _verified_identity_index(
+    identity_registry: Iterable[dict[str, Any]],
+) -> tuple[dict[tuple[str, str, str], str], set[tuple[str, str, str]]]:
+    index: dict[tuple[str, str, str], str] = {}
+    ambiguous: set[tuple[str, str, str]] = set()
+    for entry in identity_registry or ():
+        if entry.get("status") != "verified":
+            continue
+        if not entry.get("evidence") or not entry.get("basis"):
+            continue
+        entity_type = entry.get("entity_type")
+        local_id = entry.get("local_entity_id")
+        if not entity_type or not local_id:
+            continue
+        for external in entry.get("external_ids", []):
+            source_id = external.get("source_id")
+            external_id = external.get("external_id")
+            if not source_id or not external_id:
+                continue
+            key = (entity_type, source_id, str(external_id))
+            previous = index.get(key)
+            if previous is not None and previous != local_id:
+                ambiguous.add(key)
+                index.pop(key, None)
+            elif key not in ambiguous:
+                index[key] = str(local_id)
+    return index, ambiguous
+
+
+def _entity_identity(
+    observation: dict[str, Any],
+    identity_index: dict[tuple[str, str, str], str],
+    ambiguous_keys: set[tuple[str, str, str]],
+) -> tuple[str | None, str | None, str | None]:
+    entity_type = observation.get("entity_type")
+    source_id = observation.get("source_id")
+    external_id = observation.get("external_id")
+    if not entity_type or not source_id:
+        return None, None, "ENTITY_MATCH_CANDIDATE"
+    if not isinstance(external_id, str) or not external_id.strip():
+        return None, None, "ENTITY_MATCH_CANDIDATE"
+    key = (entity_type, source_id, external_id)
+    if key in ambiguous_keys or observation.get("local_entity_resolution") == "ambiguous":
+        return None, None, "ENTITY_IDENTITY_AMBIGUOUS"
+    local_id = identity_index.get(key)
+    if local_id:
+        return "local:" + entity_type + ":" + local_id, local_id, None
+    # A provider ID is stable only inside its source and entity type.
+    return _external_key(source_id, entity_type, external_id), None, None
+
+
+def _collection_field_coverage(
+    collections: Iterable[dict[str, Any]],
+    source_id: str,
+    entity_type: str,
+    field_path: str,
+) -> list[dict[str, Any]]:
+    matches = []
+    for collection in collections:
+        if collection.get("source_id") != source_id:
+            continue
+        coverage = (
+            (collection.get("field_coverage") or {})
+            .get(entity_type, {})
+            .get(field_path)
+        )
+        if coverage is not None:
+            matches.append({"collection": collection, "field": coverage})
+    return matches
+
+
+def _official_coverage_state(
+    collections: Iterable[dict[str, Any]], entity_type: str, field_path: str
+) -> tuple[str, list[str]]:
+    official = [
+        item for item in collections
+        if item.get("source_kind") == "official"
+        and entity_type in (item.get("scope") or {}).get("entity_types", [])
+    ]
+    if not official:
+        return "incomplete", ["INCOMPLETE_OFFICIAL_COVERAGE"]
+    complete_absence = False
+    incomplete = False
+    for collection in official:
+        field = (
+            (collection.get("field_coverage") or {})
+            .get(entity_type, {})
+            .get(field_path)
+        )
+        if (
+            collection.get("status") == "success"
+            and collection.get("coverage") == "complete"
+            and field
+            and field.get("state") == "not_provided"
+        ):
+            complete_absence = True
+        else:
+            incomplete = True
+    if complete_absence and not incomplete:
+        return "verified_absence", ["OFFICIAL_ABSENCE_VERIFIED"]
+    if complete_absence and incomplete:
+        return "mixed", ["INCOMPLETE_OFFICIAL_COVERAGE"]
+    return "incomplete", ["INCOMPLETE_OFFICIAL_COVERAGE"]
+
+
+def _independent_pair(
+    source_a: str,
+    source_b: str,
+    relationships: Iterable[dict[str, Any]],
+    field_path: str,
+) -> bool:
+    for relationship in relationships or ():
+        ids = relationship.get("source_ids") or []
+        if len(ids) != 2 or set(ids) != {source_a, source_b}:
+            continue
+        scoped_field = relationship.get("field_path")
+        if scoped_field and scoped_field != field_path:
+            continue
+        if (
+            relationship.get("relationship") == "independent"
+            and relationship.get("basis")
+            and relationship.get("evidence")
+        ):
+            return True
+    return False
+
+
+def _independent_source_count(
+    observations: list[dict[str, Any]],
+    relationships: Iterable[dict[str, Any]],
+    field_path: str,
+) -> int:
+    source_ids = sorted({
+        item.get("source_id") for item in observations
+        if item.get("source_id") and _has_evidence(item)
+    })
+    # Find the largest pairwise-proven independent group (a clique).
+    for size in range(len(source_ids), 1, -1):
+        for group in combinations(source_ids, size):
+            if all(
+                _independent_pair(a, b, relationships, field_path)
+                for a, b in combinations(group, 2)
+            ):
+                return size
+    return 1 if source_ids else 0
+
+
+def _freshness_winner(
+    observations: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    dated = [
+        (parsed, item)
+        for item in observations
+        if (parsed := _aware_datetime(item.get("source_updated_at"))) is not None
+    ]
+    if not dated:
+        return None
+    newest = max(item[0] for item in dated)
+    winners = [item for stamp, item in dated if stamp == newest]
+    return winners[0] if len(winners) == 1 else None
+
+
+def _resolve_same_tier(
+    observations: list[dict[str, Any]],
+    relationships: Iterable[dict[str, Any]],
+    field_path: str,
+    tier: str,
+) -> tuple[str, dict[str, Any] | None, list[dict[str, Any]], list[str]]:
+    by_value: dict[str, list[dict[str, Any]]] = {}
+    for item in observations:
+        key = _json_key((item.get("value") or {}).get("normalized"))
+        by_value.setdefault(key, []).append(item)
+
+    groups = list(by_value.values())
+    if len(groups) == 1:
+        group = groups[0]
+        independent_count = (
+            _independent_source_count(group, relationships, field_path)
+            if tier == "secondary" else 0
+        )
+        return RESOLVED, group[0], group, (
+            ["INDEPENDENCE_PROVEN"] if independent_count >= 2 else []
+        )
+
+    if tier == "secondary":
+        confirmed = []
+        for group in groups:
+            if _independent_source_count(group, relationships, field_path) >= 2:
+                confirmed.append(group)
+        if len(confirmed) == 1:
+            return RESOLVED, confirmed[0][0], confirmed[0], ["INDEPENDENCE_PROVEN"]
+        if len(confirmed) > 1:
+            return CONFLICT, None, observations, ["SAME_LEVEL_CONFLICT"]
+
+    winner = _freshness_winner(observations)
+    if winner is not None:
+        return RESOLVED, winner, [winner], ["VERIFIED_SOURCE_FRESHNESS"]
+    return CONFLICT, None, observations, ["SAME_LEVEL_CONFLICT"]
+
+
+def _source_eligibility(
+    observation: dict[str, Any],
+    field_path: str,
+    eligible_sources: dict[str, list[str] | set[str]] | None,
+) -> bool:
+    if not eligible_sources or field_path not in eligible_sources:
+        return True
+    return observation.get("source_id") in set(eligible_sources[field_path])
+
+
+def _field_report(
+    entity_key: str,
+    entity_type: str,
+    local_entity_id: str | None,
+    field_path: str,
+    observations: list[dict[str, Any]],
+    collections: list[dict[str, Any]],
+    relationships: list[dict[str, Any]],
+    eligible_sources: dict[str, list[str] | set[str]] | None,
+) -> dict[str, Any]:
+    eligible = [
+        item for item in observations
+        if _source_eligibility(item, field_path, eligible_sources)
+    ]
+    reasons: list[str] = []
+    if len(eligible) != len(observations):
+        reasons.append("SOURCE_NOT_ELIGIBLE")
+    usable = [item for item in eligible if _usable(item)]
+    explicit_nulls = [
+        item for item in usable
+        if (item.get("value") or {}).get("state") == "explicit_null"
+    ]
+    if explicit_nulls:
+        reasons.append("EXPLICIT_NULL")
+    official = [item for item in usable if item.get("source_kind") == "official"]
+    secondary = [item for item in usable if item.get("source_kind") == "secondary"]
+    coverage_state, coverage_reasons = _official_coverage_state(
+        collections, entity_type, field_path
+    )
+    reasons.extend(coverage_reasons)
+
+    chosen = None
+    selected_group: list[dict[str, Any]] = []
+    status = UNKNOWN
+    reliability = None
+
+    if official:
+        status, chosen, selected_group, tier_reasons = _resolve_same_tier(
+            official, relationships, field_path, "official"
+        )
+        reasons.extend(tier_reasons)
+        if status == RESOLVED:
+            reliability = OFFICIAL
+    elif secondary:
+        status, chosen, selected_group, tier_reasons = _resolve_same_tier(
+            secondary, relationships, field_path, "secondary"
+        )
+        reasons.extend(tier_reasons)
+        if status == RESOLVED:
+            independent_count = _independent_source_count(
+                selected_group, relationships, field_path
+            )
+            reliability = CONFIRMED if independent_count >= 2 else NON_OFFICIAL
+            if reliability == NON_OFFICIAL:
+                reasons.append("SOURCE_INDEPENDENCE_UNKNOWN")
+    elif observations and not usable:
+        status = NOT_ELIGIBLE
+    elif not observations:
+        status = UNKNOWN
+
+    if status == CONFLICT:
+        reliability = None
+    if not usable and observations:
+        reasons.append("FIELD_NOT_PROVIDED")
+    if not any(item.get("source_kind") == "official" for item in eligible):
+        reasons.append("INCOMPLETE_OFFICIAL_COVERAGE")
+
+    selected_sources = sorted({
+        item.get("source_id") for item in selected_group if item.get("source_id")
+    })
+    selected_ids = sorted({
+        item.get("observation_id") for item in selected_group
+        if item.get("observation_id")
+    })
+    alternatives = [
+        {
+            "observation_id": item.get("observation_id"),
+            "source_id": item.get("source_id"),
+            "source_kind": item.get("source_kind"),
+            "normalized_value": (item.get("value") or {}).get("normalized"),
+            "source_updated_at": item.get("source_updated_at"),
+        }
+        for item in observations
+        if chosen is None or item not in selected_group
+    ]
+    return {
+        "entity_key": entity_key,
+        "entity_type": entity_type,
+        "local_entity_id": local_entity_id,
+        "field_path": field_path,
+        "status": status,
+        "value": (
+            (chosen.get("value") or {}).get("normalized")
+            if chosen is not None else None
+        ),
+        "reliability": reliability,
+        "selected_source_ids": selected_sources,
+        "selected_observation_ids": selected_ids,
+        "reasons": sorted(set(reasons)),
+        "official_coverage": coverage_state,
+        "alternatives": alternatives,
+    }
+
+
+def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    reports = []
+    for item in observations:
+        if item.get("observation_kind") != "entity_relation":
+            continue
+        external_id = item.get("external_id")
+        normalized = (item.get("value") or {}).get("normalized")
+        reports.append({
+            "observation_id": item.get("observation_id"),
+            "source_id": item.get("source_id"),
+            "entity_type": item.get("entity_type"),
+            "external_id": external_id,
+            "field_path": item.get("field_path"),
+            "relation": normalized,
+            "identity_status": (
+                "stable_source_entity" if external_id else "candidate"
+            ),
+            "local_identity_merged": False,
+            "automatic_local_mutation": False,
+            "reason": (
+                None if external_id else "ENTITY_MATCH_CANDIDATE"
+            ),
+        })
+    return reports
+
+
+def _event_visibility(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    by_entity: dict[str, dict[str, dict[str, Any]]] = {}
+    for item in fields:
+        if item["entity_type"] == "event":
+            by_entity.setdefault(item["entity_key"], {})[item["field_path"]] = item
+    result = []
+    for entity_key, values in by_entity.items():
+        title = values.get("event.title")
+        date = values.get("event.date")
+        title_ok = bool(
+            title and title["status"] == RESOLVED
+            and isinstance(title["value"], str) and title["value"].strip()
+        )
+        date_value = date.get("value") if date else None
+        date_ok = bool(
+            date and date["status"] == RESOLVED
+            and date_value is not None
+            and not (isinstance(date_value, str) and not date_value.strip())
+        )
+        result.append({
+            "entity_key": entity_key,
+            "local_entity_id": (title or date or {}).get("local_entity_id"),
+            "visible": title_ok and date_ok,
+            "reason": "TITLE_AND_DATE_USABLE" if title_ok and date_ok else "TITLE_OR_DATE_MISSING_OR_UNRESOLVED",
+        })
+    return result
+
+
+def qualify_discipline(
+    normalized_value: Any,
+    *,
+    entity_type: str,
+    source_kind: str,
+    organization_code: str | None = None,
+    official_mma_organizations: Iterable[str] = ("UFC", "PFL", "ARES", "HEXAGONE"),
+) -> dict[str, Any]:
+    """Qualify discipline without assuming unknown or secondary data is MMA."""
+    if normalized_value is None:
+        if (
+            source_kind == "official"
+            and organization_code
+            and organization_code.upper() in set(official_mma_organizations)
+        ):
+            return {"discipline": "MMA", "origin": "OFFICIAL_ORGANIZATION_RULE"}
+        return {"discipline": "UNKNOWN", "origin": None}
+    if isinstance(normalized_value, dict):
+        discipline = normalized_value.get("discipline")
+        origin = normalized_value.get("origin")
+        if discipline is None:
+            return {"discipline": "UNKNOWN", "origin": origin}
+        if origin == "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED":
+            return {"discipline": str(discipline).upper(), "origin": origin}
+        return {"discipline": str(discipline).upper(), "origin": origin}
+    value = str(normalized_value).strip().upper()
+    if value in {"MMA", "MIXED", "NON_MMA", "UNKNOWN"}:
+        return {"discipline": value, "origin": None}
+    if value in {"KICKBOXING", "BOXING", "MUAY THAI", "WRESTLING", "BARE KNUCKLE"}:
+        return {"discipline": "NON_MMA", "origin": None}
+    return {"discipline": "UNKNOWN", "origin": None}
+
+
+def resolve_observations(
+    collections: Iterable[dict[str, Any]],
+    observations: Iterable[dict[str, Any]],
+    *,
+    source_relationships: Iterable[dict[str, Any]] = (),
+    identity_registry: Iterable[dict[str, Any]] = (),
+    eligible_sources: dict[str, list[str] | set[str]] | None = None,
+) -> dict[str, Any]:
+    """Return a deterministic, explainable resolution report without side effects."""
+    collection_list = list(collections or ())
+    observation_list = list(observations or ())
+    relationship_list = list(source_relationships or ())
+    identity_index, ambiguous_keys = _verified_identity_index(identity_registry)
+
+    grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    entity_meta: dict[str, tuple[str, str | None]] = {}
+    identity_candidates = []
+
+    for item in observation_list:
+        if item.get("observation_kind", "field_value") != "field_value":
+            continue
+        entity_key, local_id, identity_reason = _entity_identity(
+            item, identity_index, ambiguous_keys
+        )
+        if entity_key is None:
+            identity_candidates.append({
+                "observation_id": item.get("observation_id"),
+                "entity_type": item.get("entity_type"),
+                "source_id": item.get("source_id"),
+                "external_id": item.get("external_id"),
+                "local_entity_id": item.get("local_entity_id"),
+                "status": AMBIGUOUS if identity_reason == "ENTITY_IDENTITY_AMBIGUOUS" else "CANDIDATE",
+                "reason": identity_reason or "ENTITY_MATCH_CANDIDATE",
+            })
+            continue
+        field_path = item.get("field_path")
+        entity_type = item.get("entity_type")
+        if not field_path or not entity_type:
+            continue
+        key = (entity_key, entity_type, field_path)
+        grouped.setdefault(key, []).append(item)
+        entity_meta[entity_key] = (entity_type, local_id)
+
+    fields = []
+    for (entity_key, entity_type, field_path), items in sorted(grouped.items()):
+        local_id = entity_meta[entity_key][1]
+        fields.append(_field_report(
+            entity_key, entity_type, local_id, field_path, items,
+            collection_list, relationship_list, eligible_sources,
+        ))
+
+    return {
+        "engine": "mma-agenda-offline-resolver",
+        "engine_version": "0.1.0",
+        "mode": "simulation_only",
+        "side_effects": False,
+        "fields": fields,
+        "identity_candidates": sorted(
+            identity_candidates,
+            key=lambda item: (
+                str(item.get("entity_type")), str(item.get("source_id")),
+                str(item.get("observation_id")),
+            ),
+        ),
+        "relations": _relation_reports(observation_list),
+        "event_visibility": _event_visibility(fields),
+        "summary": {
+            "field_count": len(fields),
+            "resolved_count": sum(item["status"] == RESOLVED for item in fields),
+            "conflict_count": sum(item["status"] == CONFLICT for item in fields),
+            "ambiguous_identity_count": sum(
+                item["status"] == AMBIGUOUS for item in identity_candidates
+            ),
+            "candidate_identity_count": sum(
+                item["status"] == "CANDIDATE" for item in identity_candidates
+            ),
+            "event_visible_count": sum(
+                item["visible"] for item in _event_visibility(fields)
+            ),
+        },
+    }
