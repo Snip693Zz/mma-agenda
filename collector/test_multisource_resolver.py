@@ -10,7 +10,20 @@ from multisource_resolver import (
 )
 
 def resolve_observations(*args, **kwargs):
-    """Test harness explicitly enables synthetic-only evidence."""
+    """Test harness supplies explicit synthetic source and field configuration."""
+    observations = list(args[1] if len(args) > 1 else kwargs.get("observations", []))
+    if "source_registry" not in kwargs:
+        kwargs["source_registry"] = {
+            item["source_id"]: item["source_kind"]
+            for item in observations
+            if item.get("source_id") and item.get("source_kind")
+        }
+    if "eligible_sources" not in kwargs:
+        allowed = {}
+        for item in observations:
+            if item.get("field_path") and item.get("source_id"):
+                allowed.setdefault(item["field_path"], set()).add(item["source_id"])
+        kwargs["eligible_sources"] = allowed
     kwargs["allow_synthetic_evidence"] = True
     return _resolve_observations(*args, **kwargs)
 
