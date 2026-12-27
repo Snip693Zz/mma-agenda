@@ -899,7 +899,8 @@ class MultiSourceResolverTests(unittest.TestCase):
         report = resolve_observations(fixture["collections"], fixture["observations"])
         self.assertEqual(len(report["fields"]), 2)
         self.assertNotEqual(report["fields"][0]["entity_key"], report["fields"][1]["entity_key"])
-        self.assertEqual(report["event_visibility"], [])
+        self.assertEqual(len(report["event_visibility"]), 2)
+        self.assertTrue(all(not item["visible"] for item in report["event_visibility"]))
         self.assertEqual(len(report["identity_candidates"]), 2)
         self.assertTrue(all(item["status"] == "AMBIGUOUS" for item in report["identity_candidates"]))
 
