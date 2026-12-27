@@ -144,8 +144,9 @@ def main(argv=None, env=None, opener=None, sleep=None, out=print):
         extra['sleep'] = sleep
     client = Client(key, args.max_calls, **extra)
     result = collect(client, args.since, baseline, dt.date.fromisoformat(args.as_of).isoformat())
-    report = build_report(**result, baseline=baseline, today=args.as_of, since=args.since, calls=client.calls, call_cap=args.max_calls)
-    report['generated_at'] = dt.datetime.now(dt.timezone.utc).isoformat()
+    observed_at = dt.datetime.now(dt.timezone.utc).isoformat()
+    report = build_report(**result, baseline=baseline, today=args.as_of, since=args.since, calls=client.calls, call_cap=args.max_calls, observed_at=observed_at)
+    report['generated_at'] = observed_at
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if key in text:
         raise RuntimeError('Fuite de clé détectée : rapport non écrit')
