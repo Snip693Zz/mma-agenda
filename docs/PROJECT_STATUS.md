@@ -1,3 +1,48 @@
+## 52. Vérifié — sécurisation hors ligne du résolveur et fusion de la PR #154 (27 décembre 2026)
+
+### Référence GitHub et fusion
+- **Référence `main` après fusion :** `2e0e1bce3da629f001e2c0a11121ef5a575c265a`.
+- La PR [#154](https://github.com/Snip693Zz/mma-agenda/pull/154), « sécuriser le résolveur multi-source hors ligne », a été fusionnée par squash le 27 décembre 2026.
+- **Commit de fusion :** `2e0e1bce3da629f001e2c0a11121ef5a575c265a`. La PR est fermée et marquée comme fusionnée.
+- Deux fichiers de code ont été modifiés : `collector/multisource_resolver.py` et `collector/test_multisource_resolver.py`. Le fichier de tests contient désormais 72 fonctions de test, contre 61 avant cette correction.
+
+### Corrections intégrées
+- Exiger une portée explicite par organisation et champ pour l'admissibilité des sources et la couverture officielle.
+- Vérifier le type officiel d'une collecte avec le registre de confiance, ainsi que l'organisation et les champs autorisés.
+- Exiger une preuve de réponse localisable pour déclarer un champ officiellement absent.
+- Empêcher qu'une observation de repli non sélectionnée transforme une discipline conflictuelle ou inconnue en MMA.
+- Bloquer les champs affectés par des redirections d'identité contradictoires ou cycliques, y compris les chaînes qui aboutissent à un cycle.
+- Isoler et signaler les entrées malformées, détecter les identifiants d'observation dupliqués et renforcer le déterminisme, notamment par permutation de l'ordre des observations.
+- Accepter une preuve d'indépendance sans horodatage lorsque celui-ci est inconnu, tout en validant un horodatage lorsqu'il est fourni.
+
+### Vérifications CI
+- Les quatre contrôles CI de la tête finale de PR #154 ont réussi : modules Python du collecteur, régressions du sélecteur PFL, tests PFL isolés et vérification de l'agenda.
+- La suite Python du collecteur a donc validé le résolveur sur la tête de PR ; les 72 tests du fichier dédié sont inclus dans cette suite.
+- Ces contrôles CI ne constituent pas une validation sur des données fournisseur réelles et ne prouvent pas le raccordement opérationnel du résolveur.
+
+### Incident de déclenchement automatique — clôturé
+- Les commits de la branche ont déclenché automatiquement le workflow `discovery-dry-run.yml`, qui a effectué des requêtes HTTP GET de lecture vers les sources UFC, PFL, ARES et Hexagone MMA. Ce déclenchement n'avait pas été anticipé dans le périmètre initial.
+- Le contrôle final a confirmé 22 exécutions terminées : 12 succès, 10 échecs et aucune exécution encore active.
+- Les échecs concernaient ces inspections de découverte, pas les quatre contrôles CI de la PR. Le workflow inspecté indique `database_writes=False` et n'appelle pas Supabase. Aucun changement de données Supabase lié à ces exécutions n'a été constaté.
+- L'incident est clos. Aucun nouveau commit n'a été poussé sur la branche après sa découverte. Pour les prochaines branches, vérifier les déclencheurs et filtres de chemins avant toute écriture GitHub.
+
+### Périmètre et limites
+- La PR #154 n'a modifié que le moteur expérimental et son fichier de tests. Aucun collecteur de production, workflow, secret, variable, schéma, migration, permission ou donnée Supabase n'a été modifié.
+- Aucun appel UFCalendar, aucun échantillon réel fournisseur, aucune connexion/écriture Supabase et aucune publication n'ont été effectués dans cette mission.
+- Le résolveur reste **expérimental et hors ligne**. Il n'est raccordé ni aux collecteurs, ni à un registre persistant, ni à Supabase, ni à la publication. La correction des défauts de la première version ne constitue pas une preuve de fonctionnement de bout en bout.
+- La vérification des exécutions de type `push` pour le commit de fusion n'a retourné aucun run. Cela ne remplace pas un contrôle exhaustif de tous les déclencheurs possibles.
+
+### Point de reprise
+1. **Étape 1 — audit transversal : terminée.**
+2. **Étape 2 — contrat commun d'observation : intégré**, statut `1.0-draft`, fixtures et tests synthétiques.
+3. **Étape 3 — conception du résolveur : validée**, documentée dans `ARCHITECTURE_COMMUNE.md`, section 18.
+4. **Étape 4 — audit de la première implémentation : terminé**, constats consignés dans l'audit préalable.
+5. **Étape 5 — correction et renforcement hors ligne : terminée par la PR #154.**
+6. **Prochaine étape proposée : validation contrôlée sur un petit échantillon réel**, après définition précise du fournisseur, des champs et du quota/coût éventuel, puis autorisation distincte. Le pilote UFCalendar doit rester en mode rapport seul. Aucune intégration, persistance, migration, écriture ou publication n'est autorisée par la fusion de #154.
+7. Avant tout raccordement, définir séparément la configuration de confiance réelle (organisation × champ × source) et vérifier que les contrats de données fournisseur correspondent aux hypothèses des tests.
+
+---
+
 ## 51. Vérifié — fusion du résolveur expérimental et stabilisation du rafraîchissement quotidien (27 décembre 2026)
 
 ### Référence GitHub
