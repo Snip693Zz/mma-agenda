@@ -1,4 +1,4 @@
-## 55. Vérification d'une fusion réelle d'identité combattant UFCalendar — tests hors ligne validés sur la tête de PR #159 (27 décembre 2026)
+## 55. Émission opérationnelle des relations d'identité UFCalendar dans le rapport pilote — PR #159 (27 décembre 2026)
 
 ### Source réelle disponible et limites de la preuve
 
@@ -10,25 +10,23 @@
 ### Constat sur le code actuel
 
 - `sources/ufcalendar/adapter.py::summarize_changes` sait analyser une entrée fournisseur `fighter-merged`, vérifier l'admissibilité de l'organisation et produire une table de redirections fournisseur (`fighter_merges`). Il conserve également l'identifiant de changement, l'horodatage et les éléments compacts `before/after` dans le résumé d'événement.
-- **Le code actuel ne transforme pas encore lui-même cette sortie en observation commune `entity_relation` de type `fighter.identity_redirect`.** La conversion testée dans la mission suivante est donc un pont de test, pas une fonctionnalité de production ni un raccordement opérationnel.
+- **Implémentation sur la tête de PR #159 :** `adapter.build_relation_observations()` transforme maintenant les entrées `fighter-merged` admissibles en observations communes `entity_relation` (`fighter.identity_redirect`). Le collecteur `run.py` appelle directement cette fonction et `report.py` expose les observations dans `ufcalendar.entity_relation_observations` ainsi que dans chaque groupe d'événement concerné (`ufcalendar_entity_relations`). Il n'existe plus de pont de conversion réservé au test.
 - Le contrat commun et le résolveur acceptent déjà ce type d'observation et savent la signaler sans fusionner automatiquement des identités locales.
 
 ### PR #159 et validations CI
 
 - PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159), ouverte et non fusionnée ; branche `test/ufcalendar-real-fighter-merge-redirect-20261227`, créée depuis le commit `666820761a0a6cfd9d496689db1bba1836dd0831`. Tête testée : `daecd2657a77df074fdd6ec65b8bd63c64f69bfc`.
-- Périmètre : fixture réduite issue du rapport existant, test du parseur `summarize_changes`, conversion de test en observation `entity_relation`, puis exécution du vrai résolveur hors ligne.
-- Vérifications réussies : conservation de l'identifiant de changement `2422`, de l'événement `3541`, du combat `95694`, des identifiants source/cible `314521` et `33100`, de l'horodatage et de la référence de preuve ; résultat `redirect_recorded` ; aucune fusion ou mutation locale automatique.
-- Le workflow [52127379694](https://github.com/Snip693Zz/mma-agenda/actions/runs/52127379694), « Tests hors ligne du pilote UFCalendar », a réussi : **54 tests exécutés, aucun échec**, dont le nouveau test sur la fusion réelle.
-- Le workflow [52127379785](https://github.com/Snip693Zz/mma-agenda/actions/runs/52127379785), « Vérifier l'agenda », a réussi : syntaxe, actionlint, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et **8 tests navigateur** réussis.
+- Périmètre initial étendu après autorisation du propriétaire : fixture réduite issue du rapport existant, émission `entity_relation` par l'adaptateur réel, propagation par le collecteur et le rapport, puis exécution du vrai résolveur hors ligne.
+- Vérifications attendues sur la nouvelle tête : conservation de l'identifiant de changement `2422`, de l'événement `3541`, du combat `95694`, des identifiants source/cible `314521` et `33100`, de l'horodatage et de la preuve ; émission par le code de production de l'adaptateur ; propagation dans le rapport ; résultat `redirect_recorded` ; aucune fusion ou mutation locale automatique.
+- Les contrôles CI de la tête initiale `d2d2fff` (54 tests UFCalendar et vérification générale) ne valident pas encore l'implémentation ajoutée dans cette mise à jour ; les nouveaux contrôles doivent être exécutés sur le nouveau commit.
 - Les workflows concernés par les fichiers prévus sont `ufcalendar-tests.yml` (tests du dossier `sources/ufcalendar/**`) et `verify.yml` (contrôles généraux sur PR). Aucun fichier `collector/**` ni workflow n'est modifié ; le filtre de push de `discovery-dry-run.yml` n'est donc pas activé par cette branche.
 
 ### Sécurité et limites
 
 - Aucun nouvel appel UFCalendar : réutilisation exclusive de l'artifact existant.
 - Aucun accès ou changement Supabase, aucune migration, aucune publication, aucun secret ou paramètre de production modifié.
-- Aucun code de production ou workflow n'est modifié dans cette mission.
-- Même si les tests réussissent, ils valideront le parseur actuel et un pont de conversion de test vers le contrat commun ; ils ne prouveront pas que le collecteur de production émet ou persiste déjà ces relations.
-- Toute implémentation du pont dans l'adaptateur, tout raccordement aux collecteurs, toute persistance ou toute fusion locale restera un chantier séparé soumis à conception et autorisation explicite.
+- Le code modifié est limité à l'adaptateur UFCalendar et au collecteur/rapport du pilote UFCalendar ; aucun autre collecteur officiel ni workflow n'est modifié.
+- Le pilote reste en rapport seul : aucune écriture Supabase, persistance métier, migration, publication ou fusion locale n'est réalisée. La production de l'observation est désormais réelle dans le rapport, mais son raccordement à une résolution persistante commune reste un chantier distinct.
 
 ---
 

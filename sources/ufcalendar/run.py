@@ -86,12 +86,15 @@ def collect(client, since, baseline, today):
     call('/v1/events', {'limit': 100}, 'events')
     cards = {}
 
+    collection_id = 'ufcalendar-rest-changes-%s-%s' % (since, today)
+
     def analyse():
         obs, rejected, orgs, dup = adapter.collect_events(data['events'])
         changes, merges, skipped = adapter.summarize_changes(data['changes'], data['events'])
-        return obs, rejected, orgs, dup, changes, merges, skipped
+        relations, relations_skipped = adapter.build_relation_observations(data['changes'], collection_id)
+        return obs, rejected, orgs, dup, changes, merges, skipped, relations, relations_skipped
 
-    obs, rejected, orgs, dup, changes, merges, skipped = analyse()
+    obs, rejected, orgs, dup, changes, merges, skipped, relations, relations_skipped = analyse()
     groups = refine({'as_of': today, 'sources': [], 'candidates': obs, 'review': []}, baseline)['events']
     new_ids = {str(o['provider_event_id']) for g in groups if g['proposal'] == 'new_candidate' for o in g['observations']}
     existing_ids = {str(o['provider_event_id']) for g in groups if g['proposal'] == 'existing_review_only' for o in g['observations']}
@@ -112,8 +115,8 @@ def collect(client, since, baseline, today):
             call(path, {'since': since, 'limit': 100, 'cursor': cursors[kind]} if kind == 'changes' else {'limit': 100, 'cursor': cursors[kind]}, kind)
         if cursors.get(kind):
             state['truncated'].append({'feed': kind, 'reason': 'call_budget' if client.remaining_calls <= 0 else state['fatal'] or 'not_requested'})
-    obs, rejected, orgs, dup, changes, merges, skipped = analyse()
-    return dict(observations=obs, rejected=rejected, orgs=orgs, duplicates=dup, changes=changes, merges=merges, skipped_changes=skipped, cards=cards, state=state)
+    obs, rejected, orgs, dup, changes, merges, skipped, relations, relations_skipped = analyse()
+    return dict(observations=obs, rejected=rejected, orgs=orgs, duplicates=dup, changes=changes, merges=merges, skipped_changes=skipped, entity_relation_observations=relations, entity_relation_skipped=relations_skipped, relation_collection_id=collection_id, cards=cards, state=state)
 
 
 def main(argv=None, env=None, opener=None, sleep=None, out=print):

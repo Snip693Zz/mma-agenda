@@ -8,7 +8,7 @@ NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar 
           'Les réponses réelles du fournisseur restent à valider par le pilote.')
 
 
-def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, cards, state, baseline, today, since, calls, call_cap):
+def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, entity_relation_observations, entity_relation_skipped, relation_collection_id, cards, state, baseline, today, since, calls, call_cap):
     from collector.v2 import folded, refine
     raw = {'as_of': today, 'sources': [{'org': None, 'url': adapter.API + '/v1/events', 'status': 'observations_found' if observations else 'needs_adapter_or_review',
                                          'pages_read': state['pages']['events'], 'errors': [e for e in state['errors'] if e['path'] == '/v1/events'], 'coverage': 'partial'}],
@@ -16,8 +16,14 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
     report = refine(raw, baseline)
     by_id = {b['id']: b for b in baseline if isinstance(b, dict) and 'id' in b}
     comparisons = {}
+    relations_by_event = {}
+    for relation in entity_relation_observations:
+        event_id = (relation.get('parent_external_ids') or {}).get('event')
+        if event_id:
+            relations_by_event.setdefault(str(event_id), []).append(relation)
     for group in report['events']:
         ids = sorted({str(o['provider_event_id']) for o in group['observations'] if 'provider_event_id' in o})
+        group['ufcalendar_entity_relations'] = [relation for event_id in ids for relation in relations_by_event.get(event_id, [])]
         group['provider_event_ids'] = ids
         group['provider_statuses'] = sorted({str(o.get('provider_status')) for o in group['observations']})
         group['provider_event_disciplines'] = sorted({o.get('discipline') or 'unknown' for o in group['observations']})
@@ -37,6 +43,9 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'since': since, 'calls_made': len(calls), 'call_cap': call_cap, 'calls': calls,
         'cap_note': 'Plafond local par exécution ; ce n est pas une limite globale du quota mensuel de la clé.',
         'errors': state['errors'], 'truncated': state['truncated'], 'cards_not_fetched': state['not_fetched'],
+        'relation_collection_id': relation_collection_id,
+        'entity_relation_observations': entity_relation_observations,
+        'entity_relation_skipped': entity_relation_skipped,
         'organizations_seen': orgs, 'events_rejected': rejected, 'duplicate_events_dropped': duplicates,
         'changes_skipped': skipped_changes, 'fighter_merges': merges, 'status_conflicts': [],
         'discipline_policy': {'event_and_fight_separate': True, 'unknown_never_inferred_as_mma': True,

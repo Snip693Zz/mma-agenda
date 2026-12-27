@@ -211,6 +211,93 @@ def summarize_changes(entries, event_metadata=None):
     return events, merges, skipped
 
 
+
+def build_relation_observations(entries, collection_id):
+    """Produit les observations communes des redirections d'identité UFCalendar.
+
+    Seules les fusions explicites de combattants rattachées à un événement
+    UFC/PFL admissible sont converties. Aucun identifiant local n'est déduit.
+    """
+    if not isinstance(collection_id, str) or not collection_id.strip():
+        raise ValueError('collection_id requis')
+    observations = []
+    skipped = {
+        'malformed': 0,
+        'no_event': 0,
+        'org_not_admissible': 0,
+        'invalid_change_id': 0,
+        'invalid_redirect': 0,
+        'invalid_observed_at': 0,
+    }
+    for entry in entries:
+        if not isinstance(entry, dict):
+            skipped['malformed'] += 1
+            continue
+        if str(entry.get('kind') or '').strip().lower() != 'fighter-merged':
+            continue
+        event = entry.get('event') if isinstance(entry.get('event'), dict) else {}
+        event_id = ident(event.get('id'))
+        if not event_id:
+            skipped['no_event'] += 1
+            continue
+        organization_slug = str(event.get('org') or '').strip().lower()
+        if classify_org(organization_slug) != 'admissible':
+            skipped['org_not_admissible'] += 1
+            continue
+        change_id = ident(entry.get('id'))
+        if not change_id:
+            skipped['invalid_change_id'] += 1
+            continue
+        observed_at = entry.get('observed_at')
+        if not parse_instant(observed_at):
+            skipped['invalid_observed_at'] += 1
+            continue
+        before = entry.get('before') if isinstance(entry.get('before'), dict) else {}
+        after = entry.get('after') if isinstance(entry.get('after'), dict) else {}
+        source_id = ident(after.get('merged_from_id'))
+        target_id = ident(after.get('merged_into_id'))
+        if not source_id or not target_id or source_id == target_id:
+            skipped['invalid_redirect'] += 1
+            continue
+        fight_id = ident(after.get('fight_id')) or ident(before.get('fight_id'))
+        organization = ADMISSIBLE[organization_slug]
+        observations.append({
+            'observation_id': 'ufcalendar-fighter-redirect-%s-%s' % (event_id, change_id),
+            'observation_kind': 'entity_relation',
+            'source_record_id': change_id,
+            'collection_id': collection_id,
+            'contract_version': '1.0-draft',
+            'source_id': 'ufcalendar_rest',
+            'source_kind': 'secondary',
+            'entity_type': 'fighter',
+            'external_id': source_id,
+            'parent_external_ids': {
+                'event': event_id,
+                **({'fight': fight_id} if fight_id else {}),
+            },
+            'organization_scope': organization,
+            'organization_code': organization,
+            'field_path': 'fighter.identity_redirect',
+            'source_field_path': 'changes.after.merged_from_id+merged_into_id',
+            'value': {
+                'raw': {'before': _compact(entry.get('before')), 'after': _compact(after)},
+                'normalized': {
+                    'source_external_id': source_id,
+                    'target_external_id': target_id,
+                },
+                'state': 'value',
+            },
+            'observed_at': observed_at,
+            'source_updated_at': None,
+            'evidence': {
+                'url': API + '/v1/changes',
+                'reference': 'ufcalendar_rest:change:' + change_id,
+                'locator': 'data[].after.merged_from_id+data[].after.merged_into_id',
+            },
+        })
+    return observations, skipped
+
+
 def _fighter(value):
     if isinstance(value, dict):
         name = value.get('name') or value.get('full_name')
