@@ -26,6 +26,9 @@ _COVERAGE_STATES = {
     "unreadable", "unknown",
 }
 _VALID_VALUE_STATES = {"value", "explicit_null"}
+_ALLOWED_IDENTITY_BASES = {
+    "stable_external_id_mapping", "verified_provider_relation"
+}
 
 
 def _aware_datetime(value: Any) -> datetime | None:
@@ -92,7 +95,10 @@ def _verified_identity_index(
     for entry in identity_registry or ():
         if entry.get("status") != "verified":
             continue
-        if not _proof_is_documented(entry.get("evidence")) or not entry.get("basis"):
+        if (
+            not _proof_is_documented(entry.get("evidence"))
+            or entry.get("basis") not in _ALLOWED_IDENTITY_BASES
+        ):
             continue
         entity_type = entry.get("entity_type")
         local_id = entry.get("local_entity_id")
