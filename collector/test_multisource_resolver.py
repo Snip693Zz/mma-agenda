@@ -322,6 +322,27 @@ class MultiSourceResolverTests(unittest.TestCase):
             identity_registry=registry), "fight.weight_class")
         self.assertEqual(result["reliability"], NON_OFFICIAL)
 
+    def test_unrecognized_evidence_kind_cannot_prove_independence(self):
+        observations = [
+            make_observation("alpha", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled"),
+            make_observation("beta", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled"),
+        ]
+        registry = verified_registry("fight-local", [
+            ("alpha", "fight-1"), ("beta", "fight-1")
+        ], entity_type="fight")
+        relationship = [{
+            "source_ids": ["alpha", "beta"], "relationship": "independent",
+            "basis": "Unrecognized proof type",
+            "evidence": {"kind": "invented_kind", "reference": "fixture",
+                         "observed_at": "2026-12-27T00:00:00Z"},
+        }]
+        result = get_field(resolve_observations(
+            [], observations, source_relationships=relationship,
+            identity_registry=registry), "fight.status")
+        self.assertEqual(result["reliability"], NON_OFFICIAL)
+
     def test_same_origin_sources_do_not_confirm_each_other(self):
         observations = [
             make_observation("gamma", entity_type="fight", external_id="fight-1",
