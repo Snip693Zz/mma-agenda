@@ -73,7 +73,26 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         resolution = report["ufcalendar"]["field_resolution"]
 
         self.assertEqual(len(report["ufcalendar"]["field_observations"]), 107)
-        self.assertEqual(report["ufcalendar"]["field_collections_count"], 107)
+        self.assertEqual(report["ufcalendar"]["field_collections_count"], 1)
+        self.assertEqual(len(report["ufcalendar"]["field_collections"]), 1)
+        collection = report["ufcalendar"]["field_collections"][0]
+        self.assertEqual(collection["contract_version"], "1.0-draft")
+        self.assertEqual(collection["source_id"], "ufcalendar_rest")
+        self.assertEqual(collection["source_kind"], "secondary")
+        self.assertEqual(collection["status"], "success")
+        self.assertEqual(collection["coverage"], "partial")
+        self.assertTrue(collection["started_at"])
+        self.assertTrue(collection["finished_at"])
+        self.assertEqual(collection["counts"]["retained"], 107)
+        self.assertEqual(collection["counts"]["rejected"], 0)
+        self.assertEqual(collection["collection_id"], report["ufcalendar"]["field_observations"][0]["collection_id"])
+        self.assertEqual(len({item["collection_id"] for item in report["ufcalendar"]["field_observations"]}), 1)
+        self.assertEqual(len({item["observation_id"] for item in report["ufcalendar"]["field_observations"]}), 107)
+        self.assertEqual(
+            collection["field_coverage"]["event"]["event.title"]["limitation"],
+            "Au moins une valeur a été observée dans la réponse ; la couverture de tous les enregistrements du périmètre n’est pas démontrée."
+        )
+        self.assertIn("fight.status", collection["scope"]["fields_requested"])
         self.assertEqual(resolution["mode"], "simulation_only")
         self.assertFalse(resolution["side_effects"])
         self.assertEqual(resolution["input_issues"], [])
