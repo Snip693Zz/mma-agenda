@@ -8,7 +8,7 @@ explicit verified identity-registry entry; names and positions are never keys.
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from itertools import combinations
 from typing import Any, Iterable
 
@@ -45,7 +45,17 @@ def _json_key(value: Any) -> str:
 def _has_evidence(observation: dict[str, Any]) -> bool:
     evidence = observation.get("evidence")
     return isinstance(evidence, dict) and any(
-        value not in (None, "") for value in evidence.values()
+        isinstance(evidence.get(key), str) and evidence[key].strip()
+        for key in ("url", "reference")
+    )
+
+
+def _proof_is_documented(evidence: Any) -> bool:
+    return (
+        isinstance(evidence, dict)
+        and isinstance(evidence.get("kind"), str) and bool(evidence["kind"].strip())
+        and isinstance(evidence.get("reference"), str) and bool(evidence["reference"].strip())
+        and _aware_datetime(evidence.get("observed_at")) is not None
     )
 
 
@@ -73,7 +83,7 @@ def _verified_identity_index(
     for entry in identity_registry or ():
         if entry.get("status") != "verified":
             continue
-        if not entry.get("evidence") or not entry.get("basis"):
+        if not _proof_is_documented(entry.get("evidence")) or not entry.get("basis"):
             continue
         entity_type = entry.get("entity_type")
         local_id = entry.get("local_entity_id")
@@ -204,7 +214,7 @@ def _independent_pair(
         if (
             relationship.get("relationship") == "independent"
             and relationship.get("basis")
-            and relationship.get("evidence")
+            and _proof_is_documented(relationship.get("evidence"))
         ):
             return True
     return False
@@ -455,6 +465,21 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
     return reports
 
 
+def _usable_event_date(value: Any) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        date.fromisoformat(value)
+        return True
+    except ValueError:
+        pass
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None
+
+
 def _event_visibility(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
     by_entity: dict[str, dict[str, dict[str, Any]]] = {}
     for item in fields:
@@ -471,8 +496,7 @@ def _event_visibility(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
         date_value = date.get("value") if date else None
         date_ok = bool(
             date and date["status"] == RESOLVED
-            and date_value is not None
-            and not (isinstance(date_value, str) and not date_value.strip())
+            and _usable_event_date(date_value)
         )
         result.append({
             "entity_key": entity_key,
