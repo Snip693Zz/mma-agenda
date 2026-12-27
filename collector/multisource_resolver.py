@@ -487,16 +487,23 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
         item for item in observations
         if item.get("observation_kind") == "entity_relation"
     ]
-    redirects: dict[tuple[str, str, str], str] = {}
+    redirect_targets: dict[tuple[str, str, str], set[str]] = {}
     for item in relation_items:
         normalized_value = (item.get("value") or {}).get("normalized")
         normalized = normalized_value if isinstance(normalized_value, dict) else {}
         source_external = normalized.get("source_external_id")
         target_external = normalized.get("target_external_id")
         if source_external and target_external and item.get("source_id"):
-            redirects[(
-                item.get("source_id"), item.get("entity_type"), str(source_external)
-            )] = str(target_external)
+            key = (item.get("source_id"), item.get("entity_type"), str(source_external))
+            redirect_targets.setdefault(key, set()).add(str(target_external))
+    redirect_conflicts = {
+        key for key, targets in redirect_targets.items() if len(targets) > 1
+    }
+    redirects = {
+        key: next(iter(targets))
+        for key, targets in redirect_targets.items()
+        if len(targets) == 1
+    }
 
     cycle_nodes = set()
     for start in redirects:
@@ -519,6 +526,10 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
             item.get("source_id"), item.get("entity_type"), str(source_external)
         )
         is_cycle = cycle_key in cycle_nodes
+        is_conflict = cycle_key in redirect_conflicts
+        is_redirect = bool(
+            normalized.get("source_external_id") and normalized.get("target_external_id")
+        )
         reports.append({
             "observation_id": item.get("observation_id"),
             "source_id": item.get("source_id"),
@@ -528,6 +539,8 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
             "relation": normalized or normalized_value,
             "identity_status": (
                 "ambiguous_cycle" if is_cycle
+                else "ambiguous_conflict" if is_conflict
+                else "redirect_recorded" if is_redirect
                 else "stable_source_entity" if external_id
                 else "candidate"
             ),
