@@ -126,18 +126,24 @@ def _entity_identity(
     external_id = observation.get("external_id")
     if not entity_type or not source_id:
         return None, None, "ENTITY_MATCH_CANDIDATE"
-    if observation.get("local_entity_resolution") == "ambiguous":
-        return None, None, "ENTITY_IDENTITY_AMBIGUOUS"
     if not isinstance(external_id, str) or not external_id.strip():
-        return None, None, "ENTITY_MATCH_CANDIDATE"
+        return None, None, (
+            "ENTITY_IDENTITY_AMBIGUOUS"
+            if observation.get("local_entity_resolution") == "ambiguous"
+            else "ENTITY_MATCH_CANDIDATE"
+        )
     organization_scope = observation.get("organization_scope")
     key = (entity_type, source_id, organization_scope, external_id)
-    if key in ambiguous_keys:
-        return None, None, "ENTITY_IDENTITY_AMBIGUOUS"
+    if key in ambiguous_keys or observation.get("local_entity_resolution") == "ambiguous":
+        # The provider entity remains identifiable by its stable external ID;
+        # only its correspondence to a local entity is ambiguous.
+        return _external_key(
+            source_id, entity_type, external_id, organization_scope
+        ), None, "ENTITY_IDENTITY_AMBIGUOUS"
     local_id = identity_index.get(key)
     if local_id:
         return "local:" + entity_type + ":" + local_id, local_id, None
-    # A provider ID is stable only inside its source and entity type.
+    # A provider ID is stable only inside its source, type and optional org scope.
     return _external_key(
         source_id, entity_type, external_id, organization_scope
     ), None, None
@@ -703,16 +709,18 @@ def resolve_observations(
         entity_key, local_id, identity_reason = _entity_identity(
             item, identity_index, ambiguous_keys
         )
-        if entity_key is None:
+        if identity_reason:
             identity_candidates.append({
                 "observation_id": item.get("observation_id"),
                 "entity_type": item.get("entity_type"),
                 "source_id": item.get("source_id"),
                 "external_id": item.get("external_id"),
                 "local_entity_id": item.get("local_entity_id"),
+                "candidate_local_entity_ids": item.get("candidate_local_entity_ids", []),
                 "status": AMBIGUOUS if identity_reason == "ENTITY_IDENTITY_AMBIGUOUS" else "CANDIDATE",
-                "reason": identity_reason or "ENTITY_MATCH_CANDIDATE",
+                "reason": identity_reason,
             })
+        if entity_key is None:
             continue
         field_path = item.get("field_path")
         entity_type = item.get("entity_type")
