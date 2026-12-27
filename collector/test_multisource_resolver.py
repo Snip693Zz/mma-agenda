@@ -65,7 +65,8 @@ def verified_registry(local_id, pairs, entity_type="event"):
         "local_entity_id": local_id,
         "status": "verified",
         "basis": "stable_external_id_mapping",
-        "evidence": {"kind": "synthetic_fixture", "reference": "fixture:test"},
+        "evidence": {"kind": "synthetic_fixture", "reference": "fixture:test",
+                     "observed_at": "2026-12-27T00:00:00Z"},
         "external_ids": [
             {"source_id": source, "external_id": external}
             for source, external in pairs
@@ -176,13 +177,34 @@ class MultiSourceResolverTests(unittest.TestCase):
                                       identity_registry=registry)
         self.assertEqual(get_field(report, "fight.weight_class")["reliability"], NON_OFFICIAL)
         independent = [{"source_ids": ["alpha", "beta"], "relationship": "independent",
-                        "basis": "Direct comparison", "evidence": {"reference": "fixture"}}]
+                        "basis": "Direct comparison", "evidence": {
+                            "kind": "synthetic_fixture", "reference": "fixture",
+                            "observed_at": "2026-12-27T00:00:00Z"}}]
         report = resolve_observations(collections, observations,
                                       source_relationships=independent,
                                       identity_registry=registry)
         result = get_field(report, "fight.weight_class")
         self.assertEqual(result["reliability"], CONFIRMED)
         self.assertEqual(result["selected_source_ids"], ["alpha", "beta"])
+
+    def test_independence_claim_without_complete_proof_is_not_accepted(self):
+        observations = [
+            make_observation("alpha", entity_type="fight", external_id="fight-1",
+                             field="fight.weight_class", value="Lightweight"),
+            make_observation("beta", entity_type="fight", external_id="fight-1",
+                             field="fight.weight_class", value="Lightweight"),
+        ]
+        registry = verified_registry("fight-local", [
+            ("alpha", "fight-1"), ("beta", "fight-1")
+        ], entity_type="fight")
+        relationship = [{
+            "source_ids": ["alpha", "beta"], "relationship": "independent",
+            "basis": "Claim without full evidence", "evidence": {"reference": "fixture"},
+        }]
+        result = get_field(resolve_observations(
+            [], observations, source_relationships=relationship,
+            identity_registry=registry), "fight.weight_class")
+        self.assertEqual(result["reliability"], NON_OFFICIAL)
 
     def test_same_origin_sources_do_not_confirm_each_other(self):
         observations = [
@@ -318,6 +340,14 @@ class MultiSourceResolverTests(unittest.TestCase):
         ]
         report = resolve_observations([], observations)
         self.assertTrue(report["event_visibility"][0]["visible"])
+
+    def test_event_date_must_be_a_usable_iso_date_or_datetime(self):
+        observations = [
+            make_observation("secondary", field="event.title", value="Night 1"),
+            make_observation("secondary", field="event.date", value="next Saturday"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertFalse(report["event_visibility"][0]["visible"])
 
     def test_event_without_date_is_not_displayable(self):
         report = resolve_observations(
