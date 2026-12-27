@@ -282,13 +282,13 @@ def _resolve_same_tier(
         )
 
     if tier == "secondary":
-        confirmed = []
-        for group in groups:
-            if _independent_source_count(group, relationships, field_path) >= 2:
-                confirmed.append(group)
-        if len(confirmed) == 1:
-            return RESOLVED, confirmed[0][0], confirmed[0], ["INDEPENDENCE_PROVEN"]
-        if len(confirmed) > 1:
+        confirmed = [
+            group for group in groups
+            if _independent_source_count(group, relationships, field_path) >= 2
+        ]
+        # A proven pair cannot erase a contradictory observation from another
+        # secondary lineage: CONFIRMED requires no unresolved contradiction.
+        if confirmed:
             return CONFLICT, None, observations, ["SAME_LEVEL_CONFLICT"]
 
     winner = _freshness_winner(observations)
