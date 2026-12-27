@@ -1758,7 +1758,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - `main` au début de la mission : `2055f7bffe3ec89a5fd92897abba8ee3a72649b5` (fusion de la PR #149).
 - Lecture directe de huit documents de référence sur `main`, du code concerné, des migrations et du projet Supabase de production. Vérifications en lecture seule.
 - La conception fonctionnelle du résolveur (architecture §18) a été validée par le propriétaire le 27 décembre ; cette PR en intègre la version documentaire et les corrections de cohérence.
-- Aucun appel API UFCalendar, aucune exécution de workflow, aucune écriture Supabase, aucun changement de code ou de configuration n'a été réalisé dans cette mission.
+- Aucun appel API UFCalendar, aucune exécution manuelle de workflow de collecte/production, aucune écriture Supabase, aucun changement de code ou de configuration n'a été réalisé dans cette mission. La CI de validation de la PR documentaire s'est ensuite déclenchée automatiquement et a réussi (run #624).
 
 ### Conception et corrections intégrées
 
