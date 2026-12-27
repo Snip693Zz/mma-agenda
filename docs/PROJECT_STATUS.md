@@ -1,3 +1,63 @@
+## 51. Vérifié — fusion du résolveur expérimental et stabilisation du rafraîchissement quotidien (27 décembre 2026)
+
+### Référence GitHub
+- **Référence vérifiée :** `main` au commit `499e43faf4a7c20ad6c634d0051725db3c4ac715`, après fusion de la PR [#152](https://github.com/Snip693Zz/mma-agenda/pull/152).
+- La PR [#151](https://github.com/Snip693Zz/mma-agenda/pull/151) a intégré le premier moteur de résolution multi-sources hors ligne. Commit de fusion : `a4ed7247988ccee63d44706a8fc37495efb129fe`.
+- La PR [#152](https://github.com/Snip693Zz/mma-agenda/pull/152) a isolé les erreurs PFL du statut global du rafraîchissement quotidien. Commit de fusion : `499e43faf4a7c20ad6c634d0051725db3c4ac715`.
+- Aucune PR ouverte n'a été retournée par la recherche GitHub lors de cette actualisation.
+
+### PR #151 — première implémentation expérimentale du résolveur
+**Faits vérifiés dans la PR et son commit de fusion :**
+- Fichiers livrés : `collector/multisource_resolver.py`, `collector/test_multisource_resolver.py`, une fixture du contrat d'observation et `.github/workflows/discovery-dry-run.yml`.
+- Le moteur est une brique Python de calcul hors ligne : pas de réseau, pas de connexion Supabase, pas de persistance générique et pas de publication.
+- Le code traite notamment les observations par champ, les preuves, l'éligibilité des sources, l'identité externe, la discipline, les contradictions, les valeurs explicitement nulles et les raisons de décision.
+- Les preuves synthétiques sont refusées par défaut et doivent être activées explicitement dans le harnais de test.
+- Les rapprochements automatiques inter-sources reposent sur des identifiants externes stables ou des relations fournisseur vérifiées ; les noms, positions et paires de combattants ne suffisent pas.
+- Les cinq contrôles CI indiqués dans la PR ont réussi sur son dernier commit : discovery dry-run #52056635038, tests collecteur #52056639923, navigateur #52056639907, tests PFL isolés #52056639908 et régressions selector PFL #52056639905. La lecture des sources publiques était ignorée sur la branche de cette PR.
+- Après fusion, le run quotidien #52058146374 a échoué sur le parcours PFL ; les contrôles agenda #52058146385, collecteur #52058146481 et découverte #52058146365 ont réussi. Ce run a montré que l'intégration de code déclenchait les automatisations configurées sur `main`, mais que le couplage PFL pouvait encore faire échouer le statut global.
+
+**Limites explicitement reconnues dans la PR #151 — à traiter avant tout usage opérationnel :**
+- Une collecte sans `scope.organizations` explicite peut encore être interprétée trop largement ; le cloisonnement par organisation doit être rendu strict.
+- Le `source_kind` déclaré par une collecte n'est pas encore systématiquement validé contre un registre de sources de confiance.
+- La qualification de discipline peut encore utiliser une observation de repli dans certains cas de conflit ou d'inéligibilité.
+- Certaines clés de repli d'observation ne sont pas systématiquement scopées par source.
+- Certaines entrées malformées peuvent interrompre le calcul au lieu d'être isolées et signalées.
+- Les motifs de rejet, les alternatives et les divergences ne sont pas tous expliqués avec une granularité suffisante.
+- Le déterminisme du rapport n'est pas complet pour tous les ordres d'entrée.
+- Aucun registre persistant d'identités/observations ni historique durable des décisions n'existe dans cette brique.
+- Les conflits de redirection ne bloquent pas encore nécessairement toutes les résolutions concernées.
+- Les tests reposent sur des données synthétiques ; aucune validation sur des données fournisseur réelles n'est acquise.
+- La configuration de confiance des sources et de l'éligibilité des champs reste à construire indépendamment des observations reçues.
+- La PR interdit explicitement de considérer cette version comme un résolveur opérationnel ou de la raccorder à la publication en l'état.
+
+### PR #152 — isolation des erreurs PFL
+- La PR ajoute `continue-on-error: true` à l'étape « Contrôler les étapes PFL ». Le script continue de produire ses annotations et son code de retour d'échec ; GitHub ne laisse simplement plus cette étape faire échouer à elle seule le workflow quotidien.
+- L'étape qui conserve l'échec de la collecte UFC reste bloquante.
+- Le déclencheur du workflow de secours reste conditionné au succès du workflow quotidien.
+- Les trois tests ajoutés couvrent le signalement non bloquant d'une erreur PFL, le maintien du caractère bloquant d'une erreur UFC et la condition de déclenchement du secours.
+- Les quatre contrôles CI de la PR ont réussi : selector PFL #52061476136, tests PFL isolés #52061476055, agenda #52061476060 et modules Python du collecteur #52061476066.
+
+### Validation après fusion de la PR #152
+- Le run quotidien [#52062015297](https://github.com/Snip693Zz/mma-agenda/actions/runs/52062015297) s'est terminé avec succès ; les jobs `tests` et `refresh` sont réussis.
+- Le parcours PFL a néanmoins conservé des erreurs dans ses annotations. Le rapprochement PFL a rapporté quatre événements en erreur, une couverture incomplète et un blocage de l'enregistrement/publication. L'étape de contrôle final a signalé l'échec PFL, mais sa conclusion visible est `success` du fait de `continue-on-error`. Il ne faut donc pas interpréter le succès global comme une résolution du problème PFL.
+- L'étape « Conserver le statut d'échec de la collecte » a été ignorée : la collecte UFC n'a pas déclenché la condition d'échec bloquante.
+- Le workflow de secours [#52063762205](https://github.com/Snip693Zz/mma-agenda/actions/runs/52063762205), déclenché après le succès du quotidien, s'est terminé avec succès. Les étapes de test/synchronisation, export Supabase vers le fichier de secours et conservation du rapport ont réussi.
+- Cette exécution constitue une preuve réelle que l'échec PFL peut rester signalé sans bloquer le rafraîchissement général ni le workflow de secours. Elle ne prouve pas que le rapprochement PFL est réparé, ni que toutes les données métier ont été publiées.
+
+### Périmètre et sécurité de la présente actualisation
+- Cette mise à jour est documentaire : elle ne modifie aucun code, workflow, secret, variable, paramètre, migration, schéma, fonction, permission ou donnée Supabase.
+- Aucun nouvel appel UFCalendar n'est effectué.
+- Les exécutions de production citées ci-dessus sont celles déclenchées par les fusions antérieures des PR #151 et #152 ; aucun workflow de production n'est lancé par la présente mise à jour documentaire.
+
+### Point de reprise
+1. **Prochaine étape : audit de compatibilité en lecture seule** de `collector/multisource_resolver.py`, de ses tests et des fixtures, à la lumière du contrat de `ARCHITECTURE_COMMUNE.md` et des limites listées dans la PR #151.
+2. Vérifier chaque limite sur le code actuel, distinguer les défauts confirmés des risques théoriques et établir une liste priorisée de corrections hors ligne.
+3. Ne pas raccorder le résolveur aux collecteurs, à UFCalendar, à Supabase ou à la publication avant cet audit, les corrections nécessaires et une autorisation distincte.
+4. Préserver la correction #152 : les erreurs PFL doivent rester visibles et ne pas bloquer le rafraîchissement général ; ne pas engager de chantier PFL spécifique non nécessaire à la stabilité générale.
+5. Après l'audit, proposer une première mission de correction du résolveur limitée, testable et réversible. Les données réelles, appels fournisseurs, migrations, écritures Supabase et publications resteront des étapes distinctes soumises à autorisation.
+
+---
+
 ## 43. Vérifié — clôture de l'audit transversal en lecture seule et point de reprise (26 décembre 2026)
 
 ### Référence GitHub et périmètre
