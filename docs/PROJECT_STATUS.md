@@ -27,7 +27,7 @@
 
 - La PR [#161](https://github.com/Snip693Zz/mma-agenda/pull/161) reste ouverte et non fusionnée ; les contrôles CI finaux sur sa tête actuelle sont réussis.
 - Ne pas fusionner la PR sans autorisation explicite distincte.
-- L'étape suivante éventuelle restera une mission séparée : validation sur d'autres échantillons déjà disponibles, puis seulement conception de la persistance, sans présumer que Supabase de test est actif.
+- L'inventaire des fixtures UFCalendar ne contient pas de second échantillon complet événement/carte : l'autre fixture réelle couvre une fusion d'identité de combattant, pas une deuxième carte. Aucun nouvel appel fournisseur n'est prévu pour compenser cette limite. Après revue et fusion autorisée de la PR #161, la prochaine mission sera la conception de la persistance, sans présumer que Supabase de test est actif.
 
 ---
 ## 56. Raccordement du résolveur commun aux relations UFCalendar dans le rapport pilote — PR #160 fusionnée (27 décembre 2026)
