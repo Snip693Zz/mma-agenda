@@ -53,11 +53,12 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             }
     field_collections = []
     if field_observations:
-        received_items = (
-            len(observations) + len(rejected)
-            + sum(len(card.get('bouts', [])) for card in cards.values()
-                  if isinstance(card, dict))
+        fight_records = sum(
+            len(card.get('bouts', [])) for card in cards.values()
+            if isinstance(card, dict)
         )
+        received_records = len(observations) + len(rejected) + fight_records
+        retained_records = len(observations) + fight_records
         incomplete_run = bool(
             state.get('errors') or state.get('fatal')
             or state.get('not_fetched') or state.get('truncated')
@@ -85,10 +86,12 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
                 'une valeur retournée ne prouve pas l’exhaustivité du champ.'
             ),
             'counts': {
-                'received': received_items,
-                'analyzed': received_items,
-                'retained': len(field_observations),
+                'unit': 'event_or_fight_record',
+                'received': received_records,
+                'analyzed': received_records,
+                'retained': retained_records,
                 'rejected': len(rejected),
+                'field_observations': len(field_observations),
             },
             'pagination': {
                 'pages_read': dict(state.get('pages') or {}),
