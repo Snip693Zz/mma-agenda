@@ -1,8 +1,33 @@
+## 61. Phase 2 — identités canoniques et lignées de sources (27 décembre 2026)
+
+### Autorisation et périmètre
+
+- **[Décision du propriétaire]** Le passage à la Phase 2 est autorisé le 27 décembre 2026 : préparer les identifiants canoniques, l'historique des correspondances externes et les lignées de sources, avec validation sur PostgreSQL éphémère.
+- Base de travail : `main` après fusion de la PR #164 au commit `c5e4f0608ee2e84e4c1256958fa8549c808b2b76`.
+- Branche dédiée : `feat/canonical-identities-source-lineages-phase2-20261227`.
+- Candidat SQL : `tests/postgres/canonical_identity_lineage.sql`, exécuté après le script de phase 1 dans la même base PostgreSQL 17 jetable.
+- Objets proposés : `private.canonical_entities`, `private.identity_link_decisions`, `private.source_lineages`, ainsi que les vues de lecture `private.current_identity_links` et `private.current_source_lineages`.
+- Les décisions de correspondance et les lignées sont append-only ; une nouvelle décision référence celle qu'elle remplace. Une redirection fournisseur conserve l'identifiant source et sa cible sans fusionner automatiquement deux identités canoniques.
+- Les identités vérifiées exigent une preuve positive et une base admise par le résolveur. Une indépendance de sources doit être démontrée par champ ; `unknown` et `same_origin` ne valent jamais indépendance.
+- Tests synthétiques prévus : évolution candidate → verified, redirection fournisseur distincte, évolution de lignée unknown → independent, rejet des chaînes incohérentes, rejet des preuves insuffisantes, permissions et immutabilité.
+- **Statut CI :** en attente de l'exécution déclenchée par la PR. Aucun résultat de test n'est encore déclaré.
+- Aucun connecteur, aucune collecte réelle, aucun appel UFCalendar, aucune fusion d'identité métier, aucune écriture Supabase hébergée, aucune migration et aucune publication.
+
+### Critères d'arrêt
+
+- Arrêter si une identité peut être rapprochée par nom/position/date/paire de combattants sans preuve vérifiée.
+- Arrêter si une redirection fournisseur entraîne une fusion locale automatique.
+- Arrêter si une lignée `independent` n'est pas limitée à un champ et soutenue par une preuve explicite.
+- Arrêter si une décision peut être modifiée/supprimée ou si les rôles publics accèdent au schéma privé.
+- La réussite PostgreSQL éphémère ne vaut ni validation Data API Supabase ni autorisation de migration hébergée.
+
+---
+
 ## 60. Phase 1 — validation du registre de collecte et d'observations (27 décembre 2026)
 
 ### Référence et autorisation
 
-- **[Fait vérifié]** `main` est au commit `027de381b45ded50d2f7f65748fc55b92ec8c8df`, qui intègre la PR #163.
+- **[Fait vérifié]** `main` est au commit `c5e4f0608ee2e84e4c1256958fa8549c808b2b76`, qui intègre la PR #164 (et donc la PR #163).
 - **[Décision du propriétaire]** Le passage à la Phase 1 est autorisé le 27 décembre 2026 : tester le schéma minimal `source_collections` + `source_observations` sur PostgreSQL éphémère en CI.
 - Cette autorisation ne couvre ni une migration Supabase hébergée, ni une écriture dans les projets Supabase, ni l'activation du projet de test, ni une publication.
 
@@ -13,10 +38,10 @@
 - La RPC d'écriture insère une collecte et ses observations dans une même transaction ; les répétitions identiques sont idempotentes et une réutilisation d'identifiant avec un contenu différent doit être rejetée.
 - La RPC de lecture impose un filtre et une pagination bornée. Les RPC sont prévues en `SECURITY INVOKER`, avec `search_path` vide et exécution réservée à `service_role`.
 - Le workflow `.github/workflows/collector-tests.yml` est étendu pour exécuter ce script dans une base PostgreSQL 17 jetable distincte de la base utilisée par les tests existants.
-- **[Fait vérifié]** Tête code/test validée : `870f9ddb93b7feae79d535f442db15475163fd6c`. Le suivi documentaire a ensuite été ajouté au commit `501443488e2b4d0a72ce99f913ee05901b187d4e`. La PR [#164](https://github.com/Snip693Zz/mma-agenda/pull/164) est ouverte, non fusionnée et fusionnable.
+- **[Fait vérifié]** Tête code/test validée : `870f9ddb93b7feae79d535f442db15475163fd6c`. Le suivi documentaire a ensuite été ajouté au commit `501443488e2b4d0a72ce99f913ee05901b187d4e`. La PR [#164](https://github.com/Snip693Zz/mma-agenda/pull/164) a été fusionnée le 27 décembre 2026 ; commit de fusion `c5e4f0608ee2e84e4c1256958fa8549c808b2b76`.
 - **[Fait vérifié]** Le workflow collecteur [52159798393](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798393) et la vérification générale [52159798410](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798410) sont terminés avec succès sur la tête code/test. Ils ont été rejoués avec succès après le suivi documentaire : [collecteur 52160059071](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059071) et [vérification générale 52160059106](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059106). Le nouveau test PostgreSQL du registre, les tests PostgreSQL PFL existants, la suite Python et les tests navigateur ont réussi.
 - Trois runs intermédiaires ont échoué sur des défauts du script de test : configuration RLS du rôle de test, terminateur SQL, puis assertion de privilège inversée. Les trois corrections sont intégrées à la tête code/test validée.
-- Les objets SQL sont validés sur PostgreSQL 17 éphémère pour ce périmètre. Ils ne sont pas encore fusionnés et ne sont pas appliqués à Supabase hébergé.
+- Les objets SQL et leurs tests sont intégrés à `main` et validés sur PostgreSQL 17 éphémère pour ce périmètre. Ils ne sont pas appliqués à Supabase hébergé.
 
 ### Vérifications attendues et limites
 
@@ -29,9 +54,8 @@
 
 ### Point de reprise
 
-1. Effectuer la revue finale du diff et des résultats CI de la PR #164.
-2. Présenter le résultat au propriétaire et attendre sa décision de fusion.
-3. Ne pas fusionner la PR sans autorisation explicite ; ne pas créer ni appliquer de migration Supabase dans cette phase.
+1. Phase 1 intégrée à `main` par la PR #164.
+2. La Phase 2 poursuit la conception sur PostgreSQL éphémère, sans migration hébergée.
 
 ---
 
