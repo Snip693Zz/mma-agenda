@@ -369,6 +369,14 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(result["status"], NOT_ELIGIBLE)
         self.assertIsNone(result["value"])
 
+    def test_observation_without_evidence_is_not_selected(self):
+        observation = make_observation("secondary", value="Unsupported claim")
+        observation["evidence"] = None
+        result = get_field(resolve_observations([], [observation]), "event.title")
+        self.assertEqual(result["status"], NOT_ELIGIBLE)
+        self.assertIsNone(result["value"])
+        self.assertIn("EVIDENCE_MISSING", result["reasons"])
+
     def test_discipline_is_never_inferred_from_secondary_organization(self):
         self.assertEqual(qualify_discipline(
             None, entity_type="fight", source_kind="secondary",
