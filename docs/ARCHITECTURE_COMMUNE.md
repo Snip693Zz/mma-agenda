@@ -748,7 +748,7 @@ Cette phase n'est pas nécessaire pour enregistrer les premières observations, 
 - Une indépendance n'est reconnue que pour les champs couverts par une preuve positive. Une relation inconnue ou une republication ne peut jamais contribuer au niveau `CONFIRMED`.
 - Le registre d'admissibilité des sources par organisation et champ peut rester versionné dans le code au début ; il ne faut pas créer une table de configuration générique tant qu'un besoin opérationnel réel n'est pas démontré.
 
-### 19.4.1 Candidat d'implémentation Phase 2 — à valider sur PostgreSQL éphémère
+### 19.4.1 Candidat d'implémentation Phase 2 — validé sur PostgreSQL éphémère (PR #165 non fusionnée)
 
 Le candidat de phase 2 est préparé dans `tests/postgres/canonical_identity_lineage.sql`. Il s'exécute après le script de phase 1, dans la même base PostgreSQL 17 jetable. Ce fichier est un script de test autonome, pas une migration Supabase.
 
@@ -757,8 +757,10 @@ Le candidat de phase 2 est préparé dans `tests/postgres/canonical_identity_lin
 - Une redirection conserve séparément l'ancien identifiant et la cible fournisseur. Elle ne fusionne pas deux entités canoniques et ne modifie aucune fiche locale.
 - `private.source_lineages` historise les relations entre deux sources, avec une portée par champ. Une relation `independent` exige un champ et une preuve positive ; `same_origin` exige une source amont et une preuve de provenance ; `unknown` reste explicitement non concluante.
 - Les deux tables de décisions disposent d'une clé de remplacement restrictive et d'un contrôle qui interdit de remplacer une décision portant sur une autre clé d'identité ou une autre paire/portée de sources. Les vues `current_identity_links` et `current_source_lineages` exposent la dernière décision sans supprimer l'historique.
+- Les index uniques des historiques racines utilisent `NULLS NOT DISTINCT` pour que `organization_scope IS NULL` et `field_path IS NULL` ne permettent pas de créer plusieurs racines concurrentes. Deux tests PostgreSQL tentent ces doublons et exigent leur rejet.
 - Les trois tables sont privées, RLS activé, accessibles uniquement au rôle applicatif `service_role` en lecture/insertion ; aucune permission de modification, suppression ou troncature n'est accordée. Les déclencheurs bloquent également ces mutations.
-- Le test vérifie les transitions synthétiques, les redirections sans fusion, les preuves insuffisantes, les portées de lignées et les privilèges. Il ne valide pas les données réelles ni l'intégration applicative.
+- Le test vérifie les transitions synthétiques, les redirections sans fusion, les preuves insuffisantes, les portées de lignées (y compris les doublons à portée `NULL`) et les privilèges. Il ne valide pas les données réelles ni l'intégration applicative.
+- **[Fait vérifié]** La tête `b79ac6bfb65f5ea79f0addc3a0c3292d818d5c2a` a passé le workflow PostgreSQL [52179446369](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446369) et la vérification générale [52179446502](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446502). La PR #165 reste ouverte et non fusionnée.
 - Aucun rapprochement par nom, slug, date, position ou paire de combattants n'est autorisé. Aucun lien canonique n'est encore créé depuis une observation réelle ou une ligne métier existante.
 
 La phase 2 n'ajoute pas encore de RPC d'écriture applicative ni de connexion au résolveur. Ces intégrations restent distinctes et ne doivent pas être déduites du seul schéma.
