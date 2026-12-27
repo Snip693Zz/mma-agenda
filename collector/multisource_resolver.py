@@ -155,6 +155,7 @@ def _official_coverage_state(
     if not official:
         return "incomplete", ["INCOMPLETE_OFFICIAL_COVERAGE"]
     complete_absence = False
+    complete_returned = False
     incomplete = False
     for collection in official:
         field = (
@@ -169,11 +170,20 @@ def _official_coverage_state(
             and field.get("state") == "not_provided"
         ):
             complete_absence = True
+        elif (
+            collection.get("status") == "success"
+            and collection.get("coverage") == "complete"
+            and field
+            and field.get("state") == "returned"
+        ):
+            complete_returned = True
         else:
             incomplete = True
-    if complete_absence and not incomplete:
+    if complete_returned and not incomplete:
+        return "covered", []
+    if complete_absence and not incomplete and not complete_returned:
         return "verified_absence", ["OFFICIAL_ABSENCE_VERIFIED"]
-    if complete_absence and incomplete:
+    if complete_returned or complete_absence:
         return "mixed", ["INCOMPLETE_OFFICIAL_COVERAGE"]
     return "incomplete", ["INCOMPLETE_OFFICIAL_COVERAGE"]
 
@@ -349,9 +359,6 @@ def _field_report(
         reliability = None
     if not usable and observations:
         reasons.append("FIELD_NOT_PROVIDED")
-    if not any(item.get("source_kind") == "official" for item in eligible):
-        reasons.append("INCOMPLETE_OFFICIAL_COVERAGE")
-
     selected_sources = sorted({
         item.get("source_id") for item in selected_group if item.get("source_id")
     })
@@ -396,7 +403,8 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
     ]
     redirects: dict[tuple[str, str, str], str] = {}
     for item in relation_items:
-        normalized = (item.get("value") or {}).get("normalized") or {}
+        normalized_value = (item.get("value") or {}).get("normalized")
+        normalized = normalized_value if isinstance(normalized_value, dict) else {}
         source_external = normalized.get("source_external_id")
         target_external = normalized.get("target_external_id")
         if source_external and target_external and item.get("source_id"):
@@ -418,8 +426,8 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
     reports = []
     for item in relation_items:
         external_id = item.get("external_id")
-        normalized = (item.get("value") or {}).get("normalized")
-        normalized = normalized if isinstance(normalized, dict) else {}
+        normalized_value = (item.get("value") or {}).get("normalized")
+        normalized = normalized_value if isinstance(normalized_value, dict) else {}
         source_external = normalized.get("source_external_id")
         cycle_key = (
             item.get("source_id"), item.get("entity_type"), str(source_external)
@@ -431,7 +439,7 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
             "entity_type": item.get("entity_type"),
             "external_id": external_id,
             "field_path": item.get("field_path"),
-            "relation": normalized or (item.get("value") or {}).get("normalized"),
+            "relation": normalized or normalized_value,
             "identity_status": (
                 "ambiguous_cycle" if is_cycle
                 else "stable_source_entity" if external_id
