@@ -302,11 +302,14 @@ class MultiSourceResolverTests(unittest.TestCase):
     def test_confirmed_pair_does_not_hide_a_contradictory_secondary_source(self):
         observations = [
             make_observation("alpha", entity_type="fight", external_id="fight-1",
-                             field="fight.weight_class", value="Lightweight"),
+                             field="fight.weight_class", value="Lightweight",
+                             source_updated_at="2026-12-27T09:00:00Z"),
             make_observation("beta", entity_type="fight", external_id="fight-1",
-                             field="fight.weight_class", value="Lightweight"),
+                             field="fight.weight_class", value="Lightweight",
+                             source_updated_at="2026-12-27T09:00:00Z"),
             make_observation("gamma", entity_type="fight", external_id="fight-1",
-                             field="fight.weight_class", value="Welterweight"),
+                             field="fight.weight_class", value="Welterweight",
+                             source_updated_at="2026-12-27T10:00:00Z"),
         ]
         registry = verified_registry("fight-local", [
             ("alpha", "fight-1"), ("beta", "fight-1"), ("gamma", "fight-1")
