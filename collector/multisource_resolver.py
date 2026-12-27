@@ -439,6 +439,8 @@ def _field_report(
     ]
     if explicit_nulls:
         reasons.append("EXPLICIT_NULL")
+    if any((item.get("value") or {}).get("state") == "unreadable" for item in eligible):
+        reasons.append("FIELD_UNREADABLE")
     official_observations = [
         item for item in eligible if item.get("source_kind") == "official"
     ]
@@ -498,8 +500,13 @@ def _field_report(
         reliability = None
         if _freshness_winner(official or secondary) is None:
             reasons.append("FRESHNESS_NOT_VERIFIED")
-    if not usable and observations:
-        reasons.append("FIELD_NOT_PROVIDED")
+    if eligible and not usable:
+        states = [(item.get("value") or {}).get("state") for item in eligible]
+        if not any(state == "unreadable" for state in states):
+            if any(state in _VALID_VALUE_STATES for state in states):
+                reasons.append("VALUE_UNUSABLE")
+            else:
+                reasons.append("FIELD_NOT_PROVIDED")
     selected_sources = sorted({
         item.get("source_id") for item in selected_group if item.get("source_id")
     })
