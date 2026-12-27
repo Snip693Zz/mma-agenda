@@ -820,6 +820,7 @@ def resolve_observations(
     return {
         "engine": "mma-agenda-offline-resolver",
         "engine_version": "0.1.0",
+        "rule_version": "resolver-rules-0.1.0",
         "mode": "simulation_only",
         "side_effects": False,
         "fields": fields,
@@ -833,6 +834,10 @@ def resolve_observations(
         "relations": _relation_reports(observation_list),
         "event_visibility": _event_visibility(fields),
         "summary": {
+            "collection_count": len(collection_list),
+            "observation_count": len(observation_list),
+            "source_relationship_count": len(relationship_list),
+            "identity_registry_entry_count": len(list(identity_registry or ())),
             "field_count": len(fields),
             "resolved_count": sum(item["status"] == RESOLVED for item in fields),
             "conflict_count": sum(item["status"] == CONFLICT for item in fields),
