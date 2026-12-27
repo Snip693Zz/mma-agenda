@@ -418,7 +418,7 @@ def _relation_reports(observations: Iterable[dict[str, Any]]) -> list[dict[str, 
     reports = []
     for item in relation_items:
         external_id = item.get("external_id")
-        normalized = (item.get("value") or {}).get("normalized)
+        normalized = (item.get("value") or {}).get("normalized")
         normalized = normalized if isinstance(normalized, dict) else {}
         source_external = normalized.get("source_external_id")
         cycle_key = (
