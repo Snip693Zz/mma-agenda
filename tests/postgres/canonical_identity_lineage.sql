@@ -101,6 +101,12 @@ CREATE INDEX source_lineage_pair_lookup_idx
   ON private.source_lineages (source_a_id, source_b_id, field_path, decided_at DESC);
 
 -- Each history is a single, explicit supersession chain; forks are rejected.
+CREATE UNIQUE INDEX identity_link_one_root_idx
+  ON private.identity_link_decisions (source_id, entity_type, organization_scope, external_id)
+  WHERE supersedes_decision_id IS NULL;
+CREATE UNIQUE INDEX source_lineage_one_root_idx
+  ON private.source_lineages (source_a_id, source_b_id, field_path)
+  WHERE supersedes_decision_id IS NULL;
 CREATE UNIQUE INDEX identity_link_one_successor_idx
   ON private.identity_link_decisions (supersedes_decision_id)
   WHERE supersedes_decision_id IS NOT NULL;
