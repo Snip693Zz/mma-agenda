@@ -565,26 +565,39 @@ def qualify_discipline(
                     "reason": None}
         return {"discipline": "UNKNOWN", "origin": None,
                 "reason": "DISCIPLINE_UNKNOWN"}
+    known_mma_official = (
+        source_kind == "official"
+        and organization_code
+        and organization_code.upper() in set(official_mma_organizations)
+    )
     if isinstance(normalized_value, dict):
         discipline = normalized_value.get("discipline")
         origin = normalized_value.get("origin")
         if discipline is None:
             return {"discipline": "UNKNOWN", "origin": origin,
                     "reason": "DISCIPLINE_UNKNOWN"}
+        value = str(discipline).upper()
         reason = (
             "DISCIPLINE_ORIGIN_UNDETERMINED"
-            if origin == "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED" else None
+            if origin == "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"
+            else "OFFICIAL_NON_MMA_CONTRADICTION"
+            if known_mma_official and value == "NON_MMA"
+            else None
         )
-        return {"discipline": str(discipline).upper(), "origin": origin,
-                "reason": reason}
+        return {"discipline": value, "origin": origin, "reason": reason}
     value = str(normalized_value).strip().upper()
     if value in {"MMA", "MIXED", "NON_MMA", "UNKNOWN"}:
-        return {"discipline": value, "origin": None,
-                "reason": "DISCIPLINE_UNKNOWN" if value == "UNKNOWN" else None}
+        reason = (
+            "DISCIPLINE_UNKNOWN" if value == "UNKNOWN"
+            else "OFFICIAL_NON_MMA_CONTRADICTION"
+            if known_mma_official and value == "NON_MMA"
+            else None
+        )
+        return {"discipline": value, "origin": None, "reason": reason}
     if value in {"KICKBOXING", "BOXING", "MUAY THAI", "WRESTLING", "BARE KNUCKLE"}:
         return {"discipline": "NON_MMA", "origin": None,
                 "reason": "OFFICIAL_NON_MMA_CONTRADICTION"
-                if source_kind == "official" else None}
+                if known_mma_official else None}
     return {"discipline": "UNKNOWN", "origin": None,
             "reason": "DISCIPLINE_UNKNOWN"}
 
