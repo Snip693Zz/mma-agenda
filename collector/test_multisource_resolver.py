@@ -681,6 +681,7 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(result["status"], NOT_ELIGIBLE)
         self.assertIsNone(result["value"])
         self.assertIn("EVIDENCE_MISSING", result["reasons"])
+        self.assertNotIn("FIELD_NOT_PROVIDED", result["reasons"])
 
     def test_discipline_is_never_inferred_from_secondary_organization(self):
         self.assertEqual(qualify_discipline(
