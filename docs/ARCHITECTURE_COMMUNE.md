@@ -685,7 +685,7 @@ Colonnes proposées :
 - `started_at timestamptz not null`, `finished_at timestamptz`.
 - `status text not null` : `success`, `partial` ou `failed`.
 - `coverage text not null` : `complete`, `partial` ou `unknown`.
-- `scope jsonb not null`, `field_coverage jsonb not null`.
+- `scope jsonb not null`, `field_coverage jsonb not null`, `coverage_note text` nullable.
 - `counters jsonb not null`, `pagination jsonb not null`, `errors jsonb not null`, `warnings jsonb not null`.
 - `metadata jsonb not null default '{}'` : métadonnées techniques non sensibles.
 - `recorded_at timestamptz not null default now()` : date d'enregistrement en base, distincte de `started_at` et `finished_at`.
@@ -700,6 +700,7 @@ Colonnes proposées :
 - `collection_id uuid not null references private.source_collections(collection_id) on delete restrict`.
 - `observation_kind text not null` : `field_value` ou `entity_relation`.
 - `source_record_id text` : identifiant de l'enregistrement ou du changement fournisseur, s'il existe.
+- `contract_version text not null`.
 - `source_id text not null`, `source_kind text not null`.
 - `entity_type text not null` : `organization`, `event`, `card`, `fight` ou `fighter`.
 - `external_id text`, `organization_scope text`, `parent_external_ids jsonb not null`.
@@ -743,7 +744,7 @@ Cette phase n'est pas nécessaire pour enregistrer les premières observations, 
 **`private.source_lineages`**
 
 - `lineage_decision_id uuid primary key`, `source_a_id`, `source_b_id`, `relationship` (`independent`, `same_origin` ou `unknown`), `field_path` nullable, `upstream_source_id` nullable, `basis`, `evidence`, `decided_at` et `supersedes_decision_id` nullable.
-- Une relation historisée est enregistrée par paire de sources et portée par champ ; une contrainte interdit qu'une source soit reliée à elle-même. La décision remplacée est conservée.
+- Une relation historisée est enregistrée par paire de sources et portée par champ ; une contrainte interdit qu'une source soit reliée à elle-même et une clé unique empêche d'enregistrer deux fois la même décision de paire/portée. La décision remplacée est conservée par FK restrictive.
 - Une indépendance n'est reconnue que pour les champs couverts par une preuve positive. Une relation inconnue ou une republication ne peut jamais contribuer au niveau `CONFIRMED`.
 - Le registre d'admissibilité des sources par organisation et champ peut rester versionné dans le code au début ; il ne faut pas créer une table de configuration générique tant qu'un besoin opérationnel réel n'est pas démontré.
 
@@ -770,7 +771,7 @@ Des vues privées de lecture exposent le dernier état par entité/champ et les 
 - Le schéma `private` ne doit pas être ajouté aux schémas exposés par la Data API. Aucune permission de lecture ou d'écriture n'est accordée à `anon` ou `authenticated`.
 - L'accès applicatif passe par des fonctions RPC dans `public` : `record_source_batch_v1(jsonb)` pour l'insertion transactionnelle et `read_source_observations_v1(jsonb)` pour les lectures backend strictement filtrées et paginées. Elles utilisent `SECURITY INVOKER`, `search_path = ''` et des références entièrement qualifiées vers `private.*`.
 - Révoquer explicitement `EXECUTE` de `PUBLIC`, `anon` et `authenticated` ; accorder uniquement à `service_role`. Accorder à ce rôle le minimum requis sur le schéma privé et les tables : `INSERT` et `SELECT` seulement, sans `UPDATE`, `DELETE` ni `TRUNCATE`.
-- Activer RLS sur les tables privées comme défense supplémentaire, sans compter sur RLS seul : `service_role` contourne RLS. Les permissions SQL et la restriction de la fonction RPC restent déterminantes.
+- Accorder explicitement `USAGE` sur le schéma `private` à `service_role` seulement, et aucun `USAGE` à `anon` ou `authenticated`. Activer RLS sur les tables privées comme défense supplémentaire, sans compter sur RLS seul : `service_role` contourne RLS. Les permissions SQL et la restriction de la fonction RPC restent déterminantes.
 - Ne pas créer de nouvelle fonction `SECURITY DEFINER` pour contourner les permissions. Le modèle à examiner est celui de `record_ufc_report_v1(jsonb)`, déjà constaté comme `SECURITY INVOKER` et réservé à `service_role`.
 - Les tables d'historique ne possèdent pas de colonne `updated_at`. Les rôles applicatifs n'obtiennent aucun droit de modification ou suppression. Un déclencheur bloquant `UPDATE`, `DELETE` et `TRUNCATE` peut ajouter une défense en profondeur.
 - Les FK utilisent `RESTRICT` ; aucune suppression en cascade ne doit atteindre l'historique.
