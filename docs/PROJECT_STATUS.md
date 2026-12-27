@@ -7,7 +7,7 @@
 - **Limite importante :** l'artifact conserve une projection compacte du changement dans le rapport, pas la réponse HTTP brute intégrale. La fixture de test doit donc être explicitement qualifiée de projection issue du rapport ; elle ne doit pas être présentée comme une capture brute de l'API.
 - Le champ `before` ne contient que `fight_id=95694`. L'identifiant source `314521` et la cible `33100` sont présents dans `after`. Aucun identifiant local de combattant n'est fourni.
 
-### Constat sur le code actuel
+### Adaptateur, collecteur et rapport — implémentation sur la tête de PR #159
 
 - `sources/ufcalendar/adapter.py::summarize_changes` sait analyser une entrée fournisseur `fighter-merged`, vérifier l'admissibilité de l'organisation et produire une table de redirections fournisseur (`fighter_merges`). Il conserve également l'identifiant de changement, l'horodatage et les éléments compacts `before/after` dans le résumé d'événement.
 - **Implémentation sur la tête de PR #159 :** `adapter.build_relation_observations()` transforme maintenant les entrées `fighter-merged` admissibles en observations communes `entity_relation` (`fighter.identity_redirect`). Le collecteur `run.py` appelle directement cette fonction et `report.py` expose les observations dans `ufcalendar.entity_relation_observations` ainsi que dans chaque groupe d'événement concerné (`ufcalendar_entity_relations`). Il n'existe plus de pont de conversion réservé au test.
@@ -15,11 +15,12 @@
 
 ### PR #159 et validations CI
 
-- PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159), ouverte et non fusionnée ; branche `test/ufcalendar-real-fighter-merge-redirect-20261227`, créée depuis le commit `666820761a0a6cfd9d496689db1bba1836dd0831`. Tête testée : `daecd2657a77df074fdd6ec65b8bd63c64f69bfc`.
+- PR [#159](https://github.com/Snip693Zz/mma-agenda/pull/159), ouverte et non fusionnée ; branche `test/ufcalendar-real-fighter-merge-redirect-20261227`, créée depuis le commit `666820761a0a6cfd9d496689db1bba1836dd0831`. Tête d'implémentation testée : `57954fca7625db0dba37e67a09fbe476a23cd60c`.
 - Périmètre initial étendu après autorisation du propriétaire : fixture réduite issue du rapport existant, émission `entity_relation` par l'adaptateur réel, propagation par le collecteur et le rapport, puis exécution du vrai résolveur hors ligne.
-- Vérifications attendues sur la nouvelle tête : conservation de l'identifiant de changement `2422`, de l'événement `3541`, du combat `95694`, des identifiants source/cible `314521` et `33100`, de l'horodatage et de la preuve ; émission par le code de production de l'adaptateur ; propagation dans le rapport ; résultat `redirect_recorded` ; aucune fusion ou mutation locale automatique.
-- Les contrôles CI de la tête initiale `d2d2fff` (54 tests UFCalendar et vérification générale) ne valident pas encore l'implémentation ajoutée dans cette mise à jour ; les nouveaux contrôles doivent être exécutés sur le nouveau commit.
-- Les workflows concernés par les fichiers prévus sont `ufcalendar-tests.yml` (tests du dossier `sources/ufcalendar/**`) et `verify.yml` (contrôles généraux sur PR). Aucun fichier `collector/**` ni workflow n'est modifié ; le filtre de push de `discovery-dry-run.yml` n'est donc pas activé par cette branche.
+- Vérifications réussies sur la tête `57954fca` : conservation de l'identifiant de changement `2422`, de l'événement `3541`, du combat `95694`, des identifiants source/cible `314521` et `33100`, de l'horodatage et de la preuve ; émission directe par l'adaptateur ; propagation dans le rapport ; résultat `redirect_recorded` ; aucune fusion ou mutation locale automatique.
+- Le workflow [52128143951](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128143951), « Tests hors ligne du pilote UFCalendar », a réussi : **55 tests exécutés, aucun échec**.
+- Le workflow [52128143955](https://github.com/Snip693Zz/mma-agenda/actions/runs/52128143955), « Vérifier l'agenda », a réussi : syntaxe, actionlint, 30 tests de contrôle des migrations Supabase, 15 tests du contrat commun et **8 tests navigateur** réussis.
+- Les workflows déclenchés par la PR sont `ufcalendar-tests.yml` (tests du dossier `sources/ufcalendar/**`) et `verify.yml` (contrôles généraux sur PR). Aucun fichier `collector/**` ni workflow n'est modifié ; `discovery-dry-run.yml` n'a pas été déclenché par cette branche.
 
 ### Sécurité et limites
 

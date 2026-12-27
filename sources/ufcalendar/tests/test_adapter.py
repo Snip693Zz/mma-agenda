@@ -91,6 +91,33 @@ class ChangeTests(OfflineCase):
     def test_fighter_merge_from_ufc_is_kept(self):
         self.assertEqual(ad.summarize_changes([ch(1, 'fighter-merged', None, before=77, after=78)])[1], {'77': '78'})
 
+    def test_relation_observations_reject_incomplete_or_inadmissible_merges(self):
+        entries = [
+            ch(1, 'fighter-merged', 812, before=77, after=78),
+            ch(2, 'fighter-merged', 812, org='bkfc', before=79, after=80),
+            ch(3, 'fighter-merged', None, before=81, after=82),
+            ch(4, 'fighter-merged', 812, before=83, after=83),
+            ch(None, 'fighter-merged', 812, before=84, after=85),
+            ch(6, 'fighter-merged', 812, at='not-a-timestamp', before=86, after=87),
+            'malformed',
+        ]
+        observations, skipped = ad.build_relation_observations(
+            entries, collection_id='ufcalendar-test-collection'
+        )
+        self.assertEqual(len(observations), 1)
+        self.assertEqual(observations[0]['value']['normalized'], {
+            'source_external_id': '77',
+            'target_external_id': '78',
+        })
+        self.assertEqual(skipped, {
+            'malformed': 1,
+            'no_event': 1,
+            'org_not_admissible': 1,
+            'invalid_change_id': 1,
+            'invalid_redirect': 1,
+            'invalid_observed_at': 1,
+        })
+
     def test_filtering_and_malformed_entries(self):
         entries = [ch(1, 'fight-added', 1, org='bkfc'), ch(2, 'fight-added', None), 'x', ch(3, 'fight-added', 7, org=None), ch(4, 'fight-added', 8, org='pfl')]
         events, _, skipped = ad.summarize_changes(entries)

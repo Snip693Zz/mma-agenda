@@ -7,13 +7,11 @@ from collector.multisource_resolver import resolve_observations
 from sources.ufcalendar import adapter as ufcalendar_adapter
 
 FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_fighter_merge.json"
-RUN_URL = "https://github.com/Snip693Zz/mma-agenda/actions/runs/51900263247"
 
 
 class RealUFCalendarFighterMergeTests(unittest.TestCase):
     def test_real_report_merge_is_parsed_and_resolved_without_local_mutation(self):
         fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        metadata = fixture["fixture_metadata"]
         change = fixture["adapter_input"]
 
         # Exercise the actual UFCalendar change parser with the compact report projection.
