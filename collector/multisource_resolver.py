@@ -234,7 +234,7 @@ def _official_coverage_state(
             and collection.get("coverage") == "complete"
             and field
             and field.get("state") == "returned"
-            and _coverage_state_has_proof(field)
+            and _coverage_state_has_proof(field, allow_synthetic=allow_synthetic)
         ):
             complete_returned = True
         else:
@@ -317,7 +317,7 @@ def _has_shared_lineage(
                 and (not scoped_field or scoped_field == field_path)
                 and relationship.get("upstream_source_id") in ids
                 and relationship.get("basis")
-                and _proof_is_documented(relationship.get("evidence"))
+                and _proof_is_documented(relationship.get("evidence"), allow_synthetic=allow_synthetic)
                 and relationship.get("evidence", {}).get("kind")
                 in _ALLOWED_LINEAGE_PROOF_KINDS
             ):
@@ -824,10 +824,9 @@ def resolve_observations(
       external_ids=[{source_id, external_id, organization_scope?}].
 
     Source relationships use source_ids, relationship, basis and evidence.
-    An independence relation may include field_path or field_paths; an unscoped
-    relation is applied only when the current batch contains exactly one field
-    shared by the two sources. Same-origin relations also require an upstream
-    source ID before being described as a known shared lineage.
+    An independence relation must include field_path or field_paths; unscoped
+    claims are ignored. Same-origin relations also require an upstream source
+    ID before being described as a known shared lineage.
 
     eligible_sources optionally maps each canonical field path to the source
     IDs admissible for that field. No local identity is trusted from an
