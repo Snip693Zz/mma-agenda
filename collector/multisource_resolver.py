@@ -63,10 +63,11 @@ def _has_evidence(observation: dict[str, Any]) -> bool:
     )
 
 
-def _proof_is_documented(evidence: Any) -> bool:
+def _proof_is_documented(evidence: Any, *, allow_synthetic: bool = False) -> bool:
     return (
         isinstance(evidence, dict)
         and evidence.get("kind") in _ALLOWED_PROOF_KINDS
+        and (allow_synthetic or evidence.get("kind") != "synthetic_fixture")
         and isinstance(evidence.get("reference"), str) and bool(evidence["reference"].strip())
         and _aware_datetime(evidence.get("observed_at")) is not None
     )
@@ -98,7 +99,7 @@ def _external_key(
 
 
 def _verified_identity_index(
-    identity_registry: Iterable[dict[str, Any]],
+    identity_registry: Iterable[dict[str, Any]], *, allow_synthetic: bool = False,
 ) -> tuple[dict[tuple[str, str, str | None, str], str], set[tuple[str, str, str | None, str]]]:
     index: dict[tuple[str, str, str | None, str], str] = {}
     ambiguous: set[tuple[str, str, str | None, str]] = set()
@@ -106,7 +107,7 @@ def _verified_identity_index(
         if entry.get("status") != "verified":
             continue
         if (
-            not _proof_is_documented(entry.get("evidence"))
+            not _proof_is_documented(entry.get("evidence"), allow_synthetic=allow_synthetic)
             or entry.get("evidence", {}).get("kind") not in _ALLOWED_IDENTITY_PROOF_KINDS
             or entry.get("basis") not in _ALLOWED_IDENTITY_BASES
         ):
@@ -170,7 +171,7 @@ def _entity_identity(
     ), None, "ENTITY_MATCH_CANDIDATE" if local_match_claimed else None
 
 
-def _coverage_state_has_proof(field: dict[str, Any]) -> bool:
+def _coverage_state_has_proof(field: dict[str, Any], *, allow_synthetic: bool = False) -> bool:
     evidence = field.get("evidence")
     if (
         field.get("basis") == "response_payload"
@@ -182,14 +183,16 @@ def _coverage_state_has_proof(field: dict[str, Any]) -> bool:
     # Synthetic fixtures may model coverage using an explicit limitation, but
     # this exception cannot establish absence from a real provider response.
     return (
-        field.get("basis") == "synthetic_fixture"
+        allow_synthetic
+        and field.get("basis") == "synthetic_fixture"
         and isinstance(field.get("limitation"), str)
         and bool(field["limitation"].strip())
     )
 
 
 def _official_coverage_state(
-    collections: Iterable[dict[str, Any]], entity_type: str, field_path: str
+    collections: Iterable[dict[str, Any]], entity_type: str, field_path: str,
+    *, allow_synthetic: bool = False,
 ) -> tuple[str, list[str]]:
     official = [
         item for item in collections
@@ -223,7 +226,7 @@ def _official_coverage_state(
             and collection.get("coverage") == "complete"
             and field
             and field.get("state") == "not_provided"
-            and _coverage_state_has_proof(field)
+            and _coverage_state_has_proof(field, allow_synthetic=allow_synthetic)
         ):
             complete_absence = True
         elif (
@@ -276,6 +279,7 @@ def _independent_pair(
     source_b: str,
     relationships: Iterable[dict[str, Any]],
     field_path: str,
+    *, allow_synthetic: bool = False,
 ) -> bool:
     pair_relations = [
         item for item in relationships or ()
@@ -288,7 +292,7 @@ def _independent_pair(
         return False
     return any(
         item.get("basis")
-        and _proof_is_documented(item.get("evidence"))
+        and _proof_is_documented(item.get("evidence"), allow_synthetic=allow_synthetic)
         and item.get("evidence", {}).get("kind") in _ALLOWED_INDEPENDENCE_PROOF_KINDS
         for item in pair_relations
     )
@@ -298,6 +302,7 @@ def _has_shared_lineage(
     observations: list[dict[str, Any]],
     relationships: Iterable[dict[str, Any]],
     field_path: str,
+    *, allow_synthetic: bool = False,
 ) -> bool:
     source_ids = sorted({
         item.get("source_id") for item in observations if item.get("source_id")
@@ -324,6 +329,7 @@ def _independent_source_group(
     observations: list[dict[str, Any]],
     relationships: Iterable[dict[str, Any]],
     field_path: str,
+    *, allow_synthetic: bool = False,
 ) -> list[str]:
     source_ids = sorted({
         item.get("source_id") for item in observations
@@ -333,7 +339,7 @@ def _independent_source_group(
     for size in range(len(source_ids), 1, -1):
         for group in combinations(source_ids, size):
             if all(
-                _independent_pair(a, b, relationships, field_path)
+                _independent_pair(a, b, relationships, field_path, allow_synthetic=allow_synthetic)
                 for a, b in combinations(group, 2)
             ):
                 return list(group)
@@ -344,8 +350,11 @@ def _independent_source_count(
     observations: list[dict[str, Any]],
     relationships: Iterable[dict[str, Any]],
     field_path: str,
+    *, allow_synthetic: bool = False,
 ) -> int:
-    group = _independent_source_group(observations, relationships, field_path)
+    group = _independent_source_group(
+        observations, relationships, field_path, allow_synthetic=allow_synthetic
+    )
     source_ids = {
         item.get("source_id") for item in observations
         if item.get("source_id") and _has_evidence(item)
@@ -427,6 +436,7 @@ def _field_report(
     collections: list[dict[str, Any]],
     relationships: list[dict[str, Any]],
     eligible_sources: dict[str, list[str] | set[str]] | None,
+    *, allow_synthetic: bool = False,
 ) -> dict[str, Any]:
     eligible = [
         item for item in observations
@@ -452,7 +462,7 @@ def _field_report(
     official = [item for item in usable if item.get("source_kind") == "official"]
     secondary = [item for item in usable if item.get("source_kind") == "secondary"]
     coverage_state, coverage_reasons = _official_coverage_state(
-        collections, entity_type, field_path
+        collections, entity_type, field_path, allow_synthetic=allow_synthetic
     )
     if official_observations and coverage_state == "verified_absence":
         coverage_state = "mixed"
@@ -484,15 +494,17 @@ def _field_report(
         if status == RESOLVED:
             reasons.append("SECONDARY_VALUE_SELECTED")
             independent_count = _independent_source_count(
-                selected_group, relationships, field_path
+                selected_group, relationships, field_path, allow_synthetic=allow_synthetic
             )
             reliability = CONFIRMED if independent_count >= 2 else NON_OFFICIAL
             if reliability == CONFIRMED:
                 confirmation_source_ids = _independent_source_group(
-                    selected_group, relationships, field_path
+                    selected_group, relationships, field_path, allow_synthetic=allow_synthetic
                 )
             if reliability == NON_OFFICIAL:
-                if _has_shared_lineage(selected_group, relationships, field_path):
+                if _has_shared_lineage(
+                    selected_group, relationships, field_path, allow_synthetic=allow_synthetic
+                ):
                     reasons.append("SOURCE_LINEAGE_SHARED")
                 else:
                     reasons.append("SOURCE_INDEPENDENCE_UNKNOWN")
@@ -801,6 +813,7 @@ def resolve_observations(
     source_relationships: Iterable[dict[str, Any]] = (),
     identity_registry: Iterable[dict[str, Any]] = (),
     eligible_sources: dict[str, list[str] | set[str]] | None = None,
+    allow_synthetic_evidence: bool = False,
 ) -> dict[str, Any]:
     """Return a deterministic, explainable resolution report without side effects.
 
@@ -826,7 +839,9 @@ def resolve_observations(
         list(source_relationships or ()), observation_list
     )
     identity_registry_list = list(identity_registry or ())
-    identity_index, ambiguous_keys = _verified_identity_index(identity_registry_list)
+    identity_index, ambiguous_keys = _verified_identity_index(
+        identity_registry_list, allow_synthetic=allow_synthetic_evidence
+    )
 
     grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     entity_meta: dict[str, tuple[str, str | None]] = {}
@@ -885,6 +900,7 @@ def resolve_observations(
         fields.append(_field_report(
             entity_key, entity_type, local_id, field_path, items,
             collection_list, relationship_list, eligible_sources,
+            allow_synthetic=allow_synthetic_evidence,
         ))
 
     return {
