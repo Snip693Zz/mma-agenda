@@ -639,3 +639,170 @@ Ces limites n'empêchent pas une première implémentation hors ligne du moteur 
 
 ### 18.12 Séparation des autorisations
 La présente validation couvre la conception documentaire. Elle n'autorise pas l'implémentation du résolveur, une modification de code/workflow/secret/variable, un appel UFCalendar ou à un autre fournisseur, une écriture ou migration Supabase, une fusion d'identités locales, une publication ou une activation de pipeline. Chacune de ces opérations fera l'objet d'une mission délimitée et d'une autorisation explicite.
+
+## 19. Conception proposée de la persistance du résolveur — 27 décembre 2026
+
+**Statut : proposition technique à examiner, non encore approuvée comme schéma définitif et non implémentée.** Cette section prépare une persistance progressive du contrat de la section 17 et du résolveur de la section 18. Elle ne constitue pas une autorisation de migration, de création de schéma, d'écriture Supabase, de modification des permissions ou de publication.
+
+### 19.1 Objectif et principes
+
+La base doit conserver durablement ce que chaque source a effectivement observé, ce que le système en a déduit et pourquoi une décision de résolution a été prise. Ces trois catégories doivent rester distinctes.
+
+1. **Collecte** : une exécution de connecteur et son périmètre réel, y compris les limites, erreurs et couvertures.
+2. **Observation** : une valeur ou relation précise fournie par une source, sans écrasement des observations précédentes.
+3. **Décision** : une interprétation du résolveur à un instant donné, liée aux observations examinées et à une version de règles.
+
+Principes proposés :
+
+- Append-only pour les collectes, observations, relations de sources et décisions : une correction est un nouvel enregistrement qui référence le précédent, jamais une réécriture silencieuse.
+- Aucune donnée d'observation ne doit être écrite directement dans les tables métier \`events\`, \`event_cards\`, \`fights\` ou \`fighters\`.
+- Aucune proposition de publication ne doit être créée par cette première persistance.
+- Les identifiants fournisseur sont toujours qualifiés par \`source_id\`, \`entity_type\` et, lorsque nécessaire, \`organization_scope\`.
+- Une absence dans une collecte partielle ou inconnue ne devient jamais une absence métier.
+- Les noms, slugs, dates, positions, sections et paires de combattants ne sont jamais des identifiants canoniques.
+- La provenance, la valeur brute, la valeur normalisée, la preuve et les horodatages restent consultables séparément.
+- Les données conservées sont limitées aux observations et preuves utiles ; aucune clé, aucun jeton, aucun en-tête d'authentification ni secret ne doit être stocké.
+
+### 19.2 Constat technique qui conditionne le choix
+
+L'audit Supabase du 27 décembre 2026 confirme que la production est active, mais que les 13 tables métier sont dans \`public\` et qu'aucun schéma privé ou registre commun n'existe. Les tables actuelles ne fournissent pas de clés locales transversales suffisamment stables : les cartes et combats incluent des positions dans leurs clés primaires, et les combattants utilisent leur nom.
+
+Les tables \`ingest_runs\` et \`proposals\` ne conviennent pas comme registre historique : la première est un journal d'exécution ancien et incomplet pour le contrat commun ; la seconde porte des statuts de workflow modifiables et participe au mécanisme de publication. Les tables de décisions et de journal de publication sont liées aux propositions. Leur réutilisation mélangerait collecte, résolution et publication.
+
+Le code actuel accède à Supabase via le client Python et la Data API avec le rôle backend \`service_role\`. Les collecteurs utilisent des appels de table et des fonctions RPC. Un schéma privé non exposé à la Data API n'est donc pas directement accessible par un simple \`client.table(...)\`. La proposition retient une fonction RPC publique à permissions strictes, qui écrit dans le schéma privé avec les droits de l'appelant. Ce choix devra être validé par un test d'intégration PostgreSQL avant toute migration hébergée.
+
+### 19.3 Phase 1 — registre minimal des collectes et observations
+
+Créer uniquement deux tables dans un schéma \`private\` non exposé à la Data API.
+
+**\`private.source_collections\` — une ligne par exécution de connecteur**
+
+Colonnes proposées :
+
+- \`collection_id uuid primary key\` : identifiant de l'exécution généré par le connecteur.
+- \`source_id text not null\`, \`source_kind text not null\` : fournisseur et nature officielle/secondaire pour le périmètre considéré.
+- \`contract_version text not null\`, \`connector_version text not null\`.
+- \`started_at timestamptz not null\`, \`finished_at timestamptz\`.
+- \`status text not null\` : \`success\`, \`partial\` ou \`failed\`.
+- \`coverage text not null\` : \`complete\`, \`partial\` ou \`unknown\`.
+- \`scope jsonb not null\`, \`field_coverage jsonb not null\`.
+- \`counters jsonb not null\`, \`pagination jsonb not null\`, \`errors jsonb not null\`, \`warnings jsonb not null\`.
+- \`metadata jsonb not null default '{}'\` : métadonnées techniques non sensibles.
+- \`recorded_at timestamptz not null default now()\` : date d'enregistrement en base, distincte de \`started_at\` et \`finished_at\`.
+
+Les contrôles SQL devront vérifier les types JSON attendus, les états autorisés, la cohérence des horodatages et l'absence de valeur \`finished_at\` antérieure à \`started_at\`. Une collecte terminée est insérée avec son état final ; le modèle ne prévoit pas de mettre à jour une ligne \`running\`.
+
+**\`private.source_observations\` — une ligne par observation**
+
+Colonnes proposées :
+
+- \`observation_id text primary key\` : identifiant stable et globalement unique de l'observation.
+- \`collection_id uuid not null references private.source_collections(collection_id) on delete restrict\`.
+- \`observation_kind text not null\` : \`field_value\` ou \`entity_relation\`.
+- \`source_record_id text\` : identifiant de l'enregistrement ou du changement fournisseur, s'il existe.
+- \`source_id text not null\`, \`source_kind text not null\`.
+- \`entity_type text not null\` : \`organization\`, \`event\`, \`card\`, \`fight\` ou \`fighter\`.
+- \`external_id text\`, \`organization_scope text\`, \`parent_external_ids jsonb not null\`.
+- \`local_entity_id text\` : nullable et conservé uniquement lorsqu'une correspondance vérifiée est réellement fournie ; aucune FK vers les clés métier actuelles.
+- \`field_path text not null\`, \`source_field_path text\`.
+- \`raw_value jsonb\`, \`normalized_value jsonb\`, \`value_state text not null\`.
+- \`observed_at timestamptz not null\`, \`source_updated_at timestamptz\`.
+- \`evidence jsonb not null\`, \`extra jsonb not null default '{}'\` pour les éléments contractuels additionnels qui ne justifient pas encore une colonne dédiée.
+- \`recorded_at timestamptz not null default now()\`.
+
+Les valeurs brutes et normalisées sont en JSONB pour conserver les types réels sans forcer toutes les données en texte. Les relations \`entity_relation\` utilisent le même registre et gardent leur type de relation dans le chemin canonique et la valeur normalisée. Les contrôles conditionnels devront distinguer les observations \`field_value\` des relations et vérifier les états de valeur autorisés.
+
+La clé étrangère vers la collecte utilise \`ON DELETE RESTRICT\`, jamais \`CASCADE\`. Les identifiants d'observation doivent être globalement uniques ; le pilote doit donc inclure l'identifiant de collecte dans les identifiants de relation qui ne le font pas encore.
+
+**Index de départ, à limiter aux usages démontrés :**
+
+- \`source_collections(source_id, started_at desc)\` et \`source_collections(status)\`.
+- \`source_observations(collection_id)\`.
+- \`source_observations(entity_type, source_id, external_id)\`.
+- \`source_observations(field_path, observed_at desc)\`.
+
+Pas d'index GIN global sur tous les JSONB au départ. Les index supplémentaires dépendront de requêtes réellement observées et de volumes mesurés.
+
+### 19.4 Phase 2 — identités canoniques et lignées de sources
+
+Cette phase n'est pas nécessaire pour enregistrer les premières observations, mais elle est nécessaire avant tout rapprochement transversal persistant.
+
+**\`private.canonical_entities\`**
+
+- Identifiant interne UUID stable, type d'entité et date de création.
+- Aucune identité n'est créée ou fusionnée sur la seule base d'un nom, d'une position, d'une date ou d'une paire de combattants.
+- L'identifiant canonique est distinct des clés actuelles des tables métier. Le lien vers une ligne publiée existante sera un chantier séparé, car ces clés sont hétérogènes et parfois instables.
+
+**\`private.identity_link_decisions\`**
+
+- Une décision immuable par lien entre \`source_id\`, \`entity_type\`, \`external_id\`, portée d'organisation éventuelle et \`canonical_entity_id\`.
+- Conserver le statut (\`candidate\`, \`verified\`, \`rejected\` ou \`redirected\`), la base de preuve, la preuve structurée, la version de règle, la date de décision et l'identifiant de la décision remplacée.
+- Une vue de lecture détermine le dernier état applicable par clé externe. Les décisions antérieures restent disponibles.
+- Une redirection fournisseur conserve l'ancien identifiant et la chaîne complète ; elle ne fusionne jamais automatiquement des fiches locales.
+
+**\`private.source_lineages\`**
+
+- Une relation historisée entre deux \`source_id\`, avec \`relationship\` (\`independent\`, \`same_origin\` ou \`unknown\`), portée par champ, source amont éventuelle, justification, preuve, date et décision remplacée.
+- Une indépendance n'est reconnue que pour les champs couverts par une preuve positive. Une relation inconnue ou une republication ne peut jamais contribuer au niveau \`CONFIRMED\`.
+- Le registre d'admissibilité des sources par organisation et champ peut rester versionné dans le code au début ; il ne faut pas créer une table de configuration générique tant qu'un besoin opérationnel réel n'est pas démontré.
+
+### 19.5 Phase 3 — décisions de résolution et vues courantes
+
+**\`private.resolution_decisions\`**
+
+Chaque décision est une photographie immuable du résultat pour une entité canonique et un champ :
+
+- \`decision_id uuid primary key\`, \`canonical_entity_id uuid not null\`, \`field_path text not null\`.
+- \`status text not null\` : \`RESOLVED\`, \`CONFLICT\`, \`AMBIGUOUS\`, \`UNKNOWN\` ou \`NOT_ELIGIBLE\`.
+- \`reliability text\` : \`OFFICIAL\`, \`CONFIRMED\` ou \`NON-OFFICIAL — TO CONFIRM\`.
+- \`selected_observation_id text\` nullable, avec FK restrictive vers l'observation retenue.
+- \`resolved_value jsonb\` : copie de la valeur résolue à la date de décision, afin que l'historique reste intelligible même si les règles évoluent.
+- \`reason_codes text[]\`, \`considered_observations jsonb\`, \`rule_version text not null\`.
+- \`decided_at timestamptz not null default now()\`, \`supersedes_decision_id uuid\` nullable.
+
+Les décisions sans valeur retenue restent enregistrées avec leur état et leurs raisons. Une nouvelle collecte entraîne une nouvelle résolution et, si nécessaire, une nouvelle décision ; elle n'actualise pas la précédente.
+
+Des vues privées de lecture exposent le dernier état par entité/champ et les liens d'identité courants. Elles ne déclenchent aucune écriture métier. Aucune projection mutable redondante n'est nécessaire dans la première version.
+
+### 19.6 Accès, sécurité et immutabilité
+
+- Le schéma \`private\` ne doit pas être ajouté aux schémas exposés par la Data API. Aucune permission de lecture ou d'écriture n'est accordée à \`anon\` ou \`authenticated\`.
+- L'accès applicatif passe par une fonction RPC dans \`public\`, par exemple \`record_source_batch_v1(jsonb)\`, avec \`SECURITY INVOKER\`, \`search_path = ''\` et références entièrement qualifiées vers \`private.*\`.
+- Révoquer explicitement \`EXECUTE\` de \`PUBLIC\`, \`anon\` et \`authenticated\` ; accorder uniquement à \`service_role\`. Accorder à ce rôle le minimum requis sur le schéma privé et les tables, sans \`UPDATE\`, \`DELETE\` ni \`TRUNCATE\`.
+- Activer RLS sur les tables privées comme défense supplémentaire, sans compter sur RLS seul : \`service_role\` contourne RLS. Les permissions SQL et la restriction de la fonction RPC restent déterminantes.
+- Ne pas créer de nouvelle fonction \`SECURITY DEFINER\` pour contourner les permissions. Le modèle à examiner est celui de \`record_ufc_report_v1(jsonb)\`, déjà constaté comme \`SECURITY INVOKER\` et réservé à \`service_role\`.
+- Les tables d'historique ne possèdent pas de colonne \`updated_at\`. Les rôles applicatifs n'obtiennent aucun droit de modification ou suppression. Un déclencheur bloquant \`UPDATE\`, \`DELETE\` et \`TRUNCATE\` peut ajouter une défense en profondeur.
+- Les FK utilisent \`RESTRICT\` ; aucune suppression en cascade ne doit atteindre l'historique.
+- L'insertion d'une enveloppe de collecte et de toutes ses observations doit être transactionnelle. Une erreur sur une observation invalide doit annuler tout le lot.
+- Une relance avec le même identifiant et un contenu strictement identique peut être idempotente ; le même identifiant accompagné d'un contenu différent doit être rejeté, jamais écrasé.
+- Ne conserver ni corps HTTP brut complet par défaut, ni cookies, en-têtes d'authentification, clés API ou secrets. Les valeurs utiles, preuves localisables, références et empreintes suffisantes sont conservées.
+
+### 19.7 Déploiement progressif et stratégie de tests
+
+**Étape A — conformité du contrat avant SQL**
+
+La sortie actuelle du pilote UFCalendar doit être alignée avec le contrat versionné avant d'être acceptée par un écrivain de base. La revue du 27 décembre a notamment relevé : \`counts\` contre \`counters\`, l'absence explicite de \`local_entity_id\`, des identifiants de relations qui ne sont pas globalement uniques entre collectes et une couverture qui ne représente que les champs retournés. Les corrections doivent être testées directement sur le rapport produit par le constructeur réel, avec la fixture existante ; aucun nouvel appel fournisseur n'est nécessaire.
+
+**Étape B — tests PostgreSQL éphémères**
+
+Avant tout essai Supabase hébergé, tester le schéma et les fonctions sur une instance PostgreSQL jetable en CI, sans secret ni donnée de production. Vérifier au minimum :
+
+1. création des tables, contraintes, index et vues ;
+2. insertion d'une collecte avec ses observations dans une transaction unique ;
+3. rejet d'une observation mal formée et rollback de l'ensemble du lot ;
+4. idempotence d'une relance strictement identique et rejet d'un identifiant réutilisé avec un contenu différent ;
+5. impossibilité pour \`anon\` et \`authenticated\` de lire ou écrire les données privées et d'exécuter la RPC ;
+6. capacité du rôle applicatif prévu à insérer et lire uniquement ce qui est nécessaire, sans modifier, supprimer ou tronquer l'historique ;
+7. respect des FK restrictives et conservation des observations après une correction ou une nouvelle décision ;
+8. comportement des vues courantes et déterminisme des décisions à partir des mêmes entrées.
+
+Le projet Supabase de test est \`INACTIVE\` au contrôle du 27 décembre 2026. Ne pas l'activer, le restaurer, créer une branche Supabase ou créer un nouveau projet sans vérification des coûts et autorisation distincte. Un environnement gratuit actif et réellement isolé devra être identifié avant toute migration hébergée.
+
+**Étape C — migration hébergée éventuelle**
+
+Une migration ne sera proposée qu'après validation de la conception, réussite des tests PostgreSQL, vérification de l'environnement isolé, revue des permissions, vérification de la cohérence de l'historique des migrations et préparation d'un retour arrière. La première migration hébergée ne devra contenir que les objets de la phase 1. Elle ne doit ni modifier les tables métier existantes ni activer la publication secondaire.
+
+### 19.8 Critères d'arrêt
+
+Arrêter avant toute écriture hébergée si : l'environnement de test est inactif ou non isolé ; les permissions effectives ne sont pas démontrées ; l'API REST ne peut pas appeler la RPC avec le rôle attendu ; le contrat réel ne passe pas sa validation ; l'identité d'une observation est ambiguë ; la transaction ne garantit pas l'atomicité ; une suppression en cascade peut atteindre l'historique ; ou la migration ne peut pas être reconstruite et annulée de façon maîtrisée.
+
