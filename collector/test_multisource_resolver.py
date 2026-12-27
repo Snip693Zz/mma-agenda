@@ -370,6 +370,21 @@ class MultiSourceResolverTests(unittest.TestCase):
                                                identity_registry=registry), "event.title")
         self.assertEqual(result["status"], CONFLICT)
 
+    def test_fuzzy_identity_basis_never_authorizes_cross_source_matching(self):
+        observations = [
+            make_observation("alpha", value="A"),
+            make_observation("beta", value="A"),
+        ]
+        registry = verified_registry("local-1", [
+            ("alpha", "event-1"), ("beta", "event-1")
+        ])
+        registry[0]["basis"] = "fuzzy_name_match"
+        report = resolve_observations([], observations, identity_registry=registry)
+        self.assertEqual(len(report["fields"]), 2)
+        self.assertTrue(all(item["local_entity_id"] is None for item in report["fields"]))
+        self.assertTrue(all(item["status"] == "CANDIDATE"
+                            for item in report["identity_candidates"]))
+
     def test_identity_registry_without_complete_proof_is_not_trusted(self):
         observations = [
             make_observation("alpha", value="A"),
