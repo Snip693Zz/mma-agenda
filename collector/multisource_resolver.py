@@ -744,7 +744,10 @@ def qualify_discipline(
     if isinstance(normalized_value, dict):
         discipline = normalized_value.get("discipline")
         origin = normalized_value.get("origin")
-        if discipline is None:
+        if discipline is None or str(discipline).strip().upper() == "UNKNOWN":
+            if known_mma_official:
+                return {"discipline": "MMA", "origin": "OFFICIAL_ORGANIZATION_RULE",
+                        "reason": None}
             return {"discipline": "UNKNOWN", "origin": origin,
                     "reason": "DISCIPLINE_UNKNOWN"}
         value = str(discipline).upper()
@@ -758,6 +761,9 @@ def qualify_discipline(
         return {"discipline": value, "origin": origin, "reason": reason}
     value = str(normalized_value).strip().upper()
     if value in {"MMA", "MIXED", "NON_MMA", "UNKNOWN"}:
+        if value == "UNKNOWN" and known_mma_official:
+            return {"discipline": "MMA", "origin": "OFFICIAL_ORGANIZATION_RULE",
+                    "reason": None}
         reason = (
             "DISCIPLINE_UNKNOWN" if value == "UNKNOWN"
             else "OFFICIAL_NON_MMA_CONTRADICTION"
