@@ -16,7 +16,7 @@ def make_collection(source, kind="secondary", state="returned",
                    status="success", coverage="complete",
                    entity_type="event", field="event.title"):
     return {
-        "collection_id": "c-" + source,
+        "collection_id": "c-" + source + "-" + field.replace(".", "-"),
         "source_id": source,
         "source_kind": kind,
         "connector_version": "test",
@@ -41,7 +41,7 @@ def make_observation(source, kind="secondary", entity_type="event",
         "observation_id": observation_id or "o-" + source + "-" + field,
         "source_record_id": source_record_id,
         "observation_kind": "field_value",
-        "collection_id": "c-" + source,
+        "collection_id": "c-" + source + "-" + field.replace(".", "-"),
         "source_id": source,
         "source_kind": kind,
         "entity_type": entity_type,
@@ -120,7 +120,7 @@ class MultiSourceResolverTests(unittest.TestCase):
     def test_secondary_fills_when_official_collection_is_partial(self):
         collections = [
             make_collection("official", "official", status="partial",
-                            coverage="partial", state="unknown"),
+                            coverage="partial", state="unknown", field="event.date"),
             make_collection("secondary", field="event.date"),
         ]
         observations = [
