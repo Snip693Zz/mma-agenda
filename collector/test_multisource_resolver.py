@@ -328,6 +328,68 @@ class MultiSourceResolverTests(unittest.TestCase):
                                                identity_registry=registry), "event.title")
         self.assertEqual(result["status"], CONFLICT)
 
+    def test_identity_registry_without_complete_proof_is_not_trusted(self):
+        observations = [
+            make_observation("alpha", value="A"),
+            make_observation("beta", value="A"),
+        ]
+        registry = [{
+            "entity_type": "event", "local_entity_id": "local-1",
+            "status": "verified", "basis": "unsupported assertion",
+            "evidence": {"kind": "synthetic_fixture", "reference": "missing timestamp"},
+            "external_ids": [
+                {"source_id": "alpha", "external_id": "event-1"},
+                {"source_id": "beta", "external_id": "event-1"},
+            ],
+        }]
+        report = resolve_observations([], observations, identity_registry=registry)
+        self.assertEqual(len(report["fields"]), 2)
+        self.assertTrue(all(item["local_entity_id"] is None for item in report["fields"]))
+
+    def test_known_official_value_survives_a_failed_official_collection(self):
+        collections = [
+            make_collection("official", "official", status="failed",
+                            coverage="unknown", state="unreadable"),
+            make_collection("secondary", field="event.title"),
+        ]
+        observations = [
+            make_observation("official", "official", value="Known official value"),
+            make_observation("secondary", value="Secondary alternative"),
+        ]
+        registry = verified_registry("local-1", [
+            ("official", "event-1"), ("secondary", "event-1")
+        ])
+        result = get_field(resolve_observations(
+            collections, observations, identity_registry=registry), "event.title")
+        self.assertEqual(result["value"], "Known official value")
+        self.assertEqual(result["reliability"], OFFICIAL)
+        self.assertEqual(result["official_coverage"], "incomplete")
+        self.assertIn("OFFICIAL_COLLECTION_FAILED", result["reasons"])
+
+    def test_stable_fight_external_id_keeps_reordered_observations_on_one_entity(self):
+        fixture = json.loads((FIXTURES / "03_stable_fight_identity.json").read_text())
+        report = resolve_observations(fixture["collections"], fixture["observations"])
+        self.assertEqual(len(report["fields"]), 1)
+        self.assertEqual(report["fields"][0]["entity_type"], "fight")
+        # No identity is created from the changed card position; without a
+        # verified source update timestamp the two values remain a conflict.
+        self.assertEqual(report["fields"][0]["status"], CONFLICT)
+        self.assertEqual(report["identity_candidates"], [])
+
+    def test_unidentified_fight_opponent_replacement_remains_a_candidate(self):
+        relation = make_observation(
+            "secondary", entity_type="fight", external_id=None, local_id=None,
+            field="fight.participants",
+            value={"before": ["fighter-A", "fighter-B"],
+                   "after": ["fighter-A", "fighter-C"]},
+            resolution="ambiguous",
+        )
+        relation["observation_kind"] = "entity_relation"
+        report = resolve_observations([], [relation])
+        self.assertEqual(report["relations"][0]["reason"],
+                         "FIGHT_OPPONENT_REPLACEMENT_UNPROVEN")
+        self.assertFalse(report["relations"][0]["local_identity_merged"])
+
     def test_external_ids_are_source_scoped_without_verified_cross_source_mapping(self):
         observations = [
             make_observation("alpha", value="A"),
