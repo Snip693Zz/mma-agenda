@@ -100,6 +100,7 @@ class MultiSourceResolverTests(unittest.TestCase):
         report = resolve_observations(collections, observations, identity_registry=registry)
         self.assertEqual(get_field(report, "event.title")["value"], "Official Night")
         self.assertEqual(get_field(report, "event.title")["reliability"], OFFICIAL)
+        self.assertEqual(get_field(report, "event.title")["official_coverage"], "covered")
         self.assertEqual(get_field(report, "event.date")["value"], "2027-03-01")
         venue = get_field(report, "event.venue")
         self.assertEqual(venue["value"], "Example Arena")
@@ -282,6 +283,31 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(len(report["relations"]), 1)
         self.assertFalse(report["relations"][0]["local_identity_merged"])
         self.assertFalse(report["relations"][0]["automatic_local_mutation"])
+
+    def test_external_id_redirect_cycle_is_reported_without_mutation(self):
+        observations = []
+        for source_external, target_external in (
+            ("fighter-A", "fighter-B"), ("fighter-B", "fighter-A")
+        ):
+            item = make_observation(
+                "secondary", entity_type="fighter", external_id=source_external,
+                local_id=None, field="fighter.identity_redirect",
+                value={"source_external_id": source_external,
+                       "target_external_id": target_external},
+            )
+            item["observation_kind"] = "entity_relation"
+            item["observation_id"] = "redirect-" + source_external
+            observations.append(item)
+        report = resolve_observations([], observations)
+        self.assertEqual(len(report["relations"]), 2)
+        self.assertTrue(all(
+            item["reason"] == "EXTERNAL_ID_REDIRECT_CYCLE"
+            for item in report["relations"]
+        ))
+        self.assertTrue(all(
+            item["local_identity_merged"] is False
+            for item in report["relations"]
+        ))
 
     def test_event_display_requires_only_usable_title_and_date(self):
         observations = [
