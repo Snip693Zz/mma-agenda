@@ -176,7 +176,8 @@ def _collection_field_coverage(
 def _coverage_state_has_proof(field: dict[str, Any]) -> bool:
     evidence = field.get("evidence")
     if (
-        isinstance(evidence, dict)
+        field.get("basis") == "response_payload"
+        and isinstance(evidence, dict)
         and isinstance(evidence.get("kind"), str) and evidence["kind"].strip()
         and isinstance(evidence.get("reference"), str) and evidence["reference"].strip()
     ):
