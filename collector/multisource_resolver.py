@@ -195,12 +195,25 @@ def _coverage_state_has_proof(field: dict[str, Any], *, allow_synthetic: bool = 
 
 def _official_coverage_state(
     collections: Iterable[dict[str, Any]], entity_type: str, field_path: str,
-    *, allow_synthetic: bool = False,
+    *, organization_scope: str | None = None,
+    allow_synthetic: bool = False,
 ) -> tuple[str, list[str]]:
+    def scope_matches(collection: dict[str, Any]) -> bool:
+        scope = collection.get("scope") or {}
+        organizations = scope.get("organizations")
+        if not organizations:
+            return True
+        if not organization_scope:
+            return False
+        return str(organization_scope).strip().casefold() in {
+            str(value).strip().casefold() for value in organizations
+        }
+
     official = [
         item for item in collections
         if item.get("source_kind") == "official"
         and entity_type in (item.get("scope") or {}).get("entity_types", [])
+        and scope_matches(item)
         and (
             field_path in (
                 (item.get("field_coverage") or {}).get(entity_type, {})
@@ -465,8 +478,16 @@ def _field_report(
     ]
     official = [item for item in usable if item.get("source_kind") == "official"]
     secondary = [item for item in usable if item.get("source_kind") == "secondary"]
+    organization_values = {
+        str(item.get("organization_scope") or item.get("organization_code")).strip()
+        for item in observations
+        if item.get("organization_scope") or item.get("organization_code")
+    }
+    organization_scope = next(iter(organization_values)) if len(organization_values) == 1 else None
     coverage_state, coverage_reasons = _official_coverage_state(
-        collections, entity_type, field_path, allow_synthetic=allow_synthetic
+        collections, entity_type, field_path,
+        organization_scope=organization_scope,
+        allow_synthetic=allow_synthetic,
     )
     if official_observations and coverage_state == "verified_absence":
         coverage_state = "mixed"
