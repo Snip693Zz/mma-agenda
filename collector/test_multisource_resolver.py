@@ -101,6 +101,7 @@ class MultiSourceResolverTests(unittest.TestCase):
         report = resolve_observations(collections, observations, identity_registry=registry)
         self.assertEqual(get_field(report, "event.title")["value"], "Official Night")
         self.assertEqual(get_field(report, "event.title")["reliability"], OFFICIAL)
+        self.assertIn("OFFICIAL_VALUE_SELECTED", get_field(report, "event.title")["reasons"])
         self.assertEqual(get_field(report, "event.title")["official_coverage"], "covered")
         self.assertEqual(get_field(report, "event.date")["value"], "2027-03-01")
         venue = get_field(report, "event.venue")
@@ -125,6 +126,7 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(result["reliability"], NON_OFFICIAL)
         self.assertEqual(result["official_coverage"], "incomplete")
         self.assertIn("INCOMPLETE_OFFICIAL_COVERAGE", result["reasons"])
+        self.assertIn("SECONDARY_VALUE_SELECTED", result["reasons"])
 
     def test_secondary_fills_when_official_collection_failed(self):
         collections = [
@@ -138,6 +140,8 @@ class MultiSourceResolverTests(unittest.TestCase):
         result = get_field(resolve_observations(collections, observations), "event.title")
         self.assertEqual(result["value"], "Fallback")
         self.assertEqual(result["official_coverage"], "incomplete")
+        self.assertIn("OFFICIAL_COLLECTION_FAILED", result["reasons"])
+        self.assertIn("COLLECTION_ERROR", result["reasons"])
 
     def test_only_complete_successful_not_provided_proves_official_absence(self):
         collections = [
@@ -253,6 +257,7 @@ class MultiSourceResolverTests(unittest.TestCase):
             collections, observations, source_relationships=relationship,
             identity_registry=registry), "fight.status")
         self.assertEqual(result["reliability"], NON_OFFICIAL)
+        self.assertIn("SOURCE_LINEAGE_SHARED", result["reasons"])
 
     def test_same_level_conflict_is_not_broken_by_observation_time(self):
         observations = [
@@ -266,6 +271,7 @@ class MultiSourceResolverTests(unittest.TestCase):
                                                identity_registry=registry), "event.title")
         self.assertEqual(result["status"], CONFLICT)
         self.assertIn("SAME_LEVEL_CONFLICT", result["reasons"])
+        self.assertIn("FRESHNESS_NOT_VERIFIED", result["reasons"])
 
     def test_verified_source_updated_at_can_break_a_same_tier_conflict(self):
         observations = [
@@ -412,6 +418,17 @@ class MultiSourceResolverTests(unittest.TestCase):
             "KICKBOXING", entity_type="fight", source_kind="official",
             organization_code="UFC")["discipline"], "NON_MMA")
 
+    def test_official_non_mma_contradiction_is_scoped_to_the_four_known_organizations(self):
+        contradiction = qualify_discipline(
+            "KICKBOXING", entity_type="fight", source_kind="official",
+            organization_code="UFC")
+        self.assertEqual(contradiction["discipline"], "NON_MMA")
+        self.assertEqual(contradiction["reason"], "OFFICIAL_NON_MMA_CONTRADICTION")
+        other_org = qualify_discipline(
+            "KICKBOXING", entity_type="fight", source_kind="official",
+            organization_code="OTHER")
+        self.assertIsNone(other_org["reason"])
+
     def test_ufcalendar_effective_sport_origin_uncertainty_is_preserved(self):
         result = qualify_discipline({
             "discipline": "MMA",
@@ -419,6 +436,7 @@ class MultiSourceResolverTests(unittest.TestCase):
         }, entity_type="fight", source_kind="secondary")
         self.assertEqual(result["discipline"], "MMA")
         self.assertEqual(result["origin"], "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED")
+        self.assertEqual(result["reason"], "DISCIPLINE_ORIGIN_UNDETERMINED")
 
     def test_output_is_deterministic_and_input_is_not_mutated(self):
         observations = [make_observation("secondary")]
