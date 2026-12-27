@@ -140,7 +140,7 @@ class MultiSourceResolverTests(unittest.TestCase):
 
     def test_only_complete_successful_not_provided_proves_official_absence(self):
         collections = [
-            make_collection("official", "official", state="not_provided"),
+            make_collection("official", "official", state="not_provided", field="event.venue"),
             make_collection("secondary", field="event.venue"),
         ]
         observations = [make_observation("secondary", field="event.venue", value="Arena")]
@@ -157,10 +157,10 @@ class MultiSourceResolverTests(unittest.TestCase):
 
     def test_confirmed_requires_proven_independence_and_same_verified_entity(self):
         observations = [
-            make_observation("alpha", value="Lightweight", entity_type="fight",
-                             field="fight.weight_class"),
-            make_observation("beta", value="Lightweight", entity_type="fight",
-                             field="fight.weight_class"),
+            make_observation("alpha", entity_type="fight", external_id="fight-1",
+                             value="Lightweight", field="fight.weight_class"),
+            make_observation("beta", entity_type="fight", external_id="fight-1",
+                             value="Lightweight", field="fight.weight_class"),
         ]
         registry = verified_registry("fight-local", [
             ("alpha", "fight-1"), ("beta", "fight-1")
@@ -186,8 +186,10 @@ class MultiSourceResolverTests(unittest.TestCase):
 
     def test_same_origin_sources_do_not_confirm_each_other(self):
         observations = [
-            make_observation("gamma", entity_type="fight", field="fight.status", value="scheduled"),
-            make_observation("delta", entity_type="fight", field="fight.status", value="scheduled"),
+            make_observation("gamma", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled"),
+            make_observation("delta", entity_type="fight", external_id="fight-1",
+                             field="fight.status", value="scheduled"),
         ]
         collections = [
             make_collection("gamma", entity_type="fight", field="fight.status"),
