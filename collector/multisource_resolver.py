@@ -143,10 +143,14 @@ def _entity_identity(
     local_id = identity_index.get(key)
     if local_id:
         return "local:" + entity_type + ":" + local_id, local_id, None
+    # Never trust a connector's local ID without the resolver's verified registry.
+    local_match_claimed = bool(observation.get("local_entity_id")) or (
+        observation.get("local_entity_resolution") == "candidate"
+    )
     # A provider ID is stable only inside its source, type and optional org scope.
     return _external_key(
         source_id, entity_type, external_id, organization_scope
-    ), None, None
+    ), None, "ENTITY_MATCH_CANDIDATE" if local_match_claimed else None
 
 
 def _collection_field_coverage(
