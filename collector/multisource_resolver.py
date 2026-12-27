@@ -507,6 +507,7 @@ def _field_report(
             "source_kind": item.get("source_kind"),
             "raw_value": (item.get("value") or {}).get("raw"),
             "normalized_value": (item.get("value") or {}).get("normalized"),
+            "value_state": (item.get("value") or {}).get("state"),
             "observed_at": item.get("observed_at"),
             "source_updated_at": item.get("source_updated_at"),
             "evidence": item.get("evidence"),
