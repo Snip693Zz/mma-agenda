@@ -323,6 +323,39 @@ def _pair(row):
     return None, None
 
 
+def _fighter_name_source_path(row, index):
+    for a, b in (('fighter_a', 'fighter_b'), ('corner_a', 'corner_b'),
+                 ('red', 'blue'), ('fighter1', 'fighter2')):
+        key = (a, b)[index]
+        if key not in row:
+            continue
+        value = row.get(key)
+        prefix = 'data.card[].' + key
+        if isinstance(value, dict) and isinstance(value.get('fighter'), dict):
+            value = value['fighter']
+            prefix += '.fighter'
+        if isinstance(value, dict):
+            if isinstance(value.get('name'), str) and value['name'].strip():
+                return prefix + '.name'
+            if isinstance(value.get('full_name'), str) and value['full_name'].strip():
+                return prefix + '.full_name'
+        elif isinstance(value, str) and value.strip():
+            return prefix
+        return None
+    fighters = row.get('fighters')
+    if isinstance(fighters, list) and len(fighters) > index:
+        value = fighters[index]
+        prefix = 'data.card[].fighters[%d]' % index
+        if isinstance(value, dict):
+            if isinstance(value.get('name'), str) and value['name'].strip():
+                return prefix + '.name'
+            if isinstance(value.get('full_name'), str) and value['full_name'].strip():
+                return prefix + '.full_name'
+        elif isinstance(value, str) and value.strip():
+            return prefix
+    return None
+
+
 def parse_card(payload, merges=None):
     '''Lit exclusivement data.card et conserve les attributs du fournisseur.'''
     merges = merges or {}
@@ -365,13 +398,24 @@ def parse_card(payload, merges=None):
             ordering = None
         section = row.get('card_section') if isinstance(row.get('card_section'), str) else None
         status = row.get('status')
+        source_field_paths = {
+            'fight.sport': 'data.card[].sport',
+            'fight.weight_class': 'data.card[].weight_class',
+            'fight.scheduled_rounds': 'data.card[].scheduled_rounds',
+            'fight.order': 'data.card[].ordering',
+            'fight.section': 'data.card[].card_section',
+            'fight.status': 'data.card[].status',
+        }
+        source_field_paths['fight.fighter_a.name'] = _fighter_name_source_path(row, 0)
+        source_field_paths['fight.fighter_b.name'] = _fighter_name_source_path(row, 1)
         card['bouts'].append({'provider_fight_id': fid, 'order': ordering, 'section': section,
             'status': status, 'sport': row.get('sport'), 'provider_sport': provider_sport,
             'discipline': discipline, 'discipline_status': 'identified' if discipline else 'unknown',
             'discipline_source': 'fight.sport' if discipline else None,
             'is_main': row.get('is_main') if isinstance(row.get('is_main'), bool) else None,
             'weight_class': row.get('weight_class'), 'scheduled_rounds': row.get('scheduled_rounds'),
-            'active': status != 'cancelled', 'fighters': [a, b]})
+            'active': status != 'cancelled', 'fighters': [a, b],
+            '_source_field_paths': source_field_paths})
     for bout in card['bouts']:
         key = bout.get('discipline') or 'unknown'
         card['discipline_counts'][key] = card['discipline_counts'].get(key, 0) + 1
