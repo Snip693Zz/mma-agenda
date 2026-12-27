@@ -270,6 +270,7 @@ SET ROLE service_role;
 DO $$
 DECLARE
   v_entity uuid := '20000000-0000-0000-0000-000000000001';
+  v_event_entity uuid := '20000000-0000-0000-0000-000000000002';
   v_candidate uuid := '20000000-0000-0000-0000-000000000011';
   v_verified uuid := '20000000-0000-0000-0000-000000000012';
   v_redirect uuid := '20000000-0000-0000-0000-000000000013';
@@ -279,7 +280,7 @@ DECLARE
   v_failed boolean;
 BEGIN
   INSERT INTO private.canonical_entities (id, entity_type)
-  VALUES (v_entity, 'fighter');
+  VALUES (v_entity, 'fighter'), (v_event_entity, 'event');
 
   INSERT INTO private.identity_link_decisions (
     decision_id, source_id, entity_type, external_id, organization_scope,
@@ -445,6 +446,22 @@ BEGIN
       decision_id, source_id, entity_type, external_id, organization_scope,
       canonical_entity_id, status, basis, evidence, rule_version, decided_at
     ) VALUES (
+      '20000000-0000-0000-0000-000000000026', 'ufcalendar', 'fighter', 'wrong-type', 'ufc',
+      v_event_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
+      'identity-rules-0.1.0', '2026-12-27T12:03:00Z'
+    );
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'identity link with mismatched canonical entity type was accepted';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.identity_link_decisions (
+      decision_id, source_id, entity_type, external_id, organization_scope,
+      canonical_entity_id, status, basis, evidence, rule_version, decided_at
+    ) VALUES (
       '20000000-0000-0000-0000-000000000015', 'ufcalendar', 'fighter', 'bad-proof', 'ufc',
       v_entity, 'verified', 'stable_external_id_mapping', '{}'::jsonb,
       'identity-rules-0.1.0', '2026-12-27T12:03:00Z'
@@ -458,7 +475,37 @@ END;
 $$;
 RESET ROLE;
 
-DO $$
+-- Verify append-only triggers independently of the role ACL checks.
+DO $
+DECLARE
+  v_failed boolean;
+BEGIN
+  v_failed := false;
+  BEGIN
+    UPDATE private.canonical_entities SET entity_type = 'event'
+    WHERE id = '20000000-0000-0000-0000-000000000001';
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'canonical entity update was accepted'; END IF;
+
+  v_failed := false;
+  BEGIN
+    DELETE FROM private.identity_link_decisions
+    WHERE decision_id = '20000000-0000-0000-0000-000000000011';
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'identity decision deletion was accepted'; END IF;
+
+  v_failed := false;
+  BEGIN
+    TRUNCATE private.source_lineages;
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'source lineage truncation was accepted'; END IF;
+END;
+$;
+
+DO $
 BEGIN
   IF has_schema_privilege('anon', 'private', 'USAGE')
      OR has_schema_privilege('authenticated', 'private', 'USAGE') THEN
