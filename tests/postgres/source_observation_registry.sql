@@ -26,7 +26,7 @@ CREATE TABLE private.source_collections (
   contract_version text NOT NULL CHECK (btrim(contract_version) <> ''),
   connector_version text NOT NULL CHECK (btrim(connector_version) <> ''),
   started_at timestamptz NOT NULL,
-  finished_at timestamptz NOT NULL,
+  finished_at timestamptz,
   status text NOT NULL CHECK (status IN ('success', 'partial', 'failed')),
   coverage text NOT NULL CHECK (coverage IN ('complete', 'partial', 'unknown')),
   scope jsonb NOT NULL CHECK (jsonb_typeof(scope) = 'object'),
@@ -38,7 +38,7 @@ CREATE TABLE private.source_collections (
   warnings jsonb NOT NULL CHECK (jsonb_typeof(warnings) = 'array'),
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metadata) = 'object'),
   recorded_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (finished_at >= started_at)
+  CHECK (finished_at IS NULL OR finished_at >= started_at)
 );
 
 CREATE TABLE private.source_observations (

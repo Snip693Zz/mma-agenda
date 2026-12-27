@@ -33,11 +33,11 @@
 
 ---
 
-## 59. Harmonisation du contrat UFCalendar — PR #163 ouverte, CI réussie (27 décembre 2026)
+## 59. État de la PR #163 avant fusion — Phase 0 (27 décembre 2026)
 
 ### Référence et périmètre
 
-- `main` reste au commit `ccc0d3f48ce89006f53625e5125f346f1597c531`, après fusion de la PR #162.
+- **Photographie historique avant fusion :** `main` était au commit `ccc0d3f48ce89006f53625e5125f346f1597c531`, après fusion de la PR #162.
 - La PR [#163](https://github.com/Snip693Zz/mma-agenda/pull/163) est ouverte depuis la branche `fix/ufcalendar-contract-phase0-20261227`.
 - Tête de PR vérifiée : `0ba371edd7e814d01e30c63c3c1e22d191b82552`, un commit au-dessus de `main`.
 - Le changement applicatif porte sur cinq fichiers : l'adaptateur et le rapport UFCalendar, ainsi que trois modules de tests hors ligne. `docs/PROJECT_STATUS.md` et `docs/ROADMAP.md` sont également actualisés dans la PR.
