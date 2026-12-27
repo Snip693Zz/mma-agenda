@@ -576,6 +576,32 @@ class MultiSourceResolverTests(unittest.TestCase):
         report = resolve_observations([], observations)
         self.assertTrue(report["event_visibility"][0]["visible"])
 
+    def test_utc_event_datetime_is_preserved_when_local_timezone_is_unknown(self):
+        observations = [
+            make_observation("secondary", field="event.title", value="Night 1"),
+            make_observation("secondary", field="event.date",
+                             value="2027-05-01T22:00:00Z"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertTrue(report["event_visibility"][0]["visible"])
+        self.assertEqual(report["event_visibility"][0]["date_timezone_status"],
+                         "LOCAL_DATE_UNKNOWN")
+        self.assertEqual(get_field(report, "event.date")["value"],
+                         "2027-05-01T22:00:00Z")
+
+    def test_known_event_timezone_is_reported_without_rewriting_the_timestamp(self):
+        observations = [
+            make_observation("secondary", field="event.title", value="Night 1"),
+            make_observation("secondary", field="event.date",
+                             value="2027-05-01T22:00:00Z"),
+            make_observation("secondary", field="event.timezone",
+                             value="Europe/Paris"),
+        ]
+        report = resolve_observations([], observations)
+        self.assertEqual(report["event_visibility"][0]["date_timezone_status"], "KNOWN")
+        self.assertEqual(get_field(report, "event.date")["value"],
+                         "2027-05-01T22:00:00Z")
+
     def test_event_date_must_be_a_usable_iso_date_or_datetime(self):
         observations = [
             make_observation("secondary", field="event.title", value="Night 1"),
