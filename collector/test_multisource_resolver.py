@@ -187,6 +187,30 @@ class MultiSourceResolverTests(unittest.TestCase):
         self.assertEqual(result["reliability"], CONFIRMED)
         self.assertEqual(result["selected_source_ids"], ["alpha", "beta"])
 
+    def test_confirmed_pair_does_not_hide_a_contradictory_secondary_source(self):
+        observations = [
+            make_observation("alpha", entity_type="fight", external_id="fight-1",
+                             field="fight.weight_class", value="Lightweight"),
+            make_observation("beta", entity_type="fight", external_id="fight-1",
+                             field="fight.weight_class", value="Lightweight"),
+            make_observation("gamma", entity_type="fight", external_id="fight-1",
+                             field="fight.weight_class", value="Welterweight"),
+        ]
+        registry = verified_registry("fight-local", [
+            ("alpha", "fight-1"), ("beta", "fight-1"), ("gamma", "fight-1")
+        ], entity_type="fight")
+        relationships = [{
+            "source_ids": ["alpha", "beta"], "relationship": "independent",
+            "basis": "Direct comparison",
+            "evidence": {"kind": "synthetic_fixture", "reference": "fixture",
+                         "observed_at": "2026-12-27T00:00:00Z"},
+        }]
+        result = get_field(resolve_observations(
+            [], observations, source_relationships=relationships,
+            identity_registry=registry), "fight.weight_class")
+        self.assertEqual(result["status"], CONFLICT)
+        self.assertIsNone(result["reliability"])
+
     def test_independence_claim_without_complete_proof_is_not_accepted(self):
         observations = [
             make_observation("alpha", entity_type="fight", external_id="fight-1",
