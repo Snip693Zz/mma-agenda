@@ -56,6 +56,8 @@ def report_from_real_projection(sample):
             metadata["event_provider_id"]: {
                 "provider_event_id": metadata["event_provider_id"],
                 "bouts": bouts,
+                "unresolved": [],
+                "discipline_unresolved": [],
             },
         },
         state={"pages": {"events": 1}, "errors": [], "truncated": [], "not_fetched": []},
