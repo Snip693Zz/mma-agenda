@@ -3,9 +3,10 @@ name: Vérifier les modules Python du collecteur
 on:
   workflow_dispatch:
   push:
-    branches: [main, fix/pfl-source-validation]
+    branches: [main, fix/pfl-source-validation, feat/registry-supabase-reader-20261228]
     paths:
       - 'collector/**'
+      - 'sources/ufcalendar/**'
       - 'tests/postgres/**'
       - 'supabase/migrations/**'
       - '.github/workflows/collector-tests.yml'
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths:
       - 'collector/**'
+      - 'sources/ufcalendar/**'
       - 'tests/postgres/**'
       - 'supabase/migrations/**'
       - '.github/workflows/collector-tests.yml'
@@ -59,6 +61,8 @@ jobs:
           status=$?
           printf '%s' "$status" > ../reports/collector-tests.exit
           exit "$status"
+      - name: Exécuter les tests UFCalendar hors ligne
+        run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
       - name: Tester l'extraction des dates PFL du navigateur
         run: node --test collector/test_pfl_browser_dates.cjs
       - name: Exécuter les tests PostgreSQL de la migration PFL (base jetable)
@@ -85,6 +89,7 @@ jobs:
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/canonical_identity_lineage.sql
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolution_decision_history.sql
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_persistence_rpcs.sql
+          PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_context_snapshots.sql
           PGDATABASE=source_observation_registry_test bash tests/postgres/test_registry_rpc_concurrency.sh
       - name: Tester la contention des verrous et la prévisualisation non bloquante
         env:

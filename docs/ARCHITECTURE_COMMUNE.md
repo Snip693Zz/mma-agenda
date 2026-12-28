@@ -851,9 +851,9 @@ Une migration ne sera proposée qu'après validation du candidat, réussite des 
 Arrêter avant toute écriture hébergée si : l'environnement de test est inactif ou non isolé ; les permissions effectives ne sont pas démontrées ; l'API REST ne peut pas appeler la RPC avec le rôle attendu ; le contrat réel ne passe pas sa validation ; l'identité d'une observation est ambiguë ; la transaction ne garantit pas l'atomicité ; une suppression en cascade peut atteindre l'historique ; ou la migration ne peut pas être reconstruite et annulée de façon maîtrisée.
 
 
-### 19.9 Durcissement des contrats de persistance — PR #170 prête pour revue
+### 19.9 Durcissement des contrats de persistance — PR #170 fusionnée
 
-Cette sous-section décrit le candidat préparé dans la PR #170, ouverte et non fusionnée. Elle ne décrit ni une migration hébergée ni un raccordement opérationnel.
+Cette sous-section décrit le candidat préparé dans la PR #170, fusionnée dans `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`. Elle ne décrit ni une migration hébergée ni un raccordement opérationnel.
 
 - **Phase 1 — rejeu exact :** la RPC `record_source_batch_v1` doit traiter une collecte déjà enregistrée comme un instantané immuable. Le rejeu exige le même ensemble complet d'identifiants d'observation et le même contenu de chaque ligne. Même nombre de lignes ne suffit pas : une observation remplacée, ajoutée, supprimée ou modifiée est rejetée.
 - **Sérialisation sans privilège de modification :** la collection est protégée par un verrou consultatif transactionnel dérivé de `collection_id`. Un `SELECT FOR UPDATE` serait incompatible avec l'absence de privilège `UPDATE` accordé au rôle applicatif ; aucun droit de modification n'est ajouté pour obtenir le verrou.
@@ -867,4 +867,33 @@ Cette sous-section décrit le candidat préparé dans la PR #170, ouverte et non
 
 **Validation CI après correction :** les tests UFCalendar hors ligne [52225357271](https://github.com/Snip693Zz/mma-agenda/actions/runs/52225357271), la suite collecteur/PostgreSQL 17 éphémère [52225357218](https://github.com/Snip693Zz/mma-agenda/actions/runs/52225357218) et la vérification générale [52225357231](https://github.com/Snip693Zz/mma-agenda/actions/runs/52225357231) ont réussi sur la tête code/tests `895c5e77fd674f77561d1f013b860875c5580340`. Le job PostgreSQL a exécuté les scripts Phase 1 à 3, les trois RPC candidates, les scénarios d'atomicité et le test concurrent ; ce dernier a attendu 1 991 ms avant de retourner `already_recorded`.
 
-**Limites de validation :** ces RPC et la table de suivi des requêtes restent des objets de test dans `tests/postgres/resolver_persistence_rpcs.sql`. Ils ne sont pas présents dans Supabase hébergé. Les tests PostgreSQL 17 éphémères ne valident pas la couche PostgREST/Data API, le client Python Supabase, ni un flux de persistance de bout en bout. Le raccordement client, la migration hébergée, le bootstrap des identités et l'activation d'une écriture réelle restent des étapes séparées et soumises à autorisation.
+**Limites de validation :** ces RPC et la table de suivi des requêtes restent des objets de test dans `tests/postgres/resolver_persistence_rpcs.sql`. Ils ne sont pas présents dans Supabase hébergé. Les tests PostgreSQL 17 éphémères ne valident pas la couche PostgREST/Data API, le client Python Supabase, ni un flux de persistance de bout en bout. Le client Python de lecture du contexte est préparé séparément dans la PR #171. La migration hébergée, le bootstrap des identités et l'activation d'une écriture réelle restent des étapes séparées et soumises à autorisation.
+
+
+### Lecture paginée du registre — garde-fous du client
+
+Le lecteur Python candidat de la PR #171 n'accepte que des URL explicitement listées dans `SUPABASE_ALLOWED_URLS`. Les projets Supabase hébergés nécessitent un opt-in séparé (`SUPABASE_ALLOW_HOSTED_PROJECT=true`) ; les tests doivent cibler un environnement local ou jetable, jamais la production. La correction snapshot de cette PR crée une photographie temporaire privée du contexte dans une seule instruction SQL/MVCC, puis lit toutes les pages depuis cette photographie. Le contexte associé est transmis une seule fois sur la première page ; le lecteur vérifie l'identifiant du snapshot, la collecte, la pagination et le nombre total d'observations. La création écrit uniquement dans la table temporaire de snapshots, sans modifier les données métier. Les RPC et la table restent des candidats de test PostgreSQL 17 éphémère, non déployés dans Supabase hébergé.
+
+
+## 23. Snapshot cohérent du contexte de résolution — PR #171
+
+### Raison d'être
+
+Une RPC par page ne garantit pas que les vues courantes d'identité, de lignée et de décision restent inchangées entre deux appels. Les contrôles de doublons contradictoires ne détectent pas toutes les mutations possibles. Le lecteur ne doit donc pas agréger plusieurs lectures indépendantes des vues courantes.
+
+### Contrat candidat
+
+- `public.create_resolver_context_snapshot_v1` capture la collecte, ses observations et le contexte courant associé dans une seule instruction SQL `INSERT ... SELECT`. Les CTE matérialisées et toutes les lectures de tables/vues sont évaluées sous le même snapshot MVCC de cette instruction.
+- Le résultat est conservé dans `private.resolver_context_snapshots`, table temporaire privée contenant le JSONB du contexte, un UUID de snapshot, la collecte, la date de création et la date d'expiration.
+- `public.read_resolver_context_snapshot_v1` ne relit aucune vue courante : elle extrait les observations par offset/limite depuis le JSONB capturé. Les identités, lignées, décisions et liens de décisions sont transmis une fois, sur la première page.
+- Le client exige le même UUID de snapshot sur chaque page, la même collecte et le nombre total d'observations annoncé à la création. Toute expiration, incohérence ou pagination incomplète entraîne un refus du contexte complet.
+- Durée par défaut et maximum : 900 secondes. Les tests peuvent raccourcir cette durée. Une création supprime les snapshots déjà expirés ; aucun cron de nettoyage n'est défini dans cette PR.
+- Plafond de 50 000 observations par snapshot. La volumétrie JSONB des vues associées doit être observée avant tout déploiement.
+
+### Sécurité et conséquences
+
+- Les snapshots ne sont pas des données métier ni des données publiques. La table est dans `private`, RLS activée, droits directs retirés à `PUBLIC`, `anon` et `authenticated`. Les deux RPC sont réservées à `service_role`.
+- La création est une écriture SQL temporaire. Le client ne modifie jamais les observations, les identités, les lignées, les décisions ni les tables de publication.
+- Le lecteur n'est donc plus « lecture seule » au sens strict ; il est sans écriture métier. Cette distinction doit rester explicite dans les noms, la documentation et les autorisations.
+- Les collecteurs, quotas des fournisseurs, UFCalendar, workflows métier et site public ne sont pas modifiés par le snapshot. Le futur résolveur devra demander le snapshot avant de lire son contexte.
+- Les scripts restent des candidats de test PostgreSQL 17 éphémère ; ils ne sont ni des migrations ni des RPC présentes dans Supabase hébergé. Aucun appel hébergé ni raccordement au résolveur n'est autorisé par cette PR.

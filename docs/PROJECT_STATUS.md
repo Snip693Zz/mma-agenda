@@ -1,52 +1,64 @@
-## 65. PR #170 — durcissement du candidat de persistance après audit (28 décembre 2026)
+## 66. PR #171 — lecteur Python du registre avec snapshots cohérents (28 décembre 2026)
 
-### Référence GitHub et périmètre
+### Référence et état GitHub vérifiés
 
-- **[Fait vérifié]** La PR [#170](https://github.com/Snip693Zz/mma-agenda/pull/170), « fix: harden source registry persistence contracts », est ouverte et prête pour revue ; elle n'est pas fusionnée.
-- Base : `main` au commit `84fb699c6a73cd7d5df9e0bd9c885ab6f6bd4231`.
-- Tête code/tests validée après correction : `895c5e77fd674f77561d1f013b860875c5580340`.
-- Branche dédiée : `fix/registry-persistence-hardening-20261228`.
-- La PR ne modifie aucun fichier de migration Supabase et ne raccorde pas le client Python à une écriture hébergée.
+- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add snapshot-backed source registry reader », est ouverte et fusionnable ; elle n'est pas fusionnée.
+- Base de la PR : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
+- Branche : `feat/registry-supabase-reader-20261228`.
+- Tête code/tests validée : `46ba011d1c1946c700ab224c11df7a5e08e658b4`. Les commits documentaires ultérieurs ne modifient pas cette tête code/tests.
+- Fichiers principaux : `collector/registry_supabase_reader.py`, `collector/test_registry_supabase_reader.py` et `tests/postgres/resolver_context_snapshots.sql`. Le lecteur reste dans le collecteur commun, hors du paquet UFCalendar qui interdit toute dépendance Supabase.
 
-### Changements préparés
+### Comportement final préparé
 
-- Phase 1 : verrou consultatif transactionnel par `collection_id`, sans droit `UPDATE`, et comparaison stricte du jeu complet des identifiants d'observation et du contenu de chaque ligne. Un rejeu ne peut plus ajouter, supprimer, remplacer ou modifier une observation.
-- Les tests Phase 1 couvrent les remplacements, ajouts, suppressions, modifications de contenu et collisions d'identifiants entre collections.
-- Identifiant fournisseur UFCalendar aligné sur `ufcalendar_rest` dans les fixtures Phase 1/2 et dans les lots construits par l'adaptateur ; `organization_scope` est normalisé en minuscules.
-- Ajout du script candidat `tests/postgres/resolver_persistence_rpcs.sql` :
-  - `record_identity_batch_v1` pour écrire atomiquement les entités canoniques, liens d'identité et lignées ;
-  - `record_resolution_batch_v1` pour écrire atomiquement les décisions et leurs observations ;
-  - `read_resolver_context_v1`, bornée par `collection_id` et paginée, pour restituer les observations et le contexte courant.
-- Les lots Phase 2/3 utilisent un `request_id`, une empreinte SHA-256 de 64 caractères hexadécimaux et un verrou transactionnel. Une même clé rejouée avec un autre contenu ou une autre phase est rejetée.
-- Une décision Phase 3 existante ne peut pas recevoir de nouvelles observations après coup.
-- La contrainte SQL `same_origin` exige que `upstream_source_id` soit l'une des deux sources de la paire, conformément au résolveur.
-- Les tests vérifient les trois RPC pour `SECURITY INVOKER`, `search_path` vide et droits d'exécution réservés à `service_role`.
-- Les scénarios négatifs Phase 2 et Phase 3 vérifient qu'un échec ne conserve ni les lignes métier du registre ni la clé d'idempotence du lot.
-- Un test multi-session vérifie la sérialisation des reprises concurrentes : le second appel attend le verrou puis retourne `already_recorded`.
-- `build_resolution_records` peut générer des UUID de décision déterministes à partir d'un `request_id` stable.
-- Le workflow collecteur exécute le nouveau script après les tests PostgreSQL Phases 1 à 3.
+- Le lecteur appelle une RPC de création de snapshot, puis une RPC fixe de lecture paginée : `create_resolver_context_snapshot_v1` et `read_resolver_context_snapshot_v1`.
+- La création capture la collecte, ses observations et le contexte courant (identités, lignées, décisions et liens décision-observation) dans une seule instruction SQL `INSERT ... SELECT`. Les lectures des tables et vues sont donc cohérentes sous le même snapshot MVCC.
+- La photographie est conservée temporairement dans `private.resolver_context_snapshots`. Toutes les pages suivantes lisent ce JSONB immuable et ne relisent pas les vues courantes.
+- Le contexte associé est transmis une seule fois, sur la première page. Le lecteur vérifie l'identifiant du snapshot, la collecte, les métadonnées de pagination et le nombre total d'observations ; il refuse un résultat incomplet ou incohérent.
+- Durée par défaut et maximum : 900 secondes. Le plafond est de 50 000 observations par snapshot. La création supprime opportunément les snapshots expirés ; aucun cron de nettoyage n'est défini.
+- La création du snapshot est une écriture SQL technique temporaire. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur est donc sans écriture métier, mais pas strictement sans écriture SQL.
+- La fabrique du client exige une URL explicitement autorisée via `SUPABASE_ALLOWED_URLS`. Les projets hébergés `*.supabase.co` exigent aussi `SUPABASE_ALLOW_HOSTED_PROJECT=true`. Le lecteur n'accepte pas de RPC arbitraire et n'est raccordé à aucun workflow de production.
+- La clé `service_role` reste un secret privilégié ; elle n'est ni ajoutée à un workflow ni utilisée dans les tests.
 
-### Vérifications CI — succès sur la tête finale
+### Vérifications CI — tête code/tests avant la correction documentaire
 
-- **[Fait vérifié]** Tests UFCalendar hors ligne : [run 52225357271](https://github.com/Snip693Zz/mma-agenda/actions/runs/52225357271) — succès.
-- **[Fait vérifié]** Suite collecteur et PostgreSQL 17 éphémère : [run 52225357218](https://github.com/Snip693Zz/mma-agenda/actions/runs/52225357218) — succès. Le job a exécuté la suite Python, les tests navigateur PFL, les scripts PostgreSQL PFL, le registre commun Phase 1, l'historique Phase 3, les trois RPC, les scénarios d'atomicité, le test concurrent (attente mesurée : 1 991 ms), les tests de contention et le publisher PFL.
-- **[Fait vérifié]** Vérification générale : [run 52225357231](https://github.com/Snip693Zz/mma-agenda/actions/runs/52225357231) — succès (syntaxe, Actionlint, contrôles de migrations, contrat commun et tests navigateur).
-- Deux défauts révélés par les premiers passages CI ont été corrigés avant le succès final : le verrou de ligne exigeait un droit `UPDATE`, remplacé par le verrou consultatif ; un test de lecture supposait à tort qu'une seule lignée devait être renvoyée, corrigé pour vérifier la lignée attendue sans masquer les autres lignées courantes. Une collision de fixture de lignée a également été isolée avec une paire de sources dédiée.
+- **[Fait vérifié — succès CI]** Collecteur et PostgreSQL 17 éphémère : [run 52234475292](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475292) — succès.
+- **[Fait vérifié — succès CI]** Vérification générale : [run 52234475281](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475281) — succès.
+- **[Fait vérifié — succès CI]** Tests PFL isolés : [run 52234475286](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475286) — succès.
+- **[Fait vérifié — succès CI]** Régressions du sélecteur PFL : [run 52234475287](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475287) — succès.
+- Les tests PostgreSQL éphémères vérifient notamment qu'une nouvelle décision et une nouvelle décision d'identité après la capture ne changent pas les pages du snapshot déjà créé, ainsi que l'expiration et les permissions.
+- Les tests Python utilisent un faux client et n'effectuent aucun appel réseau Supabase.
 
-### Limites et autorisations
+### Sécurité, limites et portée réelle
 
-- Les scripts restent dans `tests/postgres/` : aucune migration Supabase n'est ajoutée.
-- Aucun accès au projet Supabase hébergé, aucune migration, aucune RPC réelle, aucune écriture de données métier, aucun appel UFCalendar, aucune collecte réelle et aucune publication n'ont été effectués.
-- Les nouvelles RPC sont des candidates de test, pas une intégration opérationnelle. Leur validation PostgreSQL éphémère ne prouve pas à elle seule le comportement de la Data API Supabase.
-- `AI_CONTEXT.md` n'a pas été modifié : aucune nouvelle règle permanente du propriétaire n'a été introduite.
-- La PR est prête pour revue, ouverte et non fusionnée. Aucune fusion ou aucun déploiement n'a été effectué ou présumé.
+- Les snapshots sont stockés dans le schéma privé avec RLS ; les accès directs publics sont révoqués. Les RPC sont `SECURITY INVOKER`, avec `search_path` vide et exécution réservée à `service_role`. Les droits de la table sont minimisés ; le rôle serveur dispose des droits nécessaires à la création, lecture et suppression des snapshots, sans droit UPDATE/TRUNCATE.
+- Le JSONB peut devenir volumineux ; le temps de capture, la taille du contexte et le stockage doivent être mesurés avant tout déploiement. Les lignes expirées peuvent rester stockées jusqu'à une prochaine création de snapshot.
+- Les scripts SQL restent des candidats de test exécutés sur PostgreSQL 17 éphémère. Ils ne sont ni des migrations ni des RPC présentes dans Supabase hébergé.
+- Aucun test PostgREST/Data API réel n'a été exécuté. Les tests éphémères ne valident pas la compatibilité effective de l'API Supabase hébergée, les permissions effectives en production ou le comportement du client contre un projet réel.
+- Aucun accès réseau Supabase, aucune lecture ou écriture de production, aucune migration, aucun appel UFCalendar, aucune collecte réelle, aucune publication et aucune fusion n'ont été effectués.
+- Aucun workflow métier, collecteur de production, quota fournisseur ou site public n'utilise encore ce lecteur.
 
-### Point de reprise
+### Conclusion et point de reprise
 
-- Correction ciblée de l'audit approfondi préparée et validée par les trois workflows CI.
-- Refaire une revue finale du diff corrigé, puis décider séparément de la fusion éventuelle.
-- Le raccordement du client Python, le bootstrap des identités, une migration hébergée, les tests PostgREST/Data API et l'activation d'une écriture réelle restent des étapes distinctes, chacune soumise à autorisation.
+- **[Avis de revue indépendante]** Le défaut de cohérence entre pages est corrigé dans le code et couvert par les tests éphémères. Aucun défaut bloquant supplémentaire n'a été identifié dans le périmètre revu. La PR est techniquement acceptable pour son périmètre actuel, sous réserve de conserver les limites ci-dessus.
+- La prochaine validation technique éventuelle est un test PostgREST/Data API sur un environnement local ou jetable, jamais sur la production par défaut. Il devra être autorisé et préparé séparément.
+- Toute migration hébergée, connexion au projet Supabase de production, intégration au résolveur, activation d'une écriture métier ou fusion de la PR reste une décision distincte soumise à autorisation explicite.
+---
 
+## 65. PR #170 — durcissement du candidat de persistance fusionné (28 décembre 2026)
+
+### Fusion vérifiée
+
+- **[Fait vérifié]** La PR [#170](https://github.com/Snip693Zz/mma-agenda/pull/170), « fix: harden source registry persistence contracts », a été fusionnée par squash le 28 décembre 2026.
+- Commit de fusion : `50c3e49822171313df491b5dc6c14655c8d1bf6a`. `main` a été vérifiée sur ce commit.
+- La PR a durci l'idempotence de la Phase 1, l'atomicité et l'idempotence des lots Phases 2/3, la contrainte `same_origin`, les permissions des RPC candidates et le test de concurrence.
+- Les tests UFCalendar hors ligne, la suite collecteur/PostgreSQL 17 éphémère et la vérification générale ont réussi sur la tête finale de PR ; les contrôles post-fusion agenda, collecteur et GitHub Pages ont également réussi.
+
+### Portée réelle et limites
+
+- Les scripts SQL des Phases 1 à 3 restent des candidats de test dans `tests/postgres/`. Aucun fichier de migration Supabase hébergée n'a été ajouté ou exécuté.
+- Aucun appel RPC hébergé, aucune écriture Supabase, aucune collecte UFCalendar réelle et aucune publication n'ont été réalisés par cette PR.
+- Les RPC candidates ne sont pas présentes dans Supabase hébergé ; les tests PostgreSQL 17 éphémères ne prouvent pas le comportement de la Data API.
+- Le raccordement client Python reste un chantier distinct, engagé dans la PR #171.
 
 ---
 
@@ -2476,3 +2488,57 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - La persistance n'est toujours pas raccordée au résolveur Python. Les tests valident le candidat SQL sur PostgreSQL 17 éphémère, pas une intégration réelle de bout en bout ni la Data API Supabase.
 - La PR #166 reste en attente de revue et de décision du propriétaire. Aucune fusion n'a été effectuée.
 - `AI_CONTEXT.md` ne change pas : aucune nouvelle règle permanente n'a été introduite.
+
+
+---
+
+## 67. PR #171 — corrections après revue indépendante (28 décembre 2026)
+
+### Périmètre correctif préparé
+
+- La PR #171 reste la seule branche de travail ; les corrections sont préparées sur `feat/registry-supabase-reader-20261228`, sans modification de `main`.
+- La fabrique du lecteur n'accepte plus une URL de production codée en dur. Elle exige une liste d'URL explicitement autorisées (`SUPABASE_ALLOWED_URLS`) ; les URL hébergées `*.supabase.co` exigent en plus un opt-in distinct (`SUPABASE_ALLOW_HOSTED_PROJECT=true`). Les tests locaux/jetables n'ont besoin d'aucune autorisation de projet hébergé.
+- La pagination contrôle désormais les clés logiques des vues courantes : identité fournisseur, paire de sources/champ pour les lignées, entité/champ pour les décisions, et clé primaire SQL pour les liens décision-observation. Deux contenus différents pour une même clé logique entraînent un refus du contexte au lieu d'un mélange silencieux.
+- Le dédoublonnage des liens décision-observation utilise la clé primaire SQL `(decision_id, observation_id)`, et compare le contenu complet, dont `relation` et `position`.
+
+### Limites de cohérence
+
+- La RPC réalise toujours une requête par page et ne fournit pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectent les versions contradictoires observées sous une même clé logique ; ils ne prouvent pas qu'aucune vue courante n'a changé entre deux pages lorsqu'aucune clé commune ne permet de le constater. Un snapshot serveur reste nécessaire avant toute utilisation opérationnelle du contexte par un résolveur.
+- **État historique supersédé :** cette limite a été levée par l'ajout du mécanisme de snapshot décrit dans la section 68 ci-dessous. La pagination finale lit désormais une photographie serveur unique ; ne pas interpréter ce constat intermédiaire comme l'état actuel de la PR.
+- Aucun test n'utilise le projet Supabase de production. Aucune migration, RPC hébergée, lecture/écriture Supabase, collecte UFCalendar, publication ou fusion n'est incluse dans cette correction.
+- **Tête code/tests contrôlée :** `453c536e6bea370843077fb5e7eeef673efa8182`. Les quatre workflows associés ont réussi : vérification générale [52229924459](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924459), collecteur/PostgreSQL 17 éphémère [52229924504](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924504), tests PFL isolés [52229924485](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924485) et régressions du sélecteur PFL [52229924457](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924457). Le job collecteur confirme notamment le succès de la suite Python sans secrets, des tests UFCalendar hors ligne et des scénarios PostgreSQL jetables.
+
+
+---
+
+## 68. PR #171 — snapshots cohérents du contexte de résolution (28 décembre 2026)
+
+### Objectif et périmètre
+
+- La mission a été autorisée par le propriétaire le 28 décembre 2026 et est réalisée uniquement sur la branche `feat/registry-supabase-reader-20261228`. `main` reste inchangée.
+- Le lecteur ne doit plus agréger des pages obtenues depuis des états différents des vues courantes d'identité, de lignée et de décision.
+- La création du snapshot matérialise temporairement, dans une table privée, le contexte complet d'une collecte ; la capture des observations et des vues courantes est effectuée dans une seule instruction SQL, donc sous un même snapshot MVCC de PostgreSQL.
+- Les pages suivantes lisent exclusivement cette photographie immuable. Le contexte associé est transmis une seule fois, sur la première page, pour éviter de répéter les mêmes données à chaque appel.
+- Durée par défaut : 15 minutes ; plafond serveur : 15 minutes ; nettoyage opportuniste des snapshots expirés lors d'une nouvelle création. Un appel de test peut demander une durée plus courte, jamais plus longue.
+- Limite de sécurité/volume : 50 000 observations par snapshot ; taille réelle des autres éléments de contexte et charge SQL restent à mesurer avant tout déploiement.
+
+### Changements préparés
+
+- Nouveau script candidat `tests/postgres/resolver_context_snapshots.sql` : table privée temporaire, RPC de création, RPC de lecture paginée, ACLs minimales, refus d'accès public, vérification de l'expiration.
+- Le script est exécuté après les scripts candidats Phases 1 à 3 et les RPC de persistance, uniquement dans PostgreSQL 17 éphémère. Ce n'est pas une migration Supabase.
+- `collector/registry_supabase_reader.py` crée un snapshot puis lit toutes ses pages. Il vérifie l'identifiant du snapshot, la collecte, les métadonnées, la complétude du nombre d'observations et refuse tout résultat partiel.
+- La création écrit uniquement une ligne temporaire dans `private.resolver_context_snapshots`. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur n'est donc plus strictement sans écriture SQL, mais reste sans écriture métier.
+- Tests hors ligne du lecteur et test PostgreSQL simulant des changements d'identité et de décision après la capture, tout en vérifiant que le snapshot conserve les observations initiales.
+
+### Impacts et limites
+
+- Aucun changement direct des collecteurs UFC/PFL/ARES/Hexagone/UFCalendar, des quotas fournisseurs, du site public ou des workflows métier.
+- Le futur appelant du résolveur devra créer un snapshot avant la lecture paginée. Le lecteur n'est pas raccordé à un workflow de production dans cette PR.
+- Les snapshots consomment temporairement du stockage Supabase et ajoutent un appel RPC de création. Le nettoyage est opportuniste ; aucun cron ou nettoyage planifié n'est ajouté dans cette mission.
+- La table et les RPC restent candidates tant qu'aucune migration hébergée distincte n'a été autorisée et revue.
+- Aucune migration, aucun appel réseau Supabase, aucune lecture/écriture Supabase hébergée, aucun appel UFCalendar, aucune collecte réelle, aucune publication et aucune fusion ne sont inclus.
+- **Tête code/tests validée :** `46ba011d1c1946c700ab224c11df7a5e08e658b4`. Les commits documentaires ultérieurs ne changent pas ce code.
+- **Contrôles sur la tête PR actuelle avant cette correction documentaire :** collecteur / PostgreSQL 17 éphémère [run 52234475292](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475292), vérification générale [run 52234475281](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475281), tests PFL isolés [run 52234475286](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475286) et régressions du sélecteur PFL [run 52234475287](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475287) : tous réussis.
+- Les runs antérieurs de validation snapshot et leurs scénarios de mutation après capture sont conservés dans l'historique de cette section ; les quatre contrôles ci-dessus constituent les checks les plus récents observés lors de la revue.
+- Les tests snapshot démontrent qu'après création, une nouvelle décision et une nouvelle décision d'identité dans le registre courant ne changent pas les pages déjà matérialisées ; le snapshot conserve les valeurs initiales. L'expiration et les permissions sont également testées.
+- Les validations restent exclusivement hors ligne / PostgreSQL 17 éphémère : elles ne valident pas PostgREST/Data API hébergé. Aucune migration, lecture/écriture Supabase hébergée, collecte réelle, publication ou fusion.
