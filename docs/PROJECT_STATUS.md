@@ -2497,4 +2497,4 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 
 - La RPC réalise toujours une requête par page et ne fournit pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectent les versions contradictoires observées sous une même clé logique ; ils ne prouvent pas qu'aucune vue courante n'a changé entre deux pages lorsqu'aucune clé commune ne permet de le constater. Un snapshot serveur reste nécessaire avant toute utilisation opérationnelle du contexte par un résolveur.
 - Aucun test n'utilise le projet Supabase de production. Aucune migration, RPC hébergée, lecture/écriture Supabase, collecte UFCalendar, publication ou fusion n'est incluse dans cette correction.
-- État CI et SHA final à compléter après les contrôles GitHub.
+- **Tête corrective contrôlée :** `eadae565aa042b2c679d265b6a6a66eac1dd1d69`. À cette vérification, GitHub ne retournait aucun run Actions ni statut de commit associé à cette tête ; aucun succès CI n'est donc revendiqué. La validation automatisée reste à obtenir.
