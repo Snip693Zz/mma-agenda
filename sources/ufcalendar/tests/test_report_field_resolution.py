@@ -280,6 +280,7 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             sum(
                 item.get("reason") == "EVENT_SPORT_ORIGIN_UNVERIFIED"
                 and item.get("field_path") == "event.sport"
+                and item.get("observation_id") is not None
                 for item in canonical["unmapped"]
             ),
             1,
