@@ -1039,7 +1039,7 @@ Le catalogue canonique est un vocabulaire métier, pas une copie des colonnes SQ
 
 ### Vérifications et limites
 
-Sur le commit de code `a3f91ce94544d95c8019ba886f4bf9ac01aa01af), les contrôles suivants ont réussi :
+Sur le commit de code `a3f91ce94544d95c8019ba886f4bf9ac01aa01af`, les contrôles suivants ont réussi :
 
 - Tests hors ligne UFCalendar, 74 tests : [run 52355001808](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001808).
 - Tests collecteur, registre commun, PostgreSQL 17 jetable, PostgREST local et tests de concurrence : [run 52355001802](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001802).
