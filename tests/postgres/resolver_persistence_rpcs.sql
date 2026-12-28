@@ -443,19 +443,15 @@ BEGIN
     FROM private.current_source_lineages l
     WHERE EXISTS (
       SELECT 1
-      FROM private.source_observations oa
-      JOIN private.source_observations ob
-        ON oa.collection_id = ob.collection_id
-       AND oa.source_id < ob.source_id
-      WHERE oa.collection_id = v_collection_id
-        AND (l.source_a_id = oa.source_id AND l.source_b_id = ob.source_id
-          OR l.source_a_id = ob.source_id AND l.source_b_id = oa.source_id)
+      FROM private.source_observations o
+      WHERE o.collection_id = v_collection_id
+        AND (l.source_a_id = o.source_id OR l.source_b_id = o.source_id)
         AND (l.field_path IS NULL OR EXISTS (
           SELECT 1 FROM private.source_observations op
           WHERE op.collection_id = v_collection_id
             AND op.field_path = l.field_path
         ))
-      ORDER BY oa.observed_at,oa.observation_id,ob.observed_at,ob.observation_id
+      ORDER BY o.observed_at,o.observation_id
       LIMIT v_limit OFFSET v_offset
     );
 
