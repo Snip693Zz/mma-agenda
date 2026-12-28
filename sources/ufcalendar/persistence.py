@@ -1,0 +1,151 @@
+"""Pure adapters for the UFCalendar persistence/resolver boundary."""
+import uuid
+SOURCE_ID="ufcalendar_rest"; SOURCE_KIND="secondary"; CONTRACT_VERSION="1.0-draft"
+CONNECTOR_VERSION="ufcalendar-rest"; ORGANIZATIONS=("UFC","PFL")
+FIELD_PATHS=("event.title","event.date","event.sport","fight.sport","fight.fighter_a.name","fight.fighter_b.name","fight.weight_class","fight.scheduled_rounds","fight.order","fight.section","fight.status")
+VALUE_STATES={"value","explicit_null","unreadable"}
+RESOLUTION_STATUSES={"RESOLVED","CONFLICT","AMBIGUOUS","UNKNOWN","NOT_ELIGIBLE"}
+RELIABILITY_TO_SQL={"OFFICIAL":"OFFICIAL","CONFIRMED":"CONFIRMED","NON-OFFICIAL — TO CONFIRM":"NON_OFFICIAL_TO_CONFIRM"}
+COLLECTION_COLUMNS=("collection_id","source_id","source_kind","contract_version","connector_version","started_at","finished_at","status","coverage","scope","field_coverage","coverage_note","counters","pagination","errors","warnings","metadata")
+OBSERVATION_COLUMNS=("observation_id","collection_id","observation_kind","source_record_id","contract_version","source_id","source_kind","entity_type","external_id","organization_scope","parent_external_ids","local_entity_id","field_path","source_field_path","raw_value","normalized_value","value_state","observed_at","source_updated_at","evidence","extra")
+
+def _uuid_text(value,label):
+    try: return str(uuid.UUID(str(value)))
+    except (TypeError,ValueError,AttributeError) as error: raise ValueError("%s doit être un UUID valide"%label) from error
+
+def _required_text(value,label):
+    if not isinstance(value,str) or not value.strip(): raise ValueError("%s doit être une chaîne non vide"%label)
+    return value.strip()
+
+def resolver_policy():
+    """Politique fixe de confiance : jamais inférée des observations reçues."""
+    return {"source_registry":{SOURCE_ID:{"kind":SOURCE_KIND,"organizations":list(ORGANIZATIONS),"fields":list(FIELD_PATHS)}},
+            "eligible_sources":{path:{org.casefold():[SOURCE_ID] for org in ORGANIZATIONS} for path in FIELD_PATHS}}
+
+def build_source_batch(collection,observations):
+    """Convertit une enveloppe et ses observations au format RPC Phase 1."""
+    if not isinstance(collection,dict) or not isinstance(observations,(list,tuple)): raise ValueError("collection et observations doivent être un objet et une liste")
+    collection_id=_uuid_text(collection.get("collection_id"),"collection_id")
+    source_id=_required_text(collection.get("source_id"),"collection.source_id")
+    source_kind=_required_text(collection.get("source_kind"),"collection.source_kind")
+    contract=_required_text(collection.get("contract_version"),"collection.contract_version")
+    if (source_id,source_kind,contract)!=(SOURCE_ID,SOURCE_KIND,CONTRACT_VERSION): raise ValueError("métadonnées de collecte UFCalendar non prises en charge")
+    collection_row={key:collection.get(key) for key in COLLECTION_COLUMNS}
+    collection_row["collection_id"]=collection_id; collection_row["metadata"]=dict(collection.get("metadata") or {})
+    for key in ("scope","field_coverage","counters","pagination"):
+        if not isinstance(collection_row.get(key),dict): raise ValueError("collection.%s doit être un objet"%key)
+    for key in ("errors","warnings"):
+        if not isinstance(collection_row.get(key),list): raise ValueError("collection.%s doit être une liste"%key)
+    for key in ("started_at","status","coverage","connector_version"):
+        if collection_row.get(key) is None: raise ValueError("collection.%s est obligatoire"%key)
+    rows=[]; seen=set()
+    for index,item in enumerate(observations):
+        label="observations[%d]"%index
+        if not isinstance(item,dict): raise ValueError("%s doit être un objet"%label)
+        observation_id=_required_text(item.get("observation_id"),label+".observation_id")
+        if observation_id in seen: raise ValueError("observation_id dupliqué dans le lot")
+        seen.add(observation_id)
+        if _uuid_text(item.get("collection_id"),label+".collection_id")!=collection_id: raise ValueError("%s.collection_id ne correspond pas à la collecte"%label)
+        if any(item.get(k)!=expected for k,expected in (("source_id",source_id),("source_kind",source_kind),("contract_version",contract))): raise ValueError("%s métadonnées source différentes de la collecte"%label)
+        value=item.get("value")
+        if not isinstance(value,dict) or set(value)-{"raw","normalized","state"}: raise ValueError("%s.value invalide"%label)
+        if value.get("state") not in VALUE_STATES: raise ValueError("%s.value.state invalide"%label)
+        entity_type=_required_text(item.get("entity_type"),label+".entity_type")
+        if entity_type not in {"organization","event","card","fight","fighter"}: raise ValueError("%s.entity_type invalide"%label)
+        parent_ids,evidence,extra=(item.get("parent_external_ids") or {},item.get("evidence") or {},item.get("extra") or {})
+        if not all(isinstance(v,dict) for v in (parent_ids,evidence,extra)): raise ValueError("%s contient un objet JSON invalide"%label)
+        extra=dict(extra)
+        if item.get("organization_code") is not None: extra.setdefault("organization_code",item["organization_code"])
+        organization=item.get("organization_scope")
+        if organization is not None and str(organization).casefold() not in {"ufc","pfl"}: raise ValueError("%s organisation hors périmètre UFCalendar"%label)
+        row={"observation_id":observation_id,"collection_id":collection_id,"observation_kind":item.get("observation_kind") or "field_value","source_record_id":item.get("source_record_id"),
+             "contract_version":contract,"source_id":source_id,"source_kind":source_kind,"entity_type":entity_type,
+             "external_id":None if item.get("external_id") is None else str(item["external_id"]),"organization_scope":organization,
+             "parent_external_ids":dict(parent_ids),"local_entity_id":None if item.get("local_entity_id") is None else str(item["local_entity_id"]),
+             "field_path":_required_text(item.get("field_path"),label+".field_path"),"source_field_path":item.get("source_field_path"),
+             "raw_value":value.get("raw"),"normalized_value":value.get("normalized"),"value_state":value["state"],
+             "observed_at":_required_text(item.get("observed_at"),label+".observed_at"),"source_updated_at":item.get("source_updated_at"),
+             "evidence":dict(evidence),"extra":extra}
+        if row["observation_kind"] not in {"field_value","entity_relation"}: raise ValueError("%s.observation_kind invalide"%label)
+        rows.append({key:row.get(key) for key in OBSERVATION_COLUMNS})
+    return {"collection":collection_row,"observations":rows}
+
+def resolver_context_from_registry(identity_link_rows=(),source_lineage_rows=()):
+    """Traduit les vues courantes SQL vers les entrées de confiance du résolveur."""
+    identities=[]; relationships=[]
+    for index,row in enumerate(identity_link_rows or ()):
+        if not isinstance(row,dict): raise ValueError("identity_link_rows[%d] doit être un objet"%index)
+        if row.get("status")!="verified": continue
+        canonical=_uuid_text(row.get("canonical_entity_id"),"canonical_entity_id")
+        source=_required_text(row.get("source_id"),"identity.source_id"); entity=_required_text(row.get("entity_type"),"identity.entity_type")
+        external_id=_required_text(str(row.get("external_id") or ""),"identity.external_id"); basis=_required_text(row.get("basis"),"identity.basis")
+        evidence=row.get("evidence")
+        if not isinstance(evidence,dict): raise ValueError("une identité vérifiée doit conserver sa preuve structurée")
+        external={"source_id":source,"external_id":external_id}
+        if row.get("organization_scope") is not None: external["organization_scope"]=row["organization_scope"]
+        identities.append({"entity_type":entity,"local_entity_id":canonical,"status":"verified","basis":basis,"evidence":dict(evidence),"external_ids":[external]})
+    for index,row in enumerate(source_lineage_rows or ()):
+        if not isinstance(row,dict): raise ValueError("source_lineage_rows[%d] doit être un objet"%index)
+        source_a=_required_text(row.get("source_a_id"),"lineage.source_a_id"); source_b=_required_text(row.get("source_b_id"),"lineage.source_b_id")
+        if source_a==source_b: raise ValueError("une lignée ne peut relier une source à elle-même")
+        relationship=row.get("relationship")
+        if relationship not in {"independent","same_origin","unknown"}: raise ValueError("relationship de lignée invalide")
+        evidence=row.get("evidence")
+        if not isinstance(evidence,dict): raise ValueError("une lignée doit conserver sa preuve structurée")
+        item={"source_ids":sorted([source_a,source_b]),"relationship":relationship,"basis":row.get("basis"),"evidence":dict(evidence)}
+        if row.get("field_path") is not None: item["field_path"]=row["field_path"]
+        if row.get("upstream_source_id") is not None: item["upstream_source_id"]=row["upstream_source_id"]
+        relationships.append(item)
+    return {"identity_registry":identities,"source_relationships":relationships}
+
+def resolver_inputs_from_registry(collection_rows,observation_rows,identity_link_rows=(),source_lineage_rows=()):
+    """Reconstruit les entrées du résolveur à partir des lignes SQL lues."""
+    collections=[]
+    for row in collection_rows or ():
+        if not isinstance(row,dict): raise ValueError("collection SQL invalide")
+        collections.append({key:row.get(key) for key in COLLECTION_COLUMNS})
+    observations=[]
+    for row in observation_rows or ():
+        if not isinstance(row,dict): raise ValueError("observation SQL invalide")
+        extra=row.get("extra") or {}
+        if not isinstance(extra,dict): raise ValueError("observation.extra SQL doit être un objet")
+        item={key:row.get(key) for key in ("observation_id","collection_id","observation_kind","source_record_id","contract_version","source_id","source_kind","entity_type","external_id","organization_scope","parent_external_ids","local_entity_id","field_path","source_field_path","observed_at","source_updated_at","evidence")}
+        item["value"]={"raw":row.get("raw_value"),"normalized":row.get("normalized_value"),"state":row.get("value_state")}
+        if extra.get("organization_code") is not None: item["organization_code"]=extra["organization_code"]
+        observations.append(item)
+    return {"collections":collections,"observations":observations,**resolver_context_from_registry(identity_link_rows,source_lineage_rows),**resolver_policy()}
+
+def build_resolution_records(resolution,*,decided_at,decision_id_factory=None,supersedes_by_key=None):
+    """Prépare les lignes candidates Phase 3 sans les envoyer à Supabase."""
+    if not isinstance(resolution,dict) or not isinstance(resolution.get("fields"),list): raise ValueError("rapport de résolution invalide")
+    decided_at=_required_text(decided_at,"decided_at"); factory=decision_id_factory or uuid.uuid4; supersedes_by_key=supersedes_by_key or {}
+    decisions=[]; links=[]; skipped=[]; seen_decisions=set(); rule_version=resolution.get("rule_version") or "resolver-rules-0.1.0"
+    for index,field in enumerate(resolution["fields"]):
+        if not isinstance(field,dict): raise ValueError("fields[%d] doit être un objet"%index)
+        try: canonical=_uuid_text(field.get("local_entity_id"),"local_entity_id")
+        except ValueError: skipped.append({"field_path":field.get("field_path"),"reason":"CANONICAL_ID_NOT_VERIFIED"}); continue
+        status=field.get("status")
+        if status not in RESOLUTION_STATUSES: raise ValueError("statut de résolution SQL non reconnu")
+        selected=field.get("selected_observations") or []; reliability=resolved_value=None
+        if status=="RESOLVED":
+            reliability=RELIABILITY_TO_SQL.get(field.get("reliability"))
+            if reliability is None: raise ValueError("fiabilité du résolveur non reconnue")
+            resolved_value=field.get("value")
+            if not selected: raise ValueError("une décision résolue doit référencer une observation sélectionnée")
+        elif selected: raise ValueError("une décision non résolue ne peut sélectionner d'observation")
+        decision_id=_uuid_text(factory(),"decision_id")
+        if decision_id in seen_decisions: raise ValueError("decision_id dupliqué")
+        seen_decisions.add(decision_id); field_path=_required_text(field.get("field_path"),"field_path")
+        supersedes=supersedes_by_key.get(canonical+"|"+field_path)
+        if supersedes is not None: supersedes=_uuid_text(supersedes,"supersedes_decision_id")
+        reasons=field.get("reasons") or []
+        if not isinstance(reasons,list) or not all(isinstance(x,str) for x in reasons): raise ValueError("reason_codes doit être une liste de chaînes")
+        decisions.append({"decision_id":decision_id,"canonical_entity_id":canonical,"field_path":field_path,"status":status,"reliability":reliability,"resolved_value":resolved_value,"reason_codes":sorted(set(reasons)),"rule_version":rule_version,"decided_at":decided_at,"supersedes_decision_id":supersedes})
+        seen_observations=set()
+        for relation,records in (("selected",selected),("alternative",field.get("alternatives") or [])):
+            for position,observation in enumerate(records,start=1):
+                if not isinstance(observation,dict): raise ValueError("observation de décision invalide")
+                observation_id=_required_text(observation.get("observation_id"),"decision observation_id")
+                if observation_id in seen_observations: raise ValueError("observation liée plusieurs fois à la même décision")
+                seen_observations.add(observation_id); links.append({"decision_id":decision_id,"observation_id":observation_id,"relation":relation,"position":position})
+    return {"decisions":decisions,"decision_observations":links,"skipped":skipped}

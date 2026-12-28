@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import re
+import uuid
 import shutil
 import tempfile
 import urllib.error
@@ -40,6 +41,7 @@ class FlowTests(RunCase):
         self.assertEqual(code, 0)
         self.assertEqual(paths(opener), ['/v1/changes', '/v1/events', '/v1/events/812', '/v1/events/813'])
         self.assertEqual(report['ufcalendar']['calls_made'], 4)
+        self.assertEqual(str(uuid.UUID(report['ufcalendar']['relation_collection_id'])), report['ufcalendar']['relation_collection_id'])
         self.assertEqual(len(sleeps), 3)
         groups = {g['org']: g for g in report['events']}
         self.assertEqual(set(groups), {'UFC', 'PFL'})

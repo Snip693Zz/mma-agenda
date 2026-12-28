@@ -63,7 +63,7 @@ def pick_targets(observations, changes, new_ids, today, existing_ids=()):
 def collect(client, since, baseline, today):
     from collector.v2 import refine
     collection_started_at = dt.datetime.now(dt.timezone.utc).isoformat()
-    collection_id = 'ufcalendar-rest-' + uuid.uuid4().hex
+    collection_id = str(uuid.uuid4())
     state = {'errors': [], 'truncated': [], 'not_fetched': [], 'fatal': None, 'pages': {'changes': 0, 'events': 0}}
     data = {'changes': [], 'events': []}
     cursors = {}

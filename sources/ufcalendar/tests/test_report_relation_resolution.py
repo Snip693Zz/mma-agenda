@@ -55,6 +55,11 @@ class UFCalendarReportRelationResolutionTests(unittest.TestCase):
         resolution = report["ufcalendar"]["entity_relation_resolution"]
 
         self.assertEqual(report["ufcalendar"]["entity_relation_observations"], [raw])
+        self.assertEqual(report["ufcalendar"]["field_collections_count"], 1)
+        collection = report["ufcalendar"]["field_collections"][0]
+        self.assertEqual(collection["scope"]["entity_types"], ["event", "fight", "fighter"])
+        self.assertEqual(collection["counters"]["entity_relation_observations"], 1)
+        self.assertEqual(report["ufcalendar"]["persistence_observations"], [raw])
         self.assertEqual(resolution["mode"], "simulation_only")
         self.assertFalse(resolution["side_effects"])
         self.assertEqual(resolution["input_issues"], [])

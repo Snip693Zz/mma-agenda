@@ -1,6 +1,7 @@
 '''Construction du rapport : rapprochement par refine() (inchangé), puis sections propres au pilote.'''
 from . import adapter
 from collector.multisource_resolver import resolve_observations
+from .persistence import resolver_context_from_registry, resolver_policy
 
 NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar ; aucune écriture Supabase, aucune publication, '
           'aucune valeur retenue automatiquement. Un new_candidate est uniquement une proposition calculée dans ce rapport, '
@@ -9,14 +10,14 @@ NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar 
           'Les réponses réelles du fournisseur restent à valider par le pilote.')
 
 
-def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, entity_relation_observations, entity_relation_skipped, relation_collection_id, cards, state, baseline, today, since, calls, call_cap, observed_at=None, collection_started_at=None):
+def build_report(*, observations, rejected, orgs, duplicates, changes, merges, skipped_changes, entity_relation_observations, entity_relation_skipped, relation_collection_id, cards, state, baseline, today, since, calls, call_cap, observed_at=None, collection_started_at=None, identity_link_rows=(), source_lineage_rows=()):
     from collector.v2 import folded, refine
     raw = {'as_of': today, 'sources': [{'org': None, 'url': adapter.API + '/v1/events', 'status': 'observations_found' if observations else 'needs_adapter_or_review',
                                          'pages_read': state['pages']['events'], 'errors': [e for e in state['errors'] if e['path'] == '/v1/events'], 'coverage': 'partial'}],
            'candidates': observations, 'review': []}
     report = refine(raw, baseline)
-    # Résolution des relations dans le moteur commun, en simulation pure.
-    relation_resolution = resolve_observations([], entity_relation_observations)
+    # Les relations et les champs partagent le même registre de collecte ; les deux
+    # résolutions restent des simulations indépendantes et sans effet de bord.
     # Les champs sont produits uniquement à partir des valeurs réellement
     # présentes dans les événements et cartes déjà collectés par ce pilote.
     field_observations = (
@@ -37,10 +38,11 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         for paths in requested_fields_by_entity.values()
         for field_path in paths
     ]
-    organizations = sorted({item['organization_scope'] for item in field_observations})
+    all_observations = list(field_observations) + list(entity_relation_observations or [])
+    organizations = sorted({item['organization_scope'] for item in all_observations if isinstance(item, dict) and isinstance(item.get('organization_scope'), str) and item['organization_scope'].strip()})
     # The scope describes what the connector attempted to collect, not only
     # the entity types for which it happened to receive usable values.
-    entity_types = sorted(requested_fields_by_entity)
+    entity_types = sorted(set(requested_fields_by_entity) | ({'fighter'} if entity_relation_observations else set()))
     field_coverage = {
         entity_type: {
             field_path: {
@@ -73,14 +75,28 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
                 'n’est pas démontrée.'
             ),
         }
+    for item in entity_relation_observations or []:
+        if not isinstance(item, dict): continue
+        entity_type, field_path = item.get('entity_type'), item.get('field_path')
+        if not isinstance(entity_type, str) or not isinstance(field_path, str): continue
+        evidence = item.get('evidence') or {}
+        field_coverage.setdefault(entity_type, {})[field_path] = {
+            'state': 'returned', 'basis': 'response_payload',
+            'evidence': {'kind': 'response_payload', 'reference': evidence.get('reference'), 'locator': evidence.get('locator')},
+            'limitation': 'Relation observée dans le flux fournisseur ; elle ne prouve aucune fusion d’identité locale.',
+        }
+    requested_field_paths = sorted(set(requested_field_paths) | {item.get('field_path') for item in (entity_relation_observations or []) if isinstance(item, dict) and isinstance(item.get('field_path'), str)})
     field_collections = []
-    if field_observations:
+    if all_observations:
+        observation_times = sorted(item.get('observed_at') for item in all_observations if isinstance(item, dict) and isinstance(item.get('observed_at'), str))
+        collection_finished_at = observed_at or (observation_times[-1] if observation_times else None)
+        collection_started_at_value = collection_started_at or (observation_times[0] if observation_times else collection_finished_at)
         fight_records = sum(
             len(card.get('bouts', [])) for card in cards.values()
             if isinstance(card, dict)
         )
-        received_records = len(observations) + len(rejected) + fight_records
-        retained_records = len(observations) + fight_records
+        received_records = len(observations) + len(rejected) + fight_records + len(entity_relation_observations or [])
+        retained_records = len(observations) + fight_records + len(entity_relation_observations or [])
         incomplete_run = bool(
             state.get('errors') or state.get('fatal')
             or state.get('not_fetched') or state.get('truncated')
@@ -99,8 +115,8 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
                 'as_of': today,
             },
             'field_coverage': field_coverage,
-            'started_at': collection_started_at or observed_at,
-            'finished_at': observed_at,
+            'started_at': collection_started_at_value,
+            'finished_at': collection_finished_at,
             'status': 'partial' if incomplete_run else 'success',
             'coverage': 'partial',
             'coverage_note': (
@@ -113,6 +129,8 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
                 'retained': retained_records,
                 'rejected': len(rejected),
                 'field_observations': len(field_observations),
+                'entity_relation_observations': len(entity_relation_observations or []),
+                'observations': len(all_observations),
             },
             'pagination': {
                 'pages_read': dict(state.get('pages') or {}),
@@ -122,24 +140,21 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             'errors': list(state.get('errors') or []),
             'warnings': [],
         })
-    source_registry = {
-        'ufcalendar_rest': {
-            'kind': 'secondary',
-            'organizations': organizations,
-            'fields': field_paths,
-        },
-    }
-    eligible_sources = {
-        field_path: {
-            organization.casefold(): ['ufcalendar_rest']
-            for organization in organizations
-        }
-        for field_path in field_paths
-    }
+    # La qualification de la source est une politique fixe du code, pas une
+    # propriété déduite des champs ou organisations présents dans le rapport.
+    policy = resolver_policy()
+    resolver_context = resolver_context_from_registry(identity_link_rows, source_lineage_rows)
     field_resolution = resolve_observations(
         field_collections, field_observations,
-        eligible_sources=eligible_sources,
-        source_registry=source_registry,
+        source_relationships=resolver_context['source_relationships'],
+        identity_registry=resolver_context['identity_registry'],
+        eligible_sources=policy['eligible_sources'],
+        source_registry=policy['source_registry'],
+    )
+    relation_resolution = resolve_observations(
+        field_collections, entity_relation_observations or [],
+        source_relationships=resolver_context['source_relationships'],
+        identity_registry=resolver_context['identity_registry'],
     )
     resolved_relations = {
         item.get('observation_id'): item
@@ -209,6 +224,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'entity_relation_resolution': relation_resolution,
         'entity_relation_skipped': entity_relation_skipped,
         'field_observations': field_observations,
+        'persistence_observations': all_observations,
         'field_collections': field_collections,
         'field_resolution': field_resolution,
         'field_collections_count': len(field_collections),
