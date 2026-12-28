@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 28 décembre 2026 (PR #182 à #187 fusionnées ; contrôle post-fusion de la PR #187 consigné dans PROJECT_STATUS.md, section 79).
+Dernière révision : 28 décembre 2026 (PR #189 fusionnée ; feuille de route UFCalendar et point de reprise consignés dans PROJECT_STATUS.md, section 80).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -31,6 +31,17 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 - Le registre Supabase et ses cinq migrations restent non déployés dans Supabase hébergé. Le dernier audit de production (28 décembre, section 76 de `PROJECT_STATUS.md`) relevait 36 migrations enregistrées, 13 tables `public`, aucun schéma `private` et aucun objet du registre commun.
 - **Contrôle post-fusion PR #187 :** le workflow collecteur/Python [run 52379888008](https://github.com/Snip693Zz/mma-agenda/actions/runs/52379888008) a réussi sur le commit de fusion. Son rapport recense 1 116 tests réussis, 3 ignorés et 1 293 sous-tests réussis, sans échec ni erreur. Aucun daily-refresh, workflow général/navigateur ou déploiement Pages post-fusion n'a été retrouvé au contrôle. Les trois workflows de la tête finale de PR avaient réussi avant fusion. Voir `PROJECT_STATUS.md`, section 79. Aucun déploiement Supabase, appel fournisseur ou changement de publication n'a été effectué.
 
+
+## Décision de pilotage — chantier prioritaire UFCalendar (28 décembre 2026)
+
+- La feuille de route dédiée est `ROADMAP_SECONDARY_SOURCES_UFCALENDAR.md`. Elle décrit le parcours complet, les validations et les critères de fin.
+- **UFCalendar est la seule source secondaire à intégrer pendant cette première phase.** Ne pas commencer Next Fight, BoxeMag, Fight Forensics ni une autre source avant que le parcours UFCalendar soit démontré en production, de la collecte à l'affichage public, y compris l'enrichissement d'événements déjà publiés.
+- Concevoir l'architecture pour qu'elle reste extensible, mais ne pas élargir le périmètre d'implémentation avant la validation UFCalendar.
+- La chaîne cible est : collecte automatique → observations → registre commun → résolution d'identités → résolution champ par champ → propositions → contrôles → publication Supabase → affichage public.
+- Le moteur doit traiter les nouveaux événements et compléter les événements déjà publiés. Préserver les valeurs officielles correctes, la provenance et la fiabilité de chaque champ ; une absence dans une collecte secondaire ne constitue jamais une suppression.
+- La publication automatique de routine est l'objectif : les workflows exclusivement manuels ne peuvent pas constituer une dépendance opérationnelle.
+- Le nettoyage général du dépôt est reporté jusqu'à ce que la publication automatique soit fiable.
+- La fusion d'une PR documentaire ne vaut ni autorisation de migration Supabase ni activation d'une voie de publication. Les opérations d'écriture restent soumises à une autorisation explicite distincte.
 
 ## 1. Sources de référence
 
