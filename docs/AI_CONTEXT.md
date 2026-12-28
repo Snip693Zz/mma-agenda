@@ -19,9 +19,18 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 28 décembre 2026 (PR #182 fusionnée ; PR #183 ouverte pour le renforcement des tests, voir PROJECT_STATUS.md, section 76).
+Dernière révision : 28 décembre 2026 (PR #182 et #183 fusionnées ; PR #184 fusionnée, première couche commune du registre des sources, voir PROJECT_STATUS.md, section 77).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
+
+## État technique courant — 28 décembre 2026
+
+- `main` est au commit `ab923b350d8532c93b94f33b90bbbb4ba36b5c75`, après fusion des PR #182, #183 et #184.
+- La PR #184 ajoute le paquet fournisseur-neutre `sources/common/` : registre déclaratif des sources et de leurs champs, catalogue canonique v1.0-draft, validation des observations et des lignées, et qualification explicite de la discipline. Les 37 tests dédiés et les workflows CI de la PR ont réussi.
+- Cette couche n'est pas encore raccordée aux adaptateurs ou collecteurs existants. Aucun fournisseur réel n'est appelé par elle ; elle ne persiste aucune observation et ne publie aucune donnée.
+- Le registre Supabase et ses cinq migrations restent non déployés dans Supabase hébergé. Le dernier audit de production (28 décembre, section 76 de `PROJECT_STATUS.md`) relevait 36 migrations enregistrées, 13 tables `public`, aucun schéma `private` et aucun objet du registre commun.
+- Prochaine étape : compléter le contrat commun des fournisseurs et ses tests multi-sources, puis préparer un raccordement isolé. Ne pas spécialiser le chantier autour du PFL. Aucun déploiement Supabase ou changement de publication n'est impliqué.
+
 
 ## 1. Sources de référence
 
