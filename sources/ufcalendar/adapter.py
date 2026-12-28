@@ -565,7 +565,7 @@ def canonicalize_field_observations(collection, observations):
                 "reason": "DUPLICATE_OPPONENT_FIELD",
             } for row in duplicates)
             unmapped.append({
-                "source_record_id": group_key[4],
+                "source_record_id": rows[0].get("source_record_id"),
                 "field_path": "fight.opponents",
                 "reason": "DUPLICATE_OPPONENT_FIELD",
             })

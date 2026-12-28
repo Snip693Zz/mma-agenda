@@ -359,6 +359,34 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
                 )
                 self.assertIn(field, issue["mismatched_fields"])
 
+    def test_opponent_pair_duplicate_field_is_reported_without_crashing(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        observations = copy.deepcopy(
+            report["ufcalendar"]["field_observations"]
+        )
+        opponent_a = next(
+            item for item in observations
+            if item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.fighter_a.name"
+        )
+        observations.append(copy.deepcopy(opponent_a))
+
+        result = adapter.canonicalize_field_observations(
+            collection, observations
+        )
+        self.assertFalse(any(
+            item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.opponents"
+            for item in result["observations"]
+        ))
+        self.assertTrue(any(
+            item.get("source_record_id") == "fight:93823"
+            and item.get("reason") == "DUPLICATE_OPPONENT_FIELD"
+            for item in result["unmapped"]
+        ))
+
     def test_opponent_pair_rejects_mismatched_evidence_kind(self):
         sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
         report = report_from_real_projection(sample)
