@@ -70,7 +70,7 @@ class FlowTests(RunCase):
         self.assertEqual(report['ufcalendar']['field_resolution']['input_issues'], [])
         self.assertEqual(report['ufcalendar']['organizations_seen']['bkfc'], 1)
 
-    def test_card_selection_skips_events_with_only_non_card_changes(self):
+    def test_card_selection_puts_events_with_only_non_card_changes_last(self):
         observations = [
             {'provider_event_id': 812, 'date': '2027-01-16', 'provider_status': 'scheduled'},
             {'provider_event_id': 813, 'date': '2027-01-23', 'provider_status': 'scheduled'},
@@ -78,7 +78,7 @@ class FlowTests(RunCase):
         ]
         changes = {'812': {'card_affecting': False, 'last_observed_at': '2026-12-22T10:00:00Z'}}
         selected = pick_targets(observations, changes, {'814'}, '2026-12-23', {'812', '813'})
-        self.assertEqual(selected, [('813', 'existing_sample'), ('814', 'new_event')])
+        self.assertEqual(selected, [('813', 'existing_sample'), ('814', 'new_event'), ('812', 'upcoming_sample')])
 
     def test_card_selection_samples_existing_and_new_without_changes(self):
         events = page([E812, P813])
@@ -106,29 +106,28 @@ class FlowTests(RunCase):
         self.assertEqual(report['ufcalendar']['cards']['814']['discipline_counts'], {'kickboxing': 1, 'unknown': 1})
         self.assertEqual(len(report['ufcalendar']['discipline_unresolved']), 1)
 
-    def test_cap_of_four_with_many_targets_and_more_pages(self):
+    def test_cap_of_four_reads_list_pages_before_cards(self):
         ids = [810, 811, 812, 813, 814]
         changes = page([ch(i, 'fight-added', e, at='2026-12-2%dT10:00:00Z' % (e - 810)) for i, e in enumerate(ids)], more=True, cursor='c1')
         events = page([ev(e, title='UFC %d' % (330 + e - 810), starts='2027-02-0%dT03:00:00Z' % (e - 809)) for e in ids], more=True, cursor='e1')
-        code, report, opener, _, _ = self.run_main([Resp(changes), Resp(events), Resp(card(bout(1, 'A', 'B'))), Resp(card(bout(2, 'C', 'D')))])
-        self.assertEqual(len(opener.requests), 4)
-        self.assertEqual(paths(opener)[2:], ['/v1/events/814', '/v1/events/813'])
+        code, report, opener, _, _ = self.run_main([Resp(changes), Resp(events), Resp(page([])), Resp(page([]))])
+        self.assertEqual(code, 0)
+        self.assertEqual(paths(opener), ['/v1/changes', '/v1/events', '/v1/events', '/v1/changes'])
         info = report['ufcalendar']
-        self.assertEqual(info['calls_made'], 4)
-        self.assertEqual(sorted(x['provider_event_id'] for x in info['cards_not_fetched']), ['810', '811', '812'])
+        self.assertEqual((info['calls_made'], info['collection_status']), (4, 'partial'))
+        self.assertEqual(sorted(x['provider_event_id'] for x in info['cards_not_fetched']), ['810', '811', '812', '813', '814'])
         self.assertTrue(all(x['reason'] == 'call_budget' for x in info['cards_not_fetched']))
-        self.assertEqual(sorted(t['feed'] for t in info['truncated']), ['changes', 'events'])
+        self.assertEqual(info['truncated'], [])
 
-    def test_spare_calls_are_used_for_pagination_only_up_to_the_cap(self):
+    def test_list_pages_stop_at_the_cap(self):
         first_c, first_e = page([], more=True, cursor='cc'), page([], more=True, cursor='ee')
-        code, report, opener, _, _ = self.run_main([Resp(first_c), Resp(first_e), Resp(page([])), Resp(page([]))])
-        self.assertEqual(paths(opener), ['/v1/changes', '/v1/events', '/v1/changes', '/v1/events'])
-        self.assertIn('cursor=cc', opener.requests[2].full_url)
-        self.assertIn('cursor=ee', opener.requests[3].full_url)
+        _, report, opener, _, _ = self.run_main([Resp(first_c), Resp(first_e), Resp(page([])), Resp(page([]))])
+        self.assertIn('cursor=ee', opener.requests[2].full_url)
+        self.assertIn('cursor=cc', opener.requests[3].full_url)
         self.assertEqual(report['ufcalendar']['truncated'], [])
-        _, report, opener, _, _ = self.run_main([Resp(first_c), Resp(first_e), Resp(page([], more=True, cursor='cc2')), Resp(page([], more=True, cursor='ee2'))])
+        _, report, opener, _, _ = self.run_main([Resp(first_c), Resp(first_e), Resp(page([], more=True, cursor='ee2')), Resp(page([], more=True, cursor='ee3'))])
         self.assertEqual(len(opener.requests), 4)
-        self.assertEqual(len(report['ufcalendar']['truncated']), 2)
+        self.assertEqual(report['ufcalendar']['truncated'], [{'feed': 'changes', 'reason': 'call_budget'}, {'feed': 'events', 'reason': 'call_budget'}])
 
     def test_429_stops_everything(self):
         code, report, opener, _, _ = self.run_main([http_error(429, {'Retry-After': '60'}), Resp(page([]))])
@@ -181,9 +180,10 @@ class FlowTests(RunCase):
         code, report, opener, _, _ = self.run_main([
             Resp(page([change])),
             Resp(page([E812])),
+            Resp(card()),
         ])
         self.assertEqual(code, 0)
-        self.assertEqual(paths(opener), ['/v1/changes', '/v1/events'])
+        self.assertEqual(paths(opener), ['/v1/changes', '/v1/events', '/v1/events/812'])
         relations = report['ufcalendar']['entity_relation_observations']
         self.assertEqual(len(relations), 1)
         self.assertEqual(relations[0]['value']['normalized'], {
@@ -230,7 +230,7 @@ class SafetyTests(RunCase):
         self.assertNotIn(KEY, ' '.join(lines))
 
     def test_arguments_are_validated(self):
-        for argv in (['--max-calls', '5'], ['--max-calls', '0']):
+        for argv in (['--max-calls', '17'], ['--max-calls', '0'], ['--quota-reserve', '-1']):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.run_main([], argv=argv)
 

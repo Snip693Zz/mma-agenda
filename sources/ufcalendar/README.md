@@ -7,7 +7,7 @@ sont des propositions calculées et visibles uniquement dans le rapport ; elles 
 
 ## Utilisation
 
-Lancement manuel du workflow `ufcalendar-report.yml` (secret `UFCALENDAR_API_KEY` à créer par le propriétaire) ou, en local :
+Lancement manuel du workflow `ufcalendar-report.yml` (secret `UFCALENDAR_API_KEY` du dépôt) ou, en local :
 
     UFCALENDAR_API_KEY=... python -m sources.ufcalendar --output reports/ufcalendar-report.json
 
@@ -15,17 +15,28 @@ Sans clé, le programme s'arrête avant tout appel réseau (code 3).
 
 ## Appels et quota
 
-- Au plus **4 appels par exécution**, nouvelles tentatives et pagination comprises (plafond local, pas une limite globale de la clé).
-- Ordre : `GET /v1/changes` (avec `since`, `limit=100`), puis `GET /v1/events` (`limit=100`).
-- Si les deux catégories existent, le pilote réserve ensuite un appel de détail à un événement déjà rapproché avec la base et un appel à un
-  nouveau candidat. Dans chaque catégorie, un changement affectant la carte est prioritaire ; à défaut, le prochain événement futur admissible
-  **sans changement enregistré** est échantillonné. Un événement ayant uniquement un changement d'horaire, de lieu ou un autre changement
-  non lié à la carte n'est pas choisi comme échantillon de secours. Les appels restants servent aux autres cartes affectées par un changement,
-  puis à la pagination.
-- Un événement n'est téléchargé qu'une fois, même s'il comporte plusieurs changements. Le plafond de quatre appels reste absolu :
-  une pagination peut donc être reportée et signalée dans `ufcalendar.truncated`.
+- **4 appels par exécution par défaut, 16 au maximum** (`--max-calls`), nouvelles tentatives et pagination comprises. C'est un plafond local, pas une limite globale de la clé.
+- **Réserve de quota : 20** (`--quota-reserve`). Dès que l'en-tête `x-ratelimit-remaining` est inférieur ou égal à la réserve, plus aucun appel n'est fait. Le quota est inconnu avant la première réponse : un appel est donc toujours tenté. `x-ratelimit-limit` et `x-ratelimit-reset` sont consignés dans `ufcalendar.quota`.
+- Ordre : première page de `GET /v1/changes` (avec `since`, `limit=100`) et de `GET /v1/events` (`limit=100`), puis les pages suivantes jusqu'au bout (événements d'abord), puis les cartes.
+- Cartes : un événement déjà rapproché avec la base et un nouveau candidat d'abord (changement de carte prioritaire), puis les autres changements de carte, puis toutes les autres cartes à venir UFC et PFL, dans la limite du plafond. Un événement n'est téléchargé qu'une fois.
 - 429, 401, 403 et redirections : aucun nouvel essai. Erreur serveur : un seul nouvel essai. Les appels sont espacés de 7 s.
-- Ce qui n'a pas été récupéré est listé dans `ufcalendar.cards_not_fetched` et `ufcalendar.truncated`.
+- Une réponse 304 signifie « inchangé » : ni erreur, ni liste vide. Le pilote n'envoie pas encore `If-None-Match`.
+
+## État de la collecte
+
+`ufcalendar.collection_status` vaut toujours l'une de ces valeurs, pour le seul périmètre du pilote (à venir, UFC et PFL) :
+
+- `complete` : listes lues jusqu'au bout et toutes les cartes à venir obtenues (les événements passés, terminés ou annulés ne sont pas demandés) ;
+- `partial` : quelque chose manque ou est illisible (code de sortie 0, avertissement dans le workflow) ;
+- `empty` : listes lues jusqu'au bout et réellement vides ;
+- `failed` : aucune des deux listes n'a pu être lue (code de sortie 1).
+
+Le code de sortie vaut aussi 1 après un 401, 403, 429 ou une redirection. Détails :
+
+- `ufcalendar.feeds` : `complete`, `truncated`, `error`, `unreadable`, `not_requested` ou `not_modified` ;
+- `ufcalendar.truncated` : `call_budget`, `quota_reserve`, `missing_cursor`, `pagination_unknown`, `repeated_cursor`, `not_modified` ou code d'erreur ;
+- `ufcalendar.card_states` : `fetched`, `empty`, `not_requested`, `unreadable`, `error` ou `not_modified` ;
+- `ufcalendar.cards_not_fetched` : cartes non demandées faute d'appels, de quota ou après une erreur bloquante.
 
 ## Périmètre
 

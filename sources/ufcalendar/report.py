@@ -87,7 +87,9 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         }
     requested_field_paths = sorted(set(requested_field_paths) | {item.get('field_path') for item in (entity_relation_observations or []) if isinstance(item, dict) and isinstance(item.get('field_path'), str)})
     field_collections = []
-    if all_observations:
+    # Une exécution du pilote (state['status']) laisse toujours une trace, même vide ou en échec.
+    status = state.get('status')
+    if all_observations or status:
         observation_times = sorted(item.get('observed_at') for item in all_observations if isinstance(item, dict) and isinstance(item.get('observed_at'), str))
         collection_finished_at = observed_at or (observation_times[-1] if observation_times else None)
         collection_started_at_value = collection_started_at or (observation_times[0] if observation_times else collection_finished_at)
@@ -117,10 +119,12 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             'field_coverage': field_coverage,
             'started_at': collection_started_at_value,
             'finished_at': collection_finished_at,
-            'status': 'partial' if incomplete_run else 'success',
-            'coverage': 'partial',
+            'status': ({'complete': 'success', 'empty': 'success', 'partial': 'partial', 'failed': 'failed'}[status]
+                       if status else 'partial' if incomplete_run else 'success'),
+            # Jamais « complete » : le périmètre se limite aux événements à venir UFC et PFL.
+            'coverage': 'unknown' if status == 'failed' else 'partial',
             'coverage_note': (
-                'Le pilote ne collecte qu’un échantillon limité de cartes ; '
+                'Le pilote ne collecte que les événements à venir et les cartes UFC et PFL ; '
                 'une valeur retournée ne prouve pas l’exhaustivité du champ.'
             ),
             'counters': {
@@ -139,6 +143,8 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             },
             'errors': list(state.get('errors') or []),
             'warnings': [],
+            **({'metadata': {'collection_status': status, 'feeds': state.get('feeds'), 'card_states': state.get('card_states')}}
+               if status else {}),
         })
     # La qualification de la source est une politique fixe du code, pas une
     # propriété déduite des champs ou organisations présents dans le rapport.
@@ -218,6 +224,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
     report['ufcalendar'] = {
         'since': since, 'calls_made': len(calls), 'call_cap': call_cap, 'calls': calls,
         'cap_note': 'Plafond local par exécution ; ce n est pas une limite globale du quota mensuel de la clé.',
+        'collection_status': status, 'feeds': state.get('feeds'), 'card_states': state.get('card_states'), 'quota': state.get('quota'),
         'errors': state['errors'], 'truncated': state['truncated'], 'cards_not_fetched': state['not_fetched'],
         'relation_collection_id': relation_collection_id,
         'entity_relation_observations': entity_relation_observations,
