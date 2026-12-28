@@ -576,7 +576,7 @@ BEGIN
       'rule_version','identity-rules-test','decided_at','2026-12-28T13:00:00Z'
     )),
     'source_lineages',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
-      'lineage_decision_id',v_lineage_decision,'source_a_id','official_ufc',
+      'lineage_decision_id',v_lineage_decision,'source_a_id','rpc_official',
       'source_b_id','ufcalendar_rest','relationship','unknown','field_path',NULL,
       'basis','not_assessed','evidence',pg_catalog.jsonb_build_object('kind','review_note','reference','fixture:unknown-lineage'),
       'decided_at','2026-12-28T13:00:00Z'
