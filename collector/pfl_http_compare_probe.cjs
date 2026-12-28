@@ -21,7 +21,12 @@ function allowed(value, method, body, tag) {
   try {
     const u = new URL(value);
     if (u.protocol !== 'https:' || u.username || u.password || u.port || !HOSTS.has(u.hostname)) return false;
-    if (method === 'GET') return u.href !== ENDPOINT;
+    if (method === 'GET') {
+      const endpoint = new URL(ENDPOINT);
+      const isPflHost = ['pflmma.com','www.pflmma.com'].includes(u.hostname);
+      const requestPath = u.pathname.replace(/\\/+$/, '');
+      return !(isPflHost && u.protocol === endpoint.protocol && requestPath === endpoint.pathname);
+    }
     if (method !== 'POST' || u.href !== ENDPOINT) return false;
     const p = new URLSearchParams(body || '');
     return [...p].length === 2 && p.getAll('event_tag').length === 1 &&
@@ -44,7 +49,15 @@ function selfTest() {
   if (allowed(ENDPOINT,'POST',body+'&extra=1','pfl-lyon-2026')) throw Error('extra_parameter');
   if (allowed(ENDPOINT,'POST',body+'&event_tag=x','pfl-lyon-2026')) throw Error('duplicate_parameter');
   if (allowed('https://evil.example/ajax/get_fight_card_component','POST',body,'pfl-lyon-2026')) throw Error('host');
-  if (allowed(ENDPOINT,'GET',body,'pfl-lyon-2026')) throw Error('method');
+  for (const url of [
+    ENDPOINT,
+    ENDPOINT+'?test=1',
+    ENDPOINT+'/',
+    ENDPOINT+'/?test=1',
+    'https://www.pflmma.com/ajax/get_fight_card_component?test=1'
+  ]) {
+    if (allowed(url,'GET',body,'pfl-lyon-2026')) throw Error('ajax_get_not_blocked');
+  }
   if (validateEventUrl('https://pflmma.com/event/pfl-lyon-2026').tag !== 'pfl-lyon-2026') throw Error('url');
   for (const bad of ['http://pflmma.com/event/x','https://pflmma.com.evil.example/event/x',
     'https://pflmma.com/event/x?token=x','https://user@pflmma.com/event/x','https://pflmma.com/events']) {
