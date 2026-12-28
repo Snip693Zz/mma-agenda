@@ -46,6 +46,17 @@ class DisciplineQualificationTests(unittest.TestCase):
         )
         self.assertEqual(result["discipline"], "UNKNOWN")
 
+    def test_secondary_mma_without_origin_is_not_qualified(self):
+        missing = qualify_discipline(
+            "MMA", entity_type="fight", source_kind="secondary",
+        )
+        none = qualify_discipline(
+            "MMA", entity_type="fight", source_kind="secondary", origin="NONE",
+        )
+        self.assertEqual(missing["discipline"], "UNKNOWN")
+        self.assertEqual(missing["reason"], "SECONDARY_MMA_ORIGIN_REQUIRED")
+        self.assertEqual(none["discipline"], "UNKNOWN")
+
     def test_provider_effective_value_preserves_origin_uncertainty(self):
         result = qualify_discipline(
             "MMA", entity_type="fight", source_kind="secondary",
@@ -62,13 +73,29 @@ class DisciplineQualificationTests(unittest.TestCase):
         accepted = qualify_discipline(
             "MMA", entity_type="fight", source_kind="secondary",
             origin="INHERITED_ORGANIZATION_SPORT",
+            organization_code="UFC",
             inheritance_evidence={
-                "kind": "provider_attribution",
+                "kind": "organization_scope_sport",
                 "reference": "https://provider.example/docs/sport-inheritance",
+                "organization_code": "ufc",
             },
         )
         self.assertEqual(rejected["discipline"], "UNKNOWN")
         self.assertEqual(accepted["discipline"], "MMA")
+
+    def test_inheritance_rejects_evidence_for_a_different_organization(self):
+        result = qualify_discipline(
+            "MMA", entity_type="fight", source_kind="secondary",
+            organization_code="UFC",
+            origin="INHERITED_ORGANIZATION_SPORT",
+            inheritance_evidence={
+                "kind": "organization_scope_sport",
+                "reference": "https://provider.example/docs/sport-inheritance",
+                "organization_code": "PFL",
+            },
+        )
+        self.assertEqual(result["discipline"], "UNKNOWN")
+        self.assertEqual(result["reason"], "INHERITANCE_NOT_DOCUMENTED")
 
     def test_origin_must_match_entity_type(self):
         result = qualify_discipline(
