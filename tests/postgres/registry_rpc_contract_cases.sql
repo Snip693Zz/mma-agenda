@@ -228,6 +228,40 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'resolver accepted an unsupported filter key'; END IF;
 
 
+
+  -- Identity and resolution supersession chains must reference an existing predecessor.
+  v_bad := pg_catalog.jsonb_set(v_identity_batch,'{request_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000007'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{identity_links,0,decision_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000052'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{identity_links,0,supersedes_decision_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000099'::text));
+  v_failed := false;
+  BEGIN PERFORM public.record_identity_batch_v1(v_bad); EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed
+     OR EXISTS (SELECT 1 FROM private.identity_link_decisions WHERE decision_id='60000000-0000-0000-0000-000000000052')
+     OR EXISTS (SELECT 1 FROM private.registry_write_requests WHERE request_id='60000000-0000-0000-0000-000000000007') THEN
+    RAISE EXCEPTION 'identity supersession accepted a missing predecessor or left partial writes';
+  END IF;
+
+  v_bad := pg_catalog.jsonb_set(v_resolution_batch,'{request_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000008'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decisions,0,decision_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000053'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decisions,0,status}','"UNKNOWN"'::jsonb);
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decisions,0,reliability}','null'::jsonb);
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decisions,0,resolved_value}','null'::jsonb);
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decisions,0,supersedes_decision_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000098'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decision_observations}','[]'::jsonb);
+  v_failed := false;
+  BEGIN PERFORM public.record_resolution_batch_v1(v_bad); EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed
+     OR EXISTS (SELECT 1 FROM private.resolution_decisions WHERE decision_id='60000000-0000-0000-0000-000000000053')
+     OR EXISTS (SELECT 1 FROM private.registry_write_requests WHERE request_id='60000000-0000-0000-0000-000000000008') THEN
+    RAISE EXCEPTION 'resolution supersession accepted a missing predecessor or left partial writes';
+  END IF;
+
 END
 $$;
 

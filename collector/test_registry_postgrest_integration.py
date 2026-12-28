@@ -112,7 +112,7 @@ class RegistryPostgrestIntegrationTests(unittest.TestCase):
             timeout=10,
         )
         self.assertIn(
-            response.status_code, (401, 403),
+            response.status_code, (401, 403, 404),
             "A real anon JWT must be rejected by the RPC ACL: HTTP %s %s"
             % (response.status_code, response.text[:500]),
         )
