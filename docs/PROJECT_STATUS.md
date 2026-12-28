@@ -2,7 +2,7 @@
 
 ### Correctif préparé et périmètre
 
-- **[Fait vérifié]** La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) reste ouverte et non fusionnée. Le correctif SQL et ses tests sont dans la branche `feat/registry-dedicated-migrations-20261228`. Le commit de code validé est `69d28d42c2241c823a5abfafaa99ff4fe2dd4c80`.
+- **[Fait vérifié]** La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) reste ouverte et non fusionnée. Le correctif initial est au commit `69d28d42c2241c823a5abfafaa99ff4fe2dd4c80` ; le complément qui exclut les décisions périmées des contextes RPC/snapshots et son test PostgreSQL end-to-end sont validés sur le commit `f9d3598efeaab1e2aa39df69be53267e1166c92b` de la branche `feat/registry-dedicated-migrations-20261228`.
 - La vue `private.current_resolution_decisions` conserve la dernière décision de chaque champ et ajoute `evidence_is_current`. Pour une décision `RESOLVED`, la valeur est recalculée à partir des liens d'identité courants de **toutes** les observations sélectionnées. Chaque lien doit rester `verified` vers la même entité canonique.
 - Pour une décision `CONFIRMED`, chaque paire de sources sélectionnées doit aussi conserver une relation `independent` propre au champ. Une relation courante `same_origin` ou `unknown`, au niveau global ou du champ, invalide la confirmation.
 - Une décision dont les preuves ne sont plus valides n'est ni supprimée ni réécrite : elle reste dans l'historique et la vue courante avec `evidence_is_current=false`. La vue des observations expose aussi `identity_is_current` pour chaque observation.
