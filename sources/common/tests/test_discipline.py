@@ -46,6 +46,20 @@ class DisciplineQualificationTests(unittest.TestCase):
         )
         self.assertEqual(result["discipline"], "UNKNOWN")
 
+    def test_malformed_entity_source_and_origin_values_fail_closed(self):
+        invalid_entity = qualify_discipline(
+            "MMA", entity_type=[], source_kind="secondary",
+        )
+        invalid_source = qualify_discipline(
+            "MMA", entity_type="fight", source_kind=[],
+        )
+        invalid_origin = qualify_discipline(
+            "MMA", entity_type="fight", source_kind="secondary", origin=[],
+        )
+        self.assertEqual(invalid_entity["reason"], "ENTITY_TYPE_NOT_QUALIFIABLE")
+        self.assertEqual(invalid_source["reason"], "SOURCE_KIND_INVALID")
+        self.assertEqual(invalid_origin["reason"], "DISCIPLINE_ORIGIN_INVALID")
+
     def test_secondary_mma_without_origin_is_not_qualified(self):
         missing = qualify_discipline(
             "MMA", entity_type="fight", source_kind="secondary",
