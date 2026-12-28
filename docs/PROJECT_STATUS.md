@@ -1,16 +1,17 @@
-## 65. PR #170 ouverte — durcissement du candidat de persistance (28 décembre 2026)
+## 65. PR #170 prête pour revue — durcissement du candidat de persistance (28 décembre 2026)
 
 ### Référence GitHub et périmètre
 
-- **[Fait vérifié]** La PR [#170](https://github.com/Snip693Zz/mma-agenda/pull/170), « fix: harden source registry persistence contracts », est ouverte en brouillon et non fusionnée.
+- **[Fait vérifié]** La PR [#170](https://github.com/Snip693Zz/mma-agenda/pull/170), « fix: harden source registry persistence contracts », est ouverte et prête pour revue ; elle n'est pas fusionnée.
 - Base : `main` au commit `84fb699c6a73cd7d5df9e0bd9c885ab6f6bd4231`.
-- Tête initiale : `c1f611294a3b50f6fd3cccdceccd658f656a5447`.
-- La branche est dédiée à ce seul chantier. La PR contient les contrats SQL candidats, les adaptations UFCalendar, les tests et le raccordement des tests PostgreSQL éphémères.
+- Tête finale testée : `97128b670e9734341ef89e076fee00c0fba77ead`.
+- Branche dédiée : `fix/registry-persistence-hardening-20261228`.
+- La PR ne modifie aucun fichier de migration Supabase et ne raccorde pas le client Python à une écriture hébergée.
 
 ### Changements préparés
 
-- Phase 1 : verrouillage de la collection existante et comparaison stricte du jeu complet des identifiants d'observation et de leur contenu. Un rejeu ne peut plus ajouter, supprimer, remplacer ou modifier une observation.
-- Les tests Phase 1 couvrent désormais les remplacements, ajouts, suppressions, modifications de contenu et collisions d'identifiants entre collections.
+- Phase 1 : verrou consultatif transactionnel par `collection_id`, sans droit `UPDATE`, et comparaison stricte du jeu complet des identifiants d'observation et du contenu de chaque ligne. Un rejeu ne peut plus ajouter, supprimer, remplacer ou modifier une observation.
+- Les tests Phase 1 couvrent les remplacements, ajouts, suppressions, modifications de contenu et collisions d'identifiants entre collections.
 - Identifiant fournisseur UFCalendar aligné sur `ufcalendar_rest` dans les fixtures Phase 1/2 et dans les lots construits par l'adaptateur ; `organization_scope` est normalisé en minuscules.
 - Ajout du script candidat `tests/postgres/resolver_persistence_rpcs.sql` :
   - `record_identity_batch_v1` pour écrire atomiquement les entités canoniques, liens d'identité et lignées ;
@@ -21,19 +22,27 @@
 - `build_resolution_records` peut générer des UUID de décision déterministes à partir d'un `request_id` stable.
 - Le workflow collecteur exécute le nouveau script après les tests PostgreSQL Phases 1 à 3.
 
-### Vérifications et limites
+### Vérifications CI — succès sur la tête finale
 
-- **[À vérifier]** Les workflows GitHub de la PR doivent encore valider les tests UFCalendar hors ligne, PostgreSQL 17 éphémère et la vérification générale. Aucun résultat CI n'est enregistré ici comme réussi.
+- **[Fait vérifié]** Tests UFCalendar hors ligne : [run 52221046046](https://github.com/Snip693Zz/mma-agenda/actions/runs/52221046046) — succès.
+- **[Fait vérifié]** Suite collecteur et PostgreSQL 17 éphémère : [run 52221046059](https://github.com/Snip693Zz/mma-agenda/actions/runs/52221046059) — succès. Le job a exécuté la suite Python sans secrets de production, les tests navigateur PFL, les scripts PostgreSQL PFL, le registre commun Phase 1, l'historique Phase 3, le nouveau script RPC, les tests de contention et le publisher PFL.
+- **[Fait vérifié]** Vérification générale : [run 52221046054](https://github.com/Snip693Zz/mma-agenda/actions/runs/52221046054) — succès (syntaxe, Actionlint, contrôles de migrations, contrat commun et tests navigateur).
+- Deux défauts révélés par les premiers passages CI ont été corrigés avant le succès final : le verrou de ligne exigeait un droit `UPDATE`, remplacé par le verrou consultatif ; un test de lecture supposait à tort qu'une seule lignée devait être renvoyée, corrigé pour vérifier la lignée attendue sans masquer les autres lignées courantes. Une collision de fixture de lignée a également été isolée avec une paire de sources dédiée.
+
+### Limites et autorisations
+
 - Les scripts restent dans `tests/postgres/` : aucune migration Supabase n'est ajoutée.
 - Aucun accès au projet Supabase hébergé, aucune migration, aucune RPC réelle, aucune écriture de données métier, aucun appel UFCalendar, aucune collecte réelle et aucune publication n'ont été effectués.
-- Les nouvelles RPC sont des candidates de test, pas une intégration opérationnelle. Leur validation PostgreSQL éphémère ne prouvera pas à elle seule le comportement de la Data API Supabase.
-- La PR reste en brouillon, ouverte et non fusionnée. Aucune autorisation de fusion ou de déploiement n'est demandée ni présumée.
+- Les nouvelles RPC sont des candidates de test, pas une intégration opérationnelle. Leur validation PostgreSQL éphémère ne prouve pas à elle seule le comportement de la Data API Supabase.
+- `AI_CONTEXT.md` n'a pas été modifié : aucune nouvelle règle permanente du propriétaire n'a été introduite.
+- La PR est prête pour revue, ouverte et non fusionnée. Aucune fusion ou aucun déploiement n'a été effectué ou présumé.
 
 ### Point de reprise
 
-- Examiner les résultats CI et corriger toute erreur avant de considérer le contrat comme validé.
-- Vérifier les diff SQL et les tests négatifs, notamment l'atomicité, l'idempotence, les permissions et la concurrence.
-- Après validation, faire une revue sémantique complète de la PR. Le déploiement hébergé et le raccordement du client Python resteront des décisions séparées.
+- Revue sémantique du diff et des contrats SQL de la PR #170.
+- Décider séparément de la fusion éventuelle.
+- Le raccordement du client Python, le bootstrap des identités, une migration hébergée, les tests PostgREST/Data API et l'activation d'une écriture réelle restent des étapes distinctes, chacune soumise à autorisation.
+
 
 ---
 
