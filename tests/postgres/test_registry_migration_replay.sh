@@ -40,9 +40,14 @@ for migration in supabase/migrations/*.sql; do
     # requires a specific real PFL ingest_run fixture (24 proposals, 9 add_fight,
     # 14 blocked). That source row is not part of a clean schema reconstruction.
     # Replay the complete production DDL/RPC and omit only that data-dependent DO test.
-    awk '/^DO \$integration_test\$/ { exit } { print }' "$migration" |
+    awk '/^DO \\$integration_test\\$/ { exit } { print }' "$migration" |
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1
   else
+    if [[ "$migration" == *20261205033218_ufc_card_update_v1.sql ]]; then
+      # Reconstruct a verified but unversioned precondition required by this
+      # historical migration; the fixture is test-only and never reaches Supabase.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fixtures/registry_replay_ufc_update_event_precondition.sql
+    fi
     psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
   fi
   count=$((count + 1))
@@ -144,7 +149,7 @@ $registry_contract$;
 SELECT
   (SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'private') AS registry_tables,
   (SELECT count(*) FROM pg_catalog.pg_views WHERE schemaname = 'private') AS registry_views,
-  '36 historical migration DDL + 5 registry migrations replayed successfully (data-dependent PFL test excluded)' AS result;
+  '36 historical migration DDL + 5 registry migrations replayed with explicit test-only compatibility fixtures' AS result;
 SQL
 
 # Seed only this disposable database for the PostgREST integration test that follows.
