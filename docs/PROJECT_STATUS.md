@@ -1,47 +1,43 @@
-## 66. PR #171 — lecteur Python du registre avec snapshots cohérents (28 décembre 2026)
+## 66. PR #171 — lecteur Python du registre avec snapshots cohérents fusionnée (28 décembre 2026)
 
-### Référence et état GitHub vérifiés
+### Fusion vérifiée
 
-- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add snapshot-backed source registry reader », est ouverte et fusionnable ; elle n'est pas fusionnée.
-- Base de la PR : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
-- Branche : `feat/registry-supabase-reader-20261228`.
-- Tête code/tests validée : `46ba011d1c1946c700ab224c11df7a5e08e658b4`. Les commits documentaires ultérieurs ne modifient pas cette tête code/tests.
-- Fichiers principaux : `collector/registry_supabase_reader.py`, `collector/test_registry_supabase_reader.py` et `tests/postgres/resolver_context_snapshots.sql`. Le lecteur reste dans le collecteur commun, hors du paquet UFCalendar qui interdit toute dépendance Supabase.
+- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add snapshot-backed source registry reader », a été fusionnée par squash le 28 décembre 2026.
+- Commit de fusion : `e0a25f21cb96749fe862fa8cc2271dd3e8daf62c`. La branche `main` a été relue sur ce commit après la fusion.
+- Tête finale de la PR avant fusion : `4822a4e17194bbac2771be8f710c1bcb5523ad29`. La PR comprenait huit fichiers modifiés.
+- La fusion a été réalisée après revue indépendante favorable et autorisation explicite du propriétaire.
 
-### Comportement final préparé
+### Contrôles post-fusion
 
-- Le lecteur appelle une RPC de création de snapshot, puis une RPC fixe de lecture paginée : `create_resolver_context_snapshot_v1` et `read_resolver_context_snapshot_v1`.
-- La création capture la collecte, ses observations et le contexte courant (identités, lignées, décisions et liens décision-observation) dans une seule instruction SQL `INSERT ... SELECT`. Les lectures des tables et vues sont donc cohérentes sous le même snapshot MVCC.
-- La photographie est conservée temporairement dans `private.resolver_context_snapshots`. Toutes les pages suivantes lisent ce JSONB immuable et ne relisent pas les vues courantes.
-- Le contexte associé est transmis une seule fois, sur la première page. Le lecteur vérifie l'identifiant du snapshot, la collecte, les métadonnées de pagination et le nombre total d'observations ; il refuse un résultat incomplet ou incohérent.
-- Durée par défaut et maximum : 900 secondes. Le plafond est de 50 000 observations par snapshot. La création supprime opportunément les snapshots expirés ; aucun cron de nettoyage n'est défini.
-- La création du snapshot est une écriture SQL technique temporaire. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur est donc sans écriture métier, mais pas strictement sans écriture SQL.
-- La fabrique du client exige une URL explicitement autorisée via `SUPABASE_ALLOWED_URLS`. Les projets hébergés `*.supabase.co` exigent aussi `SUPABASE_ALLOW_HOSTED_PROJECT=true`. Le lecteur n'accepte pas de RPC arbitraire et n'est raccordé à aucun workflow de production.
-- La clé `service_role` reste un secret privilégié ; elle n'est ni ajoutée à un workflow ni utilisée dans les tests.
+- **[Fait vérifié — succès]** Collecteur et PostgreSQL 17 éphémère : [run 52237796804](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796804), job `tests` terminé avec succès.
+- **[Fait vérifié — succès]** Vérification générale et navigateur : [run 52237796919](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796919), job `browser` terminé avec succès ; syntaxe, actionlint, contrôles des migrations, contrat commun et tests navigateur réussis.
+- **[Fait vérifié — succès]** Découverte MMA sans écriture : [run 52237796809](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796809), job `discovery` terminé avec succès. L'artefact `rapport-decouverte-mma-v2` a été produit.
+- **[État non final — contrôle en cours]** Le workflow quotidien [run 52237796870](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796870) a terminé son job de tests avec succès. Au dernier contrôle, son job `refresh` était encore en cours à l'étape « Relire et comparer sans publication ». Les étapes suivantes de journalisation, de contrôle du publieur, de publication éventuelle et de traitement PFL n'avaient pas encore commencé. Le résultat final de ce workflow et ses éventuels effets sur les données ne sont donc pas établis dans ce relevé ; ne pas le présenter comme réussi ou terminé.
 
-### Vérifications CI — tête code/tests avant la correction documentaire
+### Comportement livré
 
-- **[Fait vérifié — succès CI]** Collecteur et PostgreSQL 17 éphémère : [run 52234475292](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475292) — succès.
-- **[Fait vérifié — succès CI]** Vérification générale : [run 52234475281](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475281) — succès.
-- **[Fait vérifié — succès CI]** Tests PFL isolés : [run 52234475286](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475286) — succès.
-- **[Fait vérifié — succès CI]** Régressions du sélecteur PFL : [run 52234475287](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475287) — succès.
-- Les tests PostgreSQL éphémères vérifient notamment qu'une nouvelle décision et une nouvelle décision d'identité après la capture ne changent pas les pages du snapshot déjà créé, ainsi que l'expiration et les permissions.
-- Les tests Python utilisent un faux client et n'effectuent aucun appel réseau Supabase.
+- Le lecteur Python `collector/registry_supabase_reader.py` crée un snapshot temporaire puis lit toutes les pages depuis cette photographie immuable.
+- La RPC de création capture la collecte, ses observations et le contexte courant (identités, lignées, décisions et liens décision-observation) dans une seule instruction SQL `INSERT ... SELECT`, sous un même snapshot MVCC.
+- Les pages suivantes lisent le même JSONB immuable, identifié par `snapshot_id` et `collection_id`. Le contexte associé est fourni uniquement sur la première page.
+- Le lecteur valide les identifiants, les métadonnées, le curseur de pagination et le nombre total d'observations ; il refuse les réponses incohérentes.
+- Durée par défaut et maximum : 900 secondes. Plafond : 50 000 observations par snapshot. Le nettoyage des snapshots expirés est opportuniste lors d'une nouvelle création ; aucun cron de nettoyage n'est défini.
+- La création du snapshot est une écriture SQL technique temporaire dans `private.resolver_context_snapshots`. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication.
 
 ### Sécurité, limites et portée réelle
 
-- Les snapshots sont stockés dans le schéma privé avec RLS ; les accès directs publics sont révoqués. Les RPC sont `SECURITY INVOKER`, avec `search_path` vide et exécution réservée à `service_role`. Les droits de la table sont minimisés ; le rôle serveur dispose des droits nécessaires à la création, lecture et suppression des snapshots, sans droit UPDATE/TRUNCATE.
-- Le JSONB peut devenir volumineux ; le temps de capture, la taille du contexte et le stockage doivent être mesurés avant tout déploiement. Les lignes expirées peuvent rester stockées jusqu'à une prochaine création de snapshot.
-- Les scripts SQL restent des candidats de test exécutés sur PostgreSQL 17 éphémère. Ils ne sont ni des migrations ni des RPC présentes dans Supabase hébergé.
-- Aucun test PostgREST/Data API réel n'a été exécuté. Les tests éphémères ne valident pas la compatibilité effective de l'API Supabase hébergée, les permissions effectives en production ou le comportement du client contre un projet réel.
-- Aucun accès réseau Supabase, aucune lecture ou écriture de production, aucune migration, aucun appel UFCalendar, aucune collecte réelle, aucune publication et aucune fusion n'ont été effectués.
-- Aucun workflow métier, collecteur de production, quota fournisseur ou site public n'utilise encore ce lecteur.
+- Les scripts SQL des RPC et de la table privée restent des candidats de test dans `tests/postgres/resolver_context_snapshots.sql`, validés sur PostgreSQL 17 éphémère. Ils ne sont pas des migrations et ne sont pas déployés dans Supabase hébergé.
+- Aucun test PostgREST/Data API réel n'a été exécuté. Les tests éphémères ne prouvent pas la compatibilité effective avec Supabase hébergé ni les permissions effectives en production.
+- Le lecteur n'est raccordé à aucun collecteur ou workflow de production, au résolveur, à une persistance réelle ou à la publication.
+- Aucun déploiement de migration Supabase, appel RPC hébergé ou test contre le projet Supabase de production n'a été réalisé par cette PR.
+- La taille du JSONB, le temps de capture et le stockage temporaire doivent être mesurés avant toute généralisation. Les lignes expirées peuvent rester présentes jusqu'à une nouvelle création de snapshot.
 
-### Conclusion et point de reprise
+### Point de reprise
 
-- **[Avis de revue indépendante]** Le défaut de cohérence entre pages est corrigé dans le code et couvert par les tests éphémères. Aucun défaut bloquant supplémentaire n'a été identifié dans le périmètre revu. La PR est techniquement acceptable pour son périmètre actuel, sous réserve de conserver les limites ci-dessus.
-- La prochaine validation technique éventuelle est un test PostgREST/Data API sur un environnement local ou jetable, jamais sur la production par défaut. Il devra être autorisé et préparé séparément.
-- Toute migration hébergée, connexion au projet Supabase de production, intégration au résolveur, activation d'une écriture métier ou fusion de la PR reste une décision distincte soumise à autorisation explicite.
+- La PR #171 est fusionnée et son code est intégré à `main`, mais le lecteur reste une brique non raccordée et non déployée.
+- La prochaine validation technique éventuelle est un test PostgREST/Data API sur un environnement local ou jetable dont l'isolation et le coût auront été vérifiés. Ne pas utiliser le projet Supabase de production par défaut.
+- Toute migration hébergée, connexion RPC réelle, intégration au résolveur ou activation d'une écriture métier reste une mission distincte soumise à revue et autorisation explicite.
+- Le résultat final du workflow quotidien post-fusion [52237796870](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796870) reste à vérifier avant de clore son suivi.
+
 ---
 
 ## 65. PR #170 — durcissement du candidat de persistance fusionné (28 décembre 2026)
