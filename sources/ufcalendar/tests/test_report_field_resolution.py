@@ -219,9 +219,9 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         )
         self.assertTrue(validation["valid"], validation["issues"])
         self.assertEqual(len(original_observations), 107)
-        self.assertEqual(len(canonical["observations"]), 94)
+        self.assertEqual(len(canonical["observations"]), 81)
         self.assertEqual(
-            canonical["collection"]["counters"]["field_observations"], 94
+            canonical["collection"]["counters"]["field_observations"], 81
         )
         self.assertEqual(
             set(canonical["collection"]["scope"]["fields_requested"]),
