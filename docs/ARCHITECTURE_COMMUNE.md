@@ -972,3 +972,29 @@ La vue `private.current_resolution_decisions` ne doit pas assimiler « dernière
 - Tests de régression réussis sur PostgreSQL 17 jetable dans [run #563](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458242), avec tests d'identité rejetée, de lineage devenue `unknown`, de lecteur RPC et de snapshots avant/après mutation.
 
 Ce correctif est dans la PR #182, toujours non fusionnée. Il n'est pas déployé dans Supabase hébergé. La revue finale, la fusion et le déploiement restent des étapes séparées.
+
+## 26. Première couche commune de registre des sources — PR #184 (28 décembre 2026)
+
+### État livré
+
+La PR [#184](https://github.com/Snip693Zz/mma-agenda/pull/184) a été fusionnée par squash au commit `ab923b350d8532c93b94f33b90bbbb4ba36b5c75`. Elle ajoute une couche de contrat et de validation indépendante des fournisseurs dans `sources/common/` :
+
+- `SourceDefinition` déclare un identifiant stable de source, sa nature et les champs autorisés par organisation. Les dérogations de nature au niveau du champ permettent de représenter les cas où un fournisseur documente certains champs comme source officielle et d'autres comme source secondaire.
+- `SourceRegistry` valide les métadonnées de collecte, la portée organisationnelle, le type d'entité, le champ canonique et la nature de source. Les déclarations sont explicites ; les observations ne peuvent pas s'attribuer elles-mêmes une autorité.
+- Le catalogue `CANONICAL_FIELD_CATALOG_VERSION = "1.0-draft"` limite les champs à une liste connue. Cette liste est un contrat provisoire à confronter aux connecteurs et au modèle métier avant stabilisation.
+- `validate_source_relationships` exige un registre contenant les deux sources, un périmètre de champ pour toute déclaration d'indépendance et une preuve compatible. La preuve `shared_origin_documentation` ne peut pas soutenir `independent`. Une relation `unknown` reste explicitement non indépendante.
+- `qualify_discipline` distingue les entités organisation, événement et combat. L'exception historique des organisations UFC, PFL, ARES et Hexagone s'applique uniquement aux observations officielles d'événements et de combats. Pour une source secondaire, une discipline MMA exige une origine explicite : discipline propre à l'entité, héritage documenté de l'organisation avec preuve `organization_scope_sport` correspondant à la même organisation, ou origine effective du fournisseur déclarée indéterminée.
+- Les tests synthétiques du paquet commun sont exécutés par le workflow existant `.github/workflows/collector-tests.yml` ; le workflow inclut aussi les chemins `sources/common/**` dans ses déclencheurs.
+
+### Limites et frontière d'intégration
+
+- Le paquet ne contient aucun client réseau, appel API, accès base de données ou code de publication.
+- Aucun adaptateur existant (UFCalendar ou autre) n'est modifié ou raccordé à cette couche.
+- Le registre n'est pas chargé depuis une configuration réelle de fournisseurs ; aucune source réelle n'est enregistrée par cette PR.
+- Le paquet ne persiste aucune collecte, observation, identité, lignée ou décision. Il ne rend pas les RPC/migrations Supabase opérationnelles et ne déploie rien.
+- Les 37 tests unitaires dédiés et les contrôles généraux de la PR ont réussi avant fusion : [collecteur et paquet commun](https://github.com/Snip693Zz/mma-agenda/actions/runs/52348341849), [vérification générale et navigateur](https://github.com/Snip693Zz/mma-agenda/actions/runs/52348341900).
+
+### Étape suivante recommandée
+
+Avant de raccorder un fournisseur, stabiliser le catalogue canonique en le comparant aux contrats réels, définir les déclarations des sources et tester les cas multi-fournisseurs avec des fixtures neutres. Le premier raccordement doit rester isolé et sans écriture métier. La couche commune est une fondation ; elle ne doit pas être présentée comme une collecte secondaire opérationnelle.
+
