@@ -1,6 +1,6 @@
 # Feuille de route
 
-État documentaire actualisé le 28 décembre 2026 à partir de `main` au commit `b8c448e1cbb164867920cd28d1e92d2ff712e3a2`. Les PR #182 à #187 sont fusionnées. Le contrôle post-fusion de la PR #187 a confirmé la réussite du workflow collecteur/Python ; aucun daily-refresh, contrôle général/navigateur ni déploiement Pages post-fusion n'a été retrouvé. Les cinq migrations du registre Supabase sont versionnées dans le dépôt mais ne sont pas appliquées à Supabase hébergé. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 79.
+État documentaire actualisé le 28 décembre 2026 à partir de `main` après fusion de la PR #189 au commit `f6c55caf55b2a1bda677edb045391ec73fdd2315`. La PR #189 ajoute la feuille de route dédiée [ROADMAP_SECONDARY_SOURCES_UFCALENDAR.md](ROADMAP_SECONDARY_SOURCES_UFCALENDAR.md). Pour ce chantier, UFCalendar est l'unique source secondaire jusqu'à la validation de la publication automatique de bout en bout et de l'enrichissement des événements déjà publiés. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 80.
 
 La PR #184 introduit le registre fournisseur-neutre et le catalogue canonique v1.0-draft. La PR #187 ajoute `SourceDeclaration` pour les métadonnées techniques des connecteurs, facultatives source par source, et une projection pure UFCalendar vers les champs canoniques. La passe corrective vérifie la cohérence des métadonnées, des preuves et des doublons avant de regrouper les noms d'adversaires. Le code correctif a passé 78 tests UFCalendar, 46 tests du registre commun, les contrôles collecteur/PostgreSQL 17 et la CI générale ; voir `PROJECT_STATUS.md`, section 78. La projection reste hors du rapport opérationnel. Aucun connecteur réel, appel fournisseur, persistance métier ou publication n'est ajouté.
 
@@ -130,7 +130,9 @@ MMA Agenda doit maximiser progressivement le nombre d'organisations MMA couverte
 - Tester sur un environnement réellement isolé et vérifié, avec fixtures et données de test. Le projet Supabase de test actuellement inactif ne peut pas être présumé utilisable ; privilégier d'abord une répétition PostgreSQL 17 + PostgREST locaux.
 - Garder toute nouvelle voie d'écriture ou de publication désactivée jusqu'à autorisation explicite.
 
-### 9. Étendre progressivement la couverture des organisations et sources
+### 9. Après validation complète d'UFCalendar : étendre progressivement la couverture des organisations et sources
+
+**Cette section est différée jusqu'à la validation de la feuille de route [UFCalendar de bout en bout](ROADMAP_SECONDARY_SOURCES_UFCALENDAR.md).** Aucun connecteur secondaire supplémentaire ne doit être commencé avant que la collecte, la persistance, la résolution, les propositions, la publication automatique et l'enrichissement d'événements déjà publiés aient été vérifiés avec UFCalendar.
 
 - UFCalendar : exploiter le pilote rapport seul comme base technique ; la PR #156 valide un premier échantillon réel réduit et la PR #158, fusionnée, étend le test à 13 combats. Une fixture de fusion réelle d'identité valide l'émission directe par l'adaptateur et sa propagation au rapport sur la tête de PR #159 (56 tests UFCalendar réussis) ; aucun nouvel appel API n'est requis. Qualifier progressivement les organisations et les données de discipline. Aucun nouvel appel API authentifié sans autorisation distincte.
 - Next Fight : évaluer les flux ICS, UID, annulations, changements et indépendance.

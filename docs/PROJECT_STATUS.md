@@ -2909,3 +2909,58 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Les runs antérieurs de validation snapshot et leurs scénarios de mutation après capture sont conservés dans l'historique de cette section ; les quatre contrôles ci-dessus constituent les checks les plus récents observés lors de la revue.
 - Les tests snapshot démontrent qu'après création, une nouvelle décision et une nouvelle décision d'identité dans le registre courant ne changent pas les pages déjà matérialisées ; le snapshot conserve les valeurs initiales. L'expiration et les permissions sont également testées.
 - Les validations restent exclusivement hors ligne / PostgreSQL 17 éphémère : elles ne valident pas PostgREST/Data API hébergé. Aucune migration, lecture/écriture Supabase hébergée, collecte réelle, publication ou fusion.
+
+---
+
+## 80. Vérifié — lancement du chantier UFCalendar de bout en bout (28 décembre 2026)
+
+### Décision et référence de pilotage
+
+- La PR [#189](https://github.com/Snip693Zz/mma-agenda/pull/189) a été fusionnée par squash le 28 décembre 2026 au commit `f6c55caf55b2a1bda677edb045391ec73fdd2315`.
+- Elle ajoute `docs/ROADMAP_SECONDARY_SOURCES_UFCALENDAR.md`, feuille de route dédiée et validée par le propriétaire.
+- **Périmètre décidé : UFCalendar exclusivement** jusqu'à validation complète de la chaîne automatique, de la collecte à l'affichage public, y compris l'enrichissement d'événements déjà publiés. Next Fight, BoxeMag, Fight Forensics et toute autre source secondaire sont reportés.
+- Le nettoyage général du projet reste reporté jusqu'à ce que la publication automatique soit fiable.
+- La feuille de route générale doit être lue avec la feuille de route dédiée UFCalendar ; cette dernière prévaut pour l'ordre et le périmètre de ce chantier.
+
+### Audit de reprise — constats vérifiés
+
+- Le contrat commun, le registre déclaratif et le catalogue canonique sont présents dans le code.
+- Le résolveur multi-sources et l'adaptateur UFCalendar sont raccordés au rapport pilote en simulation ; ils ne constituent pas une chaîne de production.
+- Le workflow `.github/workflows/ufcalendar-report.yml` est exclusivement déclenché par `workflow_dispatch`. Il exécute les tests hors ligne, lance `python -m sources.ufcalendar`, puis dépose un rapport JSON comme artefact. Aucun déclencheur planifié ou automatique UFCalendar n'a été identifié dans ce workflow.
+- Le client `sources/ufcalendar/client.py` est limité à quatre appels GET par exécution et impose un intervalle minimal de sept secondes. `run.py` lit `/v1/changes` et `/v1/events`, puis au plus deux fiches événement. Il peut signaler une pagination tronquée ; il ne collecte pas actuellement les endpoints `/v1/orgs` et `/v1/coverage`. Aucun mécanisme ETag / If-None-Match n'est implémenté dans ce client.
+- L'adaptateur `sources/ufcalendar/adapter.py` n'admet actuellement que UFC et PFL. BKFC et RIZIN sont classés hors pilote ; OKTAGON et KSW sont en attente ; les organisations inconnues sont écartées. `sources/ufcalendar/persistence.py` répète cette restriction UFC/PFL. Cette portée doit être réexaminée par rapport à la couverture UFCalendar et aux règles de discipline du projet avant de considérer le connecteur complet.
+- Les observations de champs actuellement construites couvrent le titre, la date et la discipline de l'événement, ainsi que la discipline, les noms des deux combattants, la catégorie de poids, les rounds prévus, l'ordre, la section et le statut du combat. Bien que le parseur expose le lieu de l'événement, celui-ci n'est pas encore transformé en observation commune ; les champs événement lieu/salle/fuseau/statut et les entités de carte ne sont pas couverts par ce lot d'observations.
+- `sources/ufcalendar/report.py` déclare explicitement `database_writes: false` et `automatic_publication: false`. Le code Python UFCalendar prépare des lots et des décisions candidates, mais aucun appel à `record_source_batch_v1`, `record_identity_batch_v1` ou `record_resolution_batch_v1` n'est raccordé au pilote. Aucune persistance métier ni publication n'est effectuée.
+- Les cinq migrations dédiées du registre sont versionnées sous `supabase/migrations/202612281*.sql`. Elles créent le schéma privé, les tables, vues et RPC du registre, mais elles ne sont pas appliquées à Supabase hébergé. Les tests CI les rejouent sur PostgreSQL 17 jetable après les 36 migrations historiques.
+- Le rejeu complet de l'historique utilise une fixture de test pour reconstruire une précondition UFC non versionnée avant la migration du 5 décembre et omet un bloc de test PFL dépendant d'une collecte réelle. Cette procédure ne doit pas être confondue avec une reconstruction parfaitement autonome de la production ; la stratégie de référence doit être clarifiée avant tout déploiement hébergé.
+- Le projet Supabase de test étant indisponible/inactif au dernier contrôle documentaire, il ne doit pas être présumé utilisable comme environnement isolé. La production ne doit pas servir de banc d'essai.
+- Aucun appel UFCalendar supplémentaire n'a été effectué pendant cet audit. Le quota mensuel réel et les en-têtes de quota devront être contrôlés lors d'un test fournisseur autorisé distinct.
+
+
+### Supabase — relevé en lecture seule
+
+- Projet connecté : `mma-agenda`, état `ACTIVE_HEALTHY`.
+- 36 migrations enregistrées ; 13 tables applicatives dans `public`.
+- Schéma `private` absent et aucun objet du registre commun déployé.
+- `proposals` contient 419 lignes, dont 40 au statut `published` ; toutes les lignes relevées ont `source_kind='official'`. Aucune proposition secondaire n'est actuellement enregistrée.
+- Relevé des données : 19 événements ; 3 sans carte active ; 32 cartes actives ; 2 cartes actives sans combat ; 10 cartes actives sans nom ou heure renseigné. Les 19 événements ont une date et un lieu renseignés.
+- Ces compteurs identifient des pistes d'enrichissement, mais ne prouvent pas que les données manquantes sont couvertes par UFCalendar ni qu'elles sont absentes du rendu public.
+- Aucune migration, écriture métier, modification de politique ou de configuration Supabase n'a été effectuée.
+
+### Écarts prioritaires révélés par l'audit
+
+1. **Collecte et couverture :** passer du rapport échantillonné à une collecte planifiée qui couvre explicitement les organisations et les pages admissibles, tout en respectant le quota gratuit et en distinguant collecte complète/partielle.
+2. **Contrat de données :** compléter les observations pour les champs événement et carte manquants, notamment lieu/salle et autres champs disponibles réellement fournis par UFCalendar. Ne pas créer de champs ou de valeurs absents de l'API.
+3. **Portée organisationnelle :** revoir la liste UFC/PFL codée en dur et qualifier chaque organisation UFCalendar selon sa discipline réelle. Une discipline inconnue ne devient jamais MMA ; les organisations multidisciplinaires ne sont admissibles que si la discipline de l'événement et du combat est conservée.
+4. **Déploiement du registre :** résoudre et documenter la précondition historique UFC non versionnée et les exceptions du rejeu avant de proposer un déploiement Supabase. Les scripts de test PostgreSQL ne doivent jamais être appliqués tels quels.
+5. **Écriture métier et publication :** concevoir le raccordement des RPC de persistance, puis des identités et décisions, avant de générer des propositions et de réutiliser les mécanismes de publication. Les permissions, l'idempotence et les effets sur les pipelines officiels doivent être testés séparément.
+
+### Limites de vérification
+
+- Le commit de fusion de la PR #189 a été confirmé par GitHub. Aucun check de statut n'était associé au commit de fusion au moment du contrôle ; ne pas présenter cette absence comme un succès CI.
+- L'audit de reprise est initial : il reste à établir la cartographie détaillée des modules, workflows, dépendances SQL, migrations candidates et preuves de fonctionnement. Les prochaines interventions restent conditionnées à cette analyse.
+- Aucun workflow métier n'a été déclenché, aucun appel fournisseur n'a été effectué et aucun résultat de publication sur le site n'a été revendiqué.
+
+### Point de reprise
+
+**Étape 0 — audit de reprise : en cours.** Compléter la cartographie du chemin UFCalendar, du contrat commun, de la persistance candidate, des migrations, des identités et des mécanismes de publication existants. Produire une liste précise des écarts et des critères d'arrêt avant de proposer la première modification technique. Ne pas appliquer les scripts SQL de test à Supabase hébergé et ne pas activer de publication secondaire pendant l'audit.
