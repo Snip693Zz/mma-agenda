@@ -177,6 +177,27 @@ class SecondaryEventIdentityTests(unittest.TestCase):
         self.assertEqual(result["events"][0]["preview_status"], "NO_VERIFIED_HISTORICAL_LINK")
         self.assertFalse(result["events"][0]["safe_to_apply"])
 
+    def test_non_string_registry_basis_values_are_ignored(self):
+        for basis in (["stable_external_id_mapping"], {"basis": "stable_external_id_mapping"}):
+            with self.subTest(basis=basis):
+                links = historical_event_links_from_identity_registry(
+                    [registry_entry(basis=basis)],
+                    legacy_source_id=LEGACY_SOURCE,
+                )
+                self.assertEqual(links, [])
+
+    def test_non_string_evidence_kind_values_are_ignored(self):
+        for kind in (["direct_source_comparison"], {"kind": "direct_source_comparison"}):
+            with self.subTest(kind=kind):
+                registry = [registry_entry(evidence={
+                    "kind": kind,
+                    "reference": "audit:legacy-event-id-mapping",
+                    "observed_at": "2026-12-28T08:00:00Z",
+                })]
+                links = historical_event_links_from_identity_registry(
+                    registry, legacy_source_id=LEGACY_SOURCE,
+                )
+                self.assertEqual(links, [])
     def test_bad_arguments_are_rejected(self):
         with self.assertRaises(ValueError):
             historical_event_links_from_identity_registry(
