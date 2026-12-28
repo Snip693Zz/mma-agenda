@@ -5,13 +5,13 @@
 - **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add read-only source registry Supabase client », est ouverte en brouillon, non fusionnée.
 - Base : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
 - Branche : `feat/registry-supabase-reader-20261228`.
-- Tête actuelle documentée : `bd9bcd7f4f5f4fc4944be12ba417562f6ea008ca`.
-- La PR ajoute `sources/ufcalendar/supabase_reader.py`, ses tests hors ligne et le raccordement des tests UFCalendar au workflow `collector-tests.yml`.
+- Tête actuelle documentée : `c47745647f81b81198ffbdbdf5ece3b0dc56b3d4`.
+- La PR ajoute `collector/registry_supabase_reader.py` et `collector/test_registry_supabase_reader.py`. Le lecteur reste dans le collecteur commun, hors du paquet UFCalendar qui possède un test de sécurité interdisant toute dépendance Supabase. Le workflow `collector-tests.yml` exécute explicitement les tests UFCalendar hors ligne en complément des tests du collecteur.
 
 ### Comportement préparé
 
 - Le lecteur appelle uniquement la RPC fixe `read_resolver_context_v1`, avec un filtre `collection_id`, une limite et un offset.
-- Il suit toutes les pages jusqu'à la fin, contrôle l'UUID de collecte, la stabilité de l'enveloppe de collecte et la cohérence des métadonnées de pagination.
+- Il suit toutes les pages jusqu'à la fin, contrôle l'UUID de collecte, la stabilité de l'enveloppe de collecte et la cohérence des métadonnées de pagination. Chaque page est un appel RPC distinct : la collecte et ses observations sont immuables selon le contrat Phase 1, mais les vues courantes d'identité, de lignée et de décision peuvent évoluer entre deux pages ; aucune photographie transactionnelle globale n'est promise.
 - Il agrège les observations, liens d'identité courants, lignées, décisions courantes et liens décision-observation. Les doublons identiques sont dédupliqués ; les doublons contradictoires provoquent un arrêt.
 - Des plafonds explicites limitent la taille de page et le nombre de pages. Si la pagination n'est pas terminée dans la limite, le lecteur refuse de retourner un contexte partiel.
 - Le module ne propose ni écriture, ni RPC arbitraire, ni connexion à l'import. La fabrique de client exige une configuration explicite et vérifie l'URL attendue avant de créer le client.
