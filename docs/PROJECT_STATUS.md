@@ -1,4 +1,30 @@
-## 70. PR #174 — synchronisation documentaire proposée (28 décembre 2026)
+## 71. PR #174 fusionnée — synchronisation documentaire et point de reprise (28 décembre 2026)
+
+### Fusion vérifiée
+
+- **[Fait vérifié]** La PR [#174](https://github.com/Snip693Zz/mma-agenda/pull/174), « docs: synchronize roadmap and current project status », a été fusionnée par squash le 28 décembre 2026.
+- Commit de fusion sur `main` : `09adc11f6d613dfe258518c6ff56d2e8a33d494e`, parent direct : `c7f531ada943711818a23f1144e4009a919e726b`.
+- La PR a modifié uniquement `docs/PROJECT_STATUS.md`, `docs/ROADMAP.md` et `docs/AI_CONTEXT.md` (73 ajouts, 23 suppressions dans la PR). Aucun code, workflow, SQL, migration, configuration, secret ou donnée Supabase n'a été modifié.
+- La CI finale [run #944](https://github.com/Snip693Zz/mma-agenda/actions/runs/52252516814) a réussi sur le commit de tête de PR `dda8526b6617831d414134e6adde44db30d929f0`. Le job navigateur, les contrôles de syntaxe, de migrations, du contrat d'observation et les tests associés ont réussi. L'étape d'upload d'artefact a été ignorée.
+- La fusion a été vérifiée via l'état GitHub de la PR et le commit de fusion. Aucun workflow post-fusion n'était présent dans la liste des exécutions associées au commit de fusion lors du contrôle ; ne pas en déduire qu'un déploiement Pages ou un rafraîchissement métier a été exécuté.
+- Aucun appel fournisseur, aucune écriture Supabase et aucun lancement manuel de workflow n'ont été effectués dans cette correction.
+
+### État documentaire après fusion
+
+- `main` est à jour au commit `09adc11f6d613dfe258518c6ff56d2e8a33d494e`.
+- Les trois documents principaux consignent désormais la fusion #174. La section 70 ci-dessous est conservée comme archive de l'état de la PR #172 ; les sections précédentes gardent leur valeur historique.
+- `AUTOMATION.md`, `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md` restent hors périmètre et nécessitent une revue distincte avant toute actualisation.
+
+### Point de reprise
+
+- Concevoir un prévisualiseur secondaire commun strictement hors ligne, limité d'abord aux champs titre/date d'événement.
+- Produire des candidats explicables sans persistance, sans appel fournisseur, sans écriture Supabase et sans publication.
+- Définir et tester les règles de liaison entre identités canoniques et entités métier historiques avant d'envisager un raccordement.
+- Ne pas créer de migration, RPC hébergée, workflow d'écriture ou voie de publication secondaire sans audit distinct et autorisation explicite.
+
+---
+
+### Archive historique — PR #174 : synchronisation documentaire avant fusion (28 décembre 2026)
 
 ### Branche et périmètre
 
@@ -17,7 +43,7 @@
 
 ---
 
-## 69. PR #172 fusionnée — synchronisation documentaire et contrôles post-fusion (28 décembre 2026)
+## 70. PR #172 fusionnée — synchronisation documentaire et contrôles post-fusion (28 décembre 2026)
 
 ### Fusion vérifiée
 
