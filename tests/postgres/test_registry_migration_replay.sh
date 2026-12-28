@@ -29,7 +29,7 @@ $roles$;
 CREATE OR REPLACE FUNCTION public.rls_auto_enable()
 RETURNS void
 LANGUAGE plpgsql
-AS $stub$ BEGIN RETURN; END $stub$;
+AS $stub$ BEGIN RETURN; END; $stub$;
 SQL
 
 count=0
