@@ -948,9 +948,11 @@ Le lot crée neuf tables privées, quatre vues privées et sept RPC publiques `S
 
 - La migration PFL `20261118013511` contient un bloc de test de rollback dépendant d'une collecte réelle précise. Le rejeu local conserve le DDL/RPC et omet uniquement ce bloc de test, absent d'une base vierge.
 - La migration UFC `20261205033218` suppose que `record_ufc_report_v1` accepte déjà `update_event_proposal`. La fonction de production le prend actuellement en charge, mais aucune migration antérieure enregistrée ne contient cet ajout.
-- **[Fait vérifié]** Le code `collector/ufc_proposals.py` commence à émettre `update_event_proposal` dans le commit `fce53f37e0329e7dda73681372dbadf8cdd73dbe` du 14 novembre 2026. Aucune migration SQL antérieure au 5 décembre ne consigne l'ajout correspondant. Cela situe le besoin côté application, mais ne prouve pas quand ni par quelle action la fonction de production a été modifiée.
+- **[Faits vérifiés]** Le code `collector/ufc_proposals.py` commence à émettre `update_event_proposal` dans le commit `fce53f37e0329e7dda73681372dbadf8cdd73dbe` du 14 novembre 2026. La migration initiale `20261112134208` ne contient pas cette branche, `20261117212142` ne l'ajoute pas, et `20261205033218` suppose qu'elle existe déjà. La fonction de production lue actuellement contient `update_event_proposal` et `card_update_proposal`.
+- Aucune proposition ni aucun rapport conservé consulté ne montre une utilisation effective de `update_event_proposal` ; le run UFC du 14 novembre examiné contient `create_event_proposal`. Les journaux PostgreSQL accessibles pour cette date ne fournissent aucune trace exploitable permettant d'identifier l'opération.
+- L'écart de versionnement est confirmé ; l'hypothèse d'une modification SQL directe hors migration reste plausible, mais l'auteur, le mécanisme et la date exacte ne sont pas établis.
 - Un shim de test reconstruit cette précondition uniquement dans PostgreSQL jetable afin de pouvoir exécuter la migration du 5 décembre. Ce shim n'est pas un élément du lot de production et ne doit pas être déployé.
-- La concordance des 36 versions/noms ne suffit donc pas à établir une reconstruction SQL exacte. L'origine de la modification UFC non versionnée doit être établie avant toute décision de déploiement reproductible.
+- La concordance des 36 versions/noms ne suffit donc pas à établir une reconstruction SQL exacte. Avant tout déploiement reproductible, définir une stratégie de référence/reconstruction qui explicite cette précondition sans réécrire les migrations déjà appliquées. Le shim demeure exclusivement test-only.
 
 ### Limites opérationnelles
 
