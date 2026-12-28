@@ -615,20 +615,42 @@ def canonicalize_field_observations(collection, observations):
                 ],
             })
             continue
-        values = [
-            row.get("value") for row in rows
-            if isinstance(row.get("value"), dict)
-            and row["value"].get("state") == "value"
-            and isinstance(row["value"].get("normalized"), str)
-            and row["value"]["normalized"].strip()
-        ]
-        if not values:
+        values_by_path = {}
+        unavailable_fields = []
+        for path in _UFCALENDAR_OPPONENT_PATHS:
+            path_rows = group.get(path, [])
+            if not path_rows:
+                unavailable_fields.append(path)
+                continue
+            value = path_rows[0].get("value")
+            if (
+                not isinstance(value, dict)
+                or value.get("state") != "value"
+                or not isinstance(value.get("normalized"), str)
+                or not value["normalized"].strip()
+            ):
+                unavailable_fields.append(path)
+                continue
+            values_by_path[path] = value
+
+        if unavailable_fields:
             unmapped.append({
-                "source_record_id": group_key[4],
+                "source_record_id": rows[0].get("source_record_id"),
+                "external_id": group_key[3],
                 "field_path": "fight.opponents",
                 "reason": "OPPONENT_DISPLAY_NAMES_UNAVAILABLE",
+                "unavailable_fields": unavailable_fields,
+                "observation_ids": [
+                    row.get("observation_id") for row in rows
+                ],
             })
             continue
+
+        # Preserve the provider's A/B order. A partial pair is never compacted
+        # into a shorter array, which would silently change an opponent's side.
+        values = [
+            values_by_path[path] for path in _UFCALENDAR_OPPONENT_PATHS
+        ]
         record = copy.deepcopy(rows[0])
         record["field_path"] = "fight.opponents"
         record["observation_id"] = (
