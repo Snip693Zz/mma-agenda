@@ -21,7 +21,7 @@ function allowed(value, method, body, tag) {
   try {
     const u = new URL(value);
     if (u.protocol !== 'https:' || u.username || u.password || u.port || !HOSTS.has(u.hostname)) return false;
-    if (method === 'GET') return true;
+    if (method === 'GET') return u.href !== ENDPOINT;
     if (method !== 'POST' || u.href !== ENDPOINT) return false;
     const p = new URLSearchParams(body || '');
     return [...p].length === 2 && p.getAll('event_tag').length === 1 &&
