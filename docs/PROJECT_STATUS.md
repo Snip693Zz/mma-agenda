@@ -2269,3 +2269,43 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Étape 3 — conception du résolveur : validée par le propriétaire et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18.
 - **Étape 4 — implémentation hors ligne du résolveur : prochaine étape**, après définition du périmètre et autorisation explicite. Recommandation : commencer par un moteur Python isolé, fixtures synthétiques et tests dans `collector/`, sans Supabase, sans appel fournisseur et sans publication.
 - La conception validée ne constitue aucune autorisation de code, de workflow, d'API, de migration, de modification Supabase ou de publication.
+
+
+---
+
+## 51. Vérifié — renforcement des garde-fous de la Phase 3 (28 décembre 2026)
+
+### Référence GitHub et périmètre
+
+- La PR #166 reste ouverte et non fusionnée : https://github.com/Snip693Zz/mma-agenda/pull/166.
+- Base : `main` au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
+- Tête après corrections : `98c88cb2def6074a26189e62d9b12eccb1003f65`.
+- La passe corrective est limitée au script de test SQL et aux documents d'architecture/statut/feuille de route. Aucun collecteur, connecteur, workflow métier ou schéma Supabase hébergé n'a été modifié.
+
+### Renforcement des tests PostgreSQL
+
+- Un lien fournisseur au statut `candidate`, sans lien courant `verified`, ne peut pas justifier une décision.
+- Une observation dont le champ ou le type d'entité diffère de la décision est rejetée.
+- Plusieurs observations issues du même fournisseur ne comptent que comme une seule source pour `CONFIRMED`.
+- Avec trois sources sélectionnées, l'indépendance doit être prouvée pour chaque paire, pas seulement pour une paire quelconque.
+- Les permissions sont contrôlées sur les deux tables et les deux vues : aucun accès de lecture/écriture aux rôles `anon` et `authenticated`; `service_role` dispose de SELECT/INSERT sur les deux tables et SELECT sur les deux vues, sans UPDATE/DELETE/TRUNCATE.
+
+### Frontière de responsabilité explicitée
+
+- Le SQL vérifie la cohérence structurelle des valeurs, des identités vérifiées et des relations de lignée enregistrées.
+- Il ne prouve pas qu'une source est réellement officielle ou admissible pour une organisation et un champ donnés, ni que les documents justifiant l'indépendance sont vrais.
+- Ces qualifications restent obligatoirement à la charge du résolveur et de son futur adaptateur de persistance, qui devront appliquer le registre de sources et les règles d'admissibilité avant toute insertion. Les tests synthétiques ne démontrent pas une intégration réelle de bout en bout.
+
+### Vérifications CI finales
+
+- Collecteur / PostgreSQL 17 éphémère : [run 52198716474](https://github.com/Snip693Zz/mma-agenda/actions/runs/52198716474) — succès. Le journal contient explicitement `Phase 3 resolution decision history tests passed.`; les tests PFL, contention des verrous et publisher PFL ont également réussi.
+- Vérification générale : [run 52198716396](https://github.com/Snip693Zz/mma-agenda/actions/runs/52198716396) — succès (syntaxe, workflows, contrôles de migrations, contrat commun et tests navigateur).
+- Un premier run correctif a échoué sur un délimiteur dollar mal formé dans le bloc de test `service_role` (run 52198584367). Le délimiteur a été corrigé ; les deux runs finaux ci-dessus valident la tête actuelle.
+
+### Limites et point de reprise
+
+- Aucun fichier de migration n'a été ajouté et aucune migration, écriture ou lecture de données métier sur Supabase hébergé n'a été effectuée dans cette passe.
+- Aucune collecte réelle, aucun appel UFCalendar, aucune publication ni mutation d'identité n'a eu lieu.
+- La persistance n'est pas raccordée au résolveur Python. La Phase 3 reste un candidat de modèle SQL validé sur PostgreSQL 17 éphémère.
+- La PR #166 reste ouverte pour revue et décision du propriétaire. Aucune fusion n'est autorisée ou effectuée par cette mission.
+- `AI_CONTEXT.md` n'a pas été modifié : aucune nouvelle règle permanente du propriétaire n'a été introduite.
