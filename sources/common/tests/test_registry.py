@@ -385,25 +385,49 @@ class SourceRelationshipTests(unittest.TestCase):
         )
 
 
+class SourceDeclarationTests(unittest.TestCase):
+    def setUp(self):
+        self.definition = SourceDefinition(
+            "provider_alpha", "secondary", {"UFC": ("event.date",)}
+        )
+
+    def collection(self, connector_version="provider-alpha-v1"):
+        return {
+            "collection_id": "collection-1",
+            "source_id": "provider_alpha",
+            "source_kind": "secondary",
+            "contract_version": "1.0-draft",
+            "connector_version": connector_version,
+            "scope": {"organizations": ["UFC"]},
+        }
+
+    def observation(self, field_path="event.date"):
+        return {
+            "observation_id": "observation-1",
+            "source_id": "provider_alpha",
+            "source_kind": "secondary",
+            "contract_version": "1.0-draft",
+            "entity_type": "event",
+            "organization_scope": "UFC",
+            "field_path": field_path,
+            "value": {"normalized": "2027-01-15", "state": "value"},
+        }
+
     def test_connector_declaration_is_separate_from_field_trust(self):
         registry = SourceRegistry(
-            [SourceDefinition("provider_alpha", "secondary", {
-                "UFC": ("event.date",),
-            })],
+            [self.definition],
             declarations=[SourceDeclaration(
                 "provider_alpha", "Provider Alpha", "provider-alpha-v1",
                 "rest_api", "https://provider.example/api", "Attribution text",
             )],
         )
         accepted = registry.validate_collection(
-            self.collection(),
-            [self.observation()],
+            self.collection(), [self.observation()]
         )
-        self.assertTrue(accepted["valid"])
+        self.assertTrue(accepted["valid"], accepted["issues"])
 
         ungranted = registry.validate_collection(
-            self.collection(),
-            [self.observation(field_path="event.title")],
+            self.collection(), [self.observation("event.title")]
         )
         self.assertIn(
             "SOURCE_FIELD_NOT_ELIGIBLE",
@@ -412,24 +436,20 @@ class SourceRelationshipTests(unittest.TestCase):
 
     def test_connector_declaration_requires_matching_collection_version(self):
         registry = SourceRegistry(
-            [SourceDefinition("provider_alpha", "secondary", {
-                "UFC": ("event.date",),
-            })],
+            [self.definition],
             declarations=[SourceDeclaration(
                 "provider_alpha", "Provider Alpha", "provider-alpha-v1", "rest_api"
             )],
         )
         missing = registry.validate_collection(
-            {**self.collection(), "connector_version": None},
-            [self.observation()],
+            self.collection(None), [self.observation()]
         )
         self.assertIn(
             "COLLECTION_CONNECTOR_VERSION_MISSING",
             {issue["reason"] for issue in missing["issues"]},
         )
         mismatch = registry.validate_collection(
-            {**self.collection(), "connector_version": "provider-alpha-v2"},
-            [self.observation()],
+            self.collection("provider-alpha-v2"), [self.observation()]
         )
         self.assertIn(
             "COLLECTION_CONNECTOR_VERSION_MISMATCH",
@@ -439,9 +459,7 @@ class SourceRelationshipTests(unittest.TestCase):
     def test_declaration_must_reference_a_registered_trust_definition(self):
         with self.assertRaisesRegex(ValueError, "sans SourceDefinition"):
             SourceRegistry(
-                [SourceDefinition("provider_alpha", "secondary", {
-                    "UFC": ("event.date",),
-                })],
+                [self.definition],
                 declarations=[SourceDeclaration(
                     "unregistered", "Unregistered", "v1", "rest_api"
                 )],
@@ -457,6 +475,8 @@ class SourceRelationshipTests(unittest.TestCase):
             with self.subTest(url=url):
                 with self.assertRaises(ValueError):
                     SourceDeclaration("provider", "Provider", "v1", "rest_api", url)
+
+
 
 
 if __name__ == "__main__":
