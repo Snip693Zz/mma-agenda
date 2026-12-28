@@ -639,7 +639,10 @@ BEGIN
      OR pg_catalog.jsonb_array_length(v_read -> 'observations') <> 1
      OR pg_catalog.jsonb_array_length(v_read -> 'identity_links') <> 1
      OR pg_catalog.jsonb_array_length(v_read -> 'resolution_decisions') <> 1
-     OR pg_catalog.jsonb_array_length(v_read -> 'source_lineages') <> 1
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_catalog.jsonb_array_elements(v_read -> 'source_lineages') AS lineage(value)
+       WHERE lineage.value ->> 'lineage_decision_id' = v_lineage_decision::text
+     )
      OR (v_read -> 'pagination' ->> 'has_more')::boolean THEN
     RAISE EXCEPTION 'resolver context read returned incomplete or unexpected data: %',v_read;
   END IF;
