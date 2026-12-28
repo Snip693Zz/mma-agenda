@@ -40,7 +40,7 @@ Tous les contrôles post-fusion vérifiés sur le commit `b3e9b876edcf5f59cd4466
 - **[Décision du propriétaire]** Le passage à la Phase 3 est autorisé le 28 décembre 2026 : préparer l'historique des décisions de résolution champ par champ, les vues courantes privées et les tests PostgreSQL éphémères.
 - Base de travail : `main` après fusion de la PR #165 au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
 - Branche dédiée : `feat/resolution-decision-history-phase3-20261228`.
-- PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166), ouverte et non fusionnée. Tête validée : `6f2c2449399101dddf0bf6d8688093ca75d64714`.
+- **[État historique au moment de la rédaction initiale de cette section]** La PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166) était alors ouverte et non fusionnée ; la tête contrôlée à cette étape était `6f2c2449399101dddf0bf6d8688093ca75d64714`. La suite de son évolution, sa fusion et les contrôles post-fusion sont consignés dans la section 63 ci-dessus.
 - Candidat SQL : `tests/postgres/resolution_decision_history.sql`, exécuté après les scripts des Phases 1 et 2 dans une base PostgreSQL 17 jetable.
 
 ### Périmètre du candidat
