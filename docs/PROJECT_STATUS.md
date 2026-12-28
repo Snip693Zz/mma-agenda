@@ -2528,4 +2528,12 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Les snapshots consomment temporairement du stockage Supabase et ajoutent un appel RPC de création. Le nettoyage est opportuniste ; aucun cron ou nettoyage planifié n'est ajouté dans cette mission.
 - La table et les RPC restent candidates tant qu'aucune migration hébergée distincte n'a été autorisée et revue.
 - Aucune migration, aucun appel réseau Supabase, aucune lecture/écriture Supabase hébergée, aucun appel UFCalendar, aucune collecte réelle, aucune publication et aucune fusion ne sont inclus.
-- Vérifications CI et SHA de la tête finale à compléter après exécution des workflows.
+- **Tête code/tests finale validée :** `46ba011d1c1946c700ab224c11df7a5e08e658b4`.
+- **CI PostgreSQL 17 éphémère / collecteur :** [run 52234267611](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234267611) — succès. Le job a exécuté les suites Python, UFCalendar hors ligne, PFL, les scripts SQL Phases 1 à 3, les RPC de persistance, le nouveau script de snapshots, les tests de contention et le publisher PFL.
+- **CI collecteur sur événement pull_request :** [run 52234275887](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234275887) — succès.
+- **Vérification générale :** [run 52234267626](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234267626) — succès.
+- **Vérification générale pull_request :** [run 52234275884](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234275884) — succès.
+- **Tests PFL isolés :** [run 52234275872](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234275872) — succès.
+- **Régressions du sélecteur PFL :** [run 52234275959](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234275959) — succès.
+- Les tests snapshot démontrent qu'après création, une nouvelle décision et une nouvelle décision d'identité dans le registre courant ne changent pas les pages déjà matérialisées ; le snapshot conserve les valeurs initiales. L'expiration et les permissions sont également testées.
+- Les validations restent exclusivement hors ligne / PostgreSQL 17 éphémère : elles ne valident pas PostgREST/Data API hébergé. Aucune migration, lecture/écriture Supabase hébergée, collecte réelle, publication ou fusion.
