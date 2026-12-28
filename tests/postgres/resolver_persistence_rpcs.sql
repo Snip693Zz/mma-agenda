@@ -7,7 +7,7 @@
 CREATE TABLE private.registry_write_requests (
   request_id uuid PRIMARY KEY,
   phase text NOT NULL CHECK (phase IN ('identity', 'resolution')),
-  payload_hash text NOT NULL CHECK (payload_hash ~ '^[0-9a-f]{32}$'),
+  payload_hash text NOT NULL CHECK (payload_hash ~ '^[0-9a-f]{64}$'),
   result jsonb NOT NULL CHECK (jsonb_typeof(result) = 'object'),
   recorded_at timestamptz NOT NULL DEFAULT now()
 );
@@ -62,7 +62,7 @@ BEGIN
     RAISE EXCEPTION 'identity batch members must be arrays';
   END IF;
   v_request_id := (p_batch ->> 'request_id')::uuid;
-  v_hash := pg_catalog.md5((p_batch - 'request_id')::text);
+  v_hash := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to((p_batch - 'request_id')::text, 'UTF8')), 'hex');
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('registry:' || v_request_id::text, 0));
 
   SELECT * INTO v_existing FROM private.registry_write_requests
@@ -266,7 +266,7 @@ BEGIN
     RAISE EXCEPTION 'resolution batch must contain request_id, decisions and decision_observations arrays';
   END IF;
   v_request_id := (p_batch ->> 'request_id')::uuid;
-  v_hash := pg_catalog.md5((p_batch - 'request_id')::text);
+  v_hash := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to((p_batch - 'request_id')::text, 'UTF8')), 'hex');
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('registry:' || v_request_id::text, 0));
 
   SELECT * INTO v_existing FROM private.registry_write_requests
@@ -544,10 +544,43 @@ BEGIN
     RAISE EXCEPTION 'service_role is missing registry RPC execution';
   END IF;
 END
-$$;
+$;
+
+-- Verify the security contract of every RPC wrapper, not just its grants.
+DO $
+DECLARE
+  v_oid regprocedure;
+BEGIN
+  FOREACH v_oid IN ARRAY ARRAY[
+    'public.record_identity_batch_v1(jsonb)'::regprocedure,
+    'public.record_resolution_batch_v1(jsonb)'::regprocedure,
+    'public.read_resolver_context_v1(jsonb)'::regprocedure
+  ]
+  LOOP
+    IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_oid)
+       OR NOT (SELECT proconfig @> ARRAY['search_path=""']
+                 FROM pg_catalog.pg_proc WHERE oid = v_oid) THEN
+      RAISE EXCEPTION 'registry RPC must be SECURITY INVOKER with an empty search_path: %',v_oid;
+    END IF;
+  END LOOP;
+  IF has_function_privilege('anon','public.record_identity_batch_v1(jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.record_identity_batch_v1(jsonb)','EXECUTE')
+     OR has_function_privilege('anon','public.record_resolution_batch_v1(jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.record_resolution_batch_v1(jsonb)','EXECUTE')
+     OR has_function_privilege('anon','public.read_resolver_context_v1(jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.read_resolver_context_v1(jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'public roles unexpectedly have registry RPC execution';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.record_identity_batch_v1(jsonb)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.record_resolution_batch_v1(jsonb)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.read_resolver_context_v1(jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'service_role is missing registry RPC execution';
+  END IF;
+END
+$;
 
 SET ROLE service_role;
-DO $$
+DO $
 DECLARE
   v_identity_batch jsonb;
   v_identity_result jsonb;
@@ -584,6 +617,129 @@ BEGIN
   );
   v_identity_result := public.record_identity_batch_v1(v_identity_batch);
   IF v_identity_result ->> 'status' <> 'recorded' THEN RAISE EXCEPTION 'identity batch was not recorded'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM private.registry_write_requests
+    WHERE request_id = v_request_identity
+      AND payload_hash ~ '^[0-9a-f]{64}
+  IF public.record_identity_batch_v1(v_identity_batch) ->> 'status' <> 'already_recorded' THEN
+    RAISE EXCEPTION 'identity request replay was not idempotent';
+  END IF;
+  v_bad := pg_catalog.jsonb_set(v_identity_batch,'{entities,0,entity_type}','"fighter"');
+  v_failed := false;
+  BEGIN PERFORM public.record_identity_batch_v1(v_bad); EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'changed payload reused an identity request_id'; END IF;
+
+  -- A failing Phase 2 batch must roll back earlier entity inserts and its request key.
+  v_bad := pg_catalog.jsonb_set(v_identity_batch,'{request_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000003'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{entities,0,id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000040'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{source_lineages,0,lineage_decision_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000041'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{source_lineages,0,upstream_source_id}',
+    pg_catalog.to_jsonb('unrelated_source'::text));
+  v_failed := false;
+  BEGIN
+    PERFORM public.record_identity_batch_v1(v_bad);
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed
+     OR EXISTS (SELECT 1 FROM private.canonical_entities
+                WHERE id = '60000000-0000-0000-0000-000000000040')
+     OR EXISTS (SELECT 1 FROM private.registry_write_requests
+                WHERE request_id = '60000000-0000-0000-0000-000000000003') THEN
+    RAISE EXCEPTION 'failed Phase 2 batch left partial registry writes';
+  END IF;
+
+  v_source_batch := pg_catalog.jsonb_build_object(
+    'collection',pg_catalog.jsonb_build_object(
+      'collection_id',v_collection,'source_id','ufcalendar_rest','source_kind','secondary',
+      'contract_version','1.0-draft','connector_version','test','started_at','2026-12-28T13:00:00Z',
+      'finished_at','2026-12-28T13:00:01Z','status','success','coverage','partial',
+      'scope','{}'::jsonb,'field_coverage','{}'::jsonb,'counters','{}'::jsonb,
+      'pagination','{}'::jsonb,'errors','[]'::jsonb,'warnings','[]'::jsonb
+    ),
+    'observations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'observation_id','fixture-rpc-event-date','collection_id',v_collection,
+      'observation_kind','field_value','contract_version','1.0-draft',
+      'source_id','ufcalendar_rest','source_kind','secondary','entity_type','event',
+      'external_id','3554','organization_scope','ufc','field_path','event.date',
+      'raw_value','"2027-01-15"'::jsonb,'normalized_value','"2027-01-15"'::jsonb,
+      'value_state','value','observed_at','2026-12-28T13:00:01Z'
+    ))
+  );
+  PERFORM public.record_source_batch_v1(v_source_batch);
+
+  v_resolution_batch := pg_catalog.jsonb_build_object(
+    'request_id',v_request_resolution,
+    'decisions',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'decision_id',v_resolution_decision,'canonical_entity_id',v_entity,
+      'field_path','event.date','status','RESOLVED','reliability','NON_OFFICIAL_TO_CONFIRM',
+      'resolved_value','"2027-01-15"'::jsonb,'reason_codes',pg_catalog.jsonb_build_array('SECONDARY_FALLBACK'),
+      'rule_version','resolver-rules-test','decided_at','2026-12-28T13:00:02Z'
+    )),
+    'decision_observations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'decision_id',v_resolution_decision,'observation_id','fixture-rpc-event-date',
+      'relation','selected','position',1
+    ))
+  );
+  v_resolution_result := public.record_resolution_batch_v1(v_resolution_batch);
+  IF v_resolution_result ->> 'status' <> 'recorded' THEN RAISE EXCEPTION 'resolution batch was not recorded'; END IF;
+  IF public.record_resolution_batch_v1(v_resolution_batch) ->> 'status' <> 'already_recorded' THEN
+    RAISE EXCEPTION 'resolution request replay was not idempotent';
+  END IF;
+  v_bad := pg_catalog.jsonb_set(v_resolution_batch,'{decisions,0,rule_version}','"changed"');
+  v_failed := false;
+  BEGIN PERFORM public.record_resolution_batch_v1(v_bad); EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'changed payload reused a resolution request_id'; END IF;
+
+  -- A failing Phase 3 batch must roll back the decision inserted before its bad FK.
+  v_bad := pg_catalog.jsonb_set(v_resolution_batch,'{request_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000004'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decisions,0,decision_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000042'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decision_observations,0,decision_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000042'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{decision_observations,0,observation_id}',
+    pg_catalog.to_jsonb('fixture-missing-observation'::text));
+  v_failed := false;
+  BEGIN
+    PERFORM public.record_resolution_batch_v1(v_bad);
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed
+     OR EXISTS (SELECT 1 FROM private.resolution_decisions
+                WHERE decision_id = '60000000-0000-0000-0000-000000000042')
+     OR EXISTS (SELECT 1 FROM private.registry_write_requests
+                WHERE request_id = '60000000-0000-0000-0000-000000000004') THEN
+    RAISE EXCEPTION 'failed Phase 3 batch left partial registry writes';
+  END IF;
+
+  v_read := public.read_resolver_context_v1(pg_catalog.jsonb_build_object('collection_id',v_collection,'limit',1,'offset',0));
+  IF v_read -> 'collection' ->> 'source_id' <> 'ufcalendar_rest'
+     OR pg_catalog.jsonb_array_length(v_read -> 'observations') <> 1
+     OR pg_catalog.jsonb_array_length(v_read -> 'identity_links') <> 1
+     OR pg_catalog.jsonb_array_length(v_read -> 'resolution_decisions') <> 1
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_catalog.jsonb_array_elements(v_read -> 'source_lineages') AS lineage(value)
+       WHERE lineage.value ->> 'lineage_decision_id' = v_lineage_decision::text
+     )
+     OR (v_read -> 'pagination' ->> 'has_more')::boolean THEN
+    RAISE EXCEPTION 'resolver context read returned incomplete or unexpected data: %',v_read;
+  END IF;
+  v_failed := false;
+  BEGIN
+    PERFORM public.read_resolver_context_v1(pg_catalog.jsonb_build_object('limit',10));
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'unbounded resolver context read was accepted'; END IF;
+END
+$$;
+RESET ROLE;
+
+  ) THEN
+    RAISE EXCEPTION 'registry request must store a 64-character SHA-256 digest';
+  END IF;
   IF public.record_identity_batch_v1(v_identity_batch) ->> 'status' <> 'already_recorded' THEN
     RAISE EXCEPTION 'identity request replay was not idempotent';
   END IF;
