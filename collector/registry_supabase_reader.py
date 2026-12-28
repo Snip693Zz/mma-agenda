@@ -4,7 +4,6 @@ The client creates one short-lived snapshot, then reads every page from that
 snapshot. Snapshot creation writes only temporary private snapshot storage; it
 never writes observations, identities, lineages, decisions, or publication data.
 """
-import inspect
 import json
 import os
 import uuid
@@ -253,17 +252,20 @@ def reader_from_env(env=None, *, client_factory=None):
             raise RegistryReadError("Le paquet Python supabase est requis pour cette connexion.") from None
         client_factory = create_client
     try:
-        try:
-            supports_access_token = "access_token" in inspect.signature(client_factory).parameters
-        except (TypeError, ValueError):
-            supports_access_token = False
-        if supports_access_token:
-            # Newer supabase-py versions separate the API key from the bearer
-            # JWT. Explicitly forward the service-role JWT on every request.
-            client = client_factory(url, key, access_token=lambda: key)
-        else:
-            # Older supabase-py versions use the API key as the default bearer.
-            client = client_factory(url, key)
+        client = client_factory(url, key)
+        postgrest = getattr(client, "postgrest", None)
+        if postgrest is not None:
+            # supabase-py 2.x exposes auth(); newer releases expose set_auth().
+            # Set the service-role bearer explicitly instead of relying on the
+            # SDK's default Authorization header or a restored user session.
+            set_auth = getattr(postgrest, "set_auth", None)
+            if not callable(set_auth):
+                set_auth = getattr(postgrest, "auth", None)
+            if not callable(set_auth):
+                raise RegistryReadError("Le client Supabase ne permet pas de définir le jeton PostgREST.")
+            set_auth(key)
+    except RegistryReadError:
+        raise
     except Exception:
         raise RegistryReadError("Impossible d'initialiser le client Supabase.") from None
     return SupabaseRegistryReader(client)
