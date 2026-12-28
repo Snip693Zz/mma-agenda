@@ -773,15 +773,30 @@ Chaque décision est une photographie immuable du résultat pour une entité can
 
 - `decision_id uuid primary key`, `canonical_entity_id uuid not null references private.canonical_entities(id) on delete restrict`, `field_path text not null`.
 - `status text not null` : `RESOLVED`, `CONFLICT`, `AMBIGUOUS`, `UNKNOWN` ou `NOT_ELIGIBLE`.
-- `reliability text` : `OFFICIAL`, `CONFIRMED` ou `NON-OFFICIAL — TO CONFIRM`.
-- `selected_observation_id text` nullable, avec FK restrictive vers `source_observations(observation_id)`.
-- `resolved_value jsonb` : copie de la valeur résolue à la date de décision, afin que l'historique reste intelligible même si les règles évoluent.
-- `reason_codes text[]`, `considered_observations jsonb`, `rule_version text not null`.
-- `decided_at timestamptz not null default now()`, `supersedes_decision_id uuid` nullable avec FK restrictive vers `resolution_decisions(decision_id)`.
+- `reliability text` : `OFFICIAL`, `CONFIRMED` ou `NON_OFFICIAL_TO_CONFIRM`. Cette dernière valeur signifie « secondaire à confirmer » ; elle ne doit pas être confondue avec `CONFIRMED`.
+- `resolved_value jsonb` conserve une copie de la valeur au moment de la décision. Les décisions sans valeur retenue gardent `resolved_value IS NULL` et une fiabilité nulle.
+- `reason_codes text[]`, `rule_version text not null`, `decided_at timestamptz not null default now()`, `supersedes_decision_id uuid` avec FK restrictive vers `resolution_decisions(decision_id)`.
+- Une décision résolue doit référencer au moins une observation sélectionnée. Une décision non résolue ne peut en sélectionner aucune.
 
-Les décisions sans valeur retenue restent enregistrées avec leur état et leurs raisons. Une nouvelle collecte entraîne une nouvelle résolution et, si nécessaire, une nouvelle décision ; elle n'actualise pas la précédente.
+**`private.resolution_decision_observations`**
 
-Des vues privées de lecture exposent le dernier état par entité/champ et les liens d'identité courants. Elles ne déclenchent aucune écriture métier. Aucune projection mutable redondante n'est nécessaire dans la première version.
+La relation décision/observations est normalisée dans une table de liaison plutôt que stockée dans une seule colonne ou dans un JSON opaque :
+
+- Une décision peut référencer plusieurs observations sélectionnées, notamment lorsqu'une valeur secondaire est confirmée par plusieurs sources indépendantes.
+- Les observations alternatives sont également référencées, sans être confondues avec les observations sélectionnées.
+- Chaque lien conserve un ordre déterministe. Une observation liée doit porter le même type d'entité et le même champ que la décision.
+- Une observation n'est admissible que si son identifiant fournisseur possède une correspondance courante `verified` vers la même entité canonique. Un `local_entity_id` déclaré par un collecteur ne constitue jamais, à lui seul, une preuve d'identité.
+- La valeur normalisée de chaque observation sélectionnée doit être identique à la valeur résolue copiée dans la décision.
+
+**Règles de cohérence et vues**
+
+- Une fiabilité `OFFICIAL` ne peut sélectionner que des observations officielles.
+- `NON_OFFICIAL_TO_CONFIRM` exige au moins une observation secondaire.
+- `CONFIRMED` exige au moins deux sources secondaires distinctes et une lignée explicitement `independent`, prouvée pour le champ concerné, entre chaque paire de sources sélectionnées. `unknown` ou `same_origin` ne suffisent pas.
+- Les décisions successives forment une seule chaîne par entité canonique et champ : racine unique, successeur unique, même clé entité/champ et horodatage strictement croissant. Les historiques concurrents sont rejetés.
+- Les vues privées `current_resolution_decisions` et `current_resolution_decision_observations` exposent la dernière décision et ses observations sans supprimer ni modifier l'historique.
+
+Le candidat SQL est testé uniquement sur PostgreSQL 17 éphémère, après les scripts des Phases 1 et 2. Il ne constitue pas une migration Supabase. Il n'ajoute pas encore de RPC d'écriture applicative, de connecteur, ni de raccordement du résolveur Python à une persistance réelle.
 
 ### 19.6 Accès, sécurité et immutabilité
 
