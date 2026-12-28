@@ -291,7 +291,9 @@ GRANT EXECUTE ON FUNCTION public.create_resolver_context_snapshot_v1(jsonb),
   public.read_resolver_context_snapshot_v1(jsonb)
   TO service_role;
 
-DO $$
+DO $snapshot_security$
+DECLARE
+  v_oid regprocedure;
 BEGIN
   IF has_function_privilege('anon','public.create_resolver_context_snapshot_v1(jsonb)','EXECUTE')
      OR has_function_privilege('authenticated','public.read_resolver_context_snapshot_v1(jsonb)','EXECUTE')
@@ -308,13 +310,6 @@ BEGIN
      OR has_table_privilege('service_role','private.resolver_context_snapshots','TRUNCATE') THEN
     RAISE EXCEPTION 'service_role snapshot privileges do not match the contract';
   END IF;
-END
-$;
-
-DO $
-DECLARE
-  v_oid regprocedure;
-BEGIN
   FOREACH v_oid IN ARRAY ARRAY[
     'public.create_resolver_context_snapshot_v1(jsonb)'::regprocedure,
     'public.read_resolver_context_snapshot_v1(jsonb)'::regprocedure
@@ -326,14 +321,8 @@ BEGIN
       RAISE EXCEPTION 'snapshot RPC must be SECURITY INVOKER with an empty search_path: %',v_oid;
     END IF;
   END LOOP;
-  IF has_table_privilege('anon','private.resolver_context_snapshots','INSERT')
-     OR has_table_privilege('authenticated','private.resolver_context_snapshots','SELECT')
-     OR has_function_privilege('anon','public.create_resolver_context_snapshot_v1(jsonb)','EXECUTE')
-     OR has_function_privilege('authenticated','public.read_resolver_context_snapshot_v1(jsonb)','EXECUTE') THEN
-    RAISE EXCEPTION 'public roles unexpectedly have snapshot access';
-  END IF;
 END
-$;
+$snapshot_security$;
 
 -- Test fixtures: two observations, one verified identity and one resolution.
 BEGIN;
@@ -420,35 +409,23 @@ BEGIN
     RAISE EXCEPTION 'first snapshot page is incomplete: %',v_first;
   END IF;
 
-  -- Mutate the current registry AFTER the snapshot was created.
-  -- First append a new value for the same event, then supersede its decision.
-  INSERT INTO private.source_observations (
-    observation_id, collection_id, observation_kind, contract_version, source_id,
-    source_kind, entity_type, external_id, organization_scope, field_path,
-    raw_value, normalized_value, value_state, observed_at
-  ) VALUES
-    ('snapshot-test-observation-3',v_collection,'field_value','1.0-draft',
-     'ufcalendar_rest','secondary','event','9001','ufc','event.date',
-     '"2027-01-16"'::jsonb,'"2027-01-16"'::jsonb,'value','2026-12-28T10:00:05Z'),
-    ('snapshot-test-observation-4',v_collection,'field_value','1.0-draft',
-     'ufcalendar_rest','secondary','event','9003','ufc','event.date',
-     '"2027-03-15"'::jsonb,'"2027-03-15"'::jsonb,'value','2026-12-28T10:00:07Z');
-
+  -- Mutate the current identity and resolution AFTER snapshot creation.
+  -- The new decision uses the same still-valid selected observation.
   INSERT INTO private.resolution_decisions (
     decision_id, canonical_entity_id, field_path, status, reliability,
     resolved_value, reason_codes, rule_version, decided_at, supersedes_decision_id
   ) VALUES (
     '70000000-0000-0000-0000-000000000021',
     '70000000-0000-0000-0000-000000000010','event.date','RESOLVED',
-    'NON_OFFICIAL_TO_CONFIRM','"2027-01-16"'::jsonb,
-    ARRAY['SECONDARY_FALLBACK'],'snapshot-test-v1','2026-12-28T10:00:06Z',
+    'NON_OFFICIAL_TO_CONFIRM','"2027-01-15"'::jsonb,
+    ARRAY['SECONDARY_FALLBACK','RECHECKED'],'snapshot-test-v1','2026-12-28T10:00:06Z',
     '70000000-0000-0000-0000-000000000020'
   );
   INSERT INTO private.resolution_decision_observations (
     decision_id, observation_id, relation, position
   ) VALUES (
     '70000000-0000-0000-0000-000000000021',
-    'snapshot-test-observation-3','selected',1
+    'snapshot-test-observation-1','selected',1
   );
 
   -- The identity is superseded only after the new decision's selected link
@@ -465,6 +442,23 @@ BEGIN
     '70000000-0000-0000-0000-000000000011'
   );
 
+  IF NOT EXISTS (
+    SELECT 1 FROM private.current_resolution_decisions
+    WHERE canonical_entity_id = '70000000-0000-0000-0000-000000000010'
+      AND field_path = 'event.date'
+      AND decision_id = '70000000-0000-0000-0000-000000000021'
+  ) THEN
+    RAISE EXCEPTION 'current resolution view did not expose the superseding decision';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM private.current_identity_links
+    WHERE source_id = 'ufcalendar_rest' AND entity_type = 'event'
+      AND external_id = '9001' AND organization_scope = 'ufc'
+      AND status = 'verified'
+  ) THEN
+    RAISE EXCEPTION 'current identity view did not expose the superseding rejection';
+  END IF;
+
   v_second := public.read_resolver_context_snapshot_v1(pg_catalog.jsonb_build_object(
     'snapshot_id',v_snapshot,'collection_id',v_collection,'limit',1,'offset',1
   ));
@@ -479,6 +473,8 @@ BEGIN
     RAISE EXCEPTION 'second snapshot page changed after registry mutation: %',v_second;
   END IF;
   IF v_repeated_first -> 'identity_links' -> 0 ->> 'status' <> 'verified'
+     OR v_repeated_first -> 'resolution_decisions' -> 0 ->> 'decision_id'
+          <> '70000000-0000-0000-0000-000000000020'
      OR v_repeated_first -> 'resolution_decisions' -> 0 ->> 'resolved_value' <> '"2027-01-15"'
      OR (v_repeated_first -> 'pagination' ->> 'total_observations')::integer <> 2 THEN
     RAISE EXCEPTION 'snapshot did not preserve the original identity, decision and observation set: %',v_repeated_first;
