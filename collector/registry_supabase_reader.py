@@ -4,6 +4,7 @@ The client creates one short-lived snapshot, then reads every page from that
 snapshot. Snapshot creation writes only temporary private snapshot storage; it
 never writes observations, identities, lineages, decisions, or publication data.
 """
+import inspect
 import json
 import os
 import uuid
@@ -252,7 +253,17 @@ def reader_from_env(env=None, *, client_factory=None):
             raise RegistryReadError("Le paquet Python supabase est requis pour cette connexion.") from None
         client_factory = create_client
     try:
-        client = client_factory(url, key)
+        try:
+            supports_access_token = "access_token" in inspect.signature(client_factory).parameters
+        except (TypeError, ValueError):
+            supports_access_token = False
+        if supports_access_token:
+            # Newer supabase-py versions separate the API key from the bearer
+            # JWT. Explicitly forward the service-role JWT on every request.
+            client = client_factory(url, key, access_token=lambda: key)
+        else:
+            # Older supabase-py versions use the API key as the default bearer.
+            client = client_factory(url, key)
     except Exception:
         raise RegistryReadError("Impossible d'initialiser le client Supabase.") from None
     return SupabaseRegistryReader(client)
