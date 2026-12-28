@@ -12,7 +12,7 @@
 ### État documentaire après fusion
 
 - `main` est à jour au commit `09adc11f6d613dfe258518c6ff56d2e8a33d494e`.
-- Les trois documents principaux consignent désormais la fusion #174. La section 70 ci-dessous est conservée comme archive de l'état de la PR #172 ; les sections précédentes gardent leur valeur historique.
+- Les trois documents principaux consignent désormais la fusion #174. La section 70 ci-dessous documente la fusion antérieure de la PR #172 ; le bloc d'archive qui suit conserve l'état de la PR #174 avant sa fusion.
 - `AUTOMATION.md`, `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md` restent hors périmètre et nécessitent une revue distincte avant toute actualisation.
 
 ### Point de reprise
