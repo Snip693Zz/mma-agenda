@@ -1,3 +1,38 @@
+## 63. PR #166 fusionnée — Phase 3 intégrée et contrôles post-fusion réussis (28 décembre 2026)
+
+### Fusion vérifiée
+
+- **[Fait vérifié]** La PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166), « test: add phase 3 resolution decision history », a été fusionnée par squash le 28 décembre 2026 à 01:21:40 UTC.
+- Commit de fusion : `b3e9b876edcf5f59cd4466d44eba54642ae5cdd9`, parent : `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`. La branche `main` a été vérifiée sur ce commit après la fusion.
+- Tête finale de la PR avant fusion : `a5ba7515151df64ec788815e5a3430b328c4ec69`. Le code et les tests de la Phase 3 avaient été validés sur `7d1c6d29ac71eb814255f33cd2801f1ccd447c37`; les commits suivants de la PR étaient documentaires.
+- La fusion a été autorisée explicitement par le propriétaire.
+
+### Contrôles post-fusion
+
+Tous les contrôles post-fusion vérifiés sur le commit `b3e9b876edcf5f59cd4466d44eba54642ae5cdd9` sont terminés avec succès :
+
+- Tests : [run 52201660363](https://github.com/Snip693Zz/mma-agenda/actions/runs/52201660363).
+- Vérification navigateur de l'agenda : [run 52201660304](https://github.com/Snip693Zz/mma-agenda/actions/runs/52201660304).
+- Build, déploiement GitHub Pages et rapport de statut du build : [run 52201658513](https://github.com/Snip693Zz/mma-agenda/actions/runs/52201658513). Les jobs `build`, `deploy` et `report-build-status` sont réussis.
+- Les contrôles pré-fusion sur la tête code/tests avaient également réussi : collecteur / PostgreSQL 17 éphémère [run 52201033452](https://github.com/Snip693Zz/mma-agenda/actions/runs/52201033452) et vérification générale [run 52201033469](https://github.com/Snip693Zz/mma-agenda/actions/runs/52201033469).
+
+### Portée réelle et limites
+
+- La Phase 3 est intégrée à `main`. Elle ajoute le candidat de modèle SQL d'historique append-only des décisions de résolution par entité canonique et champ, sa table de liaison vers les observations sélectionnées ou alternatives, ainsi que les vues privées de l'état courant.
+- Les scripts PostgreSQL des Phases 1, 2 et 3 sont exécutés dans les tests CI sur PostgreSQL 17 éphémère. Les données utilisées sont synthétiques.
+- **Aucune migration Supabase hébergée n'a été créée ou exécutée.** Aucune donnée, permission, politique, fonction ou configuration Supabase hébergée n'a été modifiée.
+- Le résolveur Python n'est pas encore raccordé à une persistance réelle. Aucun connecteur, collecte réelle, nouvel appel UFCalendar, rapprochement d'identité métier ou publication n'a été effectué par la Phase 3.
+- Les succès CI démontrent les contrôles exécutés sur le commit fusionné ; ils ne prouvent ni le comportement de la Data API Supabase, ni une intégration applicative de bout en bout, ni une publication métier.
+
+### Point de reprise
+
+- La PR #166 est fermée et fusionnée ; aucun travail n'y reste à intégrer.
+- Les Phases 1 à 3 constituent des modèles candidats validés sur PostgreSQL 17 éphémère, pas une persistance de production.
+- La prochaine étape éventuelle est de définir et auditer séparément le raccordement du résolveur et de son adaptateur à une persistance, en commençant en lecture seule et sans migration hébergée tant qu'une autorisation spécifique n'a pas été donnée.
+- Aucune nouvelle mission technique, migration ou écriture Supabase n'est engagée par cette mise à jour documentaire.
+
+---
+
 ## 62. Phase 3 — historique des décisions de résolution (28 décembre 2026)
 
 ### Autorisation et référence
