@@ -1,3 +1,22 @@
+## 70. PR #174 — synchronisation documentaire proposée (28 décembre 2026)
+
+### Branche et périmètre
+
+- **[Fait vérifié]** La PR [#174](https://github.com/Snip693Zz/mma-agenda/pull/174), « docs: synchronize roadmap and current project status », a été créée le 28 décembre 2026 à 07:54:53 UTC.
+- Branche dédiée : `docs/sync-main-status-20261228`, basée sur `main` au commit `c7f531ada943711818a23f1144e4009a919e726b`.
+- Trois fichiers documentaires sont concernés : `docs/PROJECT_STATUS.md`, `docs/ROADMAP.md` et `docs/AI_CONTEXT.md`.
+- La PR corrige les références de fusion #170 à #173, les états des Phases 1 à 3, le point de reprise et la synchronisation après la PR #172. Elle conserve les limites vérifiées : registre non déployé dans Supabase hébergé, lecteur à snapshots non raccordé et absence de voie de publication secondaire générique.
+- **État GitHub au moment de la création :** PR ouverte, non fusionnée, six commits, trois fichiers modifiés. Le statut `mergeable: false` retourné immédiatement par l'API n'est pas interprété comme un conflit confirmé ; il devra être revérifié après calcul des contrôles GitHub.
+- Aucun code, workflow, SQL, migration, configuration, secret ou donnée Supabase n'a été modifié. Aucun workflow n'a été lancé manuellement et aucun appel fournisseur n'a été effectué.
+
+### Revue et point de reprise
+
+- Vérifier le diff final et les contrôles CI de la PR avant toute décision.
+- Les documents `AUTOMATION.md`, `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md` restent hors périmètre ; leur actualisation doit faire l'objet d'un audit distinct.
+- La PR doit rester ouverte et non fusionnée jusqu'à revue et autorisation explicite du propriétaire.
+
+---
+
 ## 69. PR #172 fusionnée — synchronisation documentaire et contrôles post-fusion (28 décembre 2026)
 
 ### Fusion vérifiée
