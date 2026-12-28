@@ -796,6 +796,17 @@ La relation décision/observations est normalisée dans une table de liaison plu
 - Les décisions successives forment une seule chaîne par entité canonique et champ : racine unique, successeur unique, même clé entité/champ et horodatage strictement croissant. Les historiques concurrents sont rejetés.
 - Les vues privées `current_resolution_decisions` et `current_resolution_decision_observations` exposent la dernière décision et ses observations sans supprimer ni modifier l'historique.
 
+**Frontière de validation — responsabilité du résolveur et de son adaptateur de persistance**
+
+Le schéma SQL contrôle la cohérence interne des enregistrements et des preuves qui lui sont présentées ; il ne constitue pas, à lui seul, une autorité de qualification des fournisseurs :
+
+- Le SQL vérifie que la collecte et l'observation portent le même source_id et le même source_kind, puis que la décision OFFICIAL ne sélectionne que des observations déclarées official. Il ne peut pas démontrer que le fournisseur est réellement officiel pour l'organisation concernée, ni qu'il est autorisé à documenter le champ concerné.
+- Avant toute insertion, le résolveur/adaptateur de confiance doit donc valider source_id, source_kind, l'organisation, le champ et le type d'entité à partir du registre de sources et des règles d'admissibilité (source_registry et eligible_sources). Une classification déclarée par un collecteur ne doit jamais être acceptée comme preuve suffisante.
+- Pour CONFIRMED, le SQL vérifie l'existence d'une relation independent enregistrée, courante et limitée au champ exact entre chaque paire de sources sélectionnées. Il ne peut pas vérifier la véracité documentaire de la preuve. Le résolveur doit qualifier cette preuve avant insertion ; une relation absente, ambiguë, non vérifiée ou seulement unknown/same_origin interdit CONFIRMED.
+- Le résolveur doit également fournir les observations sélectionnées et alternatives réellement issues de son calcul, conserver la provenance et les codes de raison, et rejeter toute divergence de fiabilité ou de valeur avant l'adaptateur SQL.
+
+Les tests SQL synthétiques démontrent le respect des contraintes structurelles lorsque les enregistrements et preuves attendus sont fournis. Ils ne valident ni la vérité des classifications de sources, ni la qualité des preuves d'indépendance, ni l'intégration de bout en bout. Cette frontière devra être reprise dans les contrats de l'adaptateur avant tout raccordement réel.
+
 Le candidat SQL est testé uniquement sur PostgreSQL 17 éphémère, après les scripts des Phases 1 et 2. Il ne constitue pas une migration Supabase. Il n'ajoute pas encore de RPC d'écriture applicative, de connecteur, ni de raccordement du résolveur Python à une persistance réelle.
 
 ### 19.6 Accès, sécurité et immutabilité
