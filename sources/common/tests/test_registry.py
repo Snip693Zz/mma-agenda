@@ -178,6 +178,17 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertIn("COLLECTION_SOURCE_KIND_INVALID", reasons)
         self.assertIn("OBSERVATION_KIND_INVALID", reasons)
 
+    def test_malformed_collection_scope_is_not_silently_filtered(self):
+        result = self.registry.validate_collection(
+            {**self.collection(), "scope": {"organizations": ["UFC", []]}},
+            [self.observation()],
+        )
+        self.assertFalse(result["valid"])
+        self.assertIn(
+            "COLLECTION_ORGANIZATION_SCOPE_INVALID",
+            {issue["reason"] for issue in result["issues"]},
+        )
+
     def test_rejects_wildcards_and_invalid_field_paths(self):
         with self.assertRaises(ValueError):
             SourceDefinition("wildcard", "secondary", {"*": ("event.date",)})
