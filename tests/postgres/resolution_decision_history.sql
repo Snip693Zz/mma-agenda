@@ -749,7 +749,7 @@ BEGIN
 END;
 $$;
 
-DO $$
+DO $phase3_immutability$
 DECLARE
   v_failed boolean;
 BEGIN
@@ -814,7 +814,7 @@ BEGIN
     RAISE EXCEPTION 'resolution decision observation TRUNCATE was accepted';
   END IF;
 END;
-$phase3_acl$;
+$phase3_immutability$;
 RESET ROLE;
 
 SELECT 'Phase 3 resolution decision history tests passed.' AS result;
