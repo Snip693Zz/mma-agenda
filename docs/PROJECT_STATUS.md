@@ -29,7 +29,7 @@
 ### État documentaire constaté ensuite
 
 - **[Fait vérifié — lecture de `main`]** `AI_CONTEXT.md` intègre les PR #171 et #173, mais ne mentionne pas la fusion documentaire #172.
-- **[Fait vérifié — lecture de `main`]** `PROJECT_STATUS.md` documente les PR #173 et #171, mais ne comporte pas encore de section dédiée à la PR #172. Une ancienne section #68 contient un état historique contradictoire de la PR #171 ; elle doit rester clairement identifiée comme historique et ne pas être confondue avec l'état courant.
+- **[Fait vérifié — lecture de `main`]** `PROJECT_STATUS.md` documente les PR #173 et #171, mais ne comporte pas encore de section dédiée à la PR #172. Deux blocs d'archives de la PR #171, conservés plus bas dans le fichier, décrivent des états intermédiaires antérieurs à la fusion ; ils doivent être distingués des sections courantes.
 - **[Fait vérifié — lecture de `main`]** `ROADMAP.md` est obsolète sur plusieurs points structurants : elle indique encore que la PR #171 est ouverte, référence l'ancien commit `50c3e49822171313df491b5dc6c14655c8d1bf6a` comme tête de `main`, présente la Phase 1 comme en cours et indique à tort que la PR #170 n'est pas fusionnée.
 - `AUTOMATION.md` porte un inventaire daté du 10 décembre 2026 et doit faire l'objet d'un audit séparé avant actualisation. `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md` ne sont pas modifiés dans cette synchronisation : leur actualisation nécessite une revue ciblée de leur contenu.
 - Les documents importés dans la conversation ne sont pas la référence actuelle : ils sont datés du 10 décembre 2026. Les fichiers de `main` ont été utilisés pour cette revue.
@@ -2564,7 +2564,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 
 ---
 
-## 67. PR #171 — corrections après revue indépendante (28 décembre 2026)
+### Archive historique — PR #171 : corrections après revue indépendante (28 décembre 2026)
 
 ### Périmètre correctif préparé
 
@@ -2575,15 +2575,15 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 
 ### Limites de cohérence
 
-- La RPC réalise toujours une requête par page et ne fournit pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectent les versions contradictoires observées sous une même clé logique ; ils ne prouvent pas qu'aucune vue courante n'a changé entre deux pages lorsqu'aucune clé commune ne permet de le constater. Un snapshot serveur reste nécessaire avant toute utilisation opérationnelle du contexte par un résolveur.
-- **État historique supersédé :** cette limite a été levée par l'ajout du mécanisme de snapshot décrit dans la section 68 ci-dessous. La pagination finale lit désormais une photographie serveur unique ; ne pas interpréter ce constat intermédiaire comme l'état actuel de la PR.
+- La RPC réalisait alors une requête par page et ne fournissait pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectaient les versions contradictoires observées sous une même clé logique, sans prouver qu'aucune vue courante n'avait changé entre deux pages lorsqu'aucune clé commune ne permettait de le constater.
+- **Évolution historique ultérieure :** cette limite a été levée par l'ajout du mécanisme de snapshot décrit dans l'archive historique suivante. La pagination finale lit une photographie serveur unique ; pour l'état livré, voir la section 66.
 - Aucun test n'utilise le projet Supabase de production. Aucune migration, RPC hébergée, lecture/écriture Supabase, collecte UFCalendar, publication ou fusion n'est incluse dans cette correction.
 - **Tête code/tests contrôlée :** `453c536e6bea370843077fb5e7eeef673efa8182`. Les quatre workflows associés ont réussi : vérification générale [52229924459](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924459), collecteur/PostgreSQL 17 éphémère [52229924504](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924504), tests PFL isolés [52229924485](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924485) et régressions du sélecteur PFL [52229924457](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924457). Le job collecteur confirme notamment le succès de la suite Python sans secrets, des tests UFCalendar hors ligne et des scénarios PostgreSQL jetables.
 
 
 ---
 
-## 68. PR #171 — snapshots cohérents du contexte de résolution (état avant fusion, supersédé par la section 66)
+### Archive historique — PR #171 : snapshots cohérents du contexte de résolution (état avant fusion ; état final en section 66)
 
 ### Objectif et périmètre
 
