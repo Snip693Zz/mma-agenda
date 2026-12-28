@@ -6,6 +6,7 @@ on:
     branches: [main, fix/pfl-source-validation]
     paths:
       - 'collector/**'
+      - 'sources/ufcalendar/**'
       - 'tests/postgres/**'
       - 'supabase/migrations/**'
       - '.github/workflows/collector-tests.yml'
@@ -59,6 +60,8 @@ jobs:
           status=$?
           printf '%s' "$status" > ../reports/collector-tests.exit
           exit "$status"
+      - name: Exécuter les tests UFCalendar hors ligne
+        run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
       - name: Tester l'extraction des dates PFL du navigateur
         run: node --test collector/test_pfl_browser_dates.cjs
       - name: Exécuter les tests PostgreSQL de la migration PFL (base jetable)
