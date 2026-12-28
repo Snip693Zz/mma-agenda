@@ -11,6 +11,17 @@ test('URL non officielle ou ambiguë rejetée',()=>{
     'https://pflmma.com/event/x?csrf=x','https://pflmma.com/events','https://user@pflmma.com/event/x',
     'https://pflmma.com:8443/event/x']) assert.throws(()=>validateEventUrl(u));
 });
+test('GET interdit sur la route AJAX PFL, avec ou sans query ou slash final',()=>{
+  const body='event_tag=pfl-lyon-2026&is_mobile=0';
+  for(const url of [
+    'https://pflmma.com/ajax/get_fight_card_component',
+    'https://pflmma.com/ajax/get_fight_card_component?test=1',
+    'https://pflmma.com/ajax/get_fight_card_component/',
+    'https://pflmma.com/ajax/get_fight_card_component/?test=1',
+    'https://www.pflmma.com/ajax/get_fight_card_component?test=1'
+  ]) assert.equal(allowed(url,'GET',body,'pfl-lyon-2026'),false,url);
+  assert.equal(allowed('https://cdn.jsdelivr.net/library.js','GET','', 'pfl-lyon-2026'),true);
+});
 test('POST limité à endpoint et paramètres exacts',()=>{
   const b='event_tag=pfl-lyon-2026&is_mobile=0';
   assert.equal(allowed('https://pflmma.com/ajax/get_fight_card_component','POST',b,'pfl-lyon-2026'),true);
