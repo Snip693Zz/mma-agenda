@@ -1,22 +1,61 @@
+## 62. Phase 3 — historique des décisions de résolution (28 décembre 2026)
+
+### Autorisation et référence
+
+- **[Décision du propriétaire]** Le passage à la Phase 3 est autorisé le 28 décembre 2026 : préparer l'historique des décisions de résolution champ par champ, les vues courantes privées et les tests PostgreSQL éphémères.
+- Base de travail : `main` après fusion de la PR #165 au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
+- Branche dédiée : `feat/resolution-decision-history-phase3-20261228`.
+- PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166), ouverte et non fusionnée. Tête validée : `6f2c2449399101dddf0bf6d8688093ca75d64714`.
+- Candidat SQL : `tests/postgres/resolution_decision_history.sql`, exécuté après les scripts des Phases 1 et 2 dans une base PostgreSQL 17 jetable.
+
+### Périmètre du candidat
+
+- `private.resolution_decisions` conserve une photographie append-only par entité canonique et champ : état, fiabilité, valeur résolue, codes de raison, version des règles, horodatage et décision remplacée.
+- `private.resolution_decision_observations` relie une décision à plusieurs observations sélectionnées ou alternatives, avec un ordre déterministe. Ce modèle relationnel évite de limiter une décision à un seul identifiant d'observation ou à une liste JSON opaque.
+- Une observation liée doit correspondre au même type d'entité et au même champ, et son identifiant fournisseur doit avoir une correspondance courante `verified` vers l'entité canonique. Le `local_entity_id` fourni par un collecteur n'est pas accepté comme preuve autonome.
+- La valeur normalisée de chaque observation sélectionnée doit correspondre à la valeur copiée dans la décision. Les sources officielles et secondaires sont séparées par niveau de fiabilité.
+- `CONFIRMED` exige au moins deux sources secondaires distinctes et une lignée `independent` prouvée pour le champ entre chaque paire de sources sélectionnées.
+- Les chaînes de décisions doivent rester linéaires, sans racine concurrente ni successeur multiple.
+- Les vues privées `current_resolution_decisions` et `current_resolution_decision_observations` exposent l'état courant sans modifier l'historique.
+
+### Vérifications et limites
+
+- **[Fait vérifié — succès CI]** Sur la tête `6f2c2449399101dddf0bf6d8688093ca75d64714`, le workflow collecteur [52196124640](https://github.com/Snip693Zz/mma-agenda/actions/runs/52196124640) et la vérification générale [52196124676](https://github.com/Snip693Zz/mma-agenda/actions/runs/52196124676) ont réussi. Le job PostgreSQL a exécuté successivement les scripts des Phases 1, 2 et 3 sur PostgreSQL 17 éphémère ; la sortie confirme explicitement « Phase 3 resolution decision history tests passed ». Les contrôles de contention et le publisher PFL ont également réussi.
+- Les données du candidat sont exclusivement synthétiques ; aucun appel fournisseur ni aucune donnée métier réelle ne sont utilisés.
+- Deux itérations CI intermédiaires ont révélé puis permis de corriger des erreurs dans les assertions d'accès privés et les délimiteurs de blocs SQL. La tête finale mentionnée ci-dessus est celle dont les contrôles sont tous réussis.
+- Aucun fichier de migration Supabase n'est ajouté. Aucune écriture, lecture opérationnelle ou modification de configuration Supabase hébergée n'est réalisée.
+- Le résolveur Python n'est pas encore raccordé à une persistance. Le candidat ne démontre ni intégration applicative de bout en bout ni publication.
+
+### Critères d'arrêt
+
+- Arrêter si une observation peut être rattachée à une entité canonique sans lien fournisseur courant vérifié.
+- Arrêter si une décision sélectionne une observation incompatible avec sa valeur, son champ, son type d'entité ou sa fiabilité.
+- Arrêter si `CONFIRMED` peut être obtenu sans indépendance prouvée et limitée au champ pour chaque paire de sources.
+- Arrêter si une chaîne de décisions peut être modifiée, supprimée, tronquée ou bifurquer.
+- Arrêter si les rôles publics accèdent au schéma privé ou si les droits de `service_role` dépassent lecture/insertion.
+- Une réussite sur PostgreSQL éphémère ne vaut ni validation Data API Supabase ni autorisation de migration hébergée.
+
+---
+
 ## 61. Phase 2 — identités canoniques et lignées de sources (27 décembre 2026)
 
 ### Autorisation et périmètre
 
-- **[Décision du propriétaire]** Le passage à la Phase 2 est autorisé le 27 décembre 2026 : préparer les identifiants canoniques, l'historique des correspondances externes et les lignées de sources, avec validation sur PostgreSQL éphémère.
+- **[Décision du propriétaire]** Le passage à la Phase 2 a été autorisé le 27 décembre 2026 : préparer les identifiants canoniques, l'historique des correspondances externes et les lignées de sources, avec validation sur PostgreSQL éphémère.
 - Base de travail : `main` après fusion de la PR #164 au commit `c5e4f0608ee2e84e4c1256958fa8549c808b2b76`.
 - Branche dédiée : `feat/canonical-identities-source-lineages-phase2-20261227`.
 - Candidat SQL : `tests/postgres/canonical_identity_lineage.sql`, exécuté après le script de phase 1 dans la même base PostgreSQL 17 jetable.
-- Objets proposés : `private.canonical_entities`, `private.identity_link_decisions`, `private.source_lineages`, ainsi que les vues de lecture `private.current_identity_links` et `private.current_source_lineages`.
-- Les décisions de correspondance et les lignées sont append-only ; une nouvelle décision référence celle qu'elle remplace. Une redirection fournisseur conserve l'identifiant source et sa cible sans fusionner automatiquement deux identités canoniques.
-- Les identités vérifiées exigent une preuve positive et une base admise par le résolveur. Une indépendance de sources doit être démontrée par champ ; `unknown` et `same_origin` ne valent jamais indépendance.
-- Tests synthétiques exécutés : évolution candidate → verified, redirection fournisseur distincte, évolution de lignée unknown → independent, rejet des chaînes incohérentes, rejet des preuves insuffisantes, permissions et immutabilité. Deux tests supplémentaires prouvent qu'un second historique racine est rejeté lorsque `organization_scope` ou `field_path` vaut `NULL`.
-- **[Fait vérifié] Statut CI :** succès sur la tête `b79ac6bfb65f5ea79f0addc3a0c3292d818d5c2a`. Workflow collecteur PostgreSQL [52179446369](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446369) et vérification générale [52179446502](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446502) terminés avec succès. Le script Phase 2 a bien été exécuté après celui de Phase 1 dans PostgreSQL 17 éphémère.
-- La PR [#165](https://github.com/Snip693Zz/mma-agenda/pull/165) reste ouverte et non fusionnée. La validation concerne uniquement le candidat SQL et ses tests synthétiques.
-- Aucun connecteur, aucune collecte réelle, aucun appel UFCalendar, aucune fusion d'identité métier, aucune écriture Supabase hébergée, aucune migration et aucune publication.
+- Objets : `private.canonical_entities`, `private.identity_link_decisions`, `private.source_lineages`, et vues `private.current_identity_links` et `private.current_source_lineages`.
+- Les décisions de correspondance et les lignées sont append-only ; une nouvelle décision référence celle qu'elle remplace. Une redirection fournisseur conserve l'identifiant source et sa cible sans fusionner automatiquement des identités canoniques.
+- Les identités `verified` exigent une preuve positive. Une indépendance de sources doit être démontrée par champ ; `unknown` et `same_origin` ne valent jamais indépendance.
+- Tests synthétiques exécutés : transitions candidate → verified, redirection fournisseur distincte, évolution de lignée unknown → independent, rejet des chaînes incohérentes, preuves insuffisantes, permissions et immutabilité. Deux tests couvrent les doublons racines avec `organization_scope` ou `field_path` à `NULL`.
+- **[Fait vérifié]** La PR [#165](https://github.com/Snip693Zz/mma-agenda/pull/165) a été fusionnée le 27 décembre 2026 au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
+- **[Fait vérifié]** Les contrôles post-fusion GitHub Actions ont réussi : agenda run [52180920181](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180920181), collecteur run [52180920209](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180920209), et déploiement Pages run [52180918728](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180918728).
+- Aucune collecte réelle, aucun nouvel appel UFCalendar, aucune fusion d'identité métier, aucune écriture Supabase hébergée, aucune migration et aucune publication n'ont été effectués par cette phase.
 
 ### Critères d'arrêt
 
-- Arrêter si une identité peut être rapprochée par nom/position/date/paire de combattants sans preuve vérifiée.
+- Arrêter si une identité peut être rapprochée par nom, slug, date, position ou paire de combattants sans preuve vérifiée.
 - Arrêter si une redirection fournisseur entraîne une fusion locale automatique.
 - Arrêter si une lignée `independent` n'est pas limitée à un champ et soutenue par une preuve explicite.
 - Arrêter si une décision peut être modifiée/supprimée ou si les rôles publics accèdent au schéma privé.
@@ -2230,3 +2269,75 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Étape 3 — conception du résolveur : validée par le propriétaire et documentée dans `ARCHITECTURE_COMMUNE.md`, section 18.
 - **Étape 4 — implémentation hors ligne du résolveur : prochaine étape**, après définition du périmètre et autorisation explicite. Recommandation : commencer par un moteur Python isolé, fixtures synthétiques et tests dans `collector/`, sans Supabase, sans appel fournisseur et sans publication.
 - La conception validée ne constitue aucune autorisation de code, de workflow, d'API, de migration, de modification Supabase ou de publication.
+
+
+---
+
+## 51. Vérifié — renforcement des garde-fous de la Phase 3 (28 décembre 2026)
+
+### Référence GitHub et périmètre
+
+- La PR #166 reste ouverte et non fusionnée : https://github.com/Snip693Zz/mma-agenda/pull/166.
+- Base : `main` au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
+- Tête après corrections : `98c88cb2def6074a26189e62d9b12eccb1003f65`.
+- La passe corrective est limitée au script de test SQL et aux documents d'architecture/statut/feuille de route. Aucun collecteur, connecteur, workflow métier ou schéma Supabase hébergé n'a été modifié.
+
+### Renforcement des tests PostgreSQL
+
+- Un lien fournisseur au statut `candidate`, sans lien courant `verified`, ne peut pas justifier une décision.
+- Une observation dont le champ ou le type d'entité diffère de la décision est rejetée.
+- Plusieurs observations issues du même fournisseur ne comptent que comme une seule source pour `CONFIRMED`.
+- Avec trois sources sélectionnées, l'indépendance doit être prouvée pour chaque paire, pas seulement pour une paire quelconque.
+- Les permissions sont contrôlées sur les deux tables et les deux vues : aucun accès de lecture/écriture aux rôles `anon` et `authenticated`; `service_role` dispose de SELECT/INSERT sur les deux tables et SELECT sur les deux vues, sans UPDATE/DELETE/TRUNCATE.
+
+### Frontière de responsabilité explicitée
+
+- Le SQL vérifie la cohérence structurelle des valeurs, des identités vérifiées et des relations de lignée enregistrées.
+- Il ne prouve pas qu'une source est réellement officielle ou admissible pour une organisation et un champ donnés, ni que les documents justifiant l'indépendance sont vrais.
+- Ces qualifications restent obligatoirement à la charge du résolveur et de son futur adaptateur de persistance, qui devront appliquer le registre de sources et les règles d'admissibilité avant toute insertion. Les tests synthétiques ne démontrent pas une intégration réelle de bout en bout.
+
+### Vérifications CI finales
+
+- Collecteur / PostgreSQL 17 éphémère : [run 52198716474](https://github.com/Snip693Zz/mma-agenda/actions/runs/52198716474) — succès. Le journal contient explicitement `Phase 3 resolution decision history tests passed.`; les tests PFL, contention des verrous et publisher PFL ont également réussi.
+- Vérification générale : [run 52198716396](https://github.com/Snip693Zz/mma-agenda/actions/runs/52198716396) — succès (syntaxe, workflows, contrôles de migrations, contrat commun et tests navigateur).
+- Un premier run correctif a échoué sur un délimiteur dollar mal formé dans le bloc de test `service_role` (run 52198584367). Le délimiteur a été corrigé ; les deux runs finaux ci-dessus valident la tête actuelle.
+
+### Limites et point de reprise
+
+- Aucun fichier de migration n'a été ajouté et aucune migration, écriture ou lecture de données métier sur Supabase hébergé n'a été effectuée dans cette passe.
+- Aucune collecte réelle, aucun appel UFCalendar, aucune publication ni mutation d'identité n'a eu lieu.
+- La persistance n'est pas raccordée au résolveur Python. La Phase 3 reste un candidat de modèle SQL validé sur PostgreSQL 17 éphémère.
+- La PR #166 reste ouverte pour revue et décision du propriétaire. Aucune fusion n'est autorisée ou effectuée par cette mission.
+- `AI_CONTEXT.md` n'a pas été modifié : aucune nouvelle règle permanente du propriétaire n'a été introduite.
+
+
+---
+
+## 52. Vérifié — correction des tests de la Phase 3 et nouvelle validation CI (28 décembre 2026)
+
+### Référence et état de la PR
+
+- La PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166) reste ouverte et non fusionnée.
+- Base : `main` au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
+- Tête code/tests validée : `7d1c6d29ac71eb814255f33cd2801f1ccd447c37`. Les changements documentaires ultérieurs ne modifient pas le SQL testé.
+- Le périmètre reste limité aux cinq fichiers de la PR : test PostgreSQL, workflow de tests, architecture, statut et feuille de route.
+
+### Défauts de test corrigés
+
+- Le scénario négatif à trois sources omettait `supersedes_decision_id` dans sa liste de colonnes tout en fournissant la valeur correspondante. PostgreSQL rejetait donc l'instruction avant le contrôle d'indépendance ; le gestionnaire `WHEN OTHERS` masquait cette erreur. La colonne manquante a été ajoutée.
+- Le scénario de mauvais champ utilisait une entité canonique différente de celle de la décision remplacée. Il pouvait donc être rejeté par le contrôle de chaîne avant d'atteindre la vérification du champ. L'entité a été corrigée pour isoler réellement le contrôle du champ.
+- Les interceptions générales `WHEN OTHERS` ont été supprimées des tests négatifs concernés. Les rejets métier attendent maintenant le SQLSTATE `P0001`, les refus de droits du rôle `service_role` attendent `42501`, et les tests d'unicité conservent l'attente spécifique `unique_violation`. Une erreur SQL inattendue fait désormais échouer le script au lieu de valider artificiellement le test.
+
+### Vérifications CI finales sur le commit code/tests
+
+- Collecteur / PostgreSQL 17 éphémère : [run 52200816057](https://github.com/Snip693Zz/mma-agenda/actions/runs/52200816057) — succès. Le journal confirme explicitement `Phase 3 resolution decision history tests passed.`.
+- Vérification générale : [run 52200815245](https://github.com/Snip693Zz/mma-agenda/actions/runs/52200815245) — succès : syntaxe, workflows, contrôles de migrations, contrat commun et tests navigateur.
+- Les étapes PostgreSQL existantes, les tests du registre commun Phases 1 à 3, les contrôles de contention et les tests du publisher PFL ont également réussi dans le run collecteur.
+
+### Limites inchangées
+
+- Aucun fichier de migration Supabase hébergée n'a été ajouté ou exécuté.
+- Aucune lecture/écriture métier sur Supabase, aucun appel UFCalendar, aucune collecte réelle, aucune publication ni mutation d'identité.
+- La persistance n'est toujours pas raccordée au résolveur Python. Les tests valident le candidat SQL sur PostgreSQL 17 éphémère, pas une intégration réelle de bout en bout ni la Data API Supabase.
+- La PR #166 reste en attente de revue et de décision du propriétaire. Aucune fusion n'a été effectuée.
+- `AI_CONTEXT.md` ne change pas : aucune nouvelle règle permanente n'a été introduite.
