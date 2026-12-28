@@ -94,7 +94,8 @@ BEGIN
   decision_rows AS MATERIALIZED (
     SELECT d.*
     FROM private.current_resolution_decisions d
-    WHERE EXISTS (
+    WHERE d.evidence_is_current IS TRUE
+      AND EXISTS (
       SELECT 1
       FROM identity_rows i
       JOIN observation_rows o
@@ -109,7 +110,8 @@ BEGIN
   decision_observation_rows AS MATERIALIZED (
     SELECT r.*
     FROM private.current_resolution_decision_observations r
-    WHERE EXISTS (
+    WHERE r.evidence_is_current IS TRUE
+      AND EXISTS (
       SELECT 1
       FROM identity_rows i
       JOIN observation_rows o
