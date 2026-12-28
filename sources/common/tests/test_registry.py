@@ -123,6 +123,40 @@ class SourceRegistryTests(unittest.TestCase):
             {issue["reason"] for issue in result["issues"]},
         )
 
+    def test_field_policy_preserves_field_level_authority(self):
+        mixed = SourceRegistry([
+            SourceDefinition(
+                "mixed_provider",
+                "secondary",
+                {"UFC": ("event.date", "fight.sport")},
+                field_kinds={"UFC": {"event.date": "official"}},
+            )
+        ])
+        collection = self.collection("mixed_provider", "secondary")
+        official_date = self.observation(
+            source_id="mixed_provider", source_kind="official"
+        )
+        secondary_fight = self.observation(
+            source_id="mixed_provider", source_kind="secondary",
+            entity_type="fight", field_path="fight.sport",
+        )
+        self.assertTrue(
+            mixed.validate_collection(collection, [official_date, secondary_fight])["valid"]
+        )
+        wrong_kind = self.observation(
+            source_id="mixed_provider", source_kind="secondary"
+        )
+        self.assertIn(
+            "OBSERVATION_SOURCE_KIND_MISMATCH",
+            {issue["reason"] for issue in mixed.validate_collection(collection, [wrong_kind])["issues"]},
+        )
+        self.assertEqual(
+            mixed.field_policy()["source_registry"]["mixed_provider"]["organization_fields"]["ufc"]["event.date"],
+            "official",
+        )
+        with self.assertRaisesRegex(ValueError, "nature de source par champ"):
+            mixed.resolver_policy()
+
     def test_rejects_duplicate_source_ids(self):
         with self.assertRaisesRegex(ValueError, "source_id dupliqué"):
             SourceRegistry([
