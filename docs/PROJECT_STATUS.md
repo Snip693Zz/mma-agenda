@@ -1,4 +1,4 @@
-## 68. PR #172 fusionnée — synchronisation documentaire et contrôles post-fusion (28 décembre 2026)
+## 69. PR #172 fusionnée — synchronisation documentaire et contrôles post-fusion (28 décembre 2026)
 
 ### Fusion vérifiée
 
@@ -2564,7 +2564,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 
 ---
 
-## 68. PR #171 — snapshots cohérents du contexte de résolution (28 décembre 2026)
+## 68. PR #171 — snapshots cohérents du contexte de résolution (état avant fusion, supersédé par la section 66)
 
 ### Objectif et périmètre
 
