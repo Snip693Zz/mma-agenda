@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
       - 'collector/**'
+      - 'sources/ufcalendar/**'
       - 'tests/postgres/**'
       - 'supabase/migrations/**'
       - '.github/workflows/collector-tests.yml'
