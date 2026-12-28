@@ -1,3 +1,51 @@
+## 64. PR #168 fusionnée — adaptateur UFCalendar et préparation du raccordement hors ligne (28 décembre 2026)
+
+### Référence et fusion vérifiées
+
+- **[Fait vérifié]** La PR [#168](https://github.com/Snip693Zz/mma-agenda/pull/168), « feat: prepare UFCalendar persistence and resolver adapters », a été fusionnée par squash le 28 décembre 2026.
+- Base de la PR : `main` au commit `d55b66c8bbfe97407a2145855f2c6680f237f982`.
+- Tête finale validée : `e18522d5ebce462a952201f9bbcf6d7ee4461cdd`.
+- Commit de fusion : `dd7919bc5054789d5f145ccbb92530842b0277e8`. La branche `main` a été relue sur ce commit après fusion.
+- La fusion a été effectuée à la demande explicite du propriétaire après revue finale. Aucun commentaire de revue ni fil de correction n'était en attente.
+
+### Revue finale et correction intégrée
+
+- La revue a détecté une comparaison sensible à la casse de `organization_scope` dans le résolveur : les observations UFCalendar utilisent `UFC`/`PFL`, alors que les exemples du registre d'identité utilisent `ufc`/`pfl`.
+- Sans normalisation, une identité pourtant vérifiée pouvait ne pas être reconnue et la décision correspondante être ignorée faute d'identifiant canonique.
+- La PR normalise maintenant la portée organisationnelle avec `casefold()` des deux côtés de la frontière du résolveur : observations transmises par le rapport et liens d'identité reconstruits depuis le registre. Une régression dédiée couvre le mélange de casse.
+- Cette correction reste limitée au traitement en mémoire ; elle ne modifie ni les données SQL ni les tables hébergées.
+
+### Périmètre livré
+
+- Nouveau module `sources/ufcalendar/persistence.py`, adaptateur pur qui prépare les lots de collecte et d'observations selon le contrat SQL Phase 1, reconstruit les entrées du résolveur depuis les vues d'identités/lignées et convertit les résultats en lignes candidates Phase 3.
+- Le rapport UFCalendar conserve dans une même enveloppe les observations de champs et les relations d'identité, y compris lorsqu'une collecte ne contient que des relations.
+- La politique de source reste explicite et limitée à UFC/PFL et aux champs déclarés dans le code ; elle n'est pas déduite des seules observations reçues.
+- Les identifiants de collecte générés par le pilote sont des UUID compatibles avec le contrat SQL.
+- Le test SQL Phase 3 vérifie qu'une relation globale ou ciblée `unknown`/`same_origin` empêche de déclarer `CONFIRMED` sur la seule base d'une indépendance champ par champ contradictoire.
+
+### Vérifications CI
+
+Sur la tête finale de PR :
+
+- Tests hors ligne UFCalendar : [run 52216854290](https://github.com/Snip693Zz/mma-agenda/actions/runs/52216854290) — succès, **71 tests**.
+- Collecteur / PostgreSQL 17 éphémère : [run 52216854279](https://github.com/Snip693Zz/mma-agenda/actions/runs/52216854279) — succès, y compris les scripts SQL Phases 1 à 3, les tests de contention et le publisher PFL sur base jetable.
+- Vérification générale : [run 52216854286](https://github.com/Snip693Zz/mma-agenda/actions/runs/52216854286) — succès.
+
+Après fusion sur `dd7919bc5054789d5f145ccbb92530842b0277e8` :
+
+- Collecteur / PostgreSQL 17 éphémère : [run 52217002570](https://github.com/Snip693Zz/mma-agenda/actions/runs/52217002570) — succès.
+- Vérification générale : [run 52217002563](https://github.com/Snip693Zz/mma-agenda/actions/runs/52217002563) — succès.
+
+### Limites et point de reprise
+
+- L'adaptateur prépare des structures de données : il n'appelle aucune RPC, ne se connecte pas à Supabase et ne réalise aucune écriture.
+- Aucune migration Supabase hébergée n'a été créée ou exécutée. Aucun accès aux données hébergées, aucune modification de permissions/configuration, aucune mutation métier, aucune collecte UFCalendar réelle et aucune publication n'ont eu lieu.
+- Le résolveur reste utilisé dans le rapport UFCalendar en mode simulation uniquement ; le raccordement à une persistance réelle et aux tables métier n'est pas réalisé.
+- Les validations PostgreSQL portent sur une base 17 éphémère ; elles ne valident pas la Data API ni le comportement Supabase hébergé.
+- **Point de reprise :** concevoir puis auditer le futur appel RPC et son contrat d'authentification, d'idempotence, de reprise et de permissions. Cette étape doit commencer en lecture seule. Toute migration, connexion RPC réelle ou écriture Supabase nécessitera une autorisation distincte.
+
+---
+
 ## 63. PR #166 fusionnée — Phase 3 intégrée et contrôles post-fusion réussis (28 décembre 2026)
 
 ### Fusion vérifiée
