@@ -978,6 +978,11 @@ BEGIN
     RAISE EXCEPTION 'duplicate resolution history root was accepted';
   END IF;
 
+  -- Flush the deferred insertion-time validation while the original evidence
+  -- is still current. The following lineage change models a later transaction.
+  SET CONSTRAINTS ALL IMMEDIATE;
+  SET CONSTRAINTS ALL DEFERRED;
+
   -- Replacing a field-scoped independent lineage with unknown must invalidate
   -- the existing CONFIRMED decision without mutating its append-only history.
   INSERT INTO private.source_lineages (
