@@ -65,7 +65,7 @@ run_concurrency_case() {
   echo "$name concurrency verified: replay waited ${elapsed_ms} ms and returned $replay_status."
 }
 
-source_collection_id="60000000-0000-0000-0000-000000000099"
+source_collection_id="61000000-0000-0000-0000-000000000099"
 source_payload="pg_catalog.jsonb_build_object(
   'collection',pg_catalog.jsonb_build_object(
     'collection_id','$source_collection_id','source_id','concurrency_test_source',
@@ -80,7 +80,7 @@ source_payload="pg_catalog.jsonb_build_object(
 run_concurrency_case "source" "source-collection:$source_collection_id" \
   "SELECT public.record_source_batch_v1($source_payload) ->> 'status';" "recorded" "already_recorded"
 
-identity_request_id="60000000-0000-0000-0000-000000000098"
+identity_request_id="61000000-0000-0000-0000-000000000098"
 identity_payload="pg_catalog.jsonb_build_object(
   'request_id','$identity_request_id','entities','[]'::jsonb,
   'identity_links','[]'::jsonb,'source_lineages','[]'::jsonb
@@ -88,7 +88,7 @@ identity_payload="pg_catalog.jsonb_build_object(
 run_concurrency_case "identity" "registry:$identity_request_id" \
   "SELECT public.record_identity_batch_v1($identity_payload) ->> 'status';" "recorded" "already_recorded"
 
-resolution_request_id="60000000-0000-0000-0000-000000000097"
+resolution_request_id="61000000-0000-0000-0000-000000000097"
 resolution_payload="pg_catalog.jsonb_build_object(
   'request_id','$resolution_request_id','decisions','[]'::jsonb,
   'decision_observations','[]'::jsonb
