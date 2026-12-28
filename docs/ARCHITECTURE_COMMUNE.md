@@ -1008,7 +1008,7 @@ La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187) est ouverte et no
 
 - `SourceDefinition` reste l'autorisation de confiance : nature officielle/secondaire, organisations et champs admissibles. Une déclaration technique ne peut jamais accorder cette confiance.
 - `SourceDeclaration` décrit le connecteur : identifiant stable, nom d'affichage, version, méthode, URL de référence et attribution éventuelle.
-- Lorsqu'une déclaration est configurée, la collecte doit porter la même `connector_version`. Une version absente ou différente est rejetée.
+- La déclaration technique est facultative source par source. Lorsqu'une source possède une `SourceDeclaration`, sa collecte doit porter la même `connector_version` ; une version absente ou différente est rejetée. Une source qui possède seulement une `SourceDefinition` valide reste admissible sans déclaration technique ni version de connecteur. La confiance reste exclusivement déterminée par `SourceDefinition`.
 - Les URL de référence doivent être des URL HTTP(S) stables, sans identifiants, paramètres de requête ou fragments. Aucun secret n'est requis ou enregistré.
 - Les tests multi-sources vérifient séparément les sources officielles et secondaires, les champs non autorisés, les lignées indépendantes, les republications de même origine et les relations inconnues.
 
@@ -1017,7 +1017,7 @@ La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187) est ouverte et no
 Une fonction pure `canonicalize_field_observations` projette les observations historiques du rapport UFCalendar vers les chemins canoniques. Elle n'est appelée ni par le rapport opérationnel ni par un workflow de collecte.
 
 - `fight.sport` devient `fight.discipline`. La valeur normalisée porte explicitement `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED` : le système ne prétend pas connaître si le sport est propre au combat ou hérité de l'organisation.
-- `fight.fighter_a.name` et `fight.fighter_b.name` sont regroupés dans `fight.opponents`. Il s'agit de noms d'affichage uniquement ; aucun identifiant de combattant local ni rapprochement d'identité n'est déduit.
+- `fight.fighter_a.name` et `fight.fighter_b.name` sont regroupés dans `fight.opponents` uniquement si les métadonnées communes (version du contrat, nature de source, enregistrement source, organisation, parenté, horodatages et identité locale) concordent. Les preuves doivent avoir une URL et un type cohérents ; les doublons ou divergences sont diagnostiqués et la paire n'est pas convertie. Il s'agit de noms d'affichage uniquement ; aucun identifiant de combattant local ni rapprochement d'identité n'est déduit.
 - `fight.scheduled_rounds` devient `fight.rounds`.
 - `fight.weight_class`, `fight.order` et `fight.status` conservent leurs chemins canoniques.
 - `event.sport` reste non mappé tant que sa sémantique d'héritage n'est pas établie. Il n'est pas converti en `event.discipline`.
@@ -1039,10 +1039,12 @@ Le catalogue canonique est un vocabulaire métier, pas une copie des colonnes SQ
 
 ### Vérifications et limites
 
-Sur le commit de code `a3f91ce94544d95c8019ba886f4bf9ac01aa01af`, les contrôles suivants ont réussi :
+Sur le commit de code correctif `e19b82fcc96ed2b297e1652eb28400a7be4e9764`, les contrôles suivants ont réussi :
 
-- Tests hors ligne UFCalendar, 74 tests : [run 52355001808](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001808).
-- Tests collecteur, registre commun, PostgreSQL 17 jetable, PostgREST local et tests de concurrence : [run 52355001802](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001802).
-- Vérification générale, syntaxe, actionlint, tests du contrat commun d'observation et navigateur : [run 52355001815](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001815).
+- Tests hors ligne UFCalendar, 77 tests : [run 52359834151](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834151).
+- Tests collecteur et registre commun (45 tests), PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et tests d'intégration : [run 52359834094](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834094).
+- Vérification générale, syntaxe, actionlint, tests du contrat commun d'observation et navigateur : [run 52359834818](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834818).
+
+Un premier passage a révélé une erreur dans la fixture du nouveau test de déclaration partielle ; elle a été corrigée avant le commit validé. La synchronisation documentaire est distincte du code testé ; la tête finale de la PR doit encore être contrôlée après cette mise à jour.
 
 Aucun appel à UFCalendar ou à un autre fournisseur, aucune consommation de quota, aucun lancement manuel de workflow métier, aucune migration hébergée, aucune écriture Supabase et aucune publication n'ont été effectués. La PR #187 reste ouverte ; la revue et la fusion sont des étapes séparées.

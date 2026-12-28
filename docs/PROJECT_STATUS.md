@@ -1,52 +1,39 @@
-## 78. Stabilisation du contrat commun des sources — PR #187 (28 décembre 2026)
+## 78. Stabilisation du contrat commun des sources — PR #187 (28 décembre 2026, passe corrective)
 
 ### Référence et état de la PR
 
-- **[Fait vérifié]** La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187), « feat: stabiliser le contrat commun des sources », est ouverte sur la branche `feat/common-source-contract-stabilization-20261228`, basée sur `main` au commit `7709c98769f13da5427b25cd370b4ef2b4185dd4`.
-- **[Non fusionnée]** Aucun changement de cette PR n'est encore dans `main`. La PR #187 n'autorise ni fusion automatique ni déploiement.
-- Elle complète `sources/common/` sans raccorder la collecte, la persistance métier ou la publication.
+- **[Fait vérifié]** La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187), « feat: stabiliser le contrat commun des sources », reste ouverte et non fusionnée sur `feat/common-source-contract-stabilization-20261228`, basée sur `main` au commit `7709c98769f13da5427b25cd370b4ef2b4185dd4`.
+- Le code correctif est validé sur le commit `e19b82fcc96ed2b297e1652eb28400a7be4e9764`. La synchronisation documentaire de la passe corrective est ajoutée séparément sur la même branche.
+- **[Non fusionnée]** Aucun changement de cette PR n'est dans `main`. La revue corrective et les contrôles CI ne valent pas autorisation de fusion.
 
-### Changements livrés dans la PR
+### Corrections apportées après la revue indépendante
 
-- `SourceDeclaration` décrit les métadonnées techniques d'un connecteur : identifiant, nom d'affichage, version, méthode, URL de référence et attribution éventuelle.
-- `SourceDefinition` reste l'autorité distincte qui déclare les types de source et les champs autorisés par organisation. Une déclaration technique ne donne aucun droit de confiance.
-- Quand les déclarations sont configurées, la version de connecteur de l'enveloppe de collecte doit correspondre à la version déclarée.
-- Le catalogue canonique est exposé pour les contrôles des adaptateurs.
-- Des tests synthétiques couvrent les sources officielles/secondaires, les champs non autorisés, les lignées indépendantes, les republications de même origine et les relations inconnues.
-- L'adaptateur UFCalendar ajoute une projection pure vers le contrat canonique, sans changer le rapport historique :
-  - `fight.sport` devient `fight.discipline`, avec origine effective explicitement indéterminée.
-  - Les deux noms d'adversaires sont regroupés dans `fight.opponents`, comme noms d'affichage uniquement, sans identité locale ni rapprochement.
-  - `fight.scheduled_rounds` devient `fight.rounds`.
-  - `event.sport` reste non mappé tant que sa sémantique d'héritage n'est pas établie.
-  - `fight.section` reste non mappé faute d'identité de carte permettant un rattachement sûr à `card.section`.
-- L'échantillon archivé d'un événement et 13 combats donne 80 observations canoniques. Les champs non mappés sont signalés ; aucune valeur n'est devinée.
-- Le rapport UFCalendar existant, ses chemins historiques et le résolveur opérationnel ne sont pas modifiés. La projection n'est pas utilisée par le workflow de rapport.
+1. **Déclarations techniques partielles :** une déclaration `SourceDeclaration` est désormais facultative source par source. Une source possédant une déclaration doit fournir la même `connector_version` que celle déclarée. Une source disposant d'une `SourceDefinition` valide mais sans déclaration technique n'est plus bloquée et n'a pas à fournir cette version. L'autorisation de confiance reste entièrement portée par `SourceDefinition`.
+2. **Regroupement des adversaires UFCalendar :** les observations sont regroupées par collection, source, type d'entité et identifiant externe du combat. Avant de créer `fight.opponents`, l'adaptateur compare les métadonnées communes : type d'observation, identifiant d'enregistrement source, version du contrat, nature de source, identité locale, parenté, organisation, horodatages et date de mise à jour source.
+3. **Preuves et doublons :** les deux éléments doivent avoir une preuve structurée, une URL cohérente et le même type de preuve lorsqu'il est renseigné. Les divergences sont conservées en diagnostic et aucun champ `fight.opponents` n'est produit pour la paire en conflit. Les doublons d'un même champ restent rejetés et sont signalés sans exception technique.
+4. **Tests de régression :** couverture des déclarations partielles, de huit familles de métadonnées incohérentes, des types de preuve divergents et des doublons d'observation. Aucun rapprochement d'identité de combattant n'est ajouté.
 
-### Confrontation au schéma métier versionné
+### Périmètre inchangé
 
-L'examen en lecture seule de la migration historique `20261112081305_create_mma_agenda_v5_schema.sql` confirme notamment :
+- La projection UFCalendar reste une fonction pure, hors du rapport opérationnel et hors des workflows métier.
+- Aucun collecteur officiel, résolveur opérationnel, persistance métier ou publication n'est modifié.
+- Le catalogue canonique reste un vocabulaire métier ; les champs sans colonne dans le schéma historique ne sont pas déclarés persistés.
+- La confrontation au schéma versionné reste limitée à la migration historique `20261112081305_create_mma_agenda_v5_schema.sql`. Elle ne remplace pas un audit de Supabase hébergé.
 
-- `events` : organisation, titre, date et lieu.
-- `event_cards` : événement parent, position, nom de section, horaire et niveau.
-- `fights` : événement, position de carte, ordre, adversaire A et adversaire B.
-- `fighters` : nom, palmarès et URL.
+### Vérifications CI du commit de code correctif
 
-Le catalogue canonique est un vocabulaire métier et non une copie des colonnes SQL. Plusieurs champs (discipline, catégorie de poids, rounds, règles, résultat, statut ou fuseau) n'ont pas tous de colonne dédiée dans ce schéma historique. Leur présence dans le catalogue ne signifie pas qu'ils sont persistés. Cette vérification porte sur le fichier de migration versionné et ne remplace pas un audit du schéma Supabase hébergé.
-
-### Vérifications CI du commit de code
-
-- **[Succès]** Tests UFCalendar hors ligne : 74 tests, [run 52355001808](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001808).
-- **[Succès]** Tests du collecteur et du registre commun, tests PostgreSQL 17 sur base jetable, rejeu des migrations, PostgREST local et concurrence : [run 52355001802](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001802).
-- **[Succès]** Vérification générale, syntaxe, actionlint, contrat commun d'observation et navigateur : [run 52355001815](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001815).
-- Ces contrôles ont réussi sur le commit de code `a3f91ce94544d95c8019ba886f4bf9ac01aa01af`. La tête finale de la PR, incluant la synchronisation documentaire, doit être vérifiée par la CI avant toute fusion.
+- **[Succès]** Tests UFCalendar hors ligne : 77 tests, [run 52359834151](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834151).
+- **[Succès]** Collecteur, compilation Python, registre commun (45 tests), PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et tests d'intégration : [run 52359834094](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834094).
+- **[Succès]** Vérification générale, syntaxe, actionlint, contrat commun d'observation et navigateur : [run 52359834818](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834818).
+- Ces contrôles sont verts sur le commit de code `e19b82fcc96ed2b297e1652eb28400a7be4e9764`. Un premier passage avait détecté une erreur de fixture de test (`source_id` transmis à une méthode qui ne l'acceptait pas) ; cette fixture a été corrigée avant le commit validé.
+- La synchronisation documentaire est un changement séparé ; les contrôles de la tête finale de PR restent à vérifier après cette mise à jour.
 
 ### Limites et opérations non effectuées
 
 - Aucun appel API réel, aucune collecte réseau et aucune consommation de quota UFCalendar.
-- Aucun lancement manuel de workflow métier, aucun daily-refresh déclenché par cette PR.
+- Aucun lancement manuel de workflow métier et aucun `daily-refresh` déclenché par cette passe.
 - Aucune migration appliquée à Supabase hébergé, aucune écriture de données, identité, décision ou publication.
-- Aucun collecteur officiel, résolveur opérationnel, workflow métier ou pipeline de publication modifié.
-- **Point de reprise :** vérifier la CI de la tête finale de la PR #187, effectuer la revue, puis attendre une autorisation distincte avant fusion. Tout raccordement fournisseur ou déploiement Supabase relève d'une mission ultérieure séparée.
+- **Point de reprise :** contrôler la CI de la tête documentaire finale, puis effectuer une nouvelle revue ciblée. La PR #187 reste non fusionnée jusqu'à une autorisation distincte du propriétaire.
 
 ---
 

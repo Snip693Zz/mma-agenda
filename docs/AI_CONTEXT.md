@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 28 décembre 2026 (PR #182 à #186 fusionnées ; PR #187 ouverte pour stabiliser le contrat commun des sources, voir PROJECT_STATUS.md, section 78).
+Dernière révision : 28 décembre 2026 (PR #182 à #186 fusionnées ; PR #187 ouverte avec passe corrective, voir PROJECT_STATUS.md, section 78).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -27,9 +27,9 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 
 - `main` est au commit `7709c98769f13da5427b25cd370b4ef2b4185dd4`, après fusion des PR #182 à #186.
 - La PR #184 ajoute le paquet fournisseur-neutre `sources/common/` : registre déclaratif des sources et de leurs champs, catalogue canonique v1.0-draft, validation des observations et des lignées, et qualification explicite de la discipline. Les 37 tests dédiés et les workflows CI de la PR ont réussi.
-- La PR #187 ajoute une déclaration technique des connecteurs distincte des autorisations de confiance, des tests synthétiques multi-sources et une projection pure des observations UFCalendar vers le catalogue canonique. Cette projection n'est pas utilisée par le rapport opérationnel et ne raccorde aucun collecteur, persistance ou publication.
+- La PR #187 ajoute des déclarations techniques facultatives par source, distinctes des autorisations de confiance ; seule une source déclarée doit fournir une `connector_version` correspondante. Sa passe corrective sécurise aussi le regroupement des deux noms UFCalendar en vérifiant les métadonnées et les preuves avant conversion. La projection reste pure, hors du rapport opérationnel, sans raccordement de collecteur, persistance ou publication.
 - Le registre Supabase et ses cinq migrations restent non déployés dans Supabase hébergé. Le dernier audit de production (28 décembre, section 76 de `PROJECT_STATUS.md`) relevait 36 migrations enregistrées, 13 tables `public`, aucun schéma `private` et aucun objet du registre commun.
-- La PR #187 est ouverte et non fusionnée. Après revue et fusion éventuelle, la prochaine mission pourra définir un premier raccordement fournisseur isolé, sans appel réel ni écriture, après vérification des contrats et de la couverture. Aucun déploiement Supabase ou changement de publication n'est impliqué.
+- La PR #187 reste ouverte et non fusionnée après sa passe corrective. Le code correctif a réussi les tests UFCalendar (77), le registre commun (45), la suite collecteur/PostgreSQL 17 et les vérifications générales/navigateur ; voir `PROJECT_STATUS.md`, section 78. La fusion exige une autorisation distincte. Aucun déploiement Supabase ou changement de publication n'est impliqué.
 
 
 ## 1. Sources de référence
