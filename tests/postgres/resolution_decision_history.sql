@@ -595,7 +595,7 @@ BEGIN
     VALUES
       ('30000000-0000-0000-0000-000000000104',
        'fixture-secondary-event-date', 'selected', 2);
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'observation with a different value/source identity was accepted as selected';
@@ -605,7 +605,8 @@ BEGIN
   BEGIN
     INSERT INTO private.resolution_decisions (
       decision_id, canonical_entity_id, field_path, status, reliability,
-      resolved_value, reason_codes, rule_version, decided_at
+      resolved_value, reason_codes, rule_version, decided_at,
+      supersedes_decision_id
     ) VALUES (
       '30000000-0000-0000-0000-000000000106',
       '30000000-0000-0000-0000-000000000002', 'event.date', 'RESOLVED',
@@ -623,7 +624,7 @@ BEGIN
       ('30000000-0000-0000-0000-000000000106',
        'fixture-secondary-c-event-date', 'selected', 3);
     SET CONSTRAINTS ALL IMMEDIATE;
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
     v_failed := true;
     SET CONSTRAINTS ALL DEFERRED;
   END;
@@ -653,7 +654,7 @@ BEGIN
       ('30000000-0000-0000-0000-000000000116',
        'fixture-secondary-a-event-date-duplicate', 'selected', 2);
     SET CONSTRAINTS ALL IMMEDIATE;
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
     v_failed := true;
     SET CONSTRAINTS ALL DEFERRED;
   END;
@@ -680,7 +681,7 @@ BEGIN
     VALUES
       ('30000000-0000-0000-0000-000000000113',
        'fixture-secondary-event-date', 'selected', 1);
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'observation for a different field was accepted';
@@ -704,7 +705,7 @@ BEGIN
     VALUES
       ('30000000-0000-0000-0000-000000000114',
        'fixture-wrong-entity-type', 'selected', 1);
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'observation for a different entity type was accepted';
@@ -729,7 +730,7 @@ BEGIN
     VALUES
       ('30000000-0000-0000-0000-000000000115',
        'fixture-unverified-event-date', 'selected', 1);
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'observation without a verified current canonical identity was accepted';
@@ -747,7 +748,7 @@ BEGIN
       'resolution-rules-0.1.0', '2026-12-28T13:00:00Z'
     );
     SET CONSTRAINTS ALL IMMEDIATE;
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
     v_failed := true;
     SET CONSTRAINTS ALL DEFERRED;
   END;
@@ -768,7 +769,7 @@ BEGIN
       'resolution-rules-0.1.0', '2026-12-28T13:00:00Z',
       '30000000-0000-0000-0000-000000000104'
     );
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'decision superseding a different field was accepted';
@@ -925,7 +926,7 @@ BEGIN
     UPDATE private.resolution_decisions
       SET reason_codes = ARRAY['MUTATED']
       WHERE decision_id = '30000000-0000-0000-0000-000000000104';
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'resolution decision UPDATE was accepted';
@@ -935,7 +936,7 @@ BEGIN
   BEGIN
     DELETE FROM private.resolution_decisions
       WHERE decision_id = '30000000-0000-0000-0000-000000000104';
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'resolution decision DELETE was accepted';
@@ -944,7 +945,7 @@ BEGIN
   v_failed := false;
   BEGIN
     TRUNCATE private.resolution_decisions;
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'resolution decision TRUNCATE was accepted';
@@ -956,7 +957,7 @@ BEGIN
       SET position = 2
       WHERE decision_id = '30000000-0000-0000-0000-000000000104'
         AND observation_id = 'fixture-official-event-date-updated';
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'resolution decision observation UPDATE was accepted';
@@ -966,7 +967,7 @@ BEGIN
   BEGIN
     DELETE FROM private.resolution_decision_observations
       WHERE decision_id = '30000000-0000-0000-0000-000000000104';
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'resolution decision observation DELETE was accepted';
@@ -975,7 +976,7 @@ BEGIN
   v_failed := false;
   BEGIN
     TRUNCATE private.resolution_decision_observations;
-  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed := true;
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'resolution decision observation TRUNCATE was accepted';
