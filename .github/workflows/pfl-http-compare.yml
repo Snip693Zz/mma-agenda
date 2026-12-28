@@ -1,0 +1,44 @@
+name: Comparaison HTTP direct / Chromium — PFL (diagnostic)
+
+on:
+  workflow_dispatch:
+    inputs:
+      event_url:
+        description: 'URL exacte d’une fiche événement officielle PFL'
+        required: true
+        default: 'https://pflmma.com/event/pfl-lyon-2026'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Vérifier le script et les tests hors ligne
+        run: |
+          node --check collector/pfl_http_compare_probe.cjs
+          node --test collector/test_pfl_http_compare_probe.cjs
+      - name: Installer Chromium
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Comparer la réponse AJAX Chromium et le rejeu HTTP direct
+        env:
+          PFL_EVENT_URL: ${{ inputs.event_url }}
+        run: node collector/pfl_http_compare_probe.cjs
+      - name: Publier le rapport de diagnostic
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: pfl-http-compare
+          path: reports/pfl-http-compare/
+          retention-days: 7
+          if-no-files-found: warn

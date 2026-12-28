@@ -65,6 +65,8 @@ jobs:
         run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
       - name: Tester l'extraction des dates PFL du navigateur
         run: node --test collector/test_pfl_browser_dates.cjs
+      - name: Tester le diagnostic HTTP PFL hors ligne
+        run: node --test collector/test_pfl_http_compare_probe.cjs
       - name: Exécuter les tests PostgreSQL de la migration PFL (base jetable)
         env:
           PGHOST: localhost
