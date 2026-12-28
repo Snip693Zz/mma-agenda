@@ -92,8 +92,10 @@ jobs:
           status=$?
           printf '%s' "$status" > ../reports/collector-tests.exit
           exit "$status"
-      - name: Exécuter les tests du registre commun des sources hors ligne
-        run: python -m unittest discover -s sources/common/tests -t . -v
+      - name: Vérifier la compilation et exécuter les tests du registre commun des sources
+        run: |
+          python -m compileall -q sources/common
+          python -m unittest discover -s sources/common/tests -t . -v
       - name: Exécuter les tests UFCalendar hors ligne
         run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
       - name: Tester l'extraction des dates PFL du navigateur
