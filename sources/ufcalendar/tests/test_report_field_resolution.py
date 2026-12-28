@@ -249,8 +249,8 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             first_fight["value"]["normalized"],
             ["Yair Rodriguez", "Steve Garcia"],
         )
-        self.assertIn("fighter_a.name", first_fight["source_field_path"])
-        self.assertIn("fighter_b.name", first_fight["source_field_path"])
+        self.assertIn("fighters[0].name", first_fight["source_field_path"])
+        self.assertIn("fighters[1].name", first_fight["source_field_path"])
         self.assertNotIn(
             "fight.section",
             {item["field_path"] for item in canonical["observations"]},
