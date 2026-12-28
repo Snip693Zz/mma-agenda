@@ -1,5 +1,7 @@
 \set ON_ERROR_STOP on
 
+BEGIN;
+
 -- Phase 3 candidate: immutable, field-level resolution decision history.
 -- Runs after source_observation_registry.sql and canonical_identity_lineage.sql
 -- in the same disposable PostgreSQL 17 database.
@@ -194,10 +196,7 @@ DECLARE
   v_selected_source_count bigint;
   v_selected_kind_count bigint;
 BEGIN
-  v_decision_id := CASE
-    WHEN TG_TABLE_NAME = 'resolution_decisions' THEN NEW.decision_id
-    ELSE NEW.decision_id
-  END;
+  v_decision_id := NEW.decision_id;
 
   SELECT * INTO v_decision
     FROM private.resolution_decisions
@@ -710,3 +709,5 @@ $$;
 RESET ROLE;
 
 SELECT 'Phase 3 resolution decision history tests passed.' AS result;
+
+COMMIT;
