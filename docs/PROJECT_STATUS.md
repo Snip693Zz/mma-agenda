@@ -1,24 +1,25 @@
-## 78. Stabilisation du contrat commun des sources — PR #187 (28 décembre 2026, seconde passe corrective)
+## 78. Stabilisation du contrat commun des sources — PR #187 (28 décembre 2026, revue finale et correction ciblée)
 
 ### Référence et état de la PR
 
 - **[Fait vérifié]** La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187), « feat: stabiliser le contrat commun des sources », est ouverte et non fusionnée sur `feat/common-source-contract-stabilization-20261228`, basée sur `main` au commit `7709c98769f13da5427b25cd370b4ef2b4185dd4`.
-- **[Tête code/tests contrôlée]** `cf4226d9b3701399c5fa7c37d717a8d2ac461f45`. La présente synchronisation documentaire est ajoutée ensuite sur la même branche ; elle ne change pas le code de l'adaptateur.
+- **[Tête code/tests contrôlée]** `dc8bd62e066b9ed05deb56804e318ed899774e91` après la correction finale de validation des URL de référence. La tête documentaire sera ajoutée ensuite sur la même branche.
 - **[Non fusionnée]** Aucun changement de cette PR n'est dans `main`. Les contrôles CI et la revue corrective ne valent pas autorisation de fusion.
 
-### Corrections apportées après les deux revues indépendantes
+### Corrections apportées après les deux revues indépendantes et la revue finale
 
 1. **Déclarations techniques partielles :** une déclaration `SourceDeclaration` est facultative source par source. Une source qui en possède une doit fournir exactement la `connector_version` déclarée. Une source disposant d'une `SourceDefinition` valide mais sans déclaration technique reste admissible sans cette version. `SourceDefinition` demeure seule responsable de la confiance et des autorisations.
 2. **Regroupement des adversaires UFCalendar :** les observations destinées à former `fight.opponents` sont regroupées par collection, source, type d'entité et identifiant externe du combat. Les métadonnées communes et la cohérence des preuves sont contrôlées avant toute conversion. Les divergences et doublons sont diagnostiqués ; aucune paire incohérente n'est fusionnée.
 3. **Paire complète obligatoire :** la seconde revue a révélé qu'une paire partielle pouvait perdre l'identité du côté A/B et qu'un chemin de diagnostic pouvait provoquer une erreur d'index. Désormais, `fight.opponents` n'est produit que si les deux observations attendues existent et contiennent chacune un nom exploitable. Si un côté manque, est inconnu ou vide, aucun tableau partiel n'est créé ; un diagnostic `OPPONENT_DISPLAY_NAMES_UNAVAILABLE` précise les champs indisponibles.
 4. **Tests de régression :** couverture des déclarations partielles, de huit familles de métadonnées divergentes, des types de preuve divergents, des doublons et des cinq cas de paire incomplète (A absent, B absent, A inconnu, B vide, deux noms inconnus). Aucun rapprochement d'identité de combattant n'est ajouté.
+5. **Validation des URL :** la revue finale a identifié que `urlsplit` et le contrôle de `netloc` ne suffisaient pas à rejeter certains hôtes avec espaces, ports invalides ou IPv6 mal formé. La déclaration contrôle maintenant l'hôte, les espaces et antislashs dans l'autorité, les ports invalides ou nuls et convertit les erreurs d'analyse en `ValueError`. Neuf cas négatifs sont couverts au total.
 
-### Vérifications CI sur la tête code/tests `cf4226d`
+### Vérifications CI historiques et correction finale
 
 - **[Succès]** Tests UFCalendar hors ligne : **78 tests réussis**, [run 52368814803](https://github.com/Snip693Zz/mma-agenda/actions/runs/52368814803).
 - **[Succès]** Workflow collecteur/PostgreSQL : [run 52368814733](https://github.com/Snip693Zz/mma-agenda/actions/runs/52368814733). Les journaux confirment les 45 tests du registre commun ainsi que les contrôles PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et intégration. Le workflow a conclu avec succès ; un artefact de diagnostic distinct était étiqueté « non validé », ce qui ne permet pas d'affirmer que chaque sous-suite diagnostique a réussi.
 - **[Succès]** Vérification générale et navigateur : [run 52368814724](https://github.com/Snip693Zz/mma-agenda/actions/runs/52368814724).
-- Ces résultats portent sur la tête code/tests `cf4226d`. La synchronisation documentaire ajoutée ensuite doit encore être contrôlée par la CI de la nouvelle tête de PR.
+- Ces résultats couvrent la tête code/tests `cf4226d`. La correction finale de validation des URL est portée par `dc8bd62e066b9ed05deb56804e318ed899774e91` ; ses trois workflows sont en cours de contrôle. La CI de la tête documentaire finale devra également être vérifiée.
 
 ### Périmètre et limites
 

@@ -1009,7 +1009,7 @@ La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187) est ouverte et no
 - `SourceDefinition` reste l'autorisation de confiance : nature officielle/secondaire, organisations et champs admissibles. Une déclaration technique ne peut jamais accorder cette confiance.
 - `SourceDeclaration` décrit le connecteur : identifiant stable, nom d'affichage, version, méthode, URL de référence et attribution éventuelle.
 - La déclaration technique est facultative source par source. Lorsqu'une source possède une `SourceDeclaration`, sa collecte doit porter la même `connector_version` ; une version absente ou différente est rejetée. Une source qui possède seulement une `SourceDefinition` valide reste admissible sans déclaration technique ni version de connecteur. La confiance reste exclusivement déterminée par `SourceDefinition`.
-- Les URL de référence doivent être des URL HTTP(S) stables, sans identifiants, paramètres de requête ou fragments. Aucun secret n'est requis ou enregistré.
+- Les URL de référence doivent être des URL HTTP(S) correctement formées, avec un hôte valide et un port valide lorsqu'il est précisé, sans espaces ou antislash dans l'autorité, identifiants, paramètres de requête ou fragments. Aucun secret n'est requis ou enregistré.
 - Les tests multi-sources vérifient séparément les sources officielles et secondaires, les champs non autorisés, les lignées indépendantes, les republications de même origine et les relations inconnues.
 
 ### Projection UFCalendar vers le catalogue canonique
@@ -1045,6 +1045,6 @@ Sur le commit de code correctif `e19b82fcc96ed2b297e1652eb28400a7be4e9764`, les 
 - Tests collecteur et registre commun (45 tests), PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et tests d'intégration : [run 52359834094](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834094).
 - Vérification générale, syntaxe, actionlint, tests du contrat commun d'observation et navigateur : [run 52359834818](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834818).
 
-Un premier passage a révélé une erreur dans la fixture du nouveau test de déclaration partielle ; elle a été corrigée avant le commit validé. La synchronisation documentaire est distincte du code testé ; la CI de la tête courante est consultable sur la PR et doit rester verte avant fusion.
+Un premier passage a révélé une erreur dans la fixture du nouveau test de déclaration partielle ; elle a été corrigée avant le commit validé. La revue finale a ensuite renforcé la validation syntaxique des URL de référence et ajouté des cas négatifs pour les hôtes avec espaces, les ports invalides ou nuls et les URL IPv6 mal formées. Les résultats des trois workflows sur cette correction puis sur la tête documentaire finale seront consignés avant fusion.
 
 Aucun appel à UFCalendar ou à un autre fournisseur, aucune consommation de quota, aucun lancement manuel de workflow métier, aucune migration hébergée, aucune écriture Supabase et aucune publication n'ont été effectués. La PR #187 reste ouverte ; la revue et la fusion sont des étapes séparées.
