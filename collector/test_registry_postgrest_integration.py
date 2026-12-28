@@ -45,11 +45,28 @@ class RegistryPostgrestIntegrationTests(unittest.TestCase):
         cls.url = os.environ.get("SUPABASE_URL", "").rstrip("/")
         if not cls.url:
             raise unittest.SkipTest("Local PostgREST URL is not configured.")
+        cls.token = _service_role_jwt()
         cls.reader = reader_from_env({
             "SUPABASE_URL": cls.url,
             "SUPABASE_ALLOWED_URLS": cls.url,
-            "SUPABASE_SERVICE_ROLE_KEY": _service_role_jwt(),
+            "SUPABASE_SERVICE_ROLE_KEY": cls.token,
         })
+
+    def test_service_role_jwt_can_execute_snapshot_rpc(self):
+        response = httpx.post(
+            self.url + "/rpc/create_resolver_context_snapshot_v1",
+            headers={
+                "Authorization": "Bearer " + self.token,
+                "apikey": self.token,
+            },
+            json={"p_filter": {"collection_id": COLLECTION_ID}},
+            timeout=10,
+        )
+        self.assertLess(
+            response.status_code, 300,
+            "Service-role JWT rejected by local PostgREST: HTTP %s %s"
+            % (response.status_code, response.text[:500]),
+        )
 
     def test_service_role_reads_a_consistent_snapshot_through_postgrest(self):
         context = self.reader.read_resolver_context(COLLECTION_ID, page_size=1)
