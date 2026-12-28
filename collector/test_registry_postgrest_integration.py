@@ -11,7 +11,6 @@ import os
 import time
 import unittest
 
-import httpx
 
 from registry_supabase_reader import reader_from_env
 
@@ -90,6 +89,8 @@ class RegistryPostgrestIntegrationTests(unittest.TestCase):
         self.assertTrue(context["pagination"]["snapshot_id"])
 
     def test_anonymous_role_cannot_execute_snapshot_creation_rpc(self):
+        import httpx
+
         response = httpx.post(
             self.url + "/rpc/create_resolver_context_snapshot_v1",
             json={"p_filter": {"collection_id": COLLECTION_ID}},
