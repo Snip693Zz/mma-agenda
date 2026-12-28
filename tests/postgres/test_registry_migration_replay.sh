@@ -63,7 +63,7 @@ BACKFILL_SEED
     if [[ "$migration" == *20261228234912_add_permanent_fight_id.sql ]]; then
       # Verify the legacy row received a stable UUID, then remove only this disposable fixture.
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'BACKFILL_CHECK'
-      DO $
+      DO $backfill_check$
       BEGIN
         IF (SELECT count(*) FROM public.fights
             WHERE event_id = 'pr1-backfill-fixture' AND fight_id IS NOT NULL) <> 1 THEN
@@ -74,7 +74,7 @@ BACKFILL_SEED
           RAISE EXCEPTION 'legacy fight backfill did not produce a unique fight_id';
         END IF;
       END
-      $;
+      $backfill_check$;
       DELETE FROM public.events WHERE id = 'pr1-backfill-fixture';
 BACKFILL_CHECK
     fi
@@ -83,7 +83,7 @@ BACKFILL_CHECK
 done
 
 if [ "$count" -ne 42 ]; then
-  echo "Nombre inattendu de migrations rejouées : $count (attendu : 41)." >&2
+  echo "Nombre inattendu de migrations rejouées : $count (attendu : 42)." >&2
   exit 1
 fi
 
