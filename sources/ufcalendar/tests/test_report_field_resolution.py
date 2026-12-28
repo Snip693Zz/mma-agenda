@@ -1,4 +1,5 @@
 """Offline tests for real UFCalendar field observations in the pilot report."""
+import copy
 import json
 import unittest
 from pathlib import Path
@@ -315,6 +316,82 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             "event.sport",
             {item["field_path"] for item in original_observations},
         )
+
+
+    def test_opponent_pair_rejects_mismatched_shared_metadata(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        original = report["ufcalendar"]["field_observations"]
+        mismatch_cases = (
+            ("contract_version", "9.9-draft"),
+            ("source_kind", "official"),
+            ("source_record_id", "fight:other"),
+            ("organization_scope", "PFL"),
+            ("organization_code", "PFL"),
+            ("observed_at", "2026-12-29T00:00:00Z"),
+            ("parent_external_ids", {"event": "different-event"}),
+            ("local_entity_id", "unverified-local-id"),
+        )
+
+        for field, conflicting_value in mismatch_cases:
+            with self.subTest(field=field):
+                observations = copy.deepcopy(original)
+                opponent_b = next(
+                    item for item in observations
+                    if item.get("external_id") == "93823"
+                    and item.get("field_path") == "fight.fighter_b.name"
+                )
+                opponent_b[field] = conflicting_value
+
+                result = adapter.canonicalize_field_observations(
+                    collection, observations
+                )
+                self.assertFalse(any(
+                    item.get("external_id") == "93823"
+                    and item.get("field_path") == "fight.opponents"
+                    for item in result["observations"]
+                ))
+                issue = next(
+                    item for item in result["unmapped"]
+                    if item.get("source_record_id") == "fight:93823"
+                    and item.get("reason") == "OPPONENT_METADATA_MISMATCH"
+                )
+                self.assertIn(field, issue["mismatched_fields"])
+
+    def test_opponent_pair_rejects_mismatched_evidence_kind(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        observations = copy.deepcopy(
+            report["ufcalendar"]["field_observations"]
+        )
+        opponent_a = next(
+            item for item in observations
+            if item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.fighter_a.name"
+        )
+        opponent_b = next(
+            item for item in observations
+            if item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.fighter_b.name"
+        )
+        opponent_a["evidence"]["kind"] = "response_payload"
+        opponent_b["evidence"]["kind"] = "provider_record"
+
+        result = adapter.canonicalize_field_observations(
+            collection, observations
+        )
+        self.assertFalse(any(
+            item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.opponents"
+            for item in result["observations"]
+        ))
+        self.assertTrue(any(
+            item.get("source_record_id") == "fight:93823"
+            and item.get("reason") == "OPPONENT_EVIDENCE_INVALID_OR_MISMATCHED"
+            for item in result["unmapped"]
+        ))
 
 
 if __name__ == "__main__":

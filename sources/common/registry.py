@@ -320,20 +320,17 @@ class SourceRegistry:
         definition = self.definition(source_id) if source_id else None
         if definition is None:
             issues.append({"reason": "SOURCE_NOT_REGISTERED", "source_id": source_id})
-        if self._declarations:
-            declaration = self.declaration(source_id) if source_id else None
-            if declaration is None:
-                issues.append({"reason": "SOURCE_DECLARATION_MISSING", "source_id": source_id})
-            else:
-                connector_version = _text(collection.get("connector_version"))
-                if connector_version is None:
-                    issues.append({"reason": "COLLECTION_CONNECTOR_VERSION_MISSING"})
-                elif connector_version != declaration.connector_version:
-                    issues.append({
-                        "reason": "COLLECTION_CONNECTOR_VERSION_MISMATCH",
-                        "expected": declaration.connector_version,
-                        "received": connector_version,
-                    })
+        declaration = self.declaration(source_id) if source_id else None
+        if declaration is not None:
+            connector_version = _text(collection.get("connector_version"))
+            if connector_version is None:
+                issues.append({"reason": "COLLECTION_CONNECTOR_VERSION_MISSING"})
+            elif connector_version != declaration.connector_version:
+                issues.append({
+                    "reason": "COLLECTION_CONNECTOR_VERSION_MISMATCH",
+                    "expected": declaration.connector_version,
+                    "received": connector_version,
+                })
         collection_kind = collection.get("source_kind")
         if not isinstance(collection_kind, str) or collection_kind not in _SOURCE_KINDS:
             issues.append({"reason": "COLLECTION_SOURCE_KIND_INVALID"})

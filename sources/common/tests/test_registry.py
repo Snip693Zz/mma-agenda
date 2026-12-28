@@ -456,6 +456,31 @@ class SourceDeclarationTests(unittest.TestCase):
             {issue["reason"] for issue in mismatch["issues"]},
         )
 
+    def test_partial_connector_declarations_do_not_block_trusted_sources(self):
+        registry = SourceRegistry(
+            [
+                self.definition,
+                SourceDefinition(
+                    "provider_beta", "secondary", {"UFC": ("event.date",)}
+                ),
+            ],
+            declarations=[SourceDeclaration(
+                "provider_alpha", "Provider Alpha", "provider-alpha-v1",
+                "rest_api",
+            )],
+        )
+        collection = self.collection()
+        collection["source_id"] = "provider_beta"
+        collection.pop("connector_version")
+        observation = self.observation(source_id="provider_beta")
+
+        result = registry.validate_collection(collection, [observation])
+        self.assertTrue(result["valid"], result["issues"])
+        self.assertNotIn(
+            "SOURCE_DECLARATION_MISSING",
+            {issue["reason"] for issue in result["issues"]},
+        )
+
     def test_declaration_must_reference_a_registered_trust_definition(self):
         with self.assertRaisesRegex(ValueError, "sans SourceDefinition"):
             SourceRegistry(

@@ -510,10 +510,21 @@ def canonicalize_field_observations(collection, observations):
             continue
         path = item.get("field_path")
         if path in _UFCALENDAR_OPPONENT_PATHS:
-            group_key = tuple(str(item.get(key) or "") for key in (
-                "collection_id", "source_id", "entity_type", "external_id",
-                "source_record_id", "organization_scope", "observed_at",
-            ))
+            identity_fields = ("collection_id", "source_id", "entity_type", "external_id")
+            if (
+                any(
+                    not isinstance(item.get(key), str) or not item[key].strip()
+                    for key in identity_fields
+                )
+                or item.get("entity_type") != "fight"
+            ):
+                unmapped.append({
+                    "observation_id": item.get("observation_id"),
+                    "field_path": path,
+                    "reason": "OPPONENT_GROUP_IDENTITY_INCOMPLETE",
+                })
+                continue
+            group_key = tuple(item[key] for key in identity_fields)
             opponent_groups.setdefault(group_key, {}).setdefault(path, []).append(item)
             continue
         canonical = canonical_path(path)
@@ -561,15 +572,47 @@ def canonicalize_field_observations(collection, observations):
             continue
         if not rows:
             continue
+        shared_metadata_fields = (
+            "observation_kind", "source_record_id", "contract_version",
+            "source_kind", "local_entity_id", "parent_external_ids",
+            "organization_scope", "organization_code", "observed_at",
+            "source_updated_at",
+        )
+        mismatched_metadata = [
+            field for field in shared_metadata_fields
+            if any(row.get(field) != rows[0].get(field) for row in rows[1:])
+        ]
+        if mismatched_metadata:
+            unmapped.append({
+                "source_record_id": rows[0].get("source_record_id"),
+                "field_path": "fight.opponents",
+                "reason": "OPPONENT_METADATA_MISMATCH",
+                "mismatched_fields": mismatched_metadata,
+                "observation_ids": [
+                    row.get("observation_id") for row in rows
+                ],
+            })
+            continue
+
         evidence = [row.get("evidence") for row in rows]
+        evidence_kinds = [
+            item.get("kind") if isinstance(item, dict) else None
+            for item in evidence
+        ]
         if (
             any(not isinstance(item, dict) for item in evidence)
+            or not isinstance(evidence[0].get("url"), str)
+            or not evidence[0]["url"].strip()
             or any(item.get("url") != evidence[0].get("url") for item in evidence[1:])
+            or any(kind != evidence_kinds[0] for kind in evidence_kinds[1:])
         ):
             unmapped.append({
-                "source_record_id": group_key[4],
+                "source_record_id": rows[0].get("source_record_id"),
                 "field_path": "fight.opponents",
                 "reason": "OPPONENT_EVIDENCE_INVALID_OR_MISMATCHED",
+                "observation_ids": [
+                    row.get("observation_id") for row in rows
+                ],
             })
             continue
         values = [
