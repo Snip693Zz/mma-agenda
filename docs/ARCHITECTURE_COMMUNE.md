@@ -897,3 +897,28 @@ Une RPC par page ne garantit pas que les vues courantes d'identité, de lignée 
 - Le lecteur n'est donc plus « lecture seule » au sens strict ; il est sans écriture métier. Cette distinction doit rester explicite dans les noms, la documentation et les autorisations.
 - Les collecteurs, quotas des fournisseurs, UFCalendar, workflows métier et site public ne sont pas modifiés par le snapshot. Le futur résolveur devra demander le snapshot avant de lire son contexte.
 - Les scripts restent des candidats de test PostgreSQL 17 éphémère ; ils ne sont ni des migrations ni des RPC présentes dans Supabase hébergé. Aucun appel hébergé ni raccordement au résolveur n'est autorisé par cette PR.
+
+
+## 24. Validation PostgREST locale et préparation du déploiement — PR #180 (28 décembre 2026)
+
+### Validation technique livrée
+
+- La PR [#180](https://github.com/Snip693Zz/mma-agenda/pull/180) a été fusionnée au commit `be5118f278cba54965351002620accb6fe877856`.
+- Le lecteur `collector/registry_supabase_reader.py` utilise désormais un transport HTTPX explicite pour appeler les RPC PostgREST. Il contrôle l'URL autorisée, la même origine, le chemin REST hébergé attendu et l'opt-in distinct requis pour un projet Supabase hébergé.
+- La CI lance PostgreSQL 17 et PostgREST v16.8 dans un environnement local jetable. Le test vérifie l'appel HTTP réel, le bearer de `service_role`, le refus du rôle anonyme, la pagination et le rejet d'une URL REST sur une autre origine.
+- Les cinq workflows post-fusion sur le commit `be5118f` ont réussi : collecteur, agenda, découverte MMA sans écriture, daily-refresh et GitHub Pages (voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 73).
+
+### Limites persistantes
+
+- Cette validation PostgREST est locale : aucun appel à la Data API Supabase hébergée n'a été effectué.
+- Le lecteur crée un snapshot temporaire privé ; il réalise donc une écriture SQL technique limitée, sans écriture des observations, identités, lignées, décisions métier ou publications.
+- Le lecteur n'est raccordé à aucun collecteur, résolveur, workflow de production, persistance métier ou publication secondaire.
+- Les cinq scripts SQL des Phases 1 à 3, des RPC et des snapshots restent sous `tests/postgres/`. Ils sont conçus pour PostgreSQL 17 jetable et contiennent des fixtures et scénarios de test. Ils ne constituent pas des migrations Supabase.
+
+### Audit de compatibilité hébergée — 28 décembre 2026
+
+- Les 36 migrations enregistrées dans Supabase de production correspondent exactement aux 36 fichiers de `supabase/migrations/` par version et nom.
+- Le schéma applicatif `public` contient 13 tables historiques. Le schéma `private` est absent et aucun objet du registre commun n'est déployé.
+- Le projet Supabase de test était inactif au dernier contrôle. La production n'est pas un environnement de répétition.
+- Avant tout déploiement, extraire des migrations dédiées à partir des scripts candidats, reconstruire une base jetable avec les 36 migrations historiques, appliquer les nouvelles migrations, puis contrôler schéma, ACL, RLS, fonctions, vues et PostgREST local. Vérifier aussi les privilèges par défaut et la configuration Data API hébergée.
+- Le déploiement hébergé, le bootstrap des identités vérifiées, le raccordement du lecteur et toute écriture ou publication restent des étapes séparées soumises à autorisation explicite.
