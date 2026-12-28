@@ -5,7 +5,7 @@
 - **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add read-only source registry Supabase client », est ouverte en brouillon, non fusionnée.
 - Base : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
 - Branche : `feat/registry-supabase-reader-20261228`.
-- Tête actuelle documentée : `c47745647f81b81198ffbdbdf5ece3b0dc56b3d4`.
+- Tête code/tests validée : `145565925c7316c299db2d12ab46499856f7cf57`.
 - La PR ajoute `collector/registry_supabase_reader.py` et `collector/test_registry_supabase_reader.py`. Le lecteur reste dans le collecteur commun, hors du paquet UFCalendar qui possède un test de sécurité interdisant toute dépendance Supabase. Le workflow `collector-tests.yml` exécute explicitement les tests UFCalendar hors ligne en complément des tests du collecteur.
 
 ### Comportement préparé
@@ -20,7 +20,10 @@
 
 ### Vérifications et limites
 
-- **[En attente]** Les contrôles CI de la PR doivent exécuter les tests UFCalendar hors ligne via le workflow collecteur ; aucun résultat n'est présumé dans cette section.
+- **[Fait vérifié — succès CI]** Tests collecteur et PostgreSQL 17 éphémère : [run 52228202257](https://github.com/Snip693Zz/mma-agenda/actions/runs/52228202257) — succès. Le run a exécuté les tests Python du collecteur (dont les tests du nouveau lecteur), la suite UFCalendar hors ligne, les tests navigateur PFL, les scripts SQL du registre Phases 1 à 3, les contrôles de contention et le publisher PFL sur bases jetables.
+- **[Fait vérifié — succès CI]** Vérification générale de l'agenda : [run 52228202363](https://github.com/Snip693Zz/mma-agenda/actions/runs/52228202363) — succès.
+- **[Fait vérifié — succès CI]** Tests PFL isolés sans secrets : [run 52228202250](https://github.com/Snip693Zz/mma-agenda/actions/runs/52228202250) — succès ; régressions du sélecteur PFL : [run 52228202260](https://github.com/Snip693Zz/mma-agenda/actions/runs/52228202260) — succès.
+- Une première exécution a confirmé le garde-fou existant interdisant Supabase dans le paquet UFCalendar. Le lecteur et ses tests ont été déplacés dans le collecteur commun ; le contrôle de sécurité existant a été conservé et la CI finale a réussi.
 - Les tests utilisent un faux client Supabase. Ils vérifient le contrat d'appel, la pagination, les doublons, les erreurs, les limites et la validation de configuration sans réseau.
 - Aucune migration Supabase, aucune RPC hébergée, aucune lecture de données de production, aucune écriture Supabase, aucun appel UFCalendar, aucune collecte réelle et aucune publication n'ont été effectués.
 - La PR ne valide pas encore le comportement PostgREST/Data API sur une instance locale ou jetable. Cette validation reste une étape distincte ; elle ne doit pas utiliser la production.
