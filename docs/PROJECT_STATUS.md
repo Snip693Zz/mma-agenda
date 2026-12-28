@@ -27,11 +27,11 @@
 - Les tests utilisent un faux client Supabase. Ils vérifient le contrat d'appel, la pagination, les doublons, les erreurs, les limites et la validation de configuration sans réseau.
 - Aucune migration Supabase, aucune RPC hébergée, aucune lecture de données de production, aucune écriture Supabase, aucun appel UFCalendar, aucune collecte réelle et aucune publication n'ont été effectués.
 - La PR ne valide pas encore le comportement PostgREST/Data API sur une instance locale ou jetable. Cette validation reste une étape distincte ; elle ne doit pas utiliser la production.
-- La PR est laissée en brouillon pour revue. Aucune fusion n'est autorisée par la préparation de cette mission.
+- La PR est ouverte et prête pour revue. Aucune fusion n'est autorisée par la préparation de cette mission.
 
 ### Point de reprise
 
-- Examiner les tests et les résultats CI, puis corriger les éventuels défauts avant de sortir la PR du brouillon.
+- Effectuer la revue finale du diff et décider séparément si la PR peut être fusionnée ; aucune fusion n'a été effectuée.
 - Décider séparément de la suite : chaînage des décisions courantes, tests PostgREST locaux/jetables, puis seulement plus tard préparation des écritures et migrations avec autorisations distinctes.
 
 ---
