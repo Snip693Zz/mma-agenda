@@ -922,3 +922,37 @@ Une RPC par page ne garantit pas que les vues courantes d'identité, de lignée 
 - Le projet Supabase de test était inactif au dernier contrôle. La production n'est pas un environnement de répétition.
 - Avant tout déploiement, extraire des migrations dédiées à partir des scripts candidats, reconstruire une base jetable avec les 36 migrations historiques, appliquer les nouvelles migrations, puis contrôler schéma, ACL, RLS, fonctions, vues et PostgREST local. Vérifier aussi les privilèges par défaut et la configuration Data API hébergée.
 - Le déploiement hébergé, le bootstrap des identités vérifiées, le raccordement du lecteur et toute écriture ou publication restent des étapes séparées soumises à autorisation explicite.
+
+
+## 25. Migrations dédiées candidates du registre — PR #182 (28 décembre 2026)
+
+### Lot candidat
+
+La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182), encore ouverte et non fusionnée, extrait le DDL/RPC des cinq scripts de test dans cinq migrations ordonnées :
+
+1. `20261228120100_create_source_observation_registry.sql` — collectes et observations immuables.
+2. `20261228120200_create_canonical_identity_lineage.sql` — entités canoniques, décisions de lien et lignées.
+3. `20261228120300_create_resolution_decision_history.sql` — historique des décisions champ par champ et liens aux observations.
+4. `20261228120400_create_registry_persistence_rpcs.sql` — idempotence et RPC de persistance/lecture.
+5. `20261228120500_create_resolver_context_snapshots.sql` — snapshots cohérents et lecture paginée.
+
+Le lot crée neuf tables privées, quatre vues privées et sept RPC publiques `SECURITY INVOKER`. Les tables activent RLS ; l'accès direct est retiré aux rôles publics ; les RPC sont réservées à `service_role`. Aucun backfill des 13 tables métier historiques n'est inclus. Le registre serait vide après son éventuel déploiement initial.
+
+### Validation CI locale
+
+- La CI [run 52282570376](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570376) rejoue les 36 migrations historiques puis les cinq migrations candidates sur PostgreSQL 17 jetable. Le contrôle final observe neuf tables privées et quatre vues privées.
+- Les données synthétiques de la base reconstruite sont ensuite utilisées par PostgREST v16.8 local. Les trois tests d'intégration passent : appels RPC, rôle de service, refus anonyme, pagination et lecture du snapshot.
+- Les contrôles généraux [run 52282570365](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570365) réussissent également. Aucun appel à la Data API Supabase hébergée n'est effectué.
+
+### Exceptions et limite de reproductibilité historique
+
+- La migration PFL `20261118013511` contient un bloc de test de rollback dépendant d'une collecte réelle précise. Le rejeu local conserve le DDL/RPC et omet uniquement ce bloc de test, absent d'une base vierge.
+- La migration UFC `20261205033218` suppose que `record_ufc_report_v1` accepte déjà `update_event_proposal`. La fonction de production le prend actuellement en charge, mais aucune migration antérieure enregistrée ne contient cet ajout. L'origine de cette précondition intermédiaire n'est pas connue.
+- Un shim de test reconstruit cette précondition uniquement dans PostgreSQL jetable afin de pouvoir exécuter la migration du 5 décembre. Ce shim n'est pas un élément du lot de production et ne doit pas être déployé.
+- La concordance des 36 versions/noms ne suffit donc pas à établir une reconstruction SQL exacte. L'origine de la modification UFC non versionnée doit être établie avant toute décision de déploiement reproductible.
+
+### Limites opérationnelles
+
+- La PR #182 n'est pas fusionnée. Aucune migration n'a été appliquée à Supabase hébergé ; le schéma `private` et le registre restent absents de la production.
+- Le lecteur n'est raccordé à aucun workflow de production ; aucune observation réelle, identité, décision, publication ou donnée métier n'est écrite.
+- Le déploiement hébergé, la résolution de l'écart historique, le bootstrap d'identités vérifiées et le raccordement des collecteurs sont des étapes séparées, chacune soumise à autorisation explicite.
