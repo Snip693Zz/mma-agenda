@@ -22,11 +22,11 @@ def _b64url(value):
     return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
 
 
-def _service_role_jwt():
+def _jwt_for_role(role):
     now = int(time.time())
     header = _b64url(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
     payload = _b64url(json.dumps({
-        "role": "service_role",
+        "role": role,
         "iss": "supabase",
         "iat": now,
         "exp": now + 600,
@@ -34,6 +34,14 @@ def _service_role_jwt():
     signing_input = (header + "." + payload).encode("ascii")
     signature = hmac.new(JWT_SECRET.encode("utf-8"), signing_input, hashlib.sha256).digest()
     return header + "." + payload + "." + _b64url(signature)
+
+
+def _service_role_jwt():
+    return _jwt_for_role("service_role")
+
+
+def _anon_jwt():
+    return _jwt_for_role("anon")
 
 
 class RegistryPostgrestIntegrationTests(unittest.TestCase):
@@ -93,13 +101,21 @@ class RegistryPostgrestIntegrationTests(unittest.TestCase):
     def test_anonymous_role_cannot_execute_snapshot_creation_rpc(self):
         import httpx
 
+        anon_token = _anon_jwt()
         response = httpx.post(
             self.url + "/rpc/create_resolver_context_snapshot_v1",
+            headers={
+                "Authorization": "Bearer " + anon_token,
+                "apikey": anon_token,
+            },
             json={"p_filter": {"collection_id": COLLECTION_ID}},
             timeout=10,
         )
-        self.assertGreaterEqual(response.status_code, 400)
-        self.assertLess(response.status_code, 500)
+        self.assertIn(
+            response.status_code, (401, 403),
+            "A real anon JWT must be rejected by the RPC ACL: HTTP %s %s"
+            % (response.status_code, response.text[:500]),
+        )
 
 
 if __name__ == "__main__":
