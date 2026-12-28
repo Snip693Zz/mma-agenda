@@ -76,6 +76,7 @@ Travaux :
 
 Travaux :
 - finaliser la récupération des organisations, événements, cartes, combats et combattants couverts ;
+- viser au départ une exécution planifiée hebdomadaire (environ quatre exécutions par mois), et non une collecte quotidienne ; le plafond actuel du pilote est de quatre appels par exécution. Avec le forfait gratuit rapporté à 100 requêtes par mois et 10 par minute, cette cadence théorique représente environ 16 appels mensuels avant éventuelles reprises. Revalider les en-têtes de quota réels et conserver une marge de sécurité avant toute activation ;
 - respecter pagination, quotas, limites de débit et cache ;
 - exploiter ETag / If-None-Match et les mécanismes de changement lorsqu'ils sont disponibles ;
 - conserver les réponses et observations nécessaires à la traçabilité ;
