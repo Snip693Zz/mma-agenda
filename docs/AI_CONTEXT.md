@@ -25,7 +25,7 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 
 ## État technique courant — 28 décembre 2026
 
-- `main` est au commit `8f8b13c90aaf57fe83afeced4eadb4f9609828c2`, après fusion par squash de la PR #191 (étape 1A UFCalendar).
+- La PR #191 (étape 1A UFCalendar) est fusionnée dans `main` par squash au commit `8f8b13c90aaf57fe83afeced4eadb4f9609828c2`.
 - La PR #184 ajoute le paquet fournisseur-neutre `sources/common/` : registre déclaratif des sources et de leurs champs, catalogue canonique v1.0-draft, validation des observations et des lignées, et qualification explicite de la discipline. Les 37 tests dédiés et les workflows CI de la PR ont réussi.
 - La PR #187 est fusionnée dans `main` au commit `b8c448e1cbb164867920cd28d1e92d2ff712e3a2`. Elle ajoute des déclarations techniques facultatives par source, distinctes des autorisations de confiance ; seule une source déclarée doit fournir une `connector_version` correspondante. Sa passe corrective sécurise le regroupement des deux noms UFCalendar et la validation des URL de référence. La projection reste pure, hors du rapport opérationnel, sans raccordement de collecteur, persistance ou publication.
 - Le registre Supabase et ses cinq migrations restent non déployés dans Supabase hébergé. Le dernier audit de production (28 décembre, section 76 de `PROJECT_STATUS.md`) relevait 36 migrations enregistrées, 13 tables `public`, aucun schéma `private` et aucun objet du registre commun.
