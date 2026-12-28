@@ -1,3 +1,48 @@
+## 70. PR #174 — synchronisation documentaire proposée (28 décembre 2026)
+
+### Branche et périmètre
+
+- **[Fait vérifié]** La PR [#174](https://github.com/Snip693Zz/mma-agenda/pull/174), « docs: synchronize roadmap and current project status », a été créée le 28 décembre 2026 à 07:54:53 UTC.
+- Branche dédiée : `docs/sync-main-status-20261228`, basée sur `main` au commit `c7f531ada943711818a23f1144e4009a919e726b`.
+- Trois fichiers documentaires sont concernés : `docs/PROJECT_STATUS.md`, `docs/ROADMAP.md` et `docs/AI_CONTEXT.md`.
+- La PR corrige les références de fusion #170 à #173, les états des Phases 1 à 3, le point de reprise et la synchronisation après la PR #172. Elle conserve les limites vérifiées : registre non déployé dans Supabase hébergé, lecteur à snapshots non raccordé et absence de voie de publication secondaire générique.
+- **État GitHub au moment de la création :** PR ouverte et non fusionnée ; trois fichiers modifiés. Le statut `mergeable: false` retourné immédiatement par l'API n'est pas interprété comme un conflit confirmé ; il devra être revérifié après calcul des contrôles GitHub.
+- Aucun code, workflow, SQL, migration, configuration, secret ou donnée Supabase n'a été modifié. Aucun workflow n'a été lancé manuellement et aucun appel fournisseur n'a été effectué.
+
+### Revue et point de reprise
+
+- Vérifier le diff final et les contrôles CI de la PR avant toute décision.
+- Les documents `AUTOMATION.md`, `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md` restent hors périmètre ; leur actualisation doit faire l'objet d'un audit distinct.
+- La PR doit rester ouverte et non fusionnée jusqu'à revue et autorisation explicite du propriétaire.
+
+---
+
+## 69. PR #172 fusionnée — synchronisation documentaire et contrôles post-fusion (28 décembre 2026)
+
+### Fusion vérifiée
+
+- **[Fait vérifié]** La PR [#172](https://github.com/Snip693Zz/mma-agenda/pull/172), consacrée à la mise à jour documentaire après la fusion de la PR #171, a été fusionnée par squash le 28 décembre 2026.
+- Commit de fusion : `c7f531ada943711818a23f1144e4009a919e726b`. La branche `main` a été confirmée sur ce commit.
+- Périmètre livré : `docs/PROJECT_STATUS.md` et `docs/AI_CONTEXT.md` uniquement. Aucun code, workflow, SQL, migration, configuration ou donnée Supabase n'a été modifié.
+- Contrôles post-fusion GitHub Pages : workflow [run 52250338156](https://github.com/Snip693Zz/mma-agenda/actions/runs/52250338156), jobs `build`, `report-build-status` et `deploy` terminés avec succès le 28 décembre 2026 à 07:45:03 UTC.
+
+### État documentaire constaté ensuite
+
+- **[Fait vérifié — lecture de `main`]** `AI_CONTEXT.md` intègre les PR #171 et #173, mais ne mentionne pas la fusion documentaire #172.
+- **[Fait vérifié — lecture de `main`]** `PROJECT_STATUS.md` documente les PR #173 et #171, mais ne comporte pas encore de section dédiée à la PR #172. Deux blocs d'archives de la PR #171, conservés plus bas dans le fichier, décrivent des états intermédiaires antérieurs à la fusion ; ils doivent être distingués des sections courantes.
+- **[Fait vérifié — lecture de `main`]** `ROADMAP.md` est obsolète sur plusieurs points structurants : elle indique encore que la PR #171 est ouverte, référence l'ancien commit `50c3e49822171313df491b5dc6c14655c8d1bf6a` comme tête de `main`, présente la Phase 1 comme en cours et indique à tort que la PR #170 n'est pas fusionnée.
+- `AUTOMATION.md` porte un inventaire daté du 10 décembre 2026 et doit faire l'objet d'un audit séparé avant actualisation. `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md` ne sont pas modifiés dans cette synchronisation : leur actualisation nécessite une revue ciblée de leur contenu.
+- Les documents importés dans la conversation ne sont pas la référence actuelle : ils sont datés du 10 décembre 2026. Les fichiers de `main` ont été utilisés pour cette revue.
+
+### Point de reprise
+
+- Synchroniser les trois documents principaux sans modifier le code : `PROJECT_STATUS.md`, `ROADMAP.md` et `AI_CONTEXT.md`.
+- Corriger les références de fusion, les états des phases et le point de reprise ; conserver les faits historiques en les distinguant de l'état courant.
+- Après cette synchronisation, reprendre par la conception d'un prévisualiseur secondaire commun strictement hors ligne, limité initialement au titre et à la date des événements. Aucun appel fournisseur, enregistrement Supabase, migration, workflow d'écriture ou publication n'est inclus dans cette étape.
+- Le registre commun et ses RPC restent absents de Supabase hébergé ; le lecteur à snapshots n'est pas raccordé à un workflow de production. Le projet Supabase de test est inactif. Aucune expérimentation ne doit être réalisée sur la production par défaut.
+
+---
+
 ## 67. PR #173 fusionnée — diagnostic comparatif HTTP PFL et contrôles post-fusion (28 décembre 2026)
 
 ### Fusion vérifiée et périmètre livré
@@ -2519,28 +2564,28 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 
 ---
 
-## 67. PR #171 — corrections après revue indépendante (28 décembre 2026)
+### Archive historique — PR #171 : corrections après revue indépendante (28 décembre 2026)
 
-### Périmètre correctif préparé
+#### Périmètre correctif préparé
 
 - La PR #171 reste la seule branche de travail ; les corrections sont préparées sur `feat/registry-supabase-reader-20261228`, sans modification de `main`.
 - La fabrique du lecteur n'accepte plus une URL de production codée en dur. Elle exige une liste d'URL explicitement autorisées (`SUPABASE_ALLOWED_URLS`) ; les URL hébergées `*.supabase.co` exigent en plus un opt-in distinct (`SUPABASE_ALLOW_HOSTED_PROJECT=true`). Les tests locaux/jetables n'ont besoin d'aucune autorisation de projet hébergé.
 - La pagination contrôle désormais les clés logiques des vues courantes : identité fournisseur, paire de sources/champ pour les lignées, entité/champ pour les décisions, et clé primaire SQL pour les liens décision-observation. Deux contenus différents pour une même clé logique entraînent un refus du contexte au lieu d'un mélange silencieux.
 - Le dédoublonnage des liens décision-observation utilise la clé primaire SQL `(decision_id, observation_id)`, et compare le contenu complet, dont `relation` et `position`.
 
-### Limites de cohérence
+#### Limites de cohérence
 
-- La RPC réalise toujours une requête par page et ne fournit pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectent les versions contradictoires observées sous une même clé logique ; ils ne prouvent pas qu'aucune vue courante n'a changé entre deux pages lorsqu'aucune clé commune ne permet de le constater. Un snapshot serveur reste nécessaire avant toute utilisation opérationnelle du contexte par un résolveur.
-- **État historique supersédé :** cette limite a été levée par l'ajout du mécanisme de snapshot décrit dans la section 68 ci-dessous. La pagination finale lit désormais une photographie serveur unique ; ne pas interpréter ce constat intermédiaire comme l'état actuel de la PR.
+- La RPC réalisait alors une requête par page et ne fournissait pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectaient les versions contradictoires observées sous une même clé logique, sans prouver qu'aucune vue courante n'avait changé entre deux pages lorsqu'aucune clé commune ne permettait de le constater.
+- **Évolution historique ultérieure :** cette limite a été levée par l'ajout du mécanisme de snapshot décrit dans l'archive historique suivante. La pagination finale lit une photographie serveur unique ; pour l'état livré, voir la section 66.
 - Aucun test n'utilise le projet Supabase de production. Aucune migration, RPC hébergée, lecture/écriture Supabase, collecte UFCalendar, publication ou fusion n'est incluse dans cette correction.
 - **Tête code/tests contrôlée :** `453c536e6bea370843077fb5e7eeef673efa8182`. Les quatre workflows associés ont réussi : vérification générale [52229924459](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924459), collecteur/PostgreSQL 17 éphémère [52229924504](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924504), tests PFL isolés [52229924485](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924485) et régressions du sélecteur PFL [52229924457](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924457). Le job collecteur confirme notamment le succès de la suite Python sans secrets, des tests UFCalendar hors ligne et des scénarios PostgreSQL jetables.
 
 
 ---
 
-## 68. PR #171 — snapshots cohérents du contexte de résolution (28 décembre 2026)
+### Archive historique — PR #171 : snapshots cohérents du contexte de résolution (état avant fusion ; état final en section 66)
 
-### Objectif et périmètre
+#### Objectif et périmètre
 
 - La mission a été autorisée par le propriétaire le 28 décembre 2026 et est réalisée uniquement sur la branche `feat/registry-supabase-reader-20261228`. `main` reste inchangée.
 - Le lecteur ne doit plus agréger des pages obtenues depuis des états différents des vues courantes d'identité, de lignée et de décision.
@@ -2549,7 +2594,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Durée par défaut : 15 minutes ; plafond serveur : 15 minutes ; nettoyage opportuniste des snapshots expirés lors d'une nouvelle création. Un appel de test peut demander une durée plus courte, jamais plus longue.
 - Limite de sécurité/volume : 50 000 observations par snapshot ; taille réelle des autres éléments de contexte et charge SQL restent à mesurer avant tout déploiement.
 
-### Changements préparés
+#### Changements préparés
 
 - Nouveau script candidat `tests/postgres/resolver_context_snapshots.sql` : table privée temporaire, RPC de création, RPC de lecture paginée, ACLs minimales, refus d'accès public, vérification de l'expiration.
 - Le script est exécuté après les scripts candidats Phases 1 à 3 et les RPC de persistance, uniquement dans PostgreSQL 17 éphémère. Ce n'est pas une migration Supabase.
@@ -2557,7 +2602,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - La création écrit uniquement une ligne temporaire dans `private.resolver_context_snapshots`. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur n'est donc plus strictement sans écriture SQL, mais reste sans écriture métier.
 - Tests hors ligne du lecteur et test PostgreSQL simulant des changements d'identité et de décision après la capture, tout en vérifiant que le snapshot conserve les observations initiales.
 
-### Impacts et limites
+#### Impacts et limites
 
 - Aucun changement direct des collecteurs UFC/PFL/ARES/Hexagone/UFCalendar, des quotas fournisseurs, du site public ou des workflows métier.
 - Le futur appelant du résolveur devra créer un snapshot avant la lecture paginée. Le lecteur n'est pas raccordé à un workflow de production dans cette PR.
