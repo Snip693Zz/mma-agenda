@@ -1,7 +1,7 @@
 '''Construction du rapport : rapprochement par refine() (inchangé), puis sections propres au pilote.'''
 from . import adapter
 from collector.multisource_resolver import resolve_observations
-from .persistence import resolver_context_from_registry, resolver_policy
+from .persistence import normalize_resolver_observations, resolver_context_from_registry, resolver_policy
 
 NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar ; aucune écriture Supabase, aucune publication, '
           'aucune valeur retenue automatiquement. Un new_candidate est uniquement une proposition calculée dans ce rapport, '
@@ -145,14 +145,14 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
     policy = resolver_policy()
     resolver_context = resolver_context_from_registry(identity_link_rows, source_lineage_rows)
     field_resolution = resolve_observations(
-        field_collections, field_observations,
+        field_collections, normalize_resolver_observations(field_observations),
         source_relationships=resolver_context['source_relationships'],
         identity_registry=resolver_context['identity_registry'],
         eligible_sources=policy['eligible_sources'],
         source_registry=policy['source_registry'],
     )
     relation_resolution = resolve_observations(
-        field_collections, entity_relation_observations or [],
+        field_collections, normalize_resolver_observations(entity_relation_observations or []),
         source_relationships=resolver_context['source_relationships'],
         identity_registry=resolver_context['identity_registry'],
     )
