@@ -1,3 +1,42 @@
+## 72. PR #176 à #178 fusionnées — prévisualisation secondaire et tests d'intégration hors ligne (28 décembre 2026)
+
+### Fusions vérifiées
+
+- **[Fait vérifié]** La PR [#176](https://github.com/Snip693Zz/mma-agenda/pull/176), « feat: prévisualiseur secondaire commun des événements (hors ligne) », a été fusionnée par squash au commit `0aee4897e7d1f2726fb7af4c66b569da54d04e9e`.
+- **[Fait vérifié]** La PR [#177](https://github.com/Snip693Zz/mma-agenda/pull/177), « feat: raccorder les identités vérifiées à l’aperçu secondaire », a été fusionnée par squash au commit `c71829406f0de93476a5292b8496afc1c200f423`.
+- **[Fait vérifié]** La PR [#178](https://github.com/Snip693Zz/mma-agenda/pull/178), « test: couvrir le parcours registre vers aperçu secondaire hors ligne », a été fusionnée par squash le 28 décembre 2026 à 09:14:09 UTC. Commit de fusion : `cc1bcf256f5c8f7bd257e6549fd06094b314fa6e`. La tête de `main` a été confirmée sur ce commit lors de la revue documentaire.
+- La PR #178 n'ajoute qu'un fichier de tests : `collector/test_registry_secondary_preview_integration.py` (293 lignes ajoutées, aucune suppression). Elle ne modifie aucun code applicatif, workflow, SQL, migration, configuration ou donnée Supabase.
+
+### Fonctionnalités et garanties effectivement livrées
+
+- La PR #176 ajoute `collector/secondary_event_preview.py`, un prévisualiseur secondaire commun hors ligne pour les champs `event.title` et `event.date`. Il utilise le résolveur multi-sources en simulation et ne persiste ni ne publie de donnée.
+- La PR #177 ajoute `collector/secondary_event_identity.py` et ses tests. L'adaptateur ne transmet au prévisualiseur que des liens historiques d'identité explicitement vérifiés, concernant une entité `event`, avec UUID canonique valide, base admise et preuve recevable. Le namespace fournisseur doit être explicite. Les rapprochements par titre, date, lieu, slug ou nom restent interdits ; les conflits sont bloqués. Les preuves synthétiques sont refusées par défaut.
+- La PR #178 teste hors ligne la chaîne réelle : lecteur de snapshot (RPC simulées en mémoire), conversion par `resolver_inputs_from_registry`, résolution par `resolve_observations`, puis prévisualisation par `build_secondary_event_preview_from_registry`.
+- Les scénarios testés couvrent le parcours nominal titre/date, l'absence de lien historique, le filtrage d'un lien non vérifié, les liens contradictoires, le refus par défaut des preuves synthétiques et le maintien de `safe_to_apply=false`.
+- Les tests utilisent uniquement des données synthétiques et des RPC simulées. Ils valident le contrat technique du parcours hors ligne ; ils ne démontrent ni l'existence de mappings réels dans Supabase de production, ni une collecte UFCalendar, ni une persistance ou publication opérationnelle.
+
+### Contrôles et limites post-fusion
+
+- Les quatre contrôles CI de la PR #178 ont réussi avant fusion.
+- Après fusion, le contrôle des modules Python du collecteur [run 52263903061](https://github.com/Snip693Zz/mma-agenda/actions/runs/52263903061) a conclu `success`.
+- Au contrôle initial du commit de fusion, la découverte MMA sans écriture [run 52263902833](https://github.com/Snip693Zz/mma-agenda/actions/runs/52263902833) et le rafraîchissement quotidien [run 52263902772](https://github.com/Snip693Zz/mma-agenda/actions/runs/52263902772) étaient encore `in_progress`. Leur résultat final n'est pas affirmé ici. Aucun run GitHub Pages n'apparaissait dans la liste des exécutions `push` associées au commit lors de cette vérification.
+- Le lecteur de snapshots et les RPC candidates restent non déployés dans Supabase hébergé. Le prévisualiseur secondaire reste hors ligne, sans raccordement à un workflow de production, sans persistance métier et sans publication.
+
+### Anomalie PFL indépendante à conserver au suivi
+
+- Le daily-refresh post-fusion de la PR #177 [run 52260981986](https://github.com/Snip693Zz/mma-agenda/actions/runs/52260981986) a une conclusion globale GitHub réussie, mais son rapport interne indique `pfl_reconciliation=failure`.
+- La réconciliation a examiné quatre événements, produit zéro proposition et quatre erreurs ; `coverage_complete=false` et la sauvegarde a été bloquée avec `collecte_incomplete_or_source_validation_failed`. Les étapes PFL suivantes ont été ignorées. Aucune sauvegarde de réconciliation ni publication PFL n'est confirmée par ce rapport.
+- La cause détaillée de ces quatre erreurs n'est pas établie dans cette mission. Une investigation distincte, en lecture seule, reste nécessaire avant toute correction ou relance manuelle.
+
+### Point de reprise
+
+- Le prévisualiseur secondaire titre/date, son adaptateur d'identités vérifiées et leur parcours d'intégration hors ligne sont désormais présents dans `main`.
+- Prochaine vérification utile : confirmer les résultats finaux des workflows post-fusion #178, puis auditer en lecture seule si des mappings d'identité d'événement réellement vérifiés existent dans les données accessibles. Ne pas déduire de correspondance depuis les noms ou métadonnées.
+- Avant toute persistance ou publication secondaire, vérifier l'existence d'un environnement réellement isolé ; le projet Supabase de test était inactif lors du dernier contrôle. Toute migration, RPC hébergée, écriture métier ou activation d'une voie de publication reste une mission distincte soumise à autorisation explicite.
+- Investiguer séparément les quatre erreurs de réconciliation PFL du run 52260981986. Ne pas confondre le statut global GitHub avec la réussite métier de la réconciliation.
+
+---
+
 ## 71. PR #174 fusionnée — synchronisation documentaire et point de reprise (28 décembre 2026)
 
 ### Fusion vérifiée
