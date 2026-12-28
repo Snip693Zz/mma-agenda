@@ -1,0 +1,40 @@
+name: Génération temporaire du fichier de migration Supabase
+
+on:
+  push:
+    branches:
+      - feat/ufcalendar-permanent-fight-id-20261229
+    paths:
+      - '.github/workflows/temp-generate-supabase-migration.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Installer Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - name: Générer le fichier avec la CLI officielle
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          cd "$tmp_dir"
+          supabase init
+          supabase migration new add_permanent_fight_id
+          test "$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)" -eq 1
+          mkdir -p "$GITHUB_WORKSPACE/generated-migration"
+          cp supabase/migrations/*.sql "$GITHUB_WORKSPACE/generated-migration/"
+      - name: Conserver le fichier généré
+        uses: actions/upload-artifact@v6
+        with:
+          name: supabase-migration-name
+          path: generated-migration/*.sql
+          if-no-files-found: error
+          retention-days: 7
