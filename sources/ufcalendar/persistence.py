@@ -17,6 +17,17 @@ def _required_text(value,label):
     if not isinstance(value,str) or not value.strip(): raise ValueError("%s doit être une chaîne non vide"%label)
     return value.strip()
 
+def normalize_resolver_observations(observations):
+    """Normalise la casse de la portée organisationnelle pour les clés d'identité."""
+    normalized=[]
+    for index,item in enumerate(observations or ()):
+        if not isinstance(item,dict): raise ValueError("observations[%d] doit être un objet"%index)
+        record=dict(item)
+        scope=record.get("organization_scope")
+        if isinstance(scope,str) and scope.strip(): record["organization_scope"]=scope.strip().casefold()
+        normalized.append(record)
+    return normalized
+
 def resolver_policy():
     """Politique fixe de confiance : jamais inférée des observations reçues."""
     return {"source_registry":{SOURCE_ID:{"kind":SOURCE_KIND,"organizations":list(ORGANIZATIONS),"fields":list(FIELD_PATHS)}},
@@ -82,7 +93,10 @@ def resolver_context_from_registry(identity_link_rows=(),source_lineage_rows=())
         evidence=row.get("evidence")
         if not isinstance(evidence,dict): raise ValueError("une identité vérifiée doit conserver sa preuve structurée")
         external={"source_id":source,"external_id":external_id}
-        if row.get("organization_scope") is not None: external["organization_scope"]=row["organization_scope"]
+        if row.get("organization_scope") is not None:
+            scope=row["organization_scope"]
+            if not isinstance(scope,str) or not scope.strip(): raise ValueError("identity.organization_scope doit être une chaîne non vide ou NULL")
+            external["organization_scope"]=scope.strip().casefold()
         identities.append({"entity_type":entity,"local_entity_id":canonical,"status":"verified","basis":basis,"evidence":dict(evidence),"external_ids":[external]})
     for index,row in enumerate(source_lineage_rows or ()):
         if not isinstance(row,dict): raise ValueError("source_lineage_rows[%d] doit être un objet"%index)
@@ -113,7 +127,7 @@ def resolver_inputs_from_registry(collection_rows,observation_rows,identity_link
         item["value"]={"raw":row.get("raw_value"),"normalized":row.get("normalized_value"),"state":row.get("value_state")}
         if extra.get("organization_code") is not None: item["organization_code"]=extra["organization_code"]
         observations.append(item)
-    return {"collections":collections,"observations":observations,**resolver_context_from_registry(identity_link_rows,source_lineage_rows),**resolver_policy()}
+    return {"collections":collections,"observations":normalize_resolver_observations(observations),**resolver_context_from_registry(identity_link_rows,source_lineage_rows),**resolver_policy()}
 
 def build_resolution_records(resolution,*,decided_at,decision_id_factory=None,supersedes_by_key=None):
     """Prépare les lignes candidates Phase 3 sans les envoyer à Supabase."""
