@@ -198,6 +198,7 @@ class SecondaryEventIdentityTests(unittest.TestCase):
                     registry, legacy_source_id=LEGACY_SOURCE,
                 )
                 self.assertEqual(links, [])
+
     def test_bad_arguments_are_rejected(self):
         with self.assertRaises(ValueError):
             historical_event_links_from_identity_registry(
