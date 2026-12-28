@@ -273,6 +273,33 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'CONFIRMED decision requires proven field-scoped independence for every selected source pair';
     END IF;
+
+    -- Keep SQL acceptance aligned with the resolver: a global or field-scoped
+    -- unknown/same-origin claim invalidates a field-specific independence claim.
+    IF EXISTS (
+      SELECT 1
+        FROM (
+          SELECT DISTINCT observation.source_id
+            FROM private.resolution_decision_observations AS link
+            JOIN private.source_observations AS observation
+              ON observation.observation_id = link.observation_id
+            WHERE link.decision_id = v_decision_id AND link.relation = 'selected'
+        ) AS source_a
+        JOIN (
+          SELECT DISTINCT observation.source_id
+            FROM private.resolution_decision_observations AS link
+            JOIN private.source_observations AS observation
+              ON observation.observation_id = link.observation_id
+            WHERE link.decision_id = v_decision_id AND link.relation = 'selected'
+        ) AS source_b ON source_a.source_id < source_b.source_id
+        JOIN private.current_source_lineages AS lineage
+          ON lineage.source_a_id = source_a.source_id
+         AND lineage.source_b_id = source_b.source_id
+        WHERE lineage.relationship IN ('same_origin', 'unknown')
+          AND (lineage.field_path IS NULL OR lineage.field_path = v_decision.field_path)
+    ) THEN
+      RAISE EXCEPTION 'CONFIRMED decision conflicts with a current unknown or same-origin lineage claim';
+    END IF;
   END IF;
   RETURN NULL;
 END;
@@ -630,6 +657,44 @@ BEGIN
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'CONFIRMED decision without pairwise independence for every selected source was accepted';
+  END IF;
+
+  -- A global unknown lineage contradicts the field-scoped independent claim.
+  v_failed := false;
+  BEGIN
+    -- Flush earlier valid decisions before introducing a temporary conflicting lineage.
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+    INSERT INTO private.source_lineages (
+      lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+      basis, evidence, decided_at
+    ) VALUES (
+      '39000000-0000-0000-0000-000000000001', 'secondary_a', 'secondary_b',
+      'unknown', NULL, 'not_assessed',
+      '{"kind":"review_note","reference":"fixture:global-unknown-lineage"}',
+      '2026-12-28T10:30:00Z'
+    );
+    INSERT INTO private.resolution_decisions (
+      decision_id, canonical_entity_id, field_path, status, reliability,
+      resolved_value, reason_codes, rule_version, decided_at, supersedes_decision_id
+    ) VALUES (
+      '30000000-0000-0000-0000-000000000117',
+      '30000000-0000-0000-0000-000000000002', 'event.date', 'RESOLVED',
+      'CONFIRMED', '"2027-02-10"', ARRAY['GLOBAL_UNKNOWN_LINEAGE_CONFLICT'],
+      'resolution-rules-0.1.0', '2026-12-28T16:00:00Z',
+      '30000000-0000-0000-0000-000000000102'
+    );
+    INSERT INTO private.resolution_decision_observations (decision_id, observation_id, relation, position)
+    VALUES
+      ('30000000-0000-0000-0000-000000000117', 'fixture-secondary-a-event-date', 'selected', 1),
+      ('30000000-0000-0000-0000-000000000117', 'fixture-secondary-b-event-date', 'selected', 2);
+    SET CONSTRAINTS ALL IMMEDIATE;
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    v_failed := true;
+    SET CONSTRAINTS ALL DEFERRED;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'field-scoped independence overrode a current global unknown lineage claim';
   END IF;
 
   -- Two observations from one provider are still only one source.
