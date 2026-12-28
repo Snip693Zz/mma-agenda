@@ -5,7 +5,7 @@
 - **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add snapshot-backed source registry reader », est ouverte et fusionnable ; elle n'est pas fusionnée.
 - Base de la PR : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
 - Branche : `feat/registry-supabase-reader-20261228`.
-- Tête code/tests validée : `46ba011d1c1946c700ab224c11df7a5e08e658b4`. La tête documentaire actuelle après les corrections de cette mission sera consignée par le commit GitHub résultant.
+- Tête code/tests validée : `46ba011d1c1946c700ab224c11df7a5e08e658b4`. Tête documentaire après cette correction : `31d93d017d7f1d528bc165f740b161add2403f1d`.
 - Fichiers principaux : `collector/registry_supabase_reader.py`, `collector/test_registry_supabase_reader.py` et `tests/postgres/resolver_context_snapshots.sql`. Le lecteur reste dans le collecteur commun, hors du paquet UFCalendar qui interdit toute dépendance Supabase.
 
 ### Comportement final préparé
@@ -19,7 +19,7 @@
 - La fabrique du client exige une URL explicitement autorisée via `SUPABASE_ALLOWED_URLS`. Les projets hébergés `*.supabase.co` exigent aussi `SUPABASE_ALLOW_HOSTED_PROJECT=true`. Le lecteur n'accepte pas de RPC arbitraire et n'est raccordé à aucun workflow de production.
 - La clé `service_role` reste un secret privilégié ; elle n'est ni ajoutée à un workflow ni utilisée dans les tests.
 
-### Vérifications CI — tête actuelle de la PR
+### Vérifications CI — tête code/tests avant la correction documentaire
 
 - **[Fait vérifié — succès CI]** Collecteur et PostgreSQL 17 éphémère : [run 52234475292](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475292) — succès.
 - **[Fait vérifié — succès CI]** Vérification générale : [run 52234475281](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475281) — succès.
