@@ -947,7 +947,8 @@ Le lot crée neuf tables privées, quatre vues privées et sept RPC publiques `S
 ### Exceptions et limite de reproductibilité historique
 
 - La migration PFL `20261118013511` contient un bloc de test de rollback dépendant d'une collecte réelle précise. Le rejeu local conserve le DDL/RPC et omet uniquement ce bloc de test, absent d'une base vierge.
-- La migration UFC `20261205033218` suppose que `record_ufc_report_v1` accepte déjà `update_event_proposal`. La fonction de production le prend actuellement en charge, mais aucune migration antérieure enregistrée ne contient cet ajout. L'origine de cette précondition intermédiaire n'est pas connue.
+- La migration UFC `20261205033218` suppose que `record_ufc_report_v1` accepte déjà `update_event_proposal`. La fonction de production le prend actuellement en charge, mais aucune migration antérieure enregistrée ne contient cet ajout.
+- **[Fait vérifié]** Le code `collector/ufc_proposals.py` commence à émettre `update_event_proposal` dans le commit `fce53f37e0329e7dda73681372dbadf8cdd73dbe` du 14 novembre 2026. Aucune migration SQL antérieure au 5 décembre ne consigne l'ajout correspondant. Cela situe le besoin côté application, mais ne prouve pas quand ni par quelle action la fonction de production a été modifiée.
 - Un shim de test reconstruit cette précondition uniquement dans PostgreSQL jetable afin de pouvoir exécuter la migration du 5 décembre. Ce shim n'est pas un élément du lot de production et ne doit pas être déployé.
 - La concordance des 36 versions/noms ne suffit donc pas à établir une reconstruction SQL exacte. L'origine de la modification UFC non versionnée doit être établie avant toute décision de déploiement reproductible.
 
