@@ -1,6 +1,11 @@
 import unittest
 
-from sources.common.registry import SourceDefinition, SourceRegistry, validate_source_relationships
+from sources.common.registry import (
+    SourceDeclaration,
+    SourceDefinition,
+    SourceRegistry,
+    validate_source_relationships,
+)
 
 
 class SourceRegistryTests(unittest.TestCase):
@@ -24,6 +29,7 @@ class SourceRegistryTests(unittest.TestCase):
             "source_id": source_id,
             "source_kind": source_kind,
             "contract_version": "1.0-draft",
+            "connector_version": "provider-alpha-v1",
             "scope": {"organizations": ["UFC"]},
         }
 
@@ -377,6 +383,131 @@ class SourceRelationshipTests(unittest.TestCase):
             "CONFLICTING_SOURCE_RELATIONSHIP",
             {issue["reason"] for issue in result["issues"]},
         )
+
+
+class SourceDeclarationTests(unittest.TestCase):
+    def setUp(self):
+        self.definition = SourceDefinition(
+            "provider_alpha", "secondary", {"UFC": ("event.date",)}
+        )
+
+    def collection(self, connector_version="provider-alpha-v1"):
+        return {
+            "collection_id": "collection-1",
+            "source_id": "provider_alpha",
+            "source_kind": "secondary",
+            "contract_version": "1.0-draft",
+            "connector_version": connector_version,
+            "scope": {"organizations": ["UFC"]},
+        }
+
+    def observation(self, field_path="event.date"):
+        return {
+            "observation_id": "observation-1",
+            "source_id": "provider_alpha",
+            "source_kind": "secondary",
+            "contract_version": "1.0-draft",
+            "entity_type": "event",
+            "organization_scope": "UFC",
+            "field_path": field_path,
+            "value": {"normalized": "2027-01-15", "state": "value"},
+        }
+
+    def test_connector_declaration_is_separate_from_field_trust(self):
+        registry = SourceRegistry(
+            [self.definition],
+            declarations=[SourceDeclaration(
+                "provider_alpha", "Provider Alpha", "provider-alpha-v1",
+                "rest_api", "https://provider.example/api", "Attribution text",
+            )],
+        )
+        accepted = registry.validate_collection(
+            self.collection(), [self.observation()]
+        )
+        self.assertTrue(accepted["valid"], accepted["issues"])
+
+        ungranted = registry.validate_collection(
+            self.collection(), [self.observation("event.title")]
+        )
+        self.assertIn(
+            "SOURCE_FIELD_NOT_ELIGIBLE",
+            {issue["reason"] for issue in ungranted["issues"]},
+        )
+
+    def test_connector_declaration_requires_matching_collection_version(self):
+        registry = SourceRegistry(
+            [self.definition],
+            declarations=[SourceDeclaration(
+                "provider_alpha", "Provider Alpha", "provider-alpha-v1", "rest_api"
+            )],
+        )
+        missing = registry.validate_collection(
+            self.collection(None), [self.observation()]
+        )
+        self.assertIn(
+            "COLLECTION_CONNECTOR_VERSION_MISSING",
+            {issue["reason"] for issue in missing["issues"]},
+        )
+        mismatch = registry.validate_collection(
+            self.collection("provider-alpha-v2"), [self.observation()]
+        )
+        self.assertIn(
+            "COLLECTION_CONNECTOR_VERSION_MISMATCH",
+            {issue["reason"] for issue in mismatch["issues"]},
+        )
+
+    def test_partial_connector_declarations_do_not_block_trusted_sources(self):
+        registry = SourceRegistry(
+            [
+                self.definition,
+                SourceDefinition(
+                    "provider_beta", "secondary", {"UFC": ("event.date",)}
+                ),
+            ],
+            declarations=[SourceDeclaration(
+                "provider_alpha", "Provider Alpha", "provider-alpha-v1",
+                "rest_api",
+            )],
+        )
+        collection = self.collection()
+        collection["source_id"] = "provider_beta"
+        collection.pop("connector_version")
+        observation = self.observation()
+        observation["source_id"] = "provider_beta"
+
+        result = registry.validate_collection(collection, [observation])
+        self.assertTrue(result["valid"], result["issues"])
+        self.assertNotIn(
+            "SOURCE_DECLARATION_MISSING",
+            {issue["reason"] for issue in result["issues"]},
+        )
+
+    def test_declaration_must_reference_a_registered_trust_definition(self):
+        with self.assertRaisesRegex(ValueError, "sans SourceDefinition"):
+            SourceRegistry(
+                [self.definition],
+                declarations=[SourceDeclaration(
+                    "unregistered", "Unregistered", "v1", "rest_api"
+                )],
+            )
+
+    def test_declaration_rejects_urls_that_could_contain_credentials_or_tokens(self):
+        for url in (
+            "ftp://provider.example/api",
+            "https://user:password@provider.example/api",
+            "https://provider.example/api?token=secret",
+            "https://provider.example/api#fragment",
+            "https:// bad-host.example/api",
+            "https://provider.example:invalid/api",
+            "https://provider.example:70000/api",
+            "https://[::1/api",
+            "https://provider.example:/api",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaises(ValueError):
+                    SourceDeclaration("provider", "Provider", "v1", "rest_api", url)
+
+
 
 
 if __name__ == "__main__":

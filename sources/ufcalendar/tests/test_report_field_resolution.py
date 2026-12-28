@@ -1,9 +1,13 @@
 """Offline tests for real UFCalendar field observations in the pilot report."""
+import copy
 import json
 import unittest
 from pathlib import Path
 
 from sources.ufcalendar.report import build_report
+from sources.ufcalendar import adapter
+from sources.common.registry import SourceDeclaration, SourceDefinition, SourceRegistry
+from sources.common.discipline import qualify_discipline
 
 FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_resolver_sample.json"
 
@@ -182,6 +186,310 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             item["collection_id"] == "collection-a"
             and "collection-a" in item["observation_id"]
             for item in first["ufcalendar"]["field_observations"]
+        ))
+
+
+    def test_canonical_projection_passes_source_registry_without_changing_pilot_report(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        original_observations = report["ufcalendar"]["field_observations"]
+        original_collection = json.dumps(collection, sort_keys=True)
+        original_observations_json = json.dumps(original_observations, sort_keys=True)
+
+        canonical = adapter.canonicalize_field_observations(
+            collection, original_observations
+        )
+        fields = (
+            "event.title", "event.date",
+            "fight.discipline", "fight.opponents", "fight.weight_class",
+            "fight.rounds", "fight.order", "fight.status",
+        )
+        registry = SourceRegistry(
+            [SourceDefinition(
+                "ufcalendar_rest", "secondary",
+                {"UFC": fields},
+            )],
+            declarations=[SourceDeclaration(
+                "ufcalendar_rest", "UFCalendar", "ufcalendar-rest",
+                "rest_api", "https://api.ufcalendar.com",
+            )],
+        )
+
+        validation = registry.validate_collection(
+            canonical["collection"], canonical["observations"]
+        )
+        self.assertTrue(validation["valid"], validation["issues"])
+        self.assertEqual(len(original_observations), 107)
+        self.assertEqual(len(canonical["observations"]), 80)
+        self.assertEqual(
+            canonical["collection"]["counters"]["field_observations"], 80
+        )
+        self.assertEqual(
+            set(canonical["collection"]["scope"]["fields_requested"]),
+            set(fields),
+        )
+        self.assertEqual(
+            set(canonical["collection"]["field_coverage"]["event"]),
+            {"event.title", "event.date"},
+        )
+        self.assertEqual(
+            set(canonical["collection"]["field_coverage"]["fight"]),
+            {
+                "fight.discipline", "fight.opponents", "fight.weight_class",
+                "fight.rounds", "fight.order", "fight.status",
+            },
+        )
+
+        first_fight = next(
+            item for item in canonical["observations"]
+            if item["entity_type"] == "fight"
+            and item["external_id"] == "93823"
+            and item["field_path"] == "fight.opponents"
+        )
+        self.assertEqual(
+            first_fight["value"]["normalized"],
+            ["Yair Rodriguez", "Steve Garcia"],
+        )
+        fight_discipline = next(
+            item for item in canonical["observations"]
+            if item["entity_type"] == "fight"
+            and item["external_id"] == "93823"
+            and item["field_path"] == "fight.discipline"
+        )
+        self.assertEqual(
+            fight_discipline["value"]["normalized"],
+            {
+                "discipline": "mma",
+                "origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED",
+            },
+        )
+        qualification = qualify_discipline(
+            fight_discipline["value"]["normalized"],
+            entity_type="fight",
+            source_kind="secondary",
+            organization_code="UFC",
+        )
+        self.assertEqual(qualification["discipline"], "MMA")
+        self.assertEqual(
+            qualification["origin"], "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"
+        )
+        self.assertEqual(
+            qualification["reason"], "DISCIPLINE_ORIGIN_UNDETERMINED"
+        )
+        self.assertEqual(
+            sum(
+                item.get("reason") == "EVENT_SPORT_ORIGIN_UNVERIFIED"
+                and item.get("field_path") == "event.sport"
+                and item.get("observation_id") is not None
+                for item in canonical["unmapped"]
+            ),
+            1,
+        )
+        self.assertIn("fighters[0].name", first_fight["source_field_path"])
+        self.assertIn("fighters[1].name", first_fight["source_field_path"])
+        self.assertNotIn(
+            "fight.section",
+            {item["field_path"] for item in canonical["observations"]},
+        )
+        self.assertEqual(
+            sum(
+                item.get("reason") == "NO_CANONICAL_FIELD_MAPPING"
+                and item.get("field_path") == "fight.section"
+                and item.get("observation_id") is not None
+                for item in canonical["unmapped"]
+            ),
+            13,
+        )
+        self.assertEqual(
+            len(canonical["collection"]["unmapped_field_coverage"]), 2
+        )
+        self.assertEqual(
+            json.dumps(collection, sort_keys=True), original_collection
+        )
+        self.assertEqual(
+            json.dumps(original_observations, sort_keys=True),
+            original_observations_json,
+        )
+        # The existing report still uses its historical simulation paths.
+        self.assertIn(
+            "event.sport",
+            {item["field_path"] for item in original_observations},
+        )
+
+
+    def test_opponent_pair_rejects_mismatched_shared_metadata(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        original = report["ufcalendar"]["field_observations"]
+        mismatch_cases = (
+            ("contract_version", "9.9-draft"),
+            ("source_kind", "official"),
+            ("source_record_id", "fight:other"),
+            ("organization_scope", "PFL"),
+            ("organization_code", "PFL"),
+            ("observed_at", "2026-12-29T00:00:00Z"),
+            ("parent_external_ids", {"event": "different-event"}),
+            ("local_entity_id", "unverified-local-id"),
+        )
+
+        for field, conflicting_value in mismatch_cases:
+            with self.subTest(field=field):
+                observations = copy.deepcopy(original)
+                opponent_b = next(
+                    item for item in observations
+                    if item.get("external_id") == "93823"
+                    and item.get("field_path") == "fight.fighter_b.name"
+                )
+                opponent_b[field] = conflicting_value
+
+                result = adapter.canonicalize_field_observations(
+                    collection, observations
+                )
+                self.assertFalse(any(
+                    item.get("external_id") == "93823"
+                    and item.get("field_path") == "fight.opponents"
+                    for item in result["observations"]
+                ))
+                issue = next(
+                    item for item in result["unmapped"]
+                    if item.get("source_record_id") == "fight:93823"
+                    and item.get("reason") == "OPPONENT_METADATA_MISMATCH"
+                )
+                self.assertIn(field, issue["mismatched_fields"])
+
+    def test_opponent_pair_requires_both_ordered_display_names(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        original = report["ufcalendar"]["field_observations"]
+
+        cases = (
+            ("missing_a_observation", "remove", "fight.fighter_a.name",
+             ["fight.fighter_a.name"]),
+            ("missing_b_observation", "remove", "fight.fighter_b.name",
+             ["fight.fighter_b.name"]),
+            ("unknown_a_value", "unknown", "fight.fighter_a.name",
+             ["fight.fighter_a.name"]),
+            ("blank_b_name", "blank", "fight.fighter_b.name",
+             ["fight.fighter_b.name"]),
+            ("both_names_unknown", "both_unknown", None, [
+                "fight.fighter_a.name", "fight.fighter_b.name",
+            ]),
+        )
+
+        for label, operation, target_path, expected_unavailable in cases:
+            with self.subTest(case=label):
+                observations = copy.deepcopy(original)
+                target = next(
+                    item for item in observations
+                    if item.get("external_id") == "93823"
+                    and item.get("field_path") == (
+                        target_path or "fight.fighter_a.name"
+                    )
+                )
+
+                if operation == "remove":
+                    observations.remove(target)
+                elif operation == "unknown":
+                    target["value"] = {
+                        "raw": None, "normalized": None, "state": "unknown",
+                    }
+                elif operation == "blank":
+                    target["value"]["normalized"] = "   "
+                elif operation == "both_unknown":
+                    other = next(
+                        item for item in observations
+                        if item.get("external_id") == "93823"
+                        and item.get("field_path") == "fight.fighter_b.name"
+                    )
+                    for row in (target, other):
+                        row["value"] = {
+                            "raw": None, "normalized": None, "state": "unknown",
+                        }
+
+                result = adapter.canonicalize_field_observations(
+                    collection, observations
+                )
+                self.assertFalse(any(
+                    item.get("external_id") == "93823"
+                    and item.get("field_path") == "fight.opponents"
+                    for item in result["observations"]
+                ))
+                issue = next(
+                    item for item in result["unmapped"]
+                    if item.get("external_id") == "93823"
+                    and item.get("reason")
+                    == "OPPONENT_DISPLAY_NAMES_UNAVAILABLE"
+                )
+                self.assertEqual(
+                    issue["source_record_id"], "fight:93823"
+                )
+                self.assertEqual(
+                    issue["unavailable_fields"], expected_unavailable
+                )
+
+    def test_opponent_pair_duplicate_field_is_reported_without_crashing(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        observations = copy.deepcopy(
+            report["ufcalendar"]["field_observations"]
+        )
+        opponent_a = next(
+            item for item in observations
+            if item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.fighter_a.name"
+        )
+        observations.append(copy.deepcopy(opponent_a))
+
+        result = adapter.canonicalize_field_observations(
+            collection, observations
+        )
+        self.assertFalse(any(
+            item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.opponents"
+            for item in result["observations"]
+        ))
+        self.assertTrue(any(
+            item.get("source_record_id") == "fight:93823"
+            and item.get("reason") == "DUPLICATE_OPPONENT_FIELD"
+            for item in result["unmapped"]
+        ))
+
+    def test_opponent_pair_rejects_mismatched_evidence_kind(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        observations = copy.deepcopy(
+            report["ufcalendar"]["field_observations"]
+        )
+        opponent_a = next(
+            item for item in observations
+            if item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.fighter_a.name"
+        )
+        opponent_b = next(
+            item for item in observations
+            if item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.fighter_b.name"
+        )
+        opponent_a["evidence"]["kind"] = "response_payload"
+        opponent_b["evidence"]["kind"] = "provider_record"
+
+        result = adapter.canonicalize_field_observations(
+            collection, observations
+        )
+        self.assertFalse(any(
+            item.get("external_id") == "93823"
+            and item.get("field_path") == "fight.opponents"
+            for item in result["observations"]
+        ))
+        self.assertTrue(any(
+            item.get("source_record_id") == "fight:93823"
+            and item.get("reason") == "OPPONENT_EVIDENCE_INVALID_OR_MISMATCHED"
+            for item in result["unmapped"]
         ))
 
 

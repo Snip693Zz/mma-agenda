@@ -996,5 +996,55 @@ La PR [#184](https://github.com/Snip693Zz/mma-agenda/pull/184) a été fusionné
 
 ### Étape suivante recommandée
 
-Avant de raccorder un fournisseur, stabiliser le catalogue canonique en le comparant aux contrats réels, définir les déclarations des sources et tester les cas multi-fournisseurs avec des fixtures neutres. Le premier raccordement doit rester isolé et sans écriture métier. La couche commune est une fondation ; elle ne doit pas être présentée comme une collecte secondaire opérationnelle.
+La stabilisation du catalogue, les déclarations techniques des connecteurs et les scénarios synthétiques multi-sources sont traités dans la PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187), décrite dans la section 27. Cette PR reste distincte de tout raccordement opérationnel. La couche commune est une fondation ; elle ne doit pas être présentée comme une collecte secondaire opérationnelle.
 
+
+
+## 27. Stabilisation du contrat commun et projection UFCalendar — PR #187 (28 décembre 2026)
+
+### Déclaration technique et autorisation de confiance
+
+La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187) est ouverte et non fusionnée. Elle complète la couche commune sans la raccorder à un flux de production.
+
+- `SourceDefinition` reste l'autorisation de confiance : nature officielle/secondaire, organisations et champs admissibles. Une déclaration technique ne peut jamais accorder cette confiance.
+- `SourceDeclaration` décrit le connecteur : identifiant stable, nom d'affichage, version, méthode, URL de référence et attribution éventuelle.
+- La déclaration technique est facultative source par source. Lorsqu'une source possède une `SourceDeclaration`, sa collecte doit porter la même `connector_version` ; une version absente ou différente est rejetée. Une source qui possède seulement une `SourceDefinition` valide reste admissible sans déclaration technique ni version de connecteur. La confiance reste exclusivement déterminée par `SourceDefinition`.
+- Les URL de référence doivent être des URL HTTP(S) correctement formées, avec un hôte valide et un port valide lorsqu'il est précisé, sans espaces ou antislash dans l'autorité, identifiants, paramètres de requête ou fragments. Aucun secret n'est requis ou enregistré.
+- Les tests multi-sources vérifient séparément les sources officielles et secondaires, les champs non autorisés, les lignées indépendantes, les republications de même origine et les relations inconnues.
+
+### Projection UFCalendar vers le catalogue canonique
+
+Une fonction pure `canonicalize_field_observations` projette les observations historiques du rapport UFCalendar vers les chemins canoniques. Elle n'est appelée ni par le rapport opérationnel ni par un workflow de collecte.
+
+- `fight.sport` devient `fight.discipline`. La valeur normalisée porte explicitement `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED` : le système ne prétend pas connaître si le sport est propre au combat ou hérité de l'organisation.
+- `fight.fighter_a.name` et `fight.fighter_b.name` sont regroupés dans `fight.opponents` uniquement si les métadonnées communes (version du contrat, nature de source, enregistrement source, organisation, parenté, horodatages et identité locale) concordent. Les preuves doivent avoir une URL et un type cohérents ; les doublons ou divergences sont diagnostiqués et la paire n'est pas convertie. Il s'agit de noms d'affichage uniquement ; aucun identifiant de combattant local ni rapprochement d'identité n'est déduit.
+- `fight.scheduled_rounds` devient `fight.rounds`.
+- `fight.weight_class`, `fight.order` et `fight.status` conservent leurs chemins canoniques.
+- `event.sport` reste non mappé tant que sa sémantique d'héritage n'est pas établie. Il n'est pas converti en `event.discipline`.
+- `fight.section` reste non mappé. Le pilote observe cette valeur sur une ligne de combat, mais ne fournit pas d'identité de carte permettant de la rattacher sûrement à `card.section`. Aucun identifiant de carte n'est inventé.
+- Les chemins non mappés sont conservés dans les diagnostics et la couverture ; la projection ne modifie pas les objets d'entrée ni les chemins historiques du rapport.
+
+L'échantillon archivé utilisé par le test contient un événement et 13 combats. La projection produit 80 observations canoniques et signale les valeurs de discipline d'événement et de section de combat non mappées. Ce résultat valide une transformation hors ligne ; il ne prouve ni une collecte actuelle ni une persistance.
+
+### Confrontation au schéma métier versionné
+
+L'examen en lecture seule de la migration historique `20261112081305_create_mma_agenda_v5_schema.sql` montre notamment :
+
+- `events` porte des colonnes comme `org`, `title`, `event_date` et `place`.
+- `event_cards` porte notamment `event_id`, `position`, `name`, `start_at` et `level`.
+- `fights` porte notamment `event_id`, `card_position`, `position`, `fighter_a` et `fighter_b`.
+- `fighters` porte notamment `name`, `record` et `url`.
+
+Le catalogue canonique est un vocabulaire métier, pas une copie des colonnes SQL. Certains champs ont une correspondance directe ou approchante (titre/date d'événement, nom de section, adversaires, position, nom de combattant). D'autres — discipline, catégorie de poids, nombre de rounds, règles, résultat, statut et fuseau — ne disposent pas tous d'une colonne dédiée dans ce schéma historique. Leur présence dans le catalogue ne signifie donc pas qu'ils sont persistés. Aucune migration, table, colonne, RPC ou écriture Supabase n'est ajoutée par la PR #187. Cette vérification porte sur le fichier de migration versionné ; elle ne constitue pas un nouvel audit du schéma hébergé.
+
+### Vérifications et limites
+
+Sur le commit de code correctif `e19b82fcc96ed2b297e1652eb28400a7be4e9764`, les contrôles suivants ont réussi :
+
+- Tests hors ligne UFCalendar, 77 tests : [run 52359834151](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834151).
+- Tests collecteur et registre commun (45 tests), PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et tests d'intégration : [run 52359834094](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834094).
+- Vérification générale, syntaxe, actionlint, tests du contrat commun d'observation et navigateur : [run 52359834818](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834818).
+
+Un premier passage a révélé une erreur dans la fixture du nouveau test de déclaration partielle ; elle a été corrigée avant le commit validé. La revue finale a ensuite renforcé la validation syntaxique des URL de référence et ajouté des cas négatifs pour les hôtes avec espaces, les ports invalides ou nuls et les URL IPv6 mal formées. Les trois workflows sur la tête finale de code `58de9b8` ont réussi : [UFCalendar hors ligne](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931544), [collecteur/Python](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931520) et [général/navigateur](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931508). La synchronisation documentaire ne modifie pas le code ; les checks de la dernière tête de PR doivent rester verts avant fusion.
+
+Aucun appel à UFCalendar ou à un autre fournisseur, aucune consommation de quota, aucun lancement manuel de workflow métier, aucune migration hébergée, aucune écriture Supabase et aucune publication n'ont été effectués. La PR #187 reste ouverte ; la revue et la fusion sont des étapes séparées.

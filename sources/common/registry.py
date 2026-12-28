@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping
+from urllib.parse import urlsplit
 
 _SOURCE_KINDS = frozenset({"official", "secondary"})
 _ENTITY_FIELD_NAMES = {
@@ -29,6 +30,7 @@ _CANONICAL_FIELD_PATHS = frozenset(
     for entity_type, field_names in _ENTITY_FIELD_NAMES.items()
     for field_name in field_names
 )
+CANONICAL_FIELD_PATHS = _CANONICAL_FIELD_PATHS
 _RELATIONSHIPS = frozenset({"independent", "same_origin", "unknown"})
 _PROOF_KINDS = frozenset({
     "provider_attribution",
@@ -48,6 +50,76 @@ _RELATIONSHIP_PROOF_KINDS = {
 
 def _text(value: Any) -> str | None:
     return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+@dataclass(frozen=True)
+class SourceDeclaration:
+    """Technical connector metadata; it never grants source authority."""
+
+    source_id: str
+    display_name: str
+    connector_version: str
+    method: str
+    reference_url: str | None = None
+    attribution: str | None = None
+
+    def __post_init__(self) -> None:
+        source_id = _text(self.source_id)
+        display_name = _text(self.display_name)
+        connector_version = _text(self.connector_version)
+        method = _text(self.method)
+        if source_id is None or source_id != source_id.casefold():
+            raise ValueError("source_id doit être stable, non vide et en minuscules")
+        if display_name is None:
+            raise ValueError("display_name doit être renseigné")
+        if connector_version is None:
+            raise ValueError("connector_version doit être renseigné")
+        if method is None:
+            raise ValueError("method doit être renseigné")
+
+        reference_url = self.reference_url
+        if reference_url is not None:
+            if not isinstance(reference_url, str) or not reference_url.strip():
+                raise ValueError("reference_url doit être une URL HTTP(S) absolue ou NULL")
+            try:
+                parsed = urlsplit(reference_url.strip())
+                hostname = parsed.hostname
+                port = parsed.port
+            except ValueError as error:
+                raise ValueError(
+                    "reference_url doit être une URL HTTP(S) correctement formée"
+                ) from error
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.netloc
+                or hostname is None
+                or any(character.isspace() for character in parsed.netloc)
+                or "\\" in parsed.netloc
+                or parsed.netloc.endswith(":")
+                or (port is not None and port == 0)
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError(
+                    "reference_url doit être une URL HTTP(S) valide, "
+                    "sans identifiant, requête ni fragment"
+                )
+            reference_url = reference_url.strip()
+
+        attribution = self.attribution
+        if attribution is not None:
+            attribution = _text(attribution)
+            if attribution is None:
+                raise ValueError("attribution doit être non vide ou NULL")
+
+        object.__setattr__(self, "source_id", source_id)
+        object.__setattr__(self, "display_name", display_name)
+        object.__setattr__(self, "connector_version", connector_version)
+        object.__setattr__(self, "method", method)
+        object.__setattr__(self, "reference_url", reference_url)
+        object.__setattr__(self, "attribution", attribution)
 
 
 def _field_entity_type(field_path: str) -> str | None:
@@ -155,7 +227,11 @@ class SourceDefinition:
 class SourceRegistry:
     """Registry that emits the existing multi-source resolver policy shape."""
 
-    def __init__(self, definitions: Iterable[SourceDefinition]):
+    def __init__(
+        self,
+        definitions: Iterable[SourceDefinition],
+        declarations: Iterable[SourceDeclaration] | None = None,
+    ):
         if isinstance(definitions, (str, bytes, Mapping)):
             raise ValueError("definitions doit être une liste de SourceDefinition")
         try:
@@ -171,10 +247,36 @@ class SourceRegistry:
             by_id[item.source_id] = item
         self._definitions = dict(sorted(by_id.items()))
 
+        if declarations is None:
+            declaration_items: tuple[SourceDeclaration, ...] = ()
+        else:
+            if isinstance(declarations, (str, bytes, Mapping)):
+                raise ValueError("declarations doit être une liste de SourceDeclaration")
+            try:
+                declaration_items = tuple(declarations)
+            except TypeError as error:
+                raise ValueError("declarations doit être une liste de SourceDeclaration") from error
+            if any(not isinstance(item, SourceDeclaration) for item in declaration_items):
+                raise ValueError("declarations contient un élément invalide")
+
+        declared: dict[str, SourceDeclaration] = {}
+        for item in declaration_items:
+            if item.source_id in declared:
+                raise ValueError("source_id de déclaration dupliqué: %s" % item.source_id)
+            if item.source_id not in self._definitions:
+                raise ValueError("déclaration sans SourceDefinition de confiance: %s" % item.source_id)
+            declared[item.source_id] = item
+        self._declarations = dict(sorted(declared.items()))
+
     def definition(self, source_id: str) -> SourceDefinition | None:
         if not isinstance(source_id, str):
             return None
         return self._definitions.get(source_id)
+
+    def declaration(self, source_id: str) -> SourceDeclaration | None:
+        if not isinstance(source_id, str):
+            return None
+        return self._declarations.get(source_id)
 
     def field_policy(self) -> dict[str, Any]:
         """Return a provider-neutral policy retaining field-level source kind."""
@@ -233,6 +335,17 @@ class SourceRegistry:
         definition = self.definition(source_id) if source_id else None
         if definition is None:
             issues.append({"reason": "SOURCE_NOT_REGISTERED", "source_id": source_id})
+        declaration = self.declaration(source_id) if source_id else None
+        if declaration is not None:
+            connector_version = _text(collection.get("connector_version"))
+            if connector_version is None:
+                issues.append({"reason": "COLLECTION_CONNECTOR_VERSION_MISSING"})
+            elif connector_version != declaration.connector_version:
+                issues.append({
+                    "reason": "COLLECTION_CONNECTOR_VERSION_MISMATCH",
+                    "expected": declaration.connector_version,
+                    "received": connector_version,
+                })
         collection_kind = collection.get("source_kind")
         if not isinstance(collection_kind, str) or collection_kind not in _SOURCE_KINDS:
             issues.append({"reason": "COLLECTION_SOURCE_KIND_INVALID"})

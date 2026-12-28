@@ -1,3 +1,40 @@
+## 78. Stabilisation du contrat commun des sources — PR #187 (28 décembre 2026, revue finale et correction ciblée)
+
+### Référence et état de la PR
+
+- **[Fait vérifié]** La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187), « feat: stabiliser le contrat commun des sources », est ouverte et non fusionnée sur `feat/common-source-contract-stabilization-20261228`, basée sur `main` au commit `7709c98769f13da5427b25cd370b4ef2b4185dd4`.
+- **[Tête code/tests contrôlée]** `58de9b8e0830d11b15375a57a2f4740afb6d752e` après la correction finale de validation des URL de référence. Les quatre documents de suivi ont été synchronisés sur la branche et sont inclus dans la tête courante.
+- **[Non fusionnée]** Aucun changement de cette PR n'est dans `main`. Les contrôles CI et la revue corrective ne valent pas autorisation de fusion.
+
+### Corrections apportées après les deux revues indépendantes et la revue finale
+
+1. **Déclarations techniques partielles :** une déclaration `SourceDeclaration` est facultative source par source. Une source qui en possède une doit fournir exactement la `connector_version` déclarée. Une source disposant d'une `SourceDefinition` valide mais sans déclaration technique reste admissible sans cette version. `SourceDefinition` demeure seule responsable de la confiance et des autorisations.
+2. **Regroupement des adversaires UFCalendar :** les observations destinées à former `fight.opponents` sont regroupées par collection, source, type d'entité et identifiant externe du combat. Les métadonnées communes et la cohérence des preuves sont contrôlées avant toute conversion. Les divergences et doublons sont diagnostiqués ; aucune paire incohérente n'est fusionnée.
+3. **Paire complète obligatoire :** la seconde revue a révélé qu'une paire partielle pouvait perdre l'identité du côté A/B et qu'un chemin de diagnostic pouvait provoquer une erreur d'index. Désormais, `fight.opponents` n'est produit que si les deux observations attendues existent et contiennent chacune un nom exploitable. Si un côté manque, est inconnu ou vide, aucun tableau partiel n'est créé ; un diagnostic `OPPONENT_DISPLAY_NAMES_UNAVAILABLE` précise les champs indisponibles.
+4. **Tests de régression :** couverture des déclarations partielles, de huit familles de métadonnées divergentes, des types de preuve divergents, des doublons et des cinq cas de paire incomplète (A absent, B absent, A inconnu, B vide, deux noms inconnus). Aucun rapprochement d'identité de combattant n'est ajouté.
+5. **Validation des URL :** la revue finale a identifié que `urlsplit` et le contrôle de `netloc` ne suffisaient pas à rejeter certains hôtes avec espaces, ports invalides ou IPv6 mal formé. La déclaration contrôle maintenant l'hôte, les espaces et antislashs dans l'autorité, les ports invalides ou nuls et convertit les erreurs d'analyse en `ValueError`. Neuf cas négatifs sont couverts au total.
+
+### Vérifications CI historiques et correction finale
+
+- **[Succès]** Tests UFCalendar hors ligne : **78 tests réussis**, [run 52368814803](https://github.com/Snip693Zz/mma-agenda/actions/runs/52368814803).
+- **[Succès]** Workflow collecteur/PostgreSQL : [run 52368814733](https://github.com/Snip693Zz/mma-agenda/actions/runs/52368814733). Les journaux confirment les 45 tests du registre commun ainsi que les contrôles PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et intégration. Le workflow a conclu avec succès ; un artefact de diagnostic distinct était étiqueté « non validé », ce qui ne permet pas d'affirmer que chaque sous-suite diagnostique a réussi.
+- **[Succès]** Vérification générale et navigateur : [run 52368814724](https://github.com/Snip693Zz/mma-agenda/actions/runs/52368814724).
+- Les trois workflows sur la tête `58de9b8e0830d11b15375a57a2f4740afb6d752e` ont tous terminé avec succès : UFCalendar hors ligne [run 52371931544], collecteur/Python [run 52371931520] et général/navigateur [run 52371931508]. Le workflow confirme également le passage des tests du registre commun ; l'ajout d'un test de validation URL porte leur total à 46.
+
+### Périmètre et limites
+
+- La projection UFCalendar reste une fonction pure, hors du rapport opérationnel et hors des workflows métier.
+- Aucun collecteur officiel, résolveur opérationnel, persistance métier ou publication n'est modifié.
+- Le catalogue canonique reste un vocabulaire métier ; les champs sans colonne dans le schéma historique ne sont pas déclarés persistés.
+- La confrontation au schéma versionné reste limitée à la migration historique `20261112081305_create_mma_agenda_v5_schema.sql`. Elle ne remplace pas un audit de Supabase hébergé.
+- Aucun appel API réel, aucune collecte réseau et aucune consommation de quota UFCalendar.
+- Aucun lancement manuel de workflow métier et aucun `daily-refresh` déclenché par cette passe.
+- Aucune migration appliquée à Supabase hébergé, aucune écriture de données, identité, décision ou publication.
+- **Point de reprise :** la revue finale du contenu et les trois workflows CI sur la tête `58de9b8` sont favorables. Avant fusion, vérifier que les checks de la dernière tête de PR restent verts après la synchronisation documentaire. La fusion intégrerait les changements de code et de documentation ensemble ; elle ne peut pas être considérée comme une fusion documentaire isolée. Toute fusion reste soumise à une autorisation distincte du propriétaire.
+
+
+---
+
 ## 77. Fusion de la première couche commune du registre des sources — PR #184 (28 décembre 2026)
 
 ### Fusion et périmètre
