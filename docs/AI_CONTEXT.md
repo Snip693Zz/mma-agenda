@@ -25,7 +25,7 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 
 ## État technique courant — 28 décembre 2026
 
-- `main` est au commit `ab923b350d8532c93b94f33b90bbbb4ba36b5c75`, après fusion des PR #182, #183 et #184.
+- `main` est au commit `55f913fdb70555498ec500419f6c1a295d0527ef`, après fusion des PR #182, #183 et #184 et de la synchronisation documentaire #185.
 - La PR #184 ajoute le paquet fournisseur-neutre `sources/common/` : registre déclaratif des sources et de leurs champs, catalogue canonique v1.0-draft, validation des observations et des lignées, et qualification explicite de la discipline. Les 37 tests dédiés et les workflows CI de la PR ont réussi.
 - Cette couche n'est pas encore raccordée aux adaptateurs ou collecteurs existants. Aucun fournisseur réel n'est appelé par elle ; elle ne persiste aucune observation et ne publie aucune donnée.
 - Le registre Supabase et ses cinq migrations restent non déployés dans Supabase hébergé. Le dernier audit de production (28 décembre, section 76 de `PROJECT_STATUS.md`) relevait 36 migrations enregistrées, 13 tables `public`, aucun schéma `private` et aucun objet du registre commun.
