@@ -171,6 +171,12 @@ class SupabaseRegistryReader:
             expected_context_flag = offset == 0
             if page.get("context_included") is not expected_context_flag:
                 raise RegistryReadError("Le contexte complet doit être fourni uniquement sur la première page.")
+            context_keys = (
+                "identity_links", "source_lineages", "resolution_decisions",
+                "resolution_decision_observations",
+            )
+            if not expected_context_flag and any(payload[key] for key in context_keys):
+                raise RegistryReadError("Le contexte complet doit être fourni uniquement sur la première page.")
             has_more = page["has_more"]
             next_offset = page.get("next_offset")
             if has_more:
