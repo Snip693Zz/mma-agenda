@@ -306,6 +306,8 @@ def reader_from_env(env=None, *, client_factory=None):
                 or rest.port != parsed.port or rest.username or rest.password
                 or rest.query or rest.fragment or rest.path not in {"", "/", "/rest/v1"}):
             raise ValueError
+        if parsed.hostname.endswith(".supabase.co") and rest.path.rstrip("/") != "/rest/v1":
+            raise ValueError
     except ValueError:
         raise RegistryReadError("URL REST Supabase invalide ou hors de l'origine autorisée.") from None
 
