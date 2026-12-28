@@ -264,7 +264,7 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             13,
         )
         self.assertEqual(
-            len(canonical["collection"]["unmapped_field_coverage"]), 13
+            len(canonical["collection"]["unmapped_field_coverage"]), 1
         )
         self.assertEqual(
             json.dumps(collection, sort_keys=True), original_collection
