@@ -33,8 +33,8 @@ $roles$;
 -- A no-op stub is sufficient because the historical migration only revokes its EXECUTE grant.
 CREATE OR REPLACE FUNCTION public.rls_auto_enable()
 RETURNS void
-LANGUAGE sql
-AS 'SELECT';
+LANGUAGE plpgsql
+AS $ BEGIN RETURN; END $;
 SQL
 
 count=0
