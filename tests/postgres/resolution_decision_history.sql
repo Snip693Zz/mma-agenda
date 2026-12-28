@@ -579,7 +579,22 @@ DO $phase3_main$
 DECLARE
   v_count integer;
   v_failed boolean;
+  v_evidence_current boolean;
 BEGIN
+  SELECT evidence_is_current INTO v_evidence_current
+    FROM private.current_resolution_decisions
+    WHERE decision_id = '30000000-0000-0000-0000-000000000104';
+  IF v_evidence_current IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'seeded official decision should begin with current evidence';
+  END IF;
+
+  SELECT evidence_is_current INTO v_evidence_current
+    FROM private.current_resolution_decisions
+    WHERE decision_id = '30000000-0000-0000-0000-000000000102';
+  IF v_evidence_current IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'seeded confirmed decision should begin with current identity and lineage evidence';
+  END IF;
+
   SELECT count(*) INTO v_count
     FROM private.current_resolution_decisions
     WHERE canonical_entity_id = '30000000-0000-0000-0000-000000000001'
@@ -874,6 +889,53 @@ BEGIN
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'duplicate resolution history root was accepted';
+  END IF;
+
+  -- Replacing a field-scoped independent lineage with unknown must invalidate
+  -- the existing CONFIRMED decision without mutating its append-only history.
+  INSERT INTO private.source_lineages (
+    lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+    basis, evidence, decided_at, supersedes_decision_id
+  ) VALUES (
+    '30000000-0000-0000-0000-000000000022', 'secondary_a', 'secondary_b',
+    'unknown', 'event.date', 'manual_review',
+    '{"kind":"review_note","reference":"fixture:lineage-revoked"}',
+    '2026-12-28T12:30:00Z', '30000000-0000-0000-0000-000000000021'
+  );
+  SELECT evidence_is_current INTO v_evidence_current
+    FROM private.current_resolution_decisions
+    WHERE decision_id = '30000000-0000-0000-0000-000000000102';
+  IF v_evidence_current IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'CONFIRMED decision remained current after its independence evidence was revoked';
+  END IF;
+
+  -- Replacing the official source identity with rejected must also invalidate
+  -- the latest decision that selected that observation.
+  INSERT INTO private.identity_link_decisions (
+    decision_id, source_id, entity_type, external_id, organization_scope,
+    canonical_entity_id, status, basis, evidence, rule_version,
+    decided_at, supersedes_decision_id
+  ) VALUES (
+    '30000000-0000-0000-0000-000000000019', 'official_ufc', 'event', 'evt-1', 'ufc',
+    '30000000-0000-0000-0000-000000000001', 'rejected', 'manual_review',
+    '{"kind":"review_note","reference":"fixture:official-identity-revoked"}',
+    'identity-rules-0.1.2', '2026-12-28T12:40:00Z',
+    '30000000-0000-0000-0000-000000000011'
+  );
+  SELECT evidence_is_current INTO v_evidence_current
+    FROM private.current_resolution_decisions
+    WHERE decision_id = '30000000-0000-0000-0000-000000000104';
+  IF v_evidence_current IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'official decision remained current after its selected identity was rejected';
+  END IF;
+
+  SELECT identity_is_current INTO v_evidence_current
+    FROM private.current_resolution_decision_observations
+    WHERE decision_id = '30000000-0000-0000-0000-000000000104'
+      AND observation_id = 'fixture-official-event-date-updated'
+      AND relation = 'selected';
+  IF v_evidence_current IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'decision observation view did not expose the revoked selected identity';
   END IF;
 END;
 $phase3_main$;

@@ -723,6 +723,7 @@ BEGIN
      OR pg_catalog.jsonb_array_length(v_read -> 'observations') <> 1
      OR pg_catalog.jsonb_array_length(v_read -> 'identity_links') <> 1
      OR pg_catalog.jsonb_array_length(v_read -> 'resolution_decisions') <> 1
+     OR (v_read -> 'resolution_decisions' -> 0 ->> 'evidence_is_current')::boolean IS NOT TRUE
      OR NOT EXISTS (
        SELECT 1 FROM pg_catalog.jsonb_array_elements(v_read -> 'source_lineages') AS lineage(value)
        WHERE lineage.value ->> 'lineage_decision_id' = v_lineage_decision::text

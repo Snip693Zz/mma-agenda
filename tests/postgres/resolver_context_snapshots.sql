@@ -386,7 +386,10 @@ DECLARE
   v_first jsonb;
   v_second jsonb;
   v_repeated_first jsonb;
+  v_after_created jsonb;
+  v_after_page jsonb;
   v_snapshot uuid;
+  v_after_snapshot uuid;
   v_collection constant uuid := '70000000-0000-0000-0000-000000000001';
 BEGIN
   v_created := public.create_resolver_context_snapshot_v1(
@@ -404,6 +407,7 @@ BEGIN
      OR v_first -> 'identity_links' -> 0 ->> 'status' <> 'verified'
      OR v_first -> 'resolution_decisions' -> 0 ->> 'decision_id'
           <> '70000000-0000-0000-0000-000000000020'
+     OR (v_first -> 'resolution_decisions' -> 0 ->> 'evidence_is_current')::boolean IS NOT TRUE
      OR (v_first -> 'pagination' ->> 'has_more')::boolean IS NOT TRUE
      OR (v_first -> 'pagination' ->> 'context_included')::boolean IS NOT TRUE THEN
     RAISE EXCEPTION 'first snapshot page is incomplete: %',v_first;
@@ -447,8 +451,20 @@ BEGIN
     WHERE canonical_entity_id = '70000000-0000-0000-0000-000000000010'
       AND field_path = 'event.date'
       AND decision_id = '70000000-0000-0000-0000-000000000021'
+      AND evidence_is_current = false
   ) THEN
-    RAISE EXCEPTION 'current resolution view did not expose the superseding decision';
+    RAISE EXCEPTION 'current resolution view did not mark the superseding decision as stale';
+  END IF;
+
+  v_after_created := public.create_resolver_context_snapshot_v1(
+    pg_catalog.jsonb_build_object('collection_id',v_collection,'ttl_seconds',120)
+  );
+  v_after_snapshot := (v_after_created ->> 'snapshot_id')::uuid;
+  v_after_page := public.read_resolver_context_snapshot_v1(pg_catalog.jsonb_build_object(
+    'snapshot_id',v_after_snapshot,'collection_id',v_collection,'limit',1,'offset',0
+  ));
+  IF (v_after_page -> 'resolution_decisions' -> 0 ->> 'evidence_is_current')::boolean IS NOT FALSE THEN
+    RAISE EXCEPTION 'new snapshot did not capture the current stale-evidence state: %',v_after_page;
   END IF;
   IF EXISTS (
     SELECT 1 FROM private.current_identity_links
@@ -476,6 +492,7 @@ BEGIN
      OR v_repeated_first -> 'resolution_decisions' -> 0 ->> 'decision_id'
           <> '70000000-0000-0000-0000-000000000020'
      OR v_repeated_first -> 'resolution_decisions' -> 0 ->> 'resolved_value' <> '2027-01-15'
+     OR (v_repeated_first -> 'resolution_decisions' -> 0 ->> 'evidence_is_current')::boolean IS NOT TRUE
      OR (v_repeated_first -> 'pagination' ->> 'total_observations')::integer <> 2 THEN
     RAISE EXCEPTION 'snapshot did not preserve the original identity, decision and observation set: %',v_repeated_first;
   END IF;

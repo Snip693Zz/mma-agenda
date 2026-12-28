@@ -321,14 +321,92 @@ REVOKE ALL ON FUNCTION private.validate_resolution_decision_chain(),
   private.validate_resolution_decision_evidence()
   FROM PUBLIC, anon, authenticated, service_role;
 
+-- Keep the latest decision for each field, but never imply that its
+-- evidence remains valid merely because it was valid when inserted.
+-- This flag is evaluated against the current identity and lineage histories.
 CREATE VIEW private.current_resolution_decisions
 WITH (security_invoker = true)
 AS
-SELECT DISTINCT ON (canonical_entity_id, field_path)
-  decision_id, canonical_entity_id, field_path, status, reliability,
-  resolved_value, reason_codes, rule_version, decided_at, supersedes_decision_id
-FROM private.resolution_decisions
-ORDER BY canonical_entity_id, field_path, decided_at DESC, decision_id DESC;
+SELECT
+  decision.decision_id,
+  decision.canonical_entity_id,
+  decision.field_path,
+  decision.status,
+  decision.reliability,
+  decision.resolved_value,
+  decision.reason_codes,
+  decision.rule_version,
+  decision.decided_at,
+  decision.supersedes_decision_id,
+  CASE
+    WHEN decision.status <> 'RESOLVED' THEN true
+    WHEN NOT EXISTS (
+      SELECT 1
+      FROM private.resolution_decision_observations AS selected_link
+      WHERE selected_link.decision_id = decision.decision_id
+        AND selected_link.relation = 'selected'
+    ) THEN false
+    WHEN EXISTS (
+      SELECT 1
+      FROM private.resolution_decision_observations AS selected_link
+      JOIN private.source_observations AS observation
+        ON observation.observation_id = selected_link.observation_id
+      WHERE selected_link.decision_id = decision.decision_id
+        AND selected_link.relation = 'selected'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM private.current_identity_links AS identity_link
+          WHERE identity_link.source_id = observation.source_id
+            AND identity_link.entity_type = observation.entity_type
+            AND identity_link.external_id = observation.external_id
+            AND identity_link.organization_scope
+                  IS NOT DISTINCT FROM observation.organization_scope
+            AND identity_link.status = 'verified'
+            AND identity_link.canonical_entity_id = decision.canonical_entity_id
+        )
+    ) THEN false
+    WHEN decision.reliability = 'CONFIRMED' AND EXISTS (
+      SELECT 1
+      FROM private.resolution_decision_observations AS link_a
+      JOIN private.source_observations AS observation_a
+        ON observation_a.observation_id = link_a.observation_id
+      JOIN private.resolution_decision_observations AS link_b
+        ON link_b.decision_id = link_a.decision_id
+       AND link_b.relation = 'selected'
+      JOIN private.source_observations AS observation_b
+        ON observation_b.observation_id = link_b.observation_id
+      WHERE link_a.decision_id = decision.decision_id
+        AND link_a.relation = 'selected'
+        AND observation_a.source_id < observation_b.source_id
+        AND (
+          NOT EXISTS (
+            SELECT 1
+            FROM private.current_source_lineages AS independent_lineage
+            WHERE independent_lineage.source_a_id = observation_a.source_id
+              AND independent_lineage.source_b_id = observation_b.source_id
+              AND independent_lineage.field_path = decision.field_path
+              AND independent_lineage.relationship = 'independent'
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM private.current_source_lineages AS conflicting_lineage
+            WHERE conflicting_lineage.source_a_id = observation_a.source_id
+              AND conflicting_lineage.source_b_id = observation_b.source_id
+              AND conflicting_lineage.relationship IN ('same_origin', 'unknown')
+              AND (
+                conflicting_lineage.field_path IS NULL
+                OR conflicting_lineage.field_path = decision.field_path
+              )
+          )
+        )
+    ) THEN false
+    ELSE true
+  END AS evidence_is_current
+FROM (
+  SELECT DISTINCT ON (canonical_entity_id, field_path) *
+  FROM private.resolution_decisions
+  ORDER BY canonical_entity_id, field_path, decided_at DESC, decision_id DESC
+) AS decision;
 
 CREATE VIEW private.current_resolution_decision_observations
 WITH (security_invoker = true)
@@ -337,6 +415,7 @@ SELECT
   current_decision.decision_id,
   current_decision.canonical_entity_id,
   current_decision.field_path,
+  current_decision.evidence_is_current,
   link.observation_id,
   link.relation,
   link.position,
@@ -347,7 +426,18 @@ SELECT
   observation.normalized_value,
   observation.value_state,
   observation.observed_at,
-  observation.evidence
+  observation.evidence,
+  EXISTS (
+    SELECT 1
+    FROM private.current_identity_links AS identity_link
+    WHERE identity_link.source_id = observation.source_id
+      AND identity_link.entity_type = observation.entity_type
+      AND identity_link.external_id = observation.external_id
+      AND identity_link.organization_scope
+            IS NOT DISTINCT FROM observation.organization_scope
+      AND identity_link.status = 'verified'
+      AND identity_link.canonical_entity_id = current_decision.canonical_entity_id
+  ) AS identity_is_current
 FROM private.current_resolution_decisions AS current_decision
 JOIN private.resolution_decision_observations AS link
   ON link.decision_id = current_decision.decision_id
