@@ -330,11 +330,86 @@ REVOKE ALL ON FUNCTION private.validate_resolution_decision_chain(),
 CREATE VIEW private.current_resolution_decisions
 WITH (security_invoker = true)
 AS
-SELECT DISTINCT ON (canonical_entity_id, field_path)
-  decision_id, canonical_entity_id, field_path, status, reliability,
-  resolved_value, reason_codes, rule_version, decided_at, supersedes_decision_id
-FROM private.resolution_decisions
-ORDER BY canonical_entity_id, field_path, decided_at DESC, decision_id DESC;
+SELECT
+  decision.decision_id,
+  decision.canonical_entity_id,
+  decision.field_path,
+  decision.status,
+  decision.reliability,
+  decision.resolved_value,
+  decision.reason_codes,
+  decision.rule_version,
+  decision.decided_at,
+  decision.supersedes_decision_id,
+  CASE
+    WHEN decision.status <> 'RESOLVED' THEN true
+    WHEN NOT EXISTS (
+      SELECT 1
+      FROM private.resolution_decision_observations AS selected_link
+      WHERE selected_link.decision_id = decision.decision_id
+        AND selected_link.relation = 'selected'
+    ) THEN false
+    WHEN EXISTS (
+      SELECT 1
+      FROM private.resolution_decision_observations AS selected_link
+      JOIN private.source_observations AS observation
+        ON observation.observation_id = selected_link.observation_id
+      WHERE selected_link.decision_id = decision.decision_id
+        AND selected_link.relation = 'selected'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM private.current_identity_links AS identity_link
+          WHERE identity_link.source_id = observation.source_id
+            AND identity_link.entity_type = observation.entity_type
+            AND identity_link.external_id = observation.external_id
+            AND identity_link.organization_scope
+                  IS NOT DISTINCT FROM observation.organization_scope
+            AND identity_link.status = 'verified'
+            AND identity_link.canonical_entity_id = decision.canonical_entity_id
+        )
+    ) THEN false
+    WHEN decision.reliability = 'CONFIRMED' AND EXISTS (
+      SELECT 1
+      FROM private.resolution_decision_observations AS link_a
+      JOIN private.source_observations AS observation_a
+        ON observation_a.observation_id = link_a.observation_id
+      JOIN private.resolution_decision_observations AS link_b
+        ON link_b.decision_id = link_a.decision_id
+       AND link_b.relation = 'selected'
+      JOIN private.source_observations AS observation_b
+        ON observation_b.observation_id = link_b.observation_id
+      WHERE link_a.decision_id = decision.decision_id
+        AND link_a.relation = 'selected'
+        AND observation_a.source_id < observation_b.source_id
+        AND (
+          NOT EXISTS (
+            SELECT 1
+            FROM private.current_source_lineages AS independent_lineage
+            WHERE independent_lineage.source_a_id = observation_a.source_id
+              AND independent_lineage.source_b_id = observation_b.source_id
+              AND independent_lineage.field_path = decision.field_path
+              AND independent_lineage.relationship = 'independent'
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM private.current_source_lineages AS conflicting_lineage
+            WHERE conflicting_lineage.source_a_id = observation_a.source_id
+              AND conflicting_lineage.source_b_id = observation_b.source_id
+              AND conflicting_lineage.relationship IN ('same_origin', 'unknown')
+              AND (
+                conflicting_lineage.field_path IS NULL
+                OR conflicting_lineage.field_path = decision.field_path
+              )
+          )
+        )
+    ) THEN false
+    ELSE true
+  END AS evidence_is_current
+FROM (
+  SELECT DISTINCT ON (canonical_entity_id, field_path) *
+  FROM private.resolution_decisions
+  ORDER BY canonical_entity_id, field_path, decided_at DESC, decision_id DESC
+) AS decision;
 
 CREATE VIEW private.current_resolution_decision_observations
 WITH (security_invoker = true)
@@ -343,6 +418,7 @@ SELECT
   current_decision.decision_id,
   current_decision.canonical_entity_id,
   current_decision.field_path,
+  current_decision.evidence_is_current,
   link.observation_id,
   link.relation,
   link.position,
@@ -353,7 +429,18 @@ SELECT
   observation.normalized_value,
   observation.value_state,
   observation.observed_at,
-  observation.evidence
+  observation.evidence,
+  EXISTS (
+    SELECT 1
+    FROM private.current_identity_links AS identity_link
+    WHERE identity_link.source_id = observation.source_id
+      AND identity_link.entity_type = observation.entity_type
+      AND identity_link.external_id = observation.external_id
+      AND identity_link.organization_scope
+            IS NOT DISTINCT FROM observation.organization_scope
+      AND identity_link.status = 'verified'
+      AND identity_link.canonical_entity_id = current_decision.canonical_entity_id
+  ) AS identity_is_current
 FROM private.current_resolution_decisions AS current_decision
 JOIN private.resolution_decision_observations AS link
   ON link.decision_id = current_decision.decision_id
@@ -579,7 +666,22 @@ DO $phase3_main$
 DECLARE
   v_count integer;
   v_failed boolean;
+  v_evidence_current boolean;
 BEGIN
+  SELECT evidence_is_current INTO v_evidence_current
+    FROM private.current_resolution_decisions
+    WHERE decision_id = '30000000-0000-0000-0000-000000000104';
+  IF v_evidence_current IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'seeded official decision should begin with current evidence';
+  END IF;
+
+  SELECT evidence_is_current INTO v_evidence_current
+    FROM private.current_resolution_decisions
+    WHERE decision_id = '30000000-0000-0000-0000-000000000102';
+  IF v_evidence_current IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'seeded confirmed decision should begin with current identity and lineage evidence';
+  END IF;
+
   SELECT count(*) INTO v_count
     FROM private.current_resolution_decisions
     WHERE canonical_entity_id = '30000000-0000-0000-0000-000000000001'
@@ -874,6 +976,58 @@ BEGIN
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'duplicate resolution history root was accepted';
+  END IF;
+
+  -- Flush the deferred insertion-time validation while the original evidence
+  -- is still current. The following lineage change models a later transaction.
+  SET CONSTRAINTS ALL IMMEDIATE;
+  SET CONSTRAINTS ALL DEFERRED;
+
+  -- Replacing a field-scoped independent lineage with unknown must invalidate
+  -- the existing CONFIRMED decision without mutating its append-only history.
+  INSERT INTO private.source_lineages (
+    lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+    basis, evidence, decided_at, supersedes_decision_id
+  ) VALUES (
+    '30000000-0000-0000-0000-000000000022', 'secondary_a', 'secondary_b',
+    'unknown', 'event.date', 'manual_review',
+    '{"kind":"review_note","reference":"fixture:lineage-revoked"}',
+    '2026-12-28T12:30:00Z', '30000000-0000-0000-0000-000000000021'
+  );
+  SELECT evidence_is_current INTO v_evidence_current
+    FROM private.current_resolution_decisions
+    WHERE decision_id = '30000000-0000-0000-0000-000000000102';
+  IF v_evidence_current IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'CONFIRMED decision remained current after its independence evidence was revoked';
+  END IF;
+
+  -- Replacing the official source identity with rejected must also invalidate
+  -- the latest decision that selected that observation.
+  INSERT INTO private.identity_link_decisions (
+    decision_id, source_id, entity_type, external_id, organization_scope,
+    canonical_entity_id, status, basis, evidence, rule_version,
+    decided_at, supersedes_decision_id
+  ) VALUES (
+    '30000000-0000-0000-0000-000000000019', 'official_ufc', 'event', 'evt-1', 'ufc',
+    '30000000-0000-0000-0000-000000000001', 'rejected', 'manual_review',
+    '{"kind":"review_note","reference":"fixture:official-identity-revoked"}',
+    'identity-rules-0.1.2', '2026-12-28T12:40:00Z',
+    '30000000-0000-0000-0000-000000000011'
+  );
+  SELECT evidence_is_current INTO v_evidence_current
+    FROM private.current_resolution_decisions
+    WHERE decision_id = '30000000-0000-0000-0000-000000000104';
+  IF v_evidence_current IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'official decision remained current after its selected identity was rejected';
+  END IF;
+
+  SELECT identity_is_current INTO v_evidence_current
+    FROM private.current_resolution_decision_observations
+    WHERE decision_id = '30000000-0000-0000-0000-000000000104'
+      AND observation_id = 'fixture-official-event-date-updated'
+      AND relation = 'selected';
+  IF v_evidence_current IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'decision observation view did not expose the revoked selected identity';
   END IF;
 END;
 $phase3_main$;

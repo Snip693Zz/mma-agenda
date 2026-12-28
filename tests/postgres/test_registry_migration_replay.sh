@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Rebuild the repository's complete migration history on a disposable PostgreSQL 17 database.
+# This is a CI-only compatibility test. It never connects to Supabase or any hosted database.
+DB_NAME="registry_migration_replay_test"
+
+createdb -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" "$DB_NAME"
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'anon') THEN
+    CREATE ROLE anon NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'service_role') THEN
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+  ELSE
+    -- Supabase service_role parity, confined to this disposable CI cluster.
+    ALTER ROLE service_role BYPASSRLS;
+  END IF;
+END
+$roles$;
+
+-- Supabase supplies this helper in its managed database environment.
+-- A no-op stub is sufficient because the historical migration only revokes its EXECUTE grant.
+CREATE OR REPLACE FUNCTION public.rls_auto_enable()
+RETURNS void
+LANGUAGE plpgsql
+AS $stub$ BEGIN RETURN; END; $stub$;
+SQL
+
+count=0
+for migration in supabase/migrations/*.sql; do
+  printf 'Rejouer %s\n' "$migration"
+  if [[ "$migration" == *20261118013511_create_pfl_reconciliation_journal_v2_with_rollback_test.sql ]]; then
+    # This historical migration embeds a rollback-only integration test that
+    # requires a specific real PFL ingest_run fixture (24 proposals, 9 add_fight,
+    # 14 blocked). That source row is not part of a clean schema reconstruction.
+    # Replay the complete production DDL/RPC and omit only that data-dependent DO test.
+    awk '/^DO \$integration_test\$/ { exit } { print }' "$migration" |
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1
+  else
+    if [[ "$migration" == *20261205033218_ufc_card_update_v1.sql ]]; then
+      # Reconstruct a verified but unversioned precondition required by this
+      # historical migration; the fixture is test-only and never reaches Supabase.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fixtures/registry_replay_ufc_update_event_precondition.sql
+    fi
+    psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
+  fi
+  count=$((count + 1))
+done
+
+if [ "$count" -ne 41 ]; then
+  echo "Nombre inattendu de migrations rejouées : $count (attendu : 41)." >&2
+  exit 1
+fi
+
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
+DO $registry_contract$
+DECLARE
+  v_table text;
+  v_function regprocedure;
+  v_expected_tables text[] := ARRAY[
+    'source_collections',
+    'source_observations',
+    'canonical_entities',
+    'identity_link_decisions',
+    'source_lineages',
+    'resolution_decisions',
+    'resolution_decision_observations',
+    'registry_write_requests',
+    'resolver_context_snapshots'
+  ];
+  v_expected_functions regprocedure[] := ARRAY[
+    'public.record_source_batch_v1(jsonb)'::regprocedure,
+    'public.read_source_observations_v1(jsonb)'::regprocedure,
+    'public.record_identity_batch_v1(jsonb)'::regprocedure,
+    'public.record_resolution_batch_v1(jsonb)'::regprocedure,
+    'public.read_resolver_context_v1(jsonb)'::regprocedure,
+    'public.create_resolver_context_snapshot_v1(jsonb)'::regprocedure,
+    'public.read_resolver_context_snapshot_v1(jsonb)'::regprocedure
+  ];
+BEGIN
+  IF pg_catalog.to_regnamespace('private') IS NULL THEN
+    RAISE EXCEPTION 'private schema was not created';
+  END IF;
+  IF NOT pg_catalog.has_schema_privilege('service_role', 'private', 'USAGE')
+     OR pg_catalog.has_schema_privilege('anon', 'private', 'USAGE')
+     OR pg_catalog.has_schema_privilege('authenticated', 'private', 'USAGE') THEN
+    RAISE EXCEPTION 'private schema grants are not restricted to service_role';
+  END IF;
+
+  FOREACH v_table IN ARRAY v_expected_tables LOOP
+    IF pg_catalog.to_regclass('private.' || v_table) IS NULL THEN
+      RAISE EXCEPTION 'missing registry table: %', v_table;
+    END IF;
+    IF NOT (
+      SELECT relrowsecurity FROM pg_catalog.pg_class
+      WHERE oid = pg_catalog.to_regclass('private.' || v_table)
+    ) THEN
+      RAISE EXCEPTION 'RLS is not enabled on private.%', v_table;
+    END IF;
+    IF pg_catalog.has_table_privilege('anon', 'private.' || v_table, 'SELECT')
+       OR pg_catalog.has_table_privilege('anon', 'private.' || v_table, 'INSERT')
+       OR pg_catalog.has_table_privilege('authenticated', 'private.' || v_table, 'SELECT')
+       OR pg_catalog.has_table_privilege('authenticated', 'private.' || v_table, 'INSERT') THEN
+      RAISE EXCEPTION 'public role has direct access to private.%', v_table;
+    END IF;
+  END LOOP;
+
+  FOREACH v_function IN ARRAY v_expected_functions LOOP
+    IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) THEN
+      RAISE EXCEPTION 'registry RPC must remain SECURITY INVOKER: %', v_function;
+    END IF;
+    IF NOT pg_catalog.has_function_privilege('service_role', v_function, 'EXECUTE')
+       OR pg_catalog.has_function_privilege('anon', v_function, 'EXECUTE')
+       OR pg_catalog.has_function_privilege('authenticated', v_function, 'EXECUTE') THEN
+      RAISE EXCEPTION 'registry RPC grants are not restricted to service_role: %', v_function;
+    END IF;
+    IF NOT (
+      SELECT proconfig @> ARRAY['search_path=""']
+      FROM pg_catalog.pg_proc WHERE oid = v_function
+    ) THEN
+      RAISE EXCEPTION 'registry RPC search_path must be empty: %', v_function;
+    END IF;
+  END LOOP;
+
+  IF pg_catalog.to_regclass('public.events') IS NULL
+     OR pg_catalog.to_regclass('public.event_cards') IS NULL
+     OR pg_catalog.to_regclass('public.fights') IS NULL
+     OR pg_catalog.to_regclass('public.fighters') IS NULL
+     OR pg_catalog.to_regclass('public.proposals') IS NULL THEN
+    RAISE EXCEPTION 'historical application tables are missing after migration replay';
+  END IF;
+
+  IF (SELECT count(*) FROM public.events) <> 0
+     OR (SELECT count(*) FROM public.event_cards) <> 0
+     OR (SELECT count(*) FROM public.fights) <> 0
+     OR (SELECT count(*) FROM public.fighters) <> 0
+     OR (SELECT count(*) FROM public.proposals) <> 0 THEN
+    RAISE EXCEPTION 'migration replay unexpectedly left business fixture rows in legacy tables';
+  END IF;
+END
+$registry_contract$;
+
+SELECT
+  (SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'private') AS registry_tables,
+  (SELECT count(*) FROM pg_catalog.pg_views WHERE schemaname = 'private') AS registry_views,
+  '36 historical migration DDL + 5 registry migrations replayed with explicit test-only compatibility fixtures' AS result;
+SQL
+
+# Verify that a multi-source resolution is excluded after only one selected identity is revoked.
+# The SQL test rolls back all synthetic rows and snapshots before the PostgREST fixture is seeded.
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/resolution_evidence_consumers.sql
+
+# Seed only this disposable database for the PostgREST integration test that follows.
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/seed_registry_postgrest_migration_replay.sql

@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 28 décembre 2026 (mise à jour après fusion des PR #179 et #180 ; voir PROJECT_STATUS.md, section 73).
+Dernière révision : 28 décembre 2026 (PR #181 fusionnée ; PR #182 en préparation, voir PROJECT_STATUS.md, section 74).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -136,6 +136,19 @@ Cette règle décrit la qualification cible. Elle ne modifie pas le pilote actue
 - Ne jamais supprimer une entité sur simple absence ; ne jamais fusionner automatiquement des identités locales ; conserver les historiques et les possibilités de retour arrière.
 - Pour UFCalendar, le sport du combat est une valeur effective fournie par l'API. Si le champ est absent, la discipline est `UNKNOWN` ; ne pas reconstruire un sport par repli côté consommateur. L'origine explicite/héritée reste indéterminée sans preuve.
 - La conception n'autorise aucune implémentation, aucun appel fournisseur, aucune écriture Supabase ni publication. La prochaine étape proposée est un moteur Python hors ligne, sur fixtures synthétiques, après autorisation distincte.
+
+## 3.4. Registre commun — migrations candidates et limites de reconstruction (28 décembre 2026)
+
+- La PR #182 prépare cinq migrations dédiées à partir des scripts de test des Phases 1 à 5. Elles ne sont pas fusionnées tant que la PR reste ouverte et ne sont pas appliquées à Supabase hébergé.
+- La CI a réussi sur PostgreSQL 17 jetable et PostgREST v16.8 local : neuf tables privées, quatre vues privées, sept RPC `SECURITY INVOKER`, ACL/RLS vérifiées et trois tests PostgREST réussis. Cela ne valide pas la Data API Supabase hébergée.
+- Le rejeu des 36 migrations historiques nécessite deux exceptions de test explicites : omission du bloc de test PFL du 18 novembre qui dépend d'une collecte réelle absente d'une base vierge ; shim de test local pour la précondition `update_event_proposal` attendue par la migration UFC du 5 décembre.
+- La fonction `public.record_ufc_report_v1(jsonb)` en production accepte actuellement `update_event_proposal` et `card_update_proposal`, mais aucune migration antérieure au 5 décembre ne contient l'ajout `update_event_proposal`.
+- Le code `collector/ufc_proposals.py` commence à émettre `update_event_proposal` dans le commit `fce53f37e0329e7dda73681372dbadf8cdd73dbe` du 14 novembre 2026. La migration initiale `20261112134208` ne contient pas cette branche, celle du `20261117212142` ne l'ajoute pas, et la migration `20261205033218` la présuppose. La fonction de production la contient actuellement. Les recherches en lecture seule n'ont retrouvé aucune proposition ni aucun rapport conservé utilisant effectivement ce type ; le run UFC du 14 novembre consulté contenait `create_event_proposal`. Aucun journal PostgreSQL exploitable ne permet de dater ou d'attribuer le changement. Le mécanisme et l'auteur restent inconnus ; une modification SQL directe hors migration est plausible, mais non démontrée. Ne pas présenter les 36 versions/noms identiques comme preuve d'une reconstruction SQL exacte.
+- Le shim UFC est strictement un outil de test local ; ne jamais l'appliquer à Supabase ni réécrire une migration déjà enregistrée sans stratégie explicitement revue. L'audit de provenance est terminé : ne pas attribuer l'écart à une personne ou à une action sans preuve supplémentaire.
+- Aucune migration, donnée métier, permission, configuration, identité ou publication Supabase hébergée n'a été modifiée. La production n'est pas un environnement de répétition.
+- **Revalidation des décisions courantes — correctif préparé dans la PR #182 (28 décembre 2026) :** `current_resolution_decisions` expose `evidence_is_current`. Pour une décision `RESOLVED`, ce booléen est recalculé à la lecture : chaque observation sélectionnée doit encore avoir un lien d'identité courant `verified` vers la même entité canonique ; si la fiabilité est `CONFIRMED`, chaque paire de sources sélectionnées doit encore avoir une lignée indépendante propre au champ, sans relation courante `same_origin` ou `unknown` globale ou propre au champ. Une décision historique reste conservée, mais `evidence_is_current=false` signifie qu'elle ne constitue plus une résolution courante valide.
+- `current_resolution_decision_observations` expose également `identity_is_current` par observation. Les vues privées conservent les décisions périmées avec `evidence_is_current=false` à des fins de diagnostic, mais `read_resolver_context_v1` et la création de snapshots excluent toute décision dont `evidence_is_current` n'est pas explicitement vrai, ainsi que ses liens d'observation. Les consommateurs reçoivent donc uniquement des résolutions dont les preuves sont encore valides.
+- Un snapshot déjà créé conserve le contexte valide capturé à l'époque. Un test PostgreSQL 17 dédié couvre une décision `CONFIRMED` à deux sources après révocation d'une seule identité, alors que l'autre reste vérifiée : la vue marque la décision périmée, le lecteur RPC et un nouveau snapshot l'excluent, et le snapshot antérieur reste inchangé. Ces garanties ne sont pas déployées dans Supabase hébergé.
 
 ## 4. Qualité, provenance et publication des données
 

@@ -1,3 +1,73 @@
+## 75. Correctif de validité courante des décisions du registre — PR #182 (28 décembre 2026)
+
+### Correctif préparé et périmètre
+
+- **[Fait vérifié]** La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) reste ouverte et non fusionnée. Le correctif initial est au commit `69d28d42c2241c823a5abfafaa99ff4fe2dd4c80` ; le complément qui exclut les décisions périmées des contextes RPC/snapshots et son test PostgreSQL end-to-end sont validés sur le commit `f9d3598efeaab1e2aa39df69be53267e1166c92b` de la branche `feat/registry-dedicated-migrations-20261228`.
+- La vue `private.current_resolution_decisions` conserve la dernière décision de chaque champ et ajoute `evidence_is_current`. Pour une décision `RESOLVED`, la valeur est recalculée à partir des liens d'identité courants de **toutes** les observations sélectionnées. Chaque lien doit rester `verified` vers la même entité canonique.
+- Pour une décision `CONFIRMED`, chaque paire de sources sélectionnées doit aussi conserver une relation `independent` propre au champ. Une relation courante `same_origin` ou `unknown`, au niveau global ou du champ, invalide la confirmation.
+- Une décision dont les preuves ne sont plus valides n'est ni supprimée ni réécrite : elle reste dans l'historique et la vue courante avec `evidence_is_current=false`. La vue des observations expose aussi `identity_is_current` pour chaque observation.
+- Le lecteur `read_resolver_context_v1` et le créateur de snapshots excluent toute décision dont `evidence_is_current` n'est pas explicitement vrai, ainsi que les liens d'observation associés. Les décisions périmées restent append-only et consultables dans les vues privées pour diagnostic, mais ne sont jamais transmises comme résolutions utilisables.
+- Un snapshot déjà créé reste immuable et conserve le contexte valide capturé à l'époque ; les nouveaux contextes RPC et snapshots n'exposent pas une décision confirmée dès qu'une seule des identités sélectionnées est rejetée, même si l'autre reste vérifiée.
+- Un test PostgreSQL dédié couvre le scénario à deux sources : révocation d'une seule identité, maintien de l'autre identité vérifiée, exclusion de la décision et de ses liens par le lecteur RPC et un nouveau snapshot, et conservation du snapshot antérieur.
+
+### Vérifications CI sur le commit de code
+
+- **[Succès]** Collecteur, tests Python et PostgreSQL 17 jetable : [run 52317458242](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458242), run #563. Résultat Python : 1 116 tests réussis, 3 ignorés, 1 293 sous-tests réussis. Les tests PostgreSQL du registre, le rejeu des migrations historiques et candidates, PostgREST local, la contention et le publisher PFL ont réussi.
+- **[Succès]** Vérification générale et navigateur : [run 52317458152](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458152), run #1017.
+- **[Succès — complément de la revue]** Le scénario end-to-end à deux sources a été ajouté dans `tests/postgres/resolution_evidence_consumers.sql`, appelé par le rejeu des migrations. Sur la tête de code/tests `f9d3598efeaab1e2aa39df69be53267e1166c92b`, la suite collecteur/PostgreSQL 17 a réussi ([run 52324949059](https://github.com/Snip693Zz/mma-agenda/actions/runs/52324949059), run #565) et la vérification générale/navigateur a réussi ([run 52324949167](https://github.com/Snip693Zz/mma-agenda/actions/runs/52324949167), run #1021).
+- Le premier passage CI avait révélé deux oublis de tests : le script PostgreSQL autonome contenait sa propre copie des vues, et le snapshot de test excluait correctement une décision dont l'identité était rejetée. Ces deux cas ont été alignés avec le comportement réel puis les contrôles ont réussi sur la tête finale de code.
+- **[Non effectué]** Aucune migration n'a été appliquée à Supabase hébergé ; aucune donnée, identité, permission ou publication de production n'a été modifiée.
+
+### Décision restant à prendre
+
+La correction est préparée et ses contrôles locaux/CI sont réussis. Une revue finale indépendante reste nécessaire avant de décider de fusionner la PR #182. La fusion, le déploiement Supabase et le raccordement des collecteurs sont des étapes distinctes ; aucune n'est autorisée par ce correctif.
+
+---
+
+## 74. PR #181 fusionnée et PR #182 — migrations candidates du registre, répétition locale et écart historique (28 décembre 2026)
+
+### Fusion documentaire #181
+
+- **[Fait vérifié]** La PR [#181](https://github.com/Snip693Zz/mma-agenda/pull/181), « Actualiser l'audit de préparation du registre commun », a été fusionnée par squash au commit `4d7362ff74461b5ebbcf7df41f28ac63239ffc5d`.
+- Son contrôle CI [run 52280729277](https://github.com/Snip693Zz/mma-agenda/actions/runs/52280729277) a conclu `success`. La PR est documentaire ; aucun changement Supabase hébergé n'a été effectué.
+
+### PR #182 — migrations candidates et validations
+
+- **[Fait vérifié au 28 décembre, PR ouverte et non fusionnée]** La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182), branche `feat/registry-dedicated-migrations-20261228`, tête contrôlée `52f7c3fa01e2d0b2631f3c586405e789aa1ad2dd`, extrait les objets de production des cinq scripts PostgreSQL de test vers cinq migrations candidates ordonnées.
+- Les migrations couvrent le registre des observations, les identités canoniques et lignées, les décisions de résolution, les RPC de persistance et les snapshots. Elles créent neuf tables privées, quatre vues privées et sept RPC publiques `SECURITY INVOKER`.
+- Le script `tests/postgres/test_registry_migration_replay.sh` reconstruit une base PostgreSQL 17 jetable en rejouant les 36 fichiers historiques puis les cinq migrations candidates. Il vérifie RLS, ACL, fonctions, tables historiques et absence de lignes métier de test.
+- Un jeu synthétique séparé prépare les appels PostgREST sur cette base. La CI teste désormais les migrations réelles, pas seulement les anciens scripts de test.
+
+### Contrôles CI vérifiés sur la tête de PR #182
+
+- **[Succès]** Collecteur et PostgreSQL 17 éphémère : [run 52282570376](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570376), run #553. Tous les tests Python, UFCalendar hors ligne, PFL, registre, contention et publisher PFL ont réussi.
+- **[Succès]** Le rejeu affiche neuf tables privées et quatre vues privées. Les 36 DDL historiques et les cinq migrations candidates ont été exécutés dans la base jetable.
+- **[Succès]** PostgREST local : trois tests d'intégration ont réussi contre la base reconstruite, avec les données synthétiques dédiées. Le rôle anonyme est refusé ; le lecteur et la pagination fonctionnent.
+- **[Succès]** Vérification générale et navigateur : [run 52282570365](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570365), run #1002.
+- Ces résultats ne valident ni la Data API Supabase hébergée ni un déploiement. La PR #182 reste ouverte ; aucune fusion n'est annoncée.
+
+### Écarts historiques découverts pendant le rejeu
+
+- La migration PFL `20261118013511` contient un bloc de test de rollback qui exige une ancienne collecte réelle précise (24 propositions, 9 `add_fight`, 14 bloquées). Cette donnée n'est pas présente dans une base vierge. Le rejeu CI conserve le DDL/RPC de la migration et omet uniquement ce bloc de test dépendant de données.
+- La migration UFC `20261205033218` suppose que `public.record_ufc_report_v1(jsonb)` accepte déjà `update_event_proposal`. Or cette branche n'apparaît dans aucune migration antérieure enregistrée ; la recherche en lecture seule de l'historique Supabase confirme cette absence.
+- La définition actuelle de la fonction en production contient bien `update_event_proposal` et `card_update_proposal`.
+- **[Faits vérifiés]** Le code `collector/ufc_proposals.py` commence à émettre `update_event_proposal` dans le commit `fce53f37e0329e7dda73681372dbadf8cdd73dbe` du 14 novembre 2026. La migration `20261112134208` crée `record_ufc_report_v1(jsonb)` sans cette branche ; la migration `20261117212142` ne l'ajoute pas ; la migration `20261205033218` suppose au contraire qu'elle existe déjà. Aucune migration antérieure au 5 décembre ne versionne donc l'ajout SQL. La fonction actuellement lue en production accepte `update_event_proposal` et `card_update_proposal`.
+- Les recherches en lecture seule dans les propositions et les rapports conservés dans `ingest_runs` n'ont retrouvé aucun enregistrement démontrant que le type `update_event_proposal` a effectivement été utilisé dans un rapport ou une proposition persistée. Le run UFC du 14 novembre consulté contenait une proposition `create_event_proposal`, pas `update_event_proposal`.
+- La recherche des journaux PostgreSQL disponibles pour le 14 novembre n'a fourni aucun enregistrement exploitable permettant de dater ou d'attribuer le changement. Cette absence de trace accessible ne prouve pas qu'aucune opération n'a eu lieu.
+- **Conclusion circonscrite :** l'écart de versionnement est confirmé : la fonction SQL de production possède une capacité absente de l'historique des migrations versionnées. Une modification SQL directe hors migration est une explication plausible, mais le mécanisme, l'auteur et la date exacte ne sont pas établis. Ne pas présenter cette hypothèse comme un fait.
+- Pour tester la suite historique sans réécrire les migrations appliquées, le rejeu utilise un shim de test explicite, limité à la base jetable, qui reconstruit cette précondition avant `20261205033218`. Ce shim n'est pas une migration et ne doit jamais être appliqué à Supabase.
+- **Conclusion :** les 36 versions et noms de migration correspondent entre Git et Supabase, mais les fichiers versionnés ne suffisent pas à reproduire exactement l'état intermédiaire de cette fonction. Le shim UFC est strictement une fixture de rejeu sur base jetable ; il ne doit jamais être appliqué à Supabase et ne constitue pas une réparation de l'historique de production.
+
+### Sécurité et point de reprise
+
+- Aucune migration n'a été appliquée à Supabase hébergé. Aucune table, donnée métier, identité, publication, permission ou configuration de production n'a été modifiée.
+- Le schéma `private` reste absent de la production et le registre hébergé reste inexistant. Les cinq nouvelles migrations sont seulement candidates dans la PR #182.
+- **Audit de provenance terminé le 28 décembre :** le besoin côté application est attesté le 14 novembre ; la migration du 5 décembre le présuppose ; aucune migration antérieure, proposition/rapport conservé ni trace de journal exploitable ne permet d'établir l'introduction effective, son auteur ou son mécanisme. Ne pas poursuivre une recherche d'attribution sans nouvelle source probante.
+- **Étape suivante :** décider d'une stratégie de référence/reconstruction pour les environnements neufs qui rende cette précondition explicite, sans réécrire les migrations déjà appliquées ni injecter le shim dans le lot de production. La PR #182 doit ensuite faire l'objet d'une revue finale distincte. Aucune fusion ni application hébergée n'est incluse dans cette préparation.
+- Le déploiement hébergé, l'initialisation des identités, le raccordement des collecteurs et toute écriture/publication restent des décisions séparées soumises à autorisation explicite.
+
+---
+
 ## 73. PR #179 et #180 fusionnées — validation PostgREST locale et audit de préparation du registre (28 décembre 2026)
 
 ### Fusions et contrôles GitHub vérifiés

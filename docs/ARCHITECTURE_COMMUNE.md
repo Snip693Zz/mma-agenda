@@ -922,3 +922,53 @@ Une RPC par page ne garantit pas que les vues courantes d'identité, de lignée 
 - Le projet Supabase de test était inactif au dernier contrôle. La production n'est pas un environnement de répétition.
 - Avant tout déploiement, extraire des migrations dédiées à partir des scripts candidats, reconstruire une base jetable avec les 36 migrations historiques, appliquer les nouvelles migrations, puis contrôler schéma, ACL, RLS, fonctions, vues et PostgREST local. Vérifier aussi les privilèges par défaut et la configuration Data API hébergée.
 - Le déploiement hébergé, le bootstrap des identités vérifiées, le raccordement du lecteur et toute écriture ou publication restent des étapes séparées soumises à autorisation explicite.
+
+
+## 25. Migrations dédiées candidates du registre — PR #182 (28 décembre 2026)
+
+### Lot candidat
+
+La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182), encore ouverte et non fusionnée, extrait le DDL/RPC des cinq scripts de test dans cinq migrations ordonnées :
+
+1. `20261228120100_create_source_observation_registry.sql` — collectes et observations immuables.
+2. `20261228120200_create_canonical_identity_lineage.sql` — entités canoniques, décisions de lien et lignées.
+3. `20261228120300_create_resolution_decision_history.sql` — historique des décisions champ par champ et liens aux observations.
+4. `20261228120400_create_registry_persistence_rpcs.sql` — idempotence et RPC de persistance/lecture.
+5. `20261228120500_create_resolver_context_snapshots.sql` — snapshots cohérents et lecture paginée.
+
+Le lot crée neuf tables privées, quatre vues privées et sept RPC publiques `SECURITY INVOKER`. Les tables activent RLS ; l'accès direct est retiré aux rôles publics ; les RPC sont réservées à `service_role`. Aucun backfill des 13 tables métier historiques n'est inclus. Le registre serait vide après son éventuel déploiement initial.
+
+### Validation CI locale
+
+- La CI [run 52282570376](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570376) rejoue les 36 migrations historiques puis les cinq migrations candidates sur PostgreSQL 17 jetable. Le contrôle final observe neuf tables privées et quatre vues privées.
+- Les données synthétiques de la base reconstruite sont ensuite utilisées par PostgREST v16.8 local. Les trois tests d'intégration passent : appels RPC, rôle de service, refus anonyme, pagination et lecture du snapshot.
+- Les contrôles généraux [run 52282570365](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570365) réussissent également. Aucun appel à la Data API Supabase hébergée n'est effectué.
+
+### Exceptions et limite de reproductibilité historique
+
+- La migration PFL `20261118013511` contient un bloc de test de rollback dépendant d'une collecte réelle précise. Le rejeu local conserve le DDL/RPC et omet uniquement ce bloc de test, absent d'une base vierge.
+- La migration UFC `20261205033218` suppose que `record_ufc_report_v1` accepte déjà `update_event_proposal`. La fonction de production le prend actuellement en charge, mais aucune migration antérieure enregistrée ne contient cet ajout.
+- **[Faits vérifiés]** Le code `collector/ufc_proposals.py` commence à émettre `update_event_proposal` dans le commit `fce53f37e0329e7dda73681372dbadf8cdd73dbe` du 14 novembre 2026. La migration initiale `20261112134208` ne contient pas cette branche, `20261117212142` ne l'ajoute pas, et `20261205033218` suppose qu'elle existe déjà. La fonction de production lue actuellement contient `update_event_proposal` et `card_update_proposal`.
+- Aucune proposition ni aucun rapport conservé consulté ne montre une utilisation effective de `update_event_proposal` ; le run UFC du 14 novembre examiné contient `create_event_proposal`. Les journaux PostgreSQL accessibles pour cette date ne fournissent aucune trace exploitable permettant d'identifier l'opération.
+- L'écart de versionnement est confirmé ; l'hypothèse d'une modification SQL directe hors migration reste plausible, mais l'auteur, le mécanisme et la date exacte ne sont pas établis.
+- Un shim de test reconstruit cette précondition uniquement dans PostgreSQL jetable afin de pouvoir exécuter la migration du 5 décembre. Ce shim n'est pas un élément du lot de production et ne doit pas être déployé.
+- La concordance des 36 versions/noms ne suffit donc pas à établir une reconstruction SQL exacte. Avant tout déploiement reproductible, définir une stratégie de référence/reconstruction qui explicite cette précondition sans réécrire les migrations déjà appliquées. Le shim demeure exclusivement test-only.
+
+### Limites opérationnelles
+
+- La PR #182 n'est pas fusionnée. Aucune migration n'a été appliquée à Supabase hébergé ; le schéma `private` et le registre restent absents de la production.
+- Le lecteur n'est raccordé à aucun workflow de production ; aucune observation réelle, identité, décision, publication ou donnée métier n'est écrite.
+- Le déploiement hébergé, la résolution de l'écart historique, le bootstrap d'identités vérifiées et le raccordement des collecteurs sont des étapes séparées, chacune soumise à autorisation explicite.
+
+### Revalidation des preuves des décisions courantes — correctif PR #182
+
+La vue `private.current_resolution_decisions` ne doit pas assimiler « dernière décision enregistrée » et « résolution encore valide ». Elle expose `evidence_is_current`, recalculé à partir des historiques courants :
+
+- Pour une décision `RESOLVED`, chaque observation sélectionnée doit encore être liée par une identité courante `verified` à la même entité canonique.
+- Pour une décision `CONFIRMED`, chaque paire de sources sélectionnées doit conserver une lineage `independent` spécifique au champ. Toute lineage courante `same_origin` ou `unknown`, globale ou spécifique au champ, invalide la confirmation.
+- Les décisions invalidées restent append-only et consultables dans les vues privées avec `evidence_is_current=false`. La vue des observations expose `identity_is_current` par observation.
+- Le lecteur `read_resolver_context_v1` et le créateur de snapshots excluent explicitement toute décision dont `evidence_is_current` n'est pas vrai, ainsi que les liens d'observation associés. Le filtrage ne dépend donc pas de la vigilance de chaque consommateur : aucune décision périmée n'est transmise comme résolution utilisable.
+- Un snapshot déjà créé conserve le contexte valide capturé à l'époque. Un nouveau snapshot n'inclut pas une décision `CONFIRMED` dès qu'une seule identité sélectionnée est rejetée, même si une autre identité sélectionnée reste vérifiée. Le test PostgreSQL dédié couvre ce scénario de bout en bout pour le lecteur RPC et les snapshots ; il a réussi sur PostgreSQL 17 dans le run CI #565.
+- Tests de régression réussis sur PostgreSQL 17 jetable dans [run #563](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458242), avec tests d'identité rejetée, de lineage devenue `unknown`, de lecteur RPC et de snapshots avant/après mutation.
+
+Ce correctif est dans la PR #182, toujours non fusionnée. Il n'est pas déployé dans Supabase hébergé. La revue finale, la fusion et le déploiement restent des étapes séparées.

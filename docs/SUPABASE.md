@@ -221,3 +221,30 @@ Les cinq scripts SQL exécutés par la CI sur PostgreSQL 17 jetable sont, dans l
 - Prévoir sauvegarde, ordre exact, stratégie de retour arrière, contrôle de l'absence de suppression/cascade sur les tables historiques et critères d'arrêt. Les migrations candidates ne doivent pas écrire ni transformer les 13 tables métier existantes.
 - Le registre déployé serait initialement vide : aucun backfill des événements, cartes, combats, combattants ou mappings d'identité existants n'est livré par les scripts. Le bootstrap des identités vérifiées et l'alimentation par un collecteur sont des chantiers distincts.
 - Aucun déploiement hébergé, appel RPC hébergé, création de projet ou de branche Supabase, activation de workflow, écriture d'observations, publication ou modification de configuration n'est autorisé par le présent audit.
+
+
+## Validation des migrations candidates et dérive historique — 28 décembre 2026
+
+### PR #182 et contrôles locaux
+
+- La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) prépare cinq migrations candidates issues des scripts SQL de test. Elle reste ouverte et non fusionnée ; les fichiers ne sont pas encore sur `main`.
+- La CI [run 52282570376](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570376) a réussi : rejeu PostgreSQL 17 jetable, neuf tables privées, quatre vues privées, contrôles RLS/ACL, données synthétiques et PostgREST local. Les trois tests d'intégration PostgREST ont réussi. La vérification générale [run 52282570365](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570365) a également réussi.
+- Le rejeu a exécuté le DDL/RPC des 36 migrations historiques et les cinq nouvelles migrations. Il omet uniquement le bloc DO de test de `20261118013511`, qui dépend d'une collecte PFL réelle précise (24 propositions, 9 `add_fight`, 14 bloquées) absente d'une base vierge.
+
+### Précondition UFC non versionnée
+
+- La migration `20261205033218_ufc_card_update_v1` effectue un patch dynamique de `public.record_ufc_report_v1(jsonb)` et exige que cette fonction contienne déjà le type `update_event_proposal`.
+- La recherche en lecture seule dans `supabase_migrations.schema_migrations` confirme qu'aucune instruction de migration antérieure au 5 décembre ne contient `update_event_proposal`. La migration `20261112134208` crée la fonction sans cette branche ; `20261117212142` ne l'ajoute pas.
+- La définition actuelle lue en production contient pourtant `update_event_proposal` et `card_update_proposal`, ainsi que les règles de statut attendues après le patch du 5 décembre.
+- **[Faits vérifiés]** Le code `collector/ufc_proposals.py` commence à émettre `update_event_proposal` dans le commit `fce53f37e0329e7dda73681372dbadf8cdd73dbe` du 14 novembre 2026. La migration `20261112134208` crée la fonction sans cette branche ; `20261117212142` ne l'ajoute pas ; `20261205033218` suppose que la branche est déjà présente. La fonction lue en production contient actuellement `update_event_proposal` et `card_update_proposal`.
+- Les recherches en lecture seule dans `public.proposals` et dans les rapports conservés sous `ingest_runs.extra->report->entries` n'ont trouvé aucune utilisation persistée de `update_event_proposal`. Le rapport UFC du run du 14 novembre consulté contient `create_event_proposal`, pas ce type.
+- Les journaux PostgreSQL accessibles pour le 14 novembre n'ont fourni aucun enregistrement exploitable. Il est donc impossible de dater ou d'attribuer le changement à partir des traces consultées ; l'absence de logs disponibles ne démontre pas qu'aucune opération n'a eu lieu.
+- **Conclusion :** la dérive de versionnement est confirmée, mais pas son origine opérationnelle. Une modification SQL directe hors migration est plausible ; l'auteur, le mécanisme et la date exacte restent inconnus.
+- Le rejeu CI utilise `tests/postgres/fixtures/registry_replay_ufc_update_event_precondition.sql` pour reconstruire cette précondition uniquement dans la base jetable. Ce fichier n'est pas une migration et ne doit jamais être appliqué à Supabase.
+
+### Conclusion et limites
+
+- Les 36 versions et noms de migration correspondent entre Git et Supabase, mais cela ne suffit pas à démontrer que les fichiers versionnés reproduisent exactement l'état intermédiaire des fonctions.
+- Le rejeu CI est donc une validation contrôlée avec deux exceptions de test explicites, pas une preuve de reconstruction historique totalement autonome.
+- Aucun SQL, migration, rôle, permission, table, donnée métier ou configuration n'a été modifié dans Supabase hébergé. Le schéma `private` y reste absent ; aucun objet du registre n'y est déployé.
+- Avant toute application hébergée, choisir une stratégie de référence/reconstruction compatible avec les migrations déjà enregistrées et rendant explicite la précondition UFC non versionnée, puis effectuer une revue distincte des nouvelles migrations et des ACL/RLS. Le mécanisme historique n'étant pas établi, ne pas inventer d'attribution ni réécrire silencieusement les migrations. Le projet Supabase de production ne doit pas servir de base de répétition.
