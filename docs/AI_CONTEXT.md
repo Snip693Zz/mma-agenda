@@ -19,7 +19,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 27 décembre 2026 (résolveur expérimental renforcé hors ligne par la PR #154 ; voir PROJECT_STATUS.md section 52).
+Dernière révision : 28 décembre 2026 (clarification de la frontière entre les modèles SQL candidats et la persistance hébergée ; voir PROJECT_STATUS.md section 63).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
@@ -30,7 +30,7 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 - Utiliser la documentation, les conversations, les résumés et les souvenirs pour retrouver le contexte, jamais comme preuve suffisante de l’état actuel.
 - Si la mémoire, la documentation et les sources réelles divergent, signaler l’écart avant de poursuivre. Ne pas transformer une inconnue en certitude.
 - `main` est la référence documentaire prioritaire pour les règles durables, les décisions consignées du propriétaire et la reprise du projet. En cas de divergence avec une copie importée, un ancien rapport ou un résumé, la version de `main` fait foi et l’écart doit être signalé. L’état réel du code, de la base et des exécutions se vérifie séparément.
-- Le contrat commun d'observation v1.0-draft est défini dans `ARCHITECTURE_COMMUNE.md`, section 17 (PR #148 : onze fixtures synthétiques et quinze tests hors ligne). La conception du résolveur est dans la section 18. Le moteur `collector/multisource_resolver.py` est désormais implémenté et renforcé hors ligne par les PR #151 et #154, mais reste expérimental : il n'est raccordé ni aux collecteurs, ni à un registre persistant, ni à Supabase, ni à la publication. Voir `PROJECT_STATUS.md`, sections 50 à 52.
+- Le contrat commun d'observation v1.0-draft est défini dans `ARCHITECTURE_COMMUNE.md`, section 17 (PR #148 : onze fixtures synthétiques et quinze tests hors ligne). La conception du résolveur est dans la section 18. Le moteur `collector/multisource_resolver.py` est implémenté et renforcé hors ligne par les PR #151 et #154, mais reste expérimental : il n'est raccordé ni aux collecteurs, ni à une persistance réelle, ni à Supabase, ni à la publication. Les modèles SQL candidats des Phases 1 à 3 sont intégrés aux scripts de test et validés sur PostgreSQL 17 éphémère ; ils ne sont pas des migrations, ne sont pas déployés dans Supabase hébergé et ne raccordent pas encore le résolveur à une persistance. Voir `PROJECT_STATUS.md`, sections 50 à 63.
 - En cas de collecte officielle partielle ou échouée, ne jamais déclarer le champ officiellement absent. Si aucune valeur officielle valide n'est connue, une valeur secondaire admissible peut néanmoins être retenue avec le statut `INCOMPLETE_OFFICIAL_COVERAGE`, puis réévaluée après une collecte officielle complète. `OFFICIAL_ABSENCE_VERIFIED` exige une collecte officielle réussie avec couverture complète du champ.
 
 ## 2. Validation et périmètre des interventions
