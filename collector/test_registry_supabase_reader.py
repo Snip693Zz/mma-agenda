@@ -234,6 +234,20 @@ class RegistryReaderTests(unittest.TestCase):
         self.assertIsInstance(reader, SupabaseRegistryReader)
         self.assertEqual(calls, [(hosted, "secret")])
 
+    def test_reader_from_env_rejects_rest_url_on_another_origin(self):
+        calls = []
+        factory = lambda url, key: calls.append((url, key)) or FakeClient([])
+        local_url = "http://127.0.0.1:54321"
+        env = {
+            "SUPABASE_URL": local_url,
+            "SUPABASE_REST_URL": "http://127.0.0.2:54321",
+            "SUPABASE_ALLOWED_URLS": local_url,
+            "SUPABASE_SERVICE_ROLE_KEY": "secret",
+        }
+        with self.assertRaisesRegex(RegistryReadError, "hors de l'origine"):
+            reader_from_env(env, client_factory=factory)
+        self.assertEqual(calls, [])
+
     def test_reader_from_env_rejects_non_local_http(self):
         calls = []
         factory = lambda url, key: calls.append((url, key)) or FakeClient([])
