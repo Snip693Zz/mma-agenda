@@ -309,9 +309,34 @@ BEGIN
     RAISE EXCEPTION 'service_role snapshot privileges do not match the contract';
   END IF;
 END
-$$;
+$;
+
+DO $
+DECLARE
+  v_oid regprocedure;
+BEGIN
+  FOREACH v_oid IN ARRAY ARRAY[
+    'public.create_resolver_context_snapshot_v1(jsonb)'::regprocedure,
+    'public.read_resolver_context_snapshot_v1(jsonb)'::regprocedure
+  ]
+  LOOP
+    IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_oid)
+       OR NOT (SELECT proconfig @> ARRAY['search_path=""']
+                 FROM pg_catalog.pg_proc WHERE oid = v_oid) THEN
+      RAISE EXCEPTION 'snapshot RPC must be SECURITY INVOKER with an empty search_path: %',v_oid;
+    END IF;
+  END LOOP;
+  IF has_table_privilege('anon','private.resolver_context_snapshots','INSERT')
+     OR has_table_privilege('authenticated','private.resolver_context_snapshots','SELECT')
+     OR has_function_privilege('anon','public.create_resolver_context_snapshot_v1(jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.read_resolver_context_snapshot_v1(jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'public roles unexpectedly have snapshot access';
+  END IF;
+END
+$;
 
 -- Test fixtures: two observations, one verified identity and one resolution.
+BEGIN;
 INSERT INTO private.source_collections (
   collection_id, source_id, source_kind, contract_version, connector_version,
   started_at, finished_at, status, coverage, scope, field_coverage,
@@ -396,17 +421,18 @@ BEGIN
   END IF;
 
   -- Mutate the current registry AFTER the snapshot was created.
-  INSERT INTO private.identity_link_decisions (
-    decision_id, source_id, entity_type, external_id, organization_scope,
-    canonical_entity_id, status, basis, evidence, rule_version,
-    decided_at, supersedes_decision_id
-  ) VALUES (
-    '70000000-0000-0000-0000-000000000012','ufcalendar_rest','event','9001','ufc',
-    '70000000-0000-0000-0000-000000000010','rejected','manual_review',
-    '{"kind":"review_note","reference":"fixture:snapshot-after"}',
-    'snapshot-test-v1','2026-12-28T10:00:05Z',
-    '70000000-0000-0000-0000-000000000011'
-  );
+  -- First append a new value for the same event, then supersede its decision.
+  INSERT INTO private.source_observations (
+    observation_id, collection_id, observation_kind, contract_version, source_id,
+    source_kind, entity_type, external_id, organization_scope, field_path,
+    raw_value, normalized_value, value_state, observed_at
+  ) VALUES
+    ('snapshot-test-observation-3',v_collection,'field_value','1.0-draft',
+     'ufcalendar_rest','secondary','event','9001','ufc','event.date',
+     '"2027-01-16"'::jsonb,'"2027-01-16"'::jsonb,'value','2026-12-28T10:00:05Z'),
+    ('snapshot-test-observation-4',v_collection,'field_value','1.0-draft',
+     'ufcalendar_rest','secondary','event','9003','ufc','event.date',
+     '"2027-03-15"'::jsonb,'"2027-03-15"'::jsonb,'value','2026-12-28T10:00:07Z');
 
   INSERT INTO private.resolution_decisions (
     decision_id, canonical_entity_id, field_path, status, reliability,
@@ -418,16 +444,25 @@ BEGIN
     ARRAY['SECONDARY_FALLBACK'],'snapshot-test-v1','2026-12-28T10:00:06Z',
     '70000000-0000-0000-0000-000000000020'
   );
-
-  -- Add a new observation after capture. It must not appear in the old snapshot.
-  INSERT INTO private.source_observations (
-    observation_id, collection_id, observation_kind, contract_version, source_id,
-    source_kind, entity_type, external_id, organization_scope, field_path,
-    raw_value, normalized_value, value_state, observed_at
+  INSERT INTO private.resolution_decision_observations (
+    decision_id, observation_id, relation, position
   ) VALUES (
-    'snapshot-test-observation-3',v_collection,'field_value','1.0-draft',
-    'ufcalendar_rest','secondary','event','9003','ufc','event.date',
-    '"2027-03-15"'::jsonb,'"2027-03-15"'::jsonb,'value','2026-12-28T10:00:07Z'
+    '70000000-0000-0000-0000-000000000021',
+    'snapshot-test-observation-3','selected',1
+  );
+
+  -- The identity is superseded only after the new decision's selected link
+  -- has passed the current-identity trigger.
+  INSERT INTO private.identity_link_decisions (
+    decision_id, source_id, entity_type, external_id, organization_scope,
+    canonical_entity_id, status, basis, evidence, rule_version,
+    decided_at, supersedes_decision_id
+  ) VALUES (
+    '70000000-0000-0000-0000-000000000012','ufcalendar_rest','event','9001','ufc',
+    '70000000-0000-0000-0000-000000000010','rejected','manual_review',
+    '{"kind":"review_note","reference":"fixture:snapshot-after"}',
+    'snapshot-test-v1','2026-12-28T10:00:08Z',
+    '70000000-0000-0000-0000-000000000011'
   );
 
   v_second := public.read_resolver_context_snapshot_v1(pg_catalog.jsonb_build_object(
@@ -469,6 +504,7 @@ BEGIN
 END
 $$;
 RESET ROLE;
+COMMIT;
 
 -- Expiry is tested by creating a one-second snapshot and waiting past its TTL.
 SET ROLE service_role;
