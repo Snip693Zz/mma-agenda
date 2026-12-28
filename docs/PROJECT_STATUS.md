@@ -2,7 +2,7 @@
 
 ### Référence et périmètre
 
-- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add read-only source registry Supabase client », est ouverte en brouillon, non fusionnée.
+- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add read-only source registry Supabase client », est ouverte et prête pour revue, non fusionnée.
 - Base : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
 - Branche : `feat/registry-supabase-reader-20261228`.
 - Tête code/tests validée : `145565925c7316c299db2d12ab46499856f7cf57`.
