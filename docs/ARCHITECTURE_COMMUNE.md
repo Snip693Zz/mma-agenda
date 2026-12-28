@@ -959,3 +959,15 @@ Le lot crée neuf tables privées, quatre vues privées et sept RPC publiques `S
 - La PR #182 n'est pas fusionnée. Aucune migration n'a été appliquée à Supabase hébergé ; le schéma `private` et le registre restent absents de la production.
 - Le lecteur n'est raccordé à aucun workflow de production ; aucune observation réelle, identité, décision, publication ou donnée métier n'est écrite.
 - Le déploiement hébergé, la résolution de l'écart historique, le bootstrap d'identités vérifiées et le raccordement des collecteurs sont des étapes séparées, chacune soumise à autorisation explicite.
+
+### Revalidation des preuves des décisions courantes — correctif PR #182
+
+La vue `private.current_resolution_decisions` ne doit pas assimiler « dernière décision enregistrée » et « résolution encore valide ». Elle expose `evidence_is_current`, recalculé à partir des historiques courants :
+
+- Pour une décision `RESOLVED`, chaque observation sélectionnée doit encore être liée par une identité courante `verified` à la même entité canonique.
+- Pour une décision `CONFIRMED`, chaque paire de sources sélectionnées doit conserver une lineage `independent` spécifique au champ. Toute lineage courante `same_origin` ou `unknown`, globale ou spécifique au champ, invalide la confirmation.
+- Les décisions invalidées restent append-only et consultables avec `evidence_is_current=false`. La vue des observations expose `identity_is_current` par observation. Les consommateurs doivent refuser toute décision `RESOLVED` dont `evidence_is_current` n'est pas vrai.
+- Le lecteur RPC sérialise ce booléen. Un snapshot déjà créé garde la valeur capturée à l'époque ; un nouveau snapshot ne conserve pas une décision dont l'identité sélectionnée n'est plus vérifiée.
+- Tests de régression réussis sur PostgreSQL 17 jetable dans [run #563](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458242), avec tests d'identité rejetée, de lineage devenue `unknown`, de lecteur RPC et de snapshots avant/après mutation.
+
+Ce correctif est dans la PR #182, toujours non fusionnée. Il n'est pas déployé dans Supabase hébergé. La revue finale, la fusion et le déploiement restent des étapes séparées.

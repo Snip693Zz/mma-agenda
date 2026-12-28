@@ -1,3 +1,27 @@
+## 75. Correctif de validité courante des décisions du registre — PR #182 (28 décembre 2026)
+
+### Correctif préparé et périmètre
+
+- **[Fait vérifié]** La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) reste ouverte et non fusionnée. Le correctif SQL et ses tests sont dans la branche `feat/registry-dedicated-migrations-20261228`. Le commit de code validé est `69d28d42c2241c823a5abfafaa99ff4fe2dd4c80`.
+- La vue `private.current_resolution_decisions` conserve la dernière décision de chaque champ et ajoute `evidence_is_current`. Pour une décision `RESOLVED`, la valeur est recalculée à partir des liens d'identité courants de **toutes** les observations sélectionnées. Chaque lien doit rester `verified` vers la même entité canonique.
+- Pour une décision `CONFIRMED`, chaque paire de sources sélectionnées doit aussi conserver une relation `independent` propre au champ. Une relation courante `same_origin` ou `unknown`, au niveau global ou du champ, invalide la confirmation.
+- Une décision dont les preuves ne sont plus valides n'est ni supprimée ni réécrite : elle reste dans l'historique et la vue courante avec `evidence_is_current=false`. La vue des observations expose aussi `identity_is_current` pour chaque observation.
+- Le lecteur `read_resolver_context_v1` restitue le nouveau booléen via la sérialisation de la vue. Les snapshots déjà créés restent immuables et conservent l'état capturé ; un nouveau snapshot n'inclut pas une décision dont l'identité sélectionnée a été rejetée.
+- Les tests couvrent la révocation d'une identité officielle, le remplacement d'une lineage indépendante par `unknown`, l'exposition du booléen par le lecteur RPC, la conservation de l'ancien snapshot et l'absence de décision périmée dans un nouveau snapshot.
+
+### Vérifications CI sur le commit de code
+
+- **[Succès]** Collecteur, tests Python et PostgreSQL 17 jetable : [run 52317458242](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458242), run #563. Résultat Python : 1 116 tests réussis, 3 ignorés, 1 293 sous-tests réussis. Les tests PostgreSQL du registre, le rejeu des migrations historiques et candidates, PostgREST local, la contention et le publisher PFL ont réussi.
+- **[Succès]** Vérification générale et navigateur : [run 52317458152](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458152), run #1017.
+- Le premier passage CI avait révélé deux oublis de tests : le script PostgreSQL autonome contenait sa propre copie des vues, et le snapshot de test excluait correctement une décision dont l'identité était rejetée. Ces deux cas ont été alignés avec le comportement réel puis les contrôles ont réussi sur la tête finale de code.
+- **[Non effectué]** Aucune migration n'a été appliquée à Supabase hébergé ; aucune donnée, identité, permission ou publication de production n'a été modifiée.
+
+### Décision restant à prendre
+
+La correction est préparée et ses contrôles locaux/CI sont réussis. Une revue finale indépendante reste nécessaire avant de décider de fusionner la PR #182. La fusion, le déploiement Supabase et le raccordement des collecteurs sont des étapes distinctes ; aucune n'est autorisée par ce correctif.
+
+---
+
 ## 74. PR #181 fusionnée et PR #182 — migrations candidates du registre, répétition locale et écart historique (28 décembre 2026)
 
 ### Fusion documentaire #181
