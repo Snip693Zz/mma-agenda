@@ -63,6 +63,16 @@ BEGIN
   IF v_entity_type IS DISTINCT FROM TG_ARGV[0] THEN
     RAISE EXCEPTION 'projection canonical entity must have type %', TG_ARGV[0];
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM private.current_identity_links
+    WHERE canonical_entity_id = NEW.canonical_entity_id
+      AND entity_type = TG_ARGV[0]
+      AND status = 'verified'
+  ) THEN
+    RAISE EXCEPTION 'projection requires a verified source identity';
+  END IF;
   RETURN NEW;
 END;
 $$;
