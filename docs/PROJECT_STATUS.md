@@ -1,3 +1,34 @@
+## 67. PR #173 fusionnée — diagnostic comparatif HTTP PFL et contrôles post-fusion (28 décembre 2026)
+
+### Fusion vérifiée et périmètre livré
+
+- **[Fait vérifié]** La PR [#173](https://github.com/Snip693Zz/mma-agenda/pull/173), « diagnostics: compare PFL AJAX response with direct HTTP replay », a été fusionnée par squash le 28 décembre 2026 à 07:17:58 UTC.
+- Tête finale avant fusion : `e527712d3ddb3cdf132d300d4b7c2099d35f057c`. Commit de fusion : `17b4af117e7ea64b016312ac9c89a4cde33d2675`, parent `e0a25f21cb96749fe862fa8cc2271dd3e8daf62c`. La branche `main` a été relue et son HEAD confirmé sur le commit de fusion.
+- Fichiers livrés : `.github/workflows/pfl-http-compare.yml`, `collector/pfl_http_compare_probe.cjs`, ses tests hors ligne et deux lignes ajoutées au workflow de tests collecteur. Aucun collecteur PFL de production, workflow quotidien, migration ou configuration Supabase n'a été modifié.
+- Le workflow `pfl-http-compare.yml` est déclenché manuellement (`workflow_dispatch`) et demande l'URL exacte d'une fiche événement PFL. Il vérifie le script et ses tests hors ligne, installe Chromium, puis exécute le diagnostic ; le rapport `pfl-http-compare` est conservé comme artefact pendant 7 jours.
+- Le diagnostic utilise Chromium pour observer la requête AJAX POST réellement émise par la page, puis rejoue cette requête par `fetch` HTTP direct en réutilisant en mémoire les cookies et en-têtes de session observés. Il compare statut HTTP, type de contenu, taille et empreinte SHA-256 des réponses. Il ne s'agit donc pas encore d'une collecte HTTP autonome sans navigateur : le navigateur fournit le contexte de session nécessaire au rejeu.
+- Le rapport ne conserve ni cookies, ni jetons, ni corps de réponse ou en-têtes sensibles ; ces valeurs restent en mémoire. Le code limite les hôtes et paramètres autorisés, borne la taille des réponses et interdit les requêtes GET vers la route AJAX PFL, y compris avec query string, slash final ou hôte `www`. Les tests couvrent ces variantes et vérifient qu'un GET CDN ordinaire reste autorisé.
+
+### Vérifications CI et exécutions après fusion
+
+Sur la tête finale de PR `e527712d`, les cinq contrôles CI étaient réussis : tests du collecteur, régressions, tests PFL isolés, vérification navigateur et découverte MMA. Après fusion sur `17b4af117e7ea64b016312ac9c89a4cde33d2675`, les cinq workflows automatiques suivants ont été vérifiés terminés avec la conclusion GitHub `success` :
+
+- Tests des modules Python du collecteur : [run 52246589150](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246589150).
+- Vérification générale et navigateur de l'agenda : [run 52246589175](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246589175).
+- Découverte MMA sans écriture : [run 52246589264](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246589264).
+- Rafraîchissement quotidien UFC/PFL : [run 52246589155](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246589155).
+- Build et déploiement GitHub Pages : [run 52246587351](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246587351).
+
+Le `daily-refresh` s'est déclenché automatiquement à la suite de la fusion ; il n'a pas été lancé manuellement dans le cadre de cette mission. Son artefact `rafraichissement-ufc` (ID `18031346263`) a été téléchargé et examiné en lecture seule. Le rapport UFC indique `mode: read_only`, aucune écriture de l'agenda, aucune publication et deux propositions consignées dans le journal. Le rapport PFL reste en échec métier : 145 liens détectés, 50 pages inspectées, 95 non inspectées, 0 métadonnée complète, 0 événement à venir exploitable ; cinq mises à jour écartées pour `date_manquante`, quatre erreurs de rapprochement et sauvegarde bloquée. La conclusion globale GitHub `success` ne signifie donc pas que la réconciliation PFL est réparée.
+
+### Limites et point de reprise
+
+- **[Fait vérifié]** Le workflow comparatif manuel est présent sur `main`, mais il n'a pas été déclenché. Aucun diagnostic réseau réel PFL ni résultat de comparaison Chromium/HTTP n'est donc disponible à ce stade. Les contrôles CI prouvent les tests automatisés et les garde-fous, pas la réussite d'une requête PFL réelle.
+- Le diagnostic ne modifie ni Supabase, ni l'agenda, ni les publications. Il ne change pas les collecteurs PFL de production et ne corrige pas la limite de découverte à 50 pages ni l'extraction des dates sans année.
+- **Point de reprise recommandé :** examiner séparément le rapport d'un lancement manuel autorisé du workflow comparatif, puis décider si le rejeu HTTP peut être rendu autonome et si une méthode de collecte de production mérite un chantier distinct. Ne pas retirer les garde-fous de réconciliation PFL ni modifier la collecte de production sur la seule base de ce diagnostic.
+
+---
+
 ## 66. PR #171 — lecteur Python du registre avec snapshots cohérents fusionné (28 décembre 2026)
 
 ### Fusion vérifiée
