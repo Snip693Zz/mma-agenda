@@ -2480,3 +2480,21 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - La persistance n'est toujours pas raccordée au résolveur Python. Les tests valident le candidat SQL sur PostgreSQL 17 éphémère, pas une intégration réelle de bout en bout ni la Data API Supabase.
 - La PR #166 reste en attente de revue et de décision du propriétaire. Aucune fusion n'a été effectuée.
 - `AI_CONTEXT.md` ne change pas : aucune nouvelle règle permanente n'a été introduite.
+
+
+---
+
+## 67. PR #171 — corrections après revue indépendante (28 décembre 2026)
+
+### Périmètre correctif préparé
+
+- La PR #171 reste la seule branche de travail ; les corrections sont préparées sur `feat/registry-supabase-reader-20261228`, sans modification de `main`.
+- La fabrique du lecteur n'accepte plus une URL de production codée en dur. Elle exige une liste d'URL explicitement autorisées (`SUPABASE_ALLOWED_URLS`) ; les URL hébergées `*.supabase.co` exigent en plus un opt-in distinct (`SUPABASE_ALLOW_HOSTED_PROJECT=true`). Les tests locaux/jetables n'ont besoin d'aucune autorisation de projet hébergé.
+- La pagination contrôle désormais les clés logiques des vues courantes : identité fournisseur, paire de sources/champ pour les lignées, entité/champ pour les décisions, et clé primaire SQL pour les liens décision-observation. Deux contenus différents pour une même clé logique entraînent un refus du contexte au lieu d'un mélange silencieux.
+- Le dédoublonnage des liens décision-observation utilise la clé primaire SQL `(decision_id, observation_id)`, et compare le contenu complet, dont `relation` et `position`.
+
+### Limites de cohérence
+
+- La RPC réalise toujours une requête par page et ne fournit pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectent les versions contradictoires observées sous une même clé logique ; ils ne prouvent pas qu'aucune vue courante n'a changé entre deux pages lorsqu'aucune clé commune ne permet de le constater. Un snapshot serveur reste nécessaire avant toute utilisation opérationnelle du contexte par un résolveur.
+- Aucun test n'utilise le projet Supabase de production. Aucune migration, RPC hébergée, lecture/écriture Supabase, collecte UFCalendar, publication ou fusion n'est incluse dans cette correction.
+- État CI et SHA final à compléter après les contrôles GitHub.
