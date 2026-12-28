@@ -359,6 +359,77 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
                 )
                 self.assertIn(field, issue["mismatched_fields"])
 
+    def test_opponent_pair_requires_both_ordered_display_names(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        original = report["ufcalendar"]["field_observations"]
+
+        cases = (
+            ("missing_a_observation", "remove", "fight.fighter_a.name",
+             ["fight.fighter_a.name"]),
+            ("missing_b_observation", "remove", "fight.fighter_b.name",
+             ["fight.fighter_b.name"]),
+            ("unknown_a_value", "unknown", "fight.fighter_a.name",
+             ["fight.fighter_a.name"]),
+            ("blank_b_name", "blank", "fight.fighter_b.name",
+             ["fight.fighter_b.name"]),
+            ("both_names_unknown", "both_unknown", None, [
+                "fight.fighter_a.name", "fight.fighter_b.name",
+            ]),
+        )
+
+        for label, operation, target_path, expected_unavailable in cases:
+            with self.subTest(case=label):
+                observations = copy.deepcopy(original)
+                target = next(
+                    item for item in observations
+                    if item.get("external_id") == "93823"
+                    and item.get("field_path") == (
+                        target_path or "fight.fighter_a.name"
+                    )
+                )
+
+                if operation == "remove":
+                    observations.remove(target)
+                elif operation == "unknown":
+                    target["value"] = {
+                        "raw": None, "normalized": None, "state": "unknown",
+                    }
+                elif operation == "blank":
+                    target["value"]["normalized"] = "   "
+                elif operation == "both_unknown":
+                    other = next(
+                        item for item in observations
+                        if item.get("external_id") == "93823"
+                        and item.get("field_path") == "fight.fighter_b.name"
+                    )
+                    for row in (target, other):
+                        row["value"] = {
+                            "raw": None, "normalized": None, "state": "unknown",
+                        }
+
+                result = adapter.canonicalize_field_observations(
+                    collection, observations
+                )
+                self.assertFalse(any(
+                    item.get("external_id") == "93823"
+                    and item.get("field_path") == "fight.opponents"
+                    for item in result["observations"]
+                ))
+                issue = next(
+                    item for item in result["unmapped"]
+                    if item.get("external_id") == "93823"
+                    and item.get("reason")
+                    == "OPPONENT_DISPLAY_NAMES_UNAVAILABLE"
+                )
+                self.assertEqual(
+                    issue["source_record_id"], "fight:93823"
+                )
+                self.assertEqual(
+                    issue["unavailable_fields"], expected_unavailable
+                )
+
     def test_opponent_pair_duplicate_field_is_reported_without_crashing(self):
         sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
         report = report_from_real_projection(sample)
