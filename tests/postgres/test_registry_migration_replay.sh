@@ -152,5 +152,9 @@ SELECT
   '36 historical migration DDL + 5 registry migrations replayed with explicit test-only compatibility fixtures' AS result;
 SQL
 
+# Verify that a multi-source resolution is excluded after only one selected identity is revoked.
+# The SQL test rolls back all synthetic rows and snapshots before the PostgREST fixture is seeded.
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/resolution_evidence_consumers.sql
+
 # Seed only this disposable database for the PostgREST integration test that follows.
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/seed_registry_postgrest_migration_replay.sql
