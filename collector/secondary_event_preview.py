@@ -14,11 +14,24 @@ SCHEMA_VERSION = "1.0"
 PREVIEW_FIELDS = ("event.title", "event.date")
 RESOLVED = "RESOLVED"
 _ALLOWED_LINK_BASIS = {"explicit_historical_event_id_mapping"}
-_ALLOWED_PROOF_KINDS = {"stable_local_event_id_mapping", "verified_external_relation"}
+_ALLOWED_PROOF_KINDS = {
+    "stable_local_event_id_mapping", "verified_external_relation",
+    "provider_attribution", "direct_source_comparison",
+}
 
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def _aware_datetime(value: Any) -> datetime | None:
+    if not _text(value):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
 
 
 def _canonical_uuid(value: Any) -> str | None:
@@ -101,6 +114,10 @@ def _verified_link_index(
             and (
                 evidence.get("kind") in _ALLOWED_PROOF_KINDS
                 or (allow_synthetic_evidence and evidence.get("kind") == "synthetic_fixture")
+            )
+            and (
+                evidence.get("observed_at") in (None, "")
+                or _aware_datetime(evidence.get("observed_at")) is not None
             )
         )
         if (
