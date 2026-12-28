@@ -48,9 +48,15 @@ class RegistryPostgrestIntegrationTests(unittest.TestCase):
         cls.token = _service_role_jwt()
         cls.reader = reader_from_env({
             "SUPABASE_URL": cls.url,
+            "SUPABASE_REST_URL": os.environ.get("SUPABASE_REST_URL", cls.url),
             "SUPABASE_ALLOWED_URLS": cls.url,
             "SUPABASE_SERVICE_ROLE_KEY": cls.token,
         })
+
+    @classmethod
+    def tearDownClass(cls):
+        if getattr(cls, "reader", None) is not None:
+            cls.reader.close()
 
     def test_service_role_jwt_can_execute_snapshot_rpc(self):
         response = httpx.post(
