@@ -2309,3 +2309,35 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - La persistance n'est pas raccordée au résolveur Python. La Phase 3 reste un candidat de modèle SQL validé sur PostgreSQL 17 éphémère.
 - La PR #166 reste ouverte pour revue et décision du propriétaire. Aucune fusion n'est autorisée ou effectuée par cette mission.
 - `AI_CONTEXT.md` n'a pas été modifié : aucune nouvelle règle permanente du propriétaire n'a été introduite.
+
+
+---
+
+## 52. Vérifié — correction des tests de la Phase 3 et nouvelle validation CI (28 décembre 2026)
+
+### Référence et état de la PR
+
+- La PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166) reste ouverte et non fusionnée.
+- Base : `main` au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
+- Tête code/tests validée : `7d1c6d29ac71eb814255f33cd2801f1ccd447c37`. Les changements documentaires ultérieurs ne modifient pas le SQL testé.
+- Le périmètre reste limité aux cinq fichiers de la PR : test PostgreSQL, workflow de tests, architecture, statut et feuille de route.
+
+### Défauts de test corrigés
+
+- Le scénario négatif à trois sources omettait `supersedes_decision_id` dans sa liste de colonnes tout en fournissant la valeur correspondante. PostgreSQL rejetait donc l'instruction avant le contrôle d'indépendance ; le gestionnaire `WHEN OTHERS` masquait cette erreur. La colonne manquante a été ajoutée.
+- Le scénario de mauvais champ utilisait une entité canonique différente de celle de la décision remplacée. Il pouvait donc être rejeté par le contrôle de chaîne avant d'atteindre la vérification du champ. L'entité a été corrigée pour isoler réellement le contrôle du champ.
+- Les interceptions générales `WHEN OTHERS` ont été supprimées des tests négatifs concernés. Les rejets métier attendent maintenant le SQLSTATE `P0001`, les refus de droits du rôle `service_role` attendent `42501`, et les tests d'unicité conservent l'attente spécifique `unique_violation`. Une erreur SQL inattendue fait désormais échouer le script au lieu de valider artificiellement le test.
+
+### Vérifications CI finales sur le commit code/tests
+
+- Collecteur / PostgreSQL 17 éphémère : [run 52200816057](https://github.com/Snip693Zz/mma-agenda/actions/runs/52200816057) — succès. Le journal confirme explicitement `Phase 3 resolution decision history tests passed.`.
+- Vérification générale : [run 52200815245](https://github.com/Snip693Zz/mma-agenda/actions/runs/52200815245) — succès : syntaxe, workflows, contrôles de migrations, contrat commun et tests navigateur.
+- Les étapes PostgreSQL existantes, les tests du registre commun Phases 1 à 3, les contrôles de contention et les tests du publisher PFL ont également réussi dans le run collecteur.
+
+### Limites inchangées
+
+- Aucun fichier de migration Supabase hébergée n'a été ajouté ou exécuté.
+- Aucune lecture/écriture métier sur Supabase, aucun appel UFCalendar, aucune collecte réelle, aucune publication ni mutation d'identité.
+- La persistance n'est toujours pas raccordée au résolveur Python. Les tests valident le candidat SQL sur PostgreSQL 17 éphémère, pas une intégration réelle de bout en bout ni la Data API Supabase.
+- La PR #166 reste en attente de revue et de décision du propriétaire. Aucune fusion n'a été effectuée.
+- `AI_CONTEXT.md` ne change pas : aucune nouvelle règle permanente n'a été introduite.
