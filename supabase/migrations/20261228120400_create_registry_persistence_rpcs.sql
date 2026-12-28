@@ -468,7 +468,8 @@ BEGIN
            ORDER BY d.canonical_entity_id,d.field_path), '[]'::jsonb)
     INTO v_resolution_decisions
     FROM private.current_resolution_decisions d
-    WHERE EXISTS (
+    WHERE d.evidence_is_current IS TRUE
+      AND EXISTS (
       SELECT 1 FROM private.current_identity_links i
       JOIN (
         SELECT o.source_id,o.entity_type,o.external_id,o.organization_scope
@@ -488,7 +489,8 @@ BEGIN
            ORDER BY r.canonical_entity_id,r.field_path,r.relation,r.position), '[]'::jsonb)
     INTO v_resolution_observations
     FROM private.current_resolution_decision_observations r
-    WHERE EXISTS (
+    WHERE r.evidence_is_current IS TRUE
+      AND EXISTS (
       SELECT 1 FROM private.current_identity_links i
       JOIN (
         SELECT o.source_id,o.entity_type,o.external_id,o.organization_scope
