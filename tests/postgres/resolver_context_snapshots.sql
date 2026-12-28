@@ -463,8 +463,8 @@ BEGIN
   v_after_page := public.read_resolver_context_snapshot_v1(pg_catalog.jsonb_build_object(
     'snapshot_id',v_after_snapshot,'collection_id',v_collection,'limit',1,'offset',0
   ));
-  IF (v_after_page -> 'resolution_decisions' -> 0 ->> 'evidence_is_current')::boolean IS NOT FALSE THEN
-    RAISE EXCEPTION 'new snapshot did not capture the current stale-evidence state: %',v_after_page;
+  IF pg_catalog.jsonb_array_length(v_after_page -> 'resolution_decisions') <> 0 THEN
+    RAISE EXCEPTION 'new snapshot retained a resolution after its selected identity was rejected: %',v_after_page;
   END IF;
   IF EXISTS (
     SELECT 1 FROM private.current_identity_links
