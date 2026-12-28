@@ -60,7 +60,9 @@ class SupabaseRegistryReader:
 
     def _execute_rpc(self, name, params):
         try:
-            response = self._client.rpc(name, params).execute()
+            postgrest = getattr(self._client, "postgrest", None)
+            rpc_client = postgrest if callable(getattr(postgrest, "rpc", None)) else self._client
+            response = rpc_client.rpc(name, params).execute()
         except Exception:
             # Client exceptions can contain request metadata. Never propagate
             # them because they may include sensitive information.
