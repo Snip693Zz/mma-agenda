@@ -32,7 +32,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Comparer la réponse AJAX Chromium et le rejeu HTTP direct
         env:
-          PFL_EVENT_URL: \${{ inputs.event_url }}
+          PFL_EVENT_URL: ${{ inputs.event_url }}
         run: node collector/pfl_http_compare_probe.cjs
       - name: Publier le rapport de diagnostic
         if: always()
