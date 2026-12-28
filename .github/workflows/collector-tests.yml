@@ -50,6 +50,35 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - name: Vérifier le nommage des migrations candidates avec la CLI Supabase
+        env:
+          REPO_ROOT: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          cd "$tmp_dir"
+          supabase init
+          for source in "$REPO_ROOT"/supabase/migrations/202612281*.sql; do
+            base="$(basename "$source")"
+            name="${base#*_}"
+            name="${name%.sql}"
+            supabase migration new "$name"
+            sleep 1
+          done
+          mapfile -t generated < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+          [[ "${#generated[@]}" -eq 5 ]]
+          for generated_path in "${generated[@]}"; do
+            base="$(basename "$generated_path")"
+            [[ "$base" =~ ^[0-9]{14}_[a-z0-9_]+\.sql$ ]]
+            name="${base#*_}"
+            matches=( "$REPO_ROOT"/supabase/migrations/*_"$name" )
+            [[ "${#matches[@]}" -eq 1 ]]
+            cp "${matches[0]}" "$generated_path"
+          done
       - name: Installer les dépendances de test
         run: python -m pip install pytest supabase
       - name: Exécuter la suite Python sans secrets de production
