@@ -1,3 +1,29 @@
+## 68. PR #172 fusionnée — synchronisation documentaire et contrôles post-fusion (28 décembre 2026)
+
+### Fusion vérifiée
+
+- **[Fait vérifié]** La PR [#172](https://github.com/Snip693Zz/mma-agenda/pull/172), consacrée à la mise à jour documentaire après la fusion de la PR #171, a été fusionnée par squash le 28 décembre 2026.
+- Commit de fusion : `c7f531ada943711818a23f1144e4009a919e726b`. La branche `main` a été confirmée sur ce commit.
+- Périmètre livré : `docs/PROJECT_STATUS.md` et `docs/AI_CONTEXT.md` uniquement. Aucun code, workflow, SQL, migration, configuration ou donnée Supabase n'a été modifié.
+- Contrôles post-fusion GitHub Pages : workflow [run 52250338156](https://github.com/Snip693Zz/mma-agenda/actions/runs/52250338156), jobs `build`, `report-build-status` et `deploy` terminés avec succès le 28 décembre 2026 à 07:45:03 UTC.
+
+### État documentaire constaté ensuite
+
+- **[Fait vérifié — lecture de `main`]** `AI_CONTEXT.md` intègre les PR #171 et #173, mais ne mentionne pas la fusion documentaire #172.
+- **[Fait vérifié — lecture de `main`]** `PROJECT_STATUS.md` documente les PR #173 et #171, mais ne comporte pas encore de section dédiée à la PR #172. Une ancienne section #68 contient un état historique contradictoire de la PR #171 ; elle doit rester clairement identifiée comme historique et ne pas être confondue avec l'état courant.
+- **[Fait vérifié — lecture de `main`]** `ROADMAP.md` est obsolète sur plusieurs points structurants : elle indique encore que la PR #171 est ouverte, référence l'ancien commit `50c3e49822171313df491b5dc6c14655c8d1bf6a` comme tête de `main`, présente la Phase 1 comme en cours et indique à tort que la PR #170 n'est pas fusionnée.
+- `AUTOMATION.md` porte un inventaire daté du 10 décembre 2026 et doit faire l'objet d'un audit séparé avant actualisation. `SOURCE_MANAGEMENT.md` et `CHANTIER_SOURCES_SECONDAIRES.md` ne sont pas modifiés dans cette synchronisation : leur actualisation nécessite une revue ciblée de leur contenu.
+- Les documents importés dans la conversation ne sont pas la référence actuelle : ils sont datés du 10 décembre 2026. Les fichiers de `main` ont été utilisés pour cette revue.
+
+### Point de reprise
+
+- Synchroniser les trois documents principaux sans modifier le code : `PROJECT_STATUS.md`, `ROADMAP.md` et `AI_CONTEXT.md`.
+- Corriger les références de fusion, les états des phases et le point de reprise ; conserver les faits historiques en les distinguant de l'état courant.
+- Après cette synchronisation, reprendre par la conception d'un prévisualiseur secondaire commun strictement hors ligne, limité initialement au titre et à la date des événements. Aucun appel fournisseur, enregistrement Supabase, migration, workflow d'écriture ou publication n'est inclus dans cette étape.
+- Le registre commun et ses RPC restent absents de Supabase hébergé ; le lecteur à snapshots n'est pas raccordé à un workflow de production. Le projet Supabase de test est inactif. Aucune expérimentation ne doit être réalisée sur la production par défaut.
+
+---
+
 ## 67. PR #173 fusionnée — diagnostic comparatif HTTP PFL et contrôles post-fusion (28 décembre 2026)
 
 ### Fusion vérifiée et périmètre livré
