@@ -1,7 +1,7 @@
 name: Rapport pilote UFCalendar (manuel, rapport seul)
 
 # Lancement manuel uniquement. Aucune base de données lue ou écrite, aucune publication.
-# Le plafond de quatre appels est une protection locale, pas une limite globale du quota de la clé.
+# Le plafond d'appels (4 par défaut, 16 au maximum) et la réserve de quota sont des protections locales.
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +10,7 @@ on:
         required: false
         default: ''
       max_calls:
-        description: 'Nombre maximal d appels API (1 à 4)'
+        description: 'Nombre maximal d appels API (1 à 16)'
         required: false
         default: '4'
 

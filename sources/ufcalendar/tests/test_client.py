@@ -31,8 +31,9 @@ class ClientTests(OfflineCase):
         self.assertEqual(len(opener.requests), 4)
         self.assertEqual(len(client.calls), 4)
 
-    def test_cap_cannot_be_raised_above_four(self):
-        for value in (0, 5, 100):
+    def test_cap_defaults_to_four_and_cannot_exceed_sixteen(self):
+        self.assertEqual((Client(KEY).max_calls, Client(KEY, 16).max_calls), (4, 16))
+        for value in (0, 17, 100):
             with self.assertRaises(ValueError):
                 Client(KEY, value)
 
