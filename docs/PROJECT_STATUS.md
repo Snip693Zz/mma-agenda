@@ -1,3 +1,42 @@
+## 73. PR #179 et #180 fusionnées — validation PostgREST locale et audit de préparation du registre (28 décembre 2026)
+
+### Fusions et contrôles GitHub vérifiés
+
+- **[Fait vérifié]** La PR [#179](https://github.com/Snip693Zz/mma-agenda/pull/179), documentaire, a été fusionnée par squash au commit `cc8f0ed80582f65bf2fef3706df997a770210b48`. Elle ne modifie que `docs/PROJECT_STATUS.md`, `docs/AI_CONTEXT.md` et `docs/ROADMAP.md` (50 ajouts, 5 suppressions). Le contrôle CI final #955 a réussi. Aucun code, workflow, SQL, migration, configuration ou donnée Supabase n'a été modifié.
+- **[Fait vérifié]** La PR [#180](https://github.com/Snip693Zz/mma-agenda/pull/180), « test: valider le lecteur du registre via PostgREST local », a été fusionnée par squash au commit `be5118f278cba54965351002620accb6fe877856`, parent `cc8f0ed80582f65bf2fef3706df997a770210b48`. La tête de `main` a été relue sur ce commit.
+- La PR #180 ajoute un transport HTTPX explicite pour les RPC PostgREST, vérifie le bearer de `service_role`, impose une URL REST de même origine et un chemin REST hébergé attendu, refuse les connexions hébergées sans opt-in explicite et diffère l'import HTTPX jusqu'à l'initialisation du lecteur.
+- Le test d'intégration utilise PostgreSQL 17 jetable et PostgREST v16.8 local. Il couvre notamment l'appel RPC réel via HTTP, la pagination, le refus du rôle anonyme, le bearer de service et le rejet d'une origine REST différente. Il ne contacte pas Supabase hébergé.
+- Les cinq contrôles post-fusion sur `be5118f` ont conclu `success` : collecteur [52276264967](https://github.com/Snip693Zz/mma-agenda/actions/runs/52276264967), agenda [52276265150](https://github.com/Snip693Zz/mma-agenda/actions/runs/52276265150), découverte MMA sans écriture [52276264899](https://github.com/Snip693Zz/mma-agenda/actions/runs/52276264899), rafraîchissement quotidien [52276265015](https://github.com/Snip693Zz/mma-agenda/actions/runs/52276265015) et GitHub Pages [52276263342](https://github.com/Snip693Zz/mma-agenda/actions/runs/52276263342). Aucun workflow n'a été lancé manuellement dans cette mission.
+
+### Résultats opérationnels post-fusion à ne pas surinterpréter
+
+- Le rapport UFC du run quotidien est en mode `read_only` pour l'agenda : six entrées inchangées, deux `watch_only`, aucune publication et aucune écriture de l'agenda. Le reçu de journalisation confirme toutefois l'enregistrement de deux propositions dans le journal Supabase (`proposals_recorded=2`). Il serait donc inexact de dire que le workflow n'a effectué aucune écriture Supabase.
+- Le contrôle du publieur indique `disabled_verified` et le résultat de publication `no_eligible_proposals`. Aucune publication UFC n'est confirmée.
+- Le rapport PFL reste incomplet : 50 fiches examinées sur 145 liens, 95 non examinées, aucune métadonnée complète détectée et quatre erreurs de rapprochement. La réconciliation bloque la sauvegarde avec `collecte_incomplete_or_source_validation_failed`. La conclusion GitHub globale `success` ne signifie pas que la réconciliation PFL a réussi.
+- Le rapport de découverte MMA est un `dry_run` partiel : 29 groupes, 87 observations de combats et 21 nouveaux candidats. Ces candidats ne sont pas 21 événements confirmés, distincts, persistés ou prêts à publier.
+
+### Audit Supabase de préparation au déploiement — lecture seule
+
+- Projet de production contrôlé : `wxrxjwfktdviiasixupk`. Le catalogue expose 13 tables applicatives dans `public`. Les volumes relus comprennent 19 événements, 36 cartes, 188 combats, 89 combattants et 415 propositions.
+- L'historique de production contient 36 migrations ; `main` contient 36 fichiers dans `supabase/migrations/`. Les 36 paires version/nom correspondent exactement, dans le même ordre. Cela ne démontre pas à lui seul qu'une reconstruction complète de zéro est valide.
+- Le schéma `private` est absent du catalogue de production (et pas simplement vide). Aucune table, vue ou RPC du registre commun n'est déployée. Les tables et fonctions candidates restent absentes de la base hébergée.
+- Les scripts candidats sont `tests/postgres/source_observation_registry.sql`, `canonical_identity_lineage.sql`, `resolution_decision_history.sql`, `resolver_persistence_rpcs.sql` et `resolver_context_snapshots.sql`. Ils sont exécutés dans cet ordre sur une base PostgreSQL 17 jetable. Ils contiennent du DDL, des fixtures synthétiques, des changements de rôle, des tests de permissions et des tentatives de mutation destinées à vérifier les refus. Ils ne sont pas des migrations et ne doivent pas être appliqués tels quels à Supabase hébergé.
+- Le script de Phase 1 crée le schéma `private` et contient notamment une instruction de configuration du rôle `service_role` ; ces éléments doivent être réexaminés lors de l'extraction de migrations, pas recopiés aveuglément. Les RPC candidates sont déclarées `SECURITY INVOKER`, avec `search_path = ''` et exécution réservée à `service_role`. Les tables privées activent RLS et les rôles publics n'obtiennent pas d'accès direct dans les scripts de test.
+- La création d'un snapshot réalise une écriture SQL temporaire et supprime les snapshots expirés ; elle ne doit pas être décrite comme une lecture strictement sans écriture. Elle ne modifie pas les observations, identités, lignées, décisions métier ou publications.
+- Le test PostgREST de la PR #180 valide uniquement un serveur local isolé. L'exposition effective des RPC par la Data API Supabase hébergée, les paramètres de schémas exposés et les droits effectifs sur les futures migrations n'ont pas été vérifiés par un appel hébergé.
+- Le projet Supabase de test était signalé inactif lors du dernier contrôle du 27 décembre 2026. Il n'a pas été réactivé et aucune branche Supabase n'a été créée.
+
+### Conclusion et point de reprise
+
+- **Aucune migration n'a été créée ou appliquée.** Aucune écriture de schéma, de données métier, d'identité ou de publication n'a été effectuée sur Supabase hébergé pendant cet audit.
+- Ne pas exécuter directement les cinq scripts de test sur la production. La prochaine étape est de préparer des migrations dédiées en extrayant uniquement le DDL et les RPC nécessaires, en excluant les fixtures et les scénarios de test.
+- Avant tout déploiement, effectuer une répétition sur un environnement jetable : reconstruire d'abord le schéma historique à partir des 36 migrations, puis appliquer le lot candidat, vérifier les objets, contraintes, index, triggers, RLS, ACL, fonctions, vues et RPC via PostgREST local. La concordance des versions/noms de migrations ne remplace pas cette reconstruction.
+- Vérifier explicitement les privilèges par défaut et la configuration Data API du projet avant de choisir les grants définitifs. Prévoir sauvegarde, ordre de migration, stratégie de retour arrière et critères d'arrêt. Ne pas utiliser la production comme environnement de répétition.
+- Le déploiement hébergé, l'initialisation des identités, le raccordement du lecteur, la persistance réelle des observations et toute publication restent des décisions séparées, chacune soumise à autorisation explicite.
+- Après cette revue, reprendre séparément le diagnostic PFL ; il n'est pas corrigé par la PR #180 ni par l'audit du registre.
+
+---
+
 ## 72. PR #176 à #178 fusionnées — prévisualisation secondaire et tests d'intégration hors ligne (28 décembre 2026)
 
 ### Fusions vérifiées

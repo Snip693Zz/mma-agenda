@@ -180,3 +180,44 @@ Aucune table générique de registre d'observations, de correspondance d'identif
 
 ### Conséquence pour le résolveur
 La base actuelle ne fournit pas encore les identifiants locaux, le registre d'observations, les correspondances externes ni l'historique nécessaires à une intégration générique persistante. La première phase recommandée est un moteur de résolution hors ligne, sans Supabase. Toute évolution du schéma fera l'objet d'un chantier séparé, avec comparaison des options, migration réversible lorsque possible et autorisation explicite.
+
+## Audit de préparation du registre commun — 28 décembre 2026 (lecture seule)
+
+Ce contrôle complète le relevé de compatibilité du 27 décembre. Il porte sur le projet de production `wxrxjwfktdviiasixupk`, les migrations de `main` au commit `be5118f278cba54965351002620accb6fe877856` et les scripts candidats du registre. Aucune migration ni écriture de schéma ou de donnée métier n'a été effectuée.
+
+### État réel de la production
+
+- L'historique Supabase contient 36 migrations. Le dépôt `main` contient 36 fichiers sous `supabase/migrations/` ; les versions et noms correspondent exactement, dans le même ordre.
+- Le schéma `public` contient les 13 tables applicatives déjà listées dans le relevé du 27 décembre. Le relevé du 28 décembre compte 19 événements, 36 cartes, 188 combats, 89 combattants et 415 propositions.
+- Le schéma `private` n'existe pas dans le catalogue PostgreSQL contrôlé. Il ne s'agit donc pas d'un schéma présent mais vide.
+- Aucune table, vue ou fonction RPC du registre commun n'est présente dans la base hébergée : pas de registre de collectes/observations, d'identités canoniques, de décisions de liens, de lignées, d'historique de résolution, de suivi des requêtes ni de snapshots.
+- Le projet Supabase de test était signalé inactif au contrôle du 27 décembre ; il n'a pas été réactivé.
+
+### Scripts candidats présents dans le dépôt
+
+Les cinq scripts SQL exécutés par la CI sur PostgreSQL 17 jetable sont, dans leur ordre de dépendance :
+
+1. `tests/postgres/source_observation_registry.sql` — `source_collections`, `source_observations`, index, triggers d'immutabilité et RPC de collecte/lecture.
+2. `tests/postgres/canonical_identity_lineage.sql` — `canonical_entities`, `identity_link_decisions`, `source_lineages`, vues courantes et contrôles de chaîne.
+3. `tests/postgres/resolution_decision_history.sql` — `resolution_decisions`, liens aux observations, vues courantes et contrôles différés de cohérence.
+4. `tests/postgres/resolver_persistence_rpcs.sql` — suivi des requêtes idempotentes et RPC de persistance des identités et décisions, plus lecture du contexte.
+5. `tests/postgres/resolver_context_snapshots.sql` — table privée de snapshots, création et lecture paginée d'une photographie cohérente.
+
+**Ces fichiers ne sont pas des migrations.** Ils contiennent des données synthétiques, des scénarios de test, des changements de rôle, des `SET ROLE`, des vérifications de permissions et des tentatives de mutation qui doivent échouer. Le premier script crée le schéma `private` et contient aussi une instruction `ALTER ROLE service_role BYPASSRLS` destinée à son environnement de test. Il ne faut pas exécuter ces fichiers tels quels sur un projet hébergé ni reprendre cette instruction de rôle sans justification indépendante.
+
+### Sécurité et comportement des candidats
+
+- Les tables candidates sont placées dans `private`, avec RLS activée et sans accès direct accordé à `PUBLIC`, `anon` ou `authenticated` dans les scripts de test.
+- Les RPC candidates exposées sous `public` sont déclarées `SECURITY INVOKER`, utilisent `search_path = ''` et réservent `EXECUTE` à `service_role`. Les vues restent dans le schéma privé non exposé.
+- La création de snapshot est une écriture SQL technique : elle capture le contexte dans une ligne temporaire. Elle supprime aussi les snapshots expirés. Ce mécanisme ne modifie pas les observations, identités, lignées, décisions métier ou publications.
+- Le lecteur Python exige une URL explicitement autorisée et un opt-in distinct pour les projets hébergés. Il ne doit jamais être raccordé à la production par simple présence d'une variable d'environnement.
+- La PR #180 valide le transport HTTP via PostgREST v16.8 local et PostgreSQL 17 jetable. Ce test n'interroge pas Supabase hébergé. Les paramètres réels de schémas exposés par la Data API et la disponibilité des futures RPC sur l'API hébergée restent à vérifier.
+
+### Conséquence et méthode de déploiement à préparer
+
+- Ne pas convertir les scripts de test en migrations par simple renommage. Extraire uniquement les objets de production nécessaires, retirer fixtures et scénarios négatifs, examiner les rôles préexistants, les propriétaires, les privilèges par défaut, les grants explicites, RLS, triggers, index, contraintes et fonctions.
+- Répéter d'abord une reconstruction propre des 36 migrations existantes sur PostgreSQL 17 jetable. La concordance version/nom entre Git et Supabase ne prouve pas cette reconstruction.
+- Appliquer ensuite le lot de migrations candidat sur cette base jetable, dans l'ordre des dépendances, puis rejouer les tests SQL et PostgREST locaux. Comparer les objets et permissions attendus, et tester les échecs de transaction ainsi que les reprises idempotentes.
+- Prévoir sauvegarde, ordre exact, stratégie de retour arrière, contrôle de l'absence de suppression/cascade sur les tables historiques et critères d'arrêt. Les migrations candidates ne doivent pas écrire ni transformer les 13 tables métier existantes.
+- Le registre déployé serait initialement vide : aucun backfill des événements, cartes, combats, combattants ou mappings d'identité existants n'est livré par les scripts. Le bootstrap des identités vérifiées et l'alimentation par un collecteur sont des chantiers distincts.
+- Aucun déploiement hébergé, appel RPC hébergé, création de projet ou de branche Supabase, activation de workflow, écriture d'observations, publication ou modification de configuration n'est autorisé par le présent audit.
