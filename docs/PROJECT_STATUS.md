@@ -1,3 +1,31 @@
+## 77. Fusion de la première couche commune du registre des sources — PR #184 (28 décembre 2026)
+
+### Fusion et périmètre
+
+- **[Fait vérifié]** La PR [#184](https://github.com/Snip693Zz/mma-agenda/pull/184), « feat: poser le registre commun des sources secondaires », a été fusionnée par squash le 28 décembre 2026 au commit `ab923b350d8532c93b94f33b90bbbb4ba36b5c75`. La tête de `main` a été relue sur ce commit.
+- Elle ajoute une première couche indépendante des fournisseurs sous `sources/common/` : `SourceDefinition`, `SourceRegistry`, un catalogue de champs canoniques v1.0-draft, la validation des collectes/observations et la validation des relations de lignée entre sources.
+- Les autorisations sont déclarées par source, organisation et champ. La nature officielle/secondaire peut être précisée au niveau du champ ; le registre refuse les sources non enregistrées, les portées non autorisées, les chemins de champ inconnus et les entrées mal formées.
+- Les relations de lignée exigent deux sources enregistrées et des preuves compatibles avec la relation déclarée. Une preuve de documentation d'origine commune ne peut pas justifier une relation indépendante. Une relation `unknown` reste non indépendante.
+- `qualify_discipline` distingue organisation, événement et combat. L'exception historique UFC/PFL/ARES/Hexagone ne s'applique qu'aux observations officielles d'événements et de combats. Une valeur MMA secondaire exige une origine explicitement qualifiée ; l'origine effective indéterminée du fournisseur reste marquée. L'héritage d'une discipline d'organisation exige une preuve `organization_scope_sport` rattachée à la même organisation.
+- Le catalogue canonique est provisoire (`1.0-draft`) et devra être confronté aux contrats réels des connecteurs avant son adoption définitive.
+
+### Vérifications CI
+
+- **[Succès]** Tests collecteur, compilation Python et tests du nouveau paquet : [run 52348341849](https://github.com/Snip693Zz/mma-agenda/actions/runs/52348341849). Le journal confirme 37 tests du paquet commun réussis ; la suite existante du collecteur a également été exécutée.
+- **[Succès]** Vérification générale et navigateur : [run 52348341900](https://github.com/Snip693Zz/mma-agenda/actions/runs/52348341900).
+- Ces contrôles ont réussi sur la tête de PR `57d1aad7c83f179db9b5d1092cfe5c6805e4e35e` avant la fusion. Les workflows post-fusion déclenchés automatiquement sur `ab923b3` sont suivis séparément ; leur conclusion doit être vérifiée avant d'être annoncée.
+- La PR ne modifie aucun collecteur/adaptateur existant, ne contacte aucun fournisseur, ne raccorde pas le registre au résolveur de production et n'ajoute aucune persistance métier ni publication.
+- **[Non effectué]** Aucune migration n'a été appliquée, aucun objet du registre n'a été déployé dans Supabase hébergé et aucune donnée métier, identité, décision ou publication n'a été écrite.
+
+### État et point de reprise
+
+- La PR #184 est fusionnée ; aucune autre PR ouverte n'était recensée immédiatement après la fusion.
+- Le paquet commun est une fondation testée, pas encore un système secondaire opérationnel. Les connecteurs UFCalendar, Next Fight, BoxeMag, Fight Forensics et les collecteurs officiels ne sont pas raccordés à ce registre par cette PR.
+- Prochaine étape recommandée : définir le contrat commun de déclaration des fournisseurs et construire des fixtures multi-fournisseurs neutres, puis préparer un premier raccordement isolé sans appel réel ni écriture. Ne pas repartir sur un chantier PFL spécifique.
+- L'état Supabase reste celui du dernier audit du 28 décembre consigné en section 76 : 36 migrations enregistrées, 13 tables applicatives dans `public`, schéma `private` absent et aucun objet du registre commun déployé. La PR #184 n'ayant touché ni migrations ni Supabase, aucun changement de base n'est attendu ; revérifier avant tout futur déploiement.
+
+---
+
 ## 76. Audit final et renforcement des tests des migrations réelles — PR #183 (28 décembre 2026)
 
 ### État du registre après la PR #182
