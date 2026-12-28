@@ -5,7 +5,6 @@
 - **[Fait vérifié]** La PR [#170](https://github.com/Snip693Zz/mma-agenda/pull/170), « fix: harden source registry persistence contracts », est ouverte et prête pour revue ; elle n'est pas fusionnée.
 - Base : `main` au commit `84fb699c6a73cd7d5df9e0bd9c885ab6f6bd4231`.
 - Tête finale code/tests : `97128b670e9734341ef89e076fee00c0fba77ead`.
-- Tête actuelle de la PR après l'actualisation documentaire : `a6db908dc0aab85a31fa1ba4736d56cc6e4d57eb`.
 - Branche dédiée : `fix/registry-persistence-hardening-20261228`.
 - La PR ne modifie aucun fichier de migration Supabase et ne raccorde pas le client Python à une écriture hébergée.
 
