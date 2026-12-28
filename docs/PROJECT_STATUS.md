@@ -5,7 +5,7 @@
 - **[Décision du propriétaire]** Le passage à la Phase 3 est autorisé le 28 décembre 2026 : préparer l'historique des décisions de résolution champ par champ, les vues courantes privées et les tests PostgreSQL éphémères.
 - Base de travail : `main` après fusion de la PR #165 au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
 - Branche dédiée : `feat/resolution-decision-history-phase3-20261228`.
-- PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166), ouverte et non fusionnée. Tête courante au moment de la rédaction : `dd5230705f3124425de2806fdf2fdfd9dd4aee4b`.
+- PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166), ouverte et non fusionnée. Tête validée : `6f2c2449399101dddf0bf6d8688093ca75d64714`.
 - Candidat SQL : `tests/postgres/resolution_decision_history.sql`, exécuté après les scripts des Phases 1 et 2 dans une base PostgreSQL 17 jetable.
 
 ### Périmètre du candidat
@@ -20,8 +20,9 @@
 
 ### Vérifications et limites
 
-- **[En cours]** Le workflow PostgreSQL 17 éphémère et la vérification générale GitHub Actions ont été déclenchés sur la tête `dd5230705f3124425de2806fdf2fdfd9dd4aee4b`. Les résultats finaux ne sont pas encore confirmés.
+- **[Fait vérifié — succès CI]** Sur la tête `6f2c2449399101dddf0bf6d8688093ca75d64714`, le workflow collecteur [52196124640](https://github.com/Snip693Zz/mma-agenda/actions/runs/52196124640) et la vérification générale [52196124676](https://github.com/Snip693Zz/mma-agenda/actions/runs/52196124676) ont réussi. Le job PostgreSQL a exécuté successivement les scripts des Phases 1, 2 et 3 sur PostgreSQL 17 éphémère ; la sortie confirme explicitement « Phase 3 resolution decision history tests passed ». Les contrôles de contention et le publisher PFL ont également réussi.
 - Les données du candidat sont exclusivement synthétiques ; aucun appel fournisseur ni aucune donnée métier réelle ne sont utilisés.
+- Deux itérations CI intermédiaires ont révélé puis permis de corriger des erreurs dans les assertions d'accès privés et les délimiteurs de blocs SQL. La tête finale mentionnée ci-dessus est celle dont les contrôles sont tous réussis.
 - Aucun fichier de migration Supabase n'est ajouté. Aucune écriture, lecture opérationnelle ou modification de configuration Supabase hébergée n'est réalisée.
 - Le résolveur Python n'est pas encore raccordé à une persistance. Le candidat ne démontre ni intégration applicative de bout en bout ni publication.
 
