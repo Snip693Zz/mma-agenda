@@ -58,6 +58,8 @@ class RegistryPostgrestIntegrationTests(unittest.TestCase):
             cls.reader.close()
 
     def test_service_role_jwt_can_execute_snapshot_rpc(self):
+        import httpx
+
         response = httpx.post(
             self.url + "/rpc/create_resolver_context_snapshot_v1",
             headers={
