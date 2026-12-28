@@ -157,9 +157,6 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'unbounded resolver context read was accepted'; END IF;
-END
-$$;
-
   -- Source batches are immutable and strict replays are idempotent.
   IF public.record_source_batch_v1(v_source_batch) ->> 'status' <> 'already_recorded' THEN
     RAISE EXCEPTION 'source collection replay was not idempotent';
@@ -229,5 +226,10 @@ $$;
   EXCEPTION WHEN OTHERS THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'resolver accepted an unsupported filter key'; END IF;
+
+
+END
+$$;
+
 
 RESET ROLE;
