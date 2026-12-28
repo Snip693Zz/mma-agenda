@@ -1,3 +1,29 @@
+## 76. Audit final et renforcement des tests des migrations réelles — PR #183 (28 décembre 2026)
+
+### État du registre après la PR #182
+
+- **[Fait vérifié]** La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) a été fusionnée par squash le 28 décembre 2026 dans main, au commit dc084951e0ade3103a40cb9fffeb156dd1d076af.
+- Les cinq migrations dédiées du registre sont versionnées sur main. Elles ne sont pas déployées sur Supabase hébergé. Le dernier audit de production a relevé 36 migrations enregistrées, l'absence du schéma private et l'absence des objets du registre commun.
+- Les contrôles post-fusion de la PR #182 ont réussi : collecteur/PostgreSQL 17 [run #568](https://github.com/Snip693Zz/mma-agenda/actions/runs/52327860907), vérification générale [run #1024](https://github.com/Snip693Zz/mma-agenda/actions/runs/52327860884) et GitHub Pages [run #340](https://github.com/Snip693Zz/mma-agenda/actions/runs/52327858668).
+- Les mentions de PR #182 « ouverte » dans les sections historiques 74 et 75 ci-dessous décrivent l'état au moment de leur rédaction ; elles sont remplacées par le présent relevé.
+
+### Audit final et PR #183
+
+- **[Fait vérifié]** La PR [#183](https://github.com/Snip693Zz/mma-agenda/pull/183) est ouverte sur la branche test/registry-real-migration-contracts-20261228. Le dernier commit de code/tests est cdd9f3136d768f8780bd95b6404bd2ba8651e941 ; les commits ultérieurs de la PR ne modifient que la documentation. Elle contient uniquement des tests, scripts de test, workflow CI et documentation ; les cinq migrations de production ne sont pas modifiées.
+- Le rejeu PostgreSQL 17 exécute les 36 migrations historiques puis les cinq migrations du registre. Les nouveaux tests contrôlent directement les neuf tables privées, les quatre vues, les sept RPC, les ACL/RLS, SECURITY INVOKER, le search_path, les déclencheurs d'immutabilité, les erreurs, les chaînes d'identité/résolution et l'absence d'écriture partielle.
+- La concurrence des trois RPC de collecte, d'identité et de résolution est testée sur le schéma de test et sur les objets issus des migrations réellement rejouées.
+- PostgREST v16.8 local vérifie désormais le refus d'un véritable JWT portant le rôle anon, ainsi que le parcours service_role. Les snapshots sont testés pour l'expiration, le mauvais rattachement à une collecte, les limites de pagination et le nettoyage.
+- **[Succès]** Collecteur, tests Python, PostgreSQL 17, rejeu des migrations, concurrence, PostgREST local et publisher PFL : [run #573](https://github.com/Snip693Zz/mma-agenda/actions/runs/52335199941).
+- **[Succès]** Vérification générale et navigateur : [run #1034](https://github.com/Snip693Zz/mma-agenda/actions/runs/52335199764). Les tests PFL isolés [run #385](https://github.com/Snip693Zz/mma-agenda/actions/runs/52335199697) et les régressions du sélecteur PFL [run #303](https://github.com/Snip693Zz/mma-agenda/actions/runs/52335199812) ont également réussi.
+- Une première exécution a révélé un double lancement du scénario de concurrence dans le workflow. L'appel redondant a été supprimé ; les contrôles ci-dessus ont réussi sur la tête finale cdd9f3136d768f8780bd95b6404bd2ba8651e941.
+- **[Non effectué]** Aucun déploiement, appel RPC ou changement de données, rôle, permission ou configuration sur Supabase hébergé. Aucun workflow métier daily-refresh n'a été lancé par cette mission.
+
+### Point de reprise
+
+La PR #183 est prête pour une revue finale indépendante, mais reste ouverte et non fusionnée. La fusion nécessite une décision distincte du propriétaire. Le déploiement des cinq migrations sur Supabase hébergé, la stratégie de bootstrap du registre et le raccordement des collecteurs demeurent des chantiers séparés soumis à autorisation explicite.
+
+---
+
 ## 75. Correctif de validité courante des décisions du registre — PR #182 (28 décembre 2026)
 
 ### Correctif préparé et périmètre

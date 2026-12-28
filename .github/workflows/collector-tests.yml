@@ -129,6 +129,14 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
         run: bash tests/postgres/test_registry_migration_replay.sh
+      - name: Vérifier la concurrence des trois RPC sur les migrations réelles
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: registry_migration_replay_test
+        run: bash tests/postgres/test_registry_rpc_concurrency.sh
       - name: Vérifier le lecteur du registre via PostgREST local isolé
         env:
           PGHOST: localhost

@@ -924,11 +924,11 @@ Une RPC par page ne garantit pas que les vues courantes d'identité, de lignée 
 - Le déploiement hébergé, le bootstrap des identités vérifiées, le raccordement du lecteur et toute écriture ou publication restent des étapes séparées soumises à autorisation explicite.
 
 
-## 25. Migrations dédiées candidates du registre — PR #182 (28 décembre 2026)
+## 25. Migrations dédiées du registre — PR #182 fusionnée (28 décembre 2026)
 
 ### Lot candidat
 
-La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182), encore ouverte et non fusionnée, extrait le DDL/RPC des cinq scripts de test dans cinq migrations ordonnées :
+La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) a été fusionnée par squash au commit dc084951e0ade3103a40cb9fffeb156dd1d076af. Elle extrait le DDL/RPC des cinq scripts de test dans cinq migrations ordonnées :
 
 1. `20261228120100_create_source_observation_registry.sql` — collectes et observations immuables.
 2. `20261228120200_create_canonical_identity_lineage.sql` — entités canoniques, décisions de lien et lignées.
@@ -956,7 +956,7 @@ Le lot crée neuf tables privées, quatre vues privées et sept RPC publiques `S
 
 ### Limites opérationnelles
 
-- La PR #182 n'est pas fusionnée. Aucune migration n'a été appliquée à Supabase hébergé ; le schéma `private` et le registre restent absents de la production.
+- La PR #182 est fusionnée, mais aucune migration n'a été appliquée à Supabase hébergé ; le schéma `private` et le registre restent absents de la production. La PR #183 renforce les tests sur les objets réellement migrés, sans modifier les cinq migrations de production.
 - Le lecteur n'est raccordé à aucun workflow de production ; aucune observation réelle, identité, décision, publication ou donnée métier n'est écrite.
 - Le déploiement hébergé, la résolution de l'écart historique, le bootstrap d'identités vérifiées et le raccordement des collecteurs sont des étapes séparées, chacune soumise à autorisation explicite.
 

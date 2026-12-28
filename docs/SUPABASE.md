@@ -1,5 +1,13 @@
 # Supabase
 
+## État courant — 28 décembre 2026
+
+- La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) a été fusionnée par squash au commit dc084951e0ade3103a40cb9fffeb156dd1d076af. Les cinq migrations du registre commun sont présentes dans main, mais aucune n'est appliquée à Supabase hébergé.
+- Le dernier audit de production a relevé 36 migrations enregistrées, 13 tables applicatives dans public, l'absence du schéma private et l'absence des objets du registre commun.
+- La PR [#183](https://github.com/Snip693Zz/mma-agenda/pull/183) renforce les tests directs sur les migrations réellement rejouées. PostgreSQL 17 jetable, tests de concurrence des trois RPC, PostgREST local avec JWT anon, snapshots et contrôles généraux ont réussi sur le commit de code/tests cdd9f3136d768f8780bd95b6404bd2ba8651e941 (runs collecteur #573 et vérification générale #1034) ; les commits ultérieurs de la PR sont documentaires.
+- Aucun test n'interroge la Data API hébergée. Aucun déploiement, appel RPC, backfill, changement de rôle, permission, configuration ou donnée métier Supabase n'a été effectué.
+
+
 ## Relevé historique du 10 décembre 2026
 
 Les constats et quantités de cette première section sont un instantané en lecture seule du 10 décembre 2026. Ils ne doivent pas être interprétés comme l'état actuel lorsqu'un contrôle plus récent est présenté ci-dessous. Le schéma `public` comptait alors 12 tables avec RLS (sécurité au niveau des lignes) activée. Les quantités ci-dessous sont des lignes en base, pas les compteurs de l’interface ni ceux du secours.
@@ -227,7 +235,7 @@ Les cinq scripts SQL exécutés par la CI sur PostgreSQL 17 jetable sont, dans l
 
 ### PR #182 et contrôles locaux
 
-- La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) prépare cinq migrations candidates issues des scripts SQL de test. Elle reste ouverte et non fusionnée ; les fichiers ne sont pas encore sur `main`.
+- Au moment de la rédaction de ce relevé historique, la PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) préparait cinq migrations candidates. Elle a depuis été fusionnée ; voir l'état courant en tête de ce document.
 - La CI [run 52282570376](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570376) a réussi : rejeu PostgreSQL 17 jetable, neuf tables privées, quatre vues privées, contrôles RLS/ACL, données synthétiques et PostgREST local. Les trois tests d'intégration PostgREST ont réussi. La vérification générale [run 52282570365](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570365) a également réussi.
 - Le rejeu a exécuté le DDL/RPC des 36 migrations historiques et les cinq nouvelles migrations. Il omet uniquement le bloc DO de test de `20261118013511`, qui dépend d'une collecte PFL réelle précise (24 propositions, 9 `add_fight`, 14 bloquées) absente d'une base vierge.
 
