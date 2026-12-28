@@ -162,6 +162,21 @@ BEGIN
     RAISE EXCEPTION 'public.fights.fight_id unique constraint is missing';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_constraint c
+    WHERE c.conrelid = 'public.fights'::regclass
+      AND c.contype = 'p'
+      AND (
+        SELECT pg_catalog.array_agg(a.attname ORDER BY k.ordinality)
+        FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ordinality)
+        JOIN pg_catalog.pg_attribute a
+          ON a.attrelid = c.conrelid AND a.attnum = k.attnum
+      ) = ARRAY['event_id', 'card_position', 'position']::name[]
+  ) THEN
+    RAISE EXCEPTION 'historical fights composite primary key was changed';
+  END IF;
+
   IF NOT (SELECT attnotnull FROM pg_catalog.pg_attribute
           WHERE attrelid = 'public.fights'::regclass
             AND attname = 'fight_id' AND NOT attisdropped) THEN
