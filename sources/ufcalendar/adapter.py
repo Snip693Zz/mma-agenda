@@ -465,7 +465,6 @@ def compare_card(bouts, baseline_event, folded):
 
 
 _UFCALENDAR_CANONICAL_FIELD_MAP = {
-    "event.sport": "event.discipline",
     "fight.sport": "fight.discipline",
     "fight.scheduled_rounds": "fight.rounds",
 }
@@ -498,6 +497,11 @@ def canonicalize_field_observations(collection, observations):
         mapped = _UFCALENDAR_CANONICAL_FIELD_MAP.get(path, path)
         return mapped if mapped in CANONICAL_FIELD_PATHS else None
 
+    def unresolved_reason(path):
+        if path == "event.sport":
+            return "EVENT_SPORT_ORIGIN_UNVERIFIED"
+        return "NO_CANONICAL_FIELD_MAPPING"
+
     result_collection = copy.deepcopy(collection)
     unmapped, converted, opponent_groups = [], [], {}
     for index, item in enumerate(observations):
@@ -518,7 +522,7 @@ def canonicalize_field_observations(collection, observations):
                 "observation_id": item.get("observation_id"),
                 "field_path": path,
                 "source_field_path": item.get("source_field_path"),
-                "reason": "NO_CANONICAL_FIELD_MAPPING",
+                "reason": unresolved_reason(path),
             })
             continue
         record = copy.deepcopy(item)
@@ -528,6 +532,13 @@ def canonicalize_field_observations(collection, observations):
                 str(item.get("observation_id") or "observation")
                 + "::canonical::" + canonical
             )
+        if path == "fight.sport" and isinstance(record.get("value"), dict):
+            normalized = record["value"].get("normalized")
+            if isinstance(normalized, str):
+                record["value"]["normalized"] = {
+                    "discipline": normalized,
+                    "origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED",
+                }
         converted.append(record)
 
     for group_key, group in sorted(opponent_groups.items()):
@@ -613,7 +624,7 @@ def canonicalize_field_observations(collection, observations):
         if canonical is None:
             unmapped.append({
                 "field_path": path,
-                "reason": "REQUESTED_FIELD_HAS_NO_CANONICAL_MAPPING",
+                "reason": unresolved_reason(path),
             })
         elif canonical not in mapped_requested:
             mapped_requested.append(canonical)
@@ -629,7 +640,7 @@ def canonicalize_field_observations(collection, observations):
                 unmapped_coverage.append({
                     "entity_type": entity_type,
                     "field_path": path,
-                    "reason": "FIELD_COVERAGE_HAS_NO_CANONICAL_MAPPING",
+                    "reason": unresolved_reason(path),
                 })
                 continue
             target = mapped_coverage.setdefault(entity_type, {})
