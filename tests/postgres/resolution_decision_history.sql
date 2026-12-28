@@ -639,8 +639,44 @@ BEGIN
   IF NOT v_failed THEN
     RAISE EXCEPTION 'decision superseding a different field was accepted';
   END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.resolution_decisions (
+      decision_id, canonical_entity_id, field_path, status, reliability,
+      resolved_value, reason_codes, rule_version, decided_at,
+      supersedes_decision_id
+    ) VALUES (
+      '30000000-0000-0000-0000-000000000109',
+      '30000000-0000-0000-0000-000000000001', 'event.date', 'RESOLVED',
+      'OFFICIAL', '"2027-01-13"', ARRAY['FORK_ATTEMPT'],
+      'resolution-rules-0.1.2', '2026-12-28T14:00:00Z',
+      '30000000-0000-0000-0000-000000000101'
+    );
+  EXCEPTION WHEN unique_violation THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'forked resolution history was accepted';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.resolution_decisions (
+      decision_id, canonical_entity_id, field_path, status, reliability,
+      resolved_value, reason_codes, rule_version, decided_at
+    ) VALUES (
+      '30000000-0000-0000-0000-000000000110',
+      '30000000-0000-0000-0000-000000000001', 'event.date', 'UNKNOWN',
+      NULL, NULL, ARRAY['DUPLICATE_ROOT_ATTEMPT'],
+      'resolution-rules-0.1.2', '2026-12-28T14:00:00Z'
+    );
+  EXCEPTION WHEN unique_violation THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'duplicate resolution history root was accepted';
+  END IF;
 END;
-$$;
+$;
 
 RESET ROLE;
 
@@ -700,12 +736,14 @@ RESET ROLE;
 SET ROLE service_role;
 DO $$
 BEGIN
-  IF NOT has_table_privilege(current_user, 'private.resolution_decisions', 'SELECT')
+  IF NOT has_schema_privilege(current_user, 'private', 'USAGE')
+     OR NOT has_table_privilege(current_user, 'private.resolution_decisions', 'SELECT')
      OR NOT has_table_privilege(current_user, 'private.resolution_decisions', 'INSERT')
      OR has_table_privilege(current_user, 'private.resolution_decisions', 'UPDATE')
      OR has_table_privilege(current_user, 'private.resolution_decisions', 'DELETE')
      OR has_table_privilege(current_user, 'private.resolution_decisions', 'TRUNCATE')
-     OR NOT has_table_privilege(current_user, 'private.current_resolution_decisions', 'SELECT') THEN
+     OR NOT has_table_privilege(current_user, 'private.current_resolution_decisions', 'SELECT')
+     OR NOT has_table_privilege(current_user, 'private.current_resolution_decision_observations', 'SELECT') THEN
     RAISE EXCEPTION 'service_role privileges are not minimal and read-only for current views';
   END IF;
 END;
@@ -744,8 +782,39 @@ BEGIN
   IF NOT v_failed THEN
     RAISE EXCEPTION 'resolution decision TRUNCATE was accepted';
   END IF;
+
+  v_failed := false;
+  BEGIN
+    UPDATE private.resolution_decision_observations
+      SET position = 2
+      WHERE decision_id = '30000000-0000-0000-0000-000000000104'
+        AND observation_id = 'fixture-official-event-date-updated';
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'resolution decision observation UPDATE was accepted';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    DELETE FROM private.resolution_decision_observations
+      WHERE decision_id = '30000000-0000-0000-0000-000000000104';
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'resolution decision observation DELETE was accepted';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    TRUNCATE private.resolution_decision_observations;
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'resolution decision observation TRUNCATE was accepted';
+  END IF;
 END;
-$$;
+$;
 RESET ROLE;
 
 SELECT 'Phase 3 resolution decision history tests passed.' AS result;
