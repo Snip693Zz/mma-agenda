@@ -233,6 +233,17 @@ class SecondaryEventPreviewTests(unittest.TestCase):
         self.assertEqual(result["fields"]["event.title"]["action"], "BLOCKED")
         self.assertEqual(result["fields"]["event.title"]["value"], "Legacy title")
 
+    def test_unknown_existing_provenance_is_not_overwritten_by_official(self):
+        baseline = reference_event({"event.title": {"value": "Legacy title"}})
+        result = self.preview([
+            resolved_field("event.title", "Official replacement", "official", "OFFICIAL"),
+            resolved_field("event.date", "2027-11-12", "official", "OFFICIAL"),
+        ], references=[baseline])
+        self.assertEqual(result["fields"]["event.title"]["action"], "BLOCKED")
+        self.assertEqual(result["fields"]["event.title"]["value"], "Legacy title")
+        self.assertIn("EXISTING_VALUE_PROVENANCE_UNKNOWN",
+                      result["fields"]["event.title"]["reasons"])
+
     def test_inputs_are_not_mutated_and_output_is_deterministic(self):
         fields = [resolved_field("event.title", "A Night"), resolved_field("event.date", "2027-12-12")]
         links = [verified_link()]

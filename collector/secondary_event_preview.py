@@ -262,6 +262,12 @@ def _preview_field(
             ]))
         return result
 
+    if current_kind not in {"official", "secondary"}:
+        result["reasons"] = sorted(set(result["reasons"] + [
+            "EXISTING_VALUE_PROVENANCE_UNKNOWN"
+        ]))
+        return result
+
     if candidate_kind == "official":
         result.update(value=candidate_value, source_kind="official",
                       reliability=candidate_reliability,
