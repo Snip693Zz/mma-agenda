@@ -4,11 +4,14 @@ The client creates one short-lived snapshot, then reads every page from that
 snapshot. Snapshot creation writes only temporary private snapshot storage; it
 never writes observations, identities, lineages, decisions, or publication data.
 """
-import inspect
 import json
 import os
+import re
 import uuid
+from types import SimpleNamespace
 from urllib.parse import urlsplit
+
+import httpx
 
 SNAPSHOT_CREATE_RPC = "create_resolver_context_snapshot_v1"
 SNAPSHOT_READ_RPC = "read_resolver_context_snapshot_v1"
@@ -19,6 +22,42 @@ DEFAULT_MAX_PAGES = 100
 
 class RegistryReadError(RuntimeError):
     """The registry context could not be read or failed its contract checks."""
+
+
+class _HttpxRpcCall:
+    def __init__(self, client, function_name, params):
+        self._client = client
+        self._function_name = function_name
+        self._params = params
+
+    def execute(self):
+        response = self._client.post("rpc/" + self._function_name, json=self._params)
+        response.raise_for_status()
+        return SimpleNamespace(data=response.json())
+
+
+class _HttpxPostgrestRpcClient:
+    """Small explicit PostgREST RPC client with fixed API-key and bearer headers."""
+
+    def __init__(self, rest_url, service_role_key):
+        self._client = httpx.Client(
+            base_url=rest_url.rstrip("/") + "/",
+            headers={
+                "apikey": service_role_key,
+                "Authorization": "Bearer " + service_role_key,
+                "Content-Type": "application/json",
+            },
+            timeout=30.0,
+            follow_redirects=False,
+        )
+
+    def rpc(self, function_name, params):
+        if not isinstance(function_name, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", function_name):
+            raise ValueError("Nom de RPC invalide.")
+        return _HttpxRpcCall(self._client, function_name, params)
+
+    def close(self):
+        self._client.close()
 
 
 def _canonical_json(value):
@@ -63,9 +102,13 @@ class SupabaseRegistryReader:
         if not callable(getattr(candidate, "rpc", None)):
             raise ValueError("Un client Supabase compatible est obligatoire.")
         self._client = client
-        # Keep the exact configured PostgREST instance. Some SDK versions
-        # expose it through a property that may return a new wrapper.
         self._rpc_client = candidate
+
+    def close(self):
+        """Close the underlying HTTP transport when the reader owns one."""
+        close = getattr(self._rpc_client, "close", None)
+        if callable(close):
+            close()
 
     def _execute_rpc(self, name, params):
         try:
@@ -254,44 +297,34 @@ def reader_from_env(env=None, *, client_factory=None):
         raise RegistryReadError("HTTP est réservé aux hôtes locaux.")
     if parsed.hostname.endswith(".supabase.co") and env.get("SUPABASE_ALLOW_HOSTED_PROJECT") != "true":
         raise RegistryReadError("Connexion à un projet Supabase hébergé explicitement désactivée.")
-    using_default_factory = client_factory is None
-    if using_default_factory:
-        try:
-            from supabase import create_client
-        except ImportError:
-            raise RegistryReadError("Le paquet Python supabase est requis pour cette connexion.") from None
-        client_factory = create_client
+    rest_url = (env.get("SUPABASE_REST_URL") or "").strip().rstrip("/")
+    if not rest_url:
+        rest_url = url + "/rest/v1"
     try:
-        if using_default_factory:
-            # supabase-py 2.x accepts ClientOptions(headers=...), while newer
-            # releases accept headers= directly. Pin the bearer explicitly in
-            # either API so the service-role key is not treated as apikey only.
-            try:
-                parameters = inspect.signature(client_factory).parameters
-            except (TypeError, ValueError):
-                parameters = {}
-            auth_headers = {"Authorization": "Bearer " + key}
-            if "headers" in parameters:
-                client = client_factory(url, key, headers=auth_headers)
-            elif "options" in parameters:
-                from supabase import ClientOptions
-                client = client_factory(url, key, options=ClientOptions(headers=auth_headers))
-            elif "access_token" in parameters:
-                client = client_factory(url, key, access_token=lambda: key)
-            else:
-                raise RegistryReadError("Version du client Supabase sans configuration explicite du jeton.")
-            postgrest = getattr(client, "postgrest", None)
-        else:
-            client = client_factory(url, key)
-            postgrest = getattr(client, "postgrest", None)
-            if postgrest is not None:
-                set_auth = getattr(postgrest, "set_auth", None)
-                if not callable(set_auth):
-                    set_auth = getattr(postgrest, "auth", None)
-                if callable(set_auth):
-                    set_auth(key)
-    except RegistryReadError:
-        raise
+        rest = urlsplit(rest_url)
+        if (rest.scheme != parsed.scheme or rest.hostname != parsed.hostname
+                or rest.port != parsed.port or rest.username or rest.password
+                or rest.query or rest.fragment or rest.path not in {"", "/", "/rest/v1"}):
+            raise ValueError
+    except ValueError:
+        raise RegistryReadError("URL REST Supabase invalide ou hors de l'origine autorisée.") from None
+
+    if client_factory is None:
+        try:
+            client = _HttpxPostgrestRpcClient(rest_url, key)
+        except Exception:
+            raise RegistryReadError("Impossible d'initialiser le client REST Supabase.") from None
+        return SupabaseRegistryReader(client)
+
+    try:
+        client = client_factory(url, key)
+        postgrest = getattr(client, "postgrest", None)
+        if postgrest is not None:
+            set_auth = getattr(postgrest, "set_auth", None)
+            if not callable(set_auth):
+                set_auth = getattr(postgrest, "auth", None)
+            if callable(set_auth):
+                set_auth(key)
     except Exception:
         raise RegistryReadError("Impossible d'initialiser le client Supabase.") from None
     return SupabaseRegistryReader(client, rpc_client=postgrest)
