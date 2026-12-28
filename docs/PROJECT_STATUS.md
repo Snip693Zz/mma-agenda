@@ -1,3 +1,55 @@
+## 78. Stabilisation du contrat commun des sources — PR #187 (28 décembre 2026)
+
+### Référence et état de la PR
+
+- **[Fait vérifié]** La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187), « feat: stabiliser le contrat commun des sources », est ouverte sur la branche `feat/common-source-contract-stabilization-20261228`, basée sur `main` au commit `7709c98769f13da5427b25cd370b4ef2b4185dd4`.
+- **[Non fusionnée]** Aucun changement de cette PR n'est encore dans `main`. La PR #187 n'autorise ni fusion automatique ni déploiement.
+- Elle complète `sources/common/` sans raccorder la collecte, la persistance métier ou la publication.
+
+### Changements livrés dans la PR
+
+- `SourceDeclaration` décrit les métadonnées techniques d'un connecteur : identifiant, nom d'affichage, version, méthode, URL de référence et attribution éventuelle.
+- `SourceDefinition` reste l'autorité distincte qui déclare les types de source et les champs autorisés par organisation. Une déclaration technique ne donne aucun droit de confiance.
+- Quand les déclarations sont configurées, la version de connecteur de l'enveloppe de collecte doit correspondre à la version déclarée.
+- Le catalogue canonique est exposé pour les contrôles des adaptateurs.
+- Des tests synthétiques couvrent les sources officielles/secondaires, les champs non autorisés, les lignées indépendantes, les republications de même origine et les relations inconnues.
+- L'adaptateur UFCalendar ajoute une projection pure vers le contrat canonique, sans changer le rapport historique :
+  - `fight.sport` devient `fight.discipline`, avec origine effective explicitement indéterminée.
+  - Les deux noms d'adversaires sont regroupés dans `fight.opponents`, comme noms d'affichage uniquement, sans identité locale ni rapprochement.
+  - `fight.scheduled_rounds` devient `fight.rounds`.
+  - `event.sport` reste non mappé tant que sa sémantique d'héritage n'est pas établie.
+  - `fight.section` reste non mappé faute d'identité de carte permettant un rattachement sûr à `card.section`.
+- L'échantillon archivé d'un événement et 13 combats donne 80 observations canoniques. Les champs non mappés sont signalés ; aucune valeur n'est devinée.
+- Le rapport UFCalendar existant, ses chemins historiques et le résolveur opérationnel ne sont pas modifiés. La projection n'est pas utilisée par le workflow de rapport.
+
+### Confrontation au schéma métier versionné
+
+L'examen en lecture seule de la migration historique `20261112081305_create_mma_agenda_v5_schema.sql` confirme notamment :
+
+- `events` : organisation, titre, date et lieu.
+- `event_cards` : événement parent, position, nom de section, horaire et niveau.
+- `fights` : événement, position de carte, ordre, adversaire A et adversaire B.
+- `fighters` : nom, palmarès et URL.
+
+Le catalogue canonique est un vocabulaire métier et non une copie des colonnes SQL. Plusieurs champs (discipline, catégorie de poids, rounds, règles, résultat, statut ou fuseau) n'ont pas tous de colonne dédiée dans ce schéma historique. Leur présence dans le catalogue ne signifie pas qu'ils sont persistés. Cette vérification porte sur le fichier de migration versionné et ne remplace pas un audit du schéma Supabase hébergé.
+
+### Vérifications CI du commit de code
+
+- **[Succès]** Tests UFCalendar hors ligne : 74 tests, [run 52355001808](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001808).
+- **[Succès]** Tests du collecteur et du registre commun, tests PostgreSQL 17 sur base jetable, rejeu des migrations, PostgREST local et concurrence : [run 52355001802](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001802).
+- **[Succès]** Vérification générale, syntaxe, actionlint, contrat commun d'observation et navigateur : [run 52355001815](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001815).
+- Ces contrôles ont réussi sur le commit de code `a3f91ce94544d95c8019ba886f4bf9ac01aa01af`. La synchronisation documentaire ajoutée ensuite à la même PR doit encore passer ses contrôles CI avant toute fusion.
+
+### Limites et opérations non effectuées
+
+- Aucun appel API réel, aucune collecte réseau et aucune consommation de quota UFCalendar.
+- Aucun lancement manuel de workflow métier, aucun daily-refresh déclenché par cette PR.
+- Aucune migration appliquée à Supabase hébergé, aucune écriture de données, identité, décision ou publication.
+- Aucun collecteur officiel, résolveur opérationnel, workflow métier ou pipeline de publication modifié.
+- **Point de reprise :** vérifier la CI de la tête finale de la PR #187, effectuer la revue, puis attendre une autorisation distincte avant fusion. Tout raccordement fournisseur ou déploiement Supabase relève d'une mission ultérieure séparée.
+
+---
+
 ## 77. Fusion de la première couche commune du registre des sources — PR #184 (28 décembre 2026)
 
 ### Fusion et périmètre
