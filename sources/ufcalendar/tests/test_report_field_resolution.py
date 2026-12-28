@@ -6,6 +6,7 @@ from pathlib import Path
 from sources.ufcalendar.report import build_report
 from sources.ufcalendar import adapter
 from sources.common.registry import SourceDeclaration, SourceDefinition, SourceRegistry
+from sources.common.discipline import qualify_discipline
 
 FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_resolver_sample.json"
 
@@ -199,7 +200,7 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             collection, original_observations
         )
         fields = (
-            "event.title", "event.date", "event.discipline",
+            "event.title", "event.date",
             "fight.discipline", "fight.opponents", "fight.weight_class",
             "fight.rounds", "fight.order", "fight.status",
         )
@@ -219,9 +220,9 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         )
         self.assertTrue(validation["valid"], validation["issues"])
         self.assertEqual(len(original_observations), 107)
-        self.assertEqual(len(canonical["observations"]), 81)
+        self.assertEqual(len(canonical["observations"]), 80)
         self.assertEqual(
-            canonical["collection"]["counters"]["field_observations"], 81
+            canonical["collection"]["counters"]["field_observations"], 80
         )
         self.assertEqual(
             set(canonical["collection"]["scope"]["fields_requested"]),
@@ -229,7 +230,7 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         )
         self.assertEqual(
             set(canonical["collection"]["field_coverage"]["event"]),
-            {"event.title", "event.date", "event.discipline"},
+            {"event.title", "event.date"},
         )
         self.assertEqual(
             set(canonical["collection"]["field_coverage"]["fight"]),
@@ -249,6 +250,40 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             first_fight["value"]["normalized"],
             ["Yair Rodriguez", "Steve Garcia"],
         )
+        fight_discipline = next(
+            item for item in canonical["observations"]
+            if item["entity_type"] == "fight"
+            and item["external_id"] == "93823"
+            and item["field_path"] == "fight.discipline"
+        )
+        self.assertEqual(
+            fight_discipline["value"]["normalized"],
+            {
+                "discipline": "mma",
+                "origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED",
+            },
+        )
+        qualification = qualify_discipline(
+            fight_discipline["value"]["normalized"],
+            entity_type="fight",
+            source_kind="secondary",
+            organization_code="UFC",
+        )
+        self.assertEqual(qualification["discipline"], "MMA")
+        self.assertEqual(
+            qualification["origin"], "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"
+        )
+        self.assertEqual(
+            qualification["reason"], "DISCIPLINE_ORIGIN_UNDETERMINED"
+        )
+        self.assertEqual(
+            sum(
+                item.get("reason") == "EVENT_SPORT_ORIGIN_UNVERIFIED"
+                and item.get("field_path") == "event.sport"
+                for item in canonical["unmapped"]
+            ),
+            1,
+        )
         self.assertIn("fighters[0].name", first_fight["source_field_path"])
         self.assertIn("fighters[1].name", first_fight["source_field_path"])
         self.assertNotIn(
@@ -264,7 +299,7 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             13,
         )
         self.assertEqual(
-            len(canonical["collection"]["unmapped_field_coverage"]), 1
+            len(canonical["collection"]["unmapped_field_coverage"]), 2
         )
         self.assertEqual(
             json.dumps(collection, sort_keys=True), original_collection
