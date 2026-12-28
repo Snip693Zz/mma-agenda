@@ -2566,14 +2566,14 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 
 ### Archive historique — PR #171 : corrections après revue indépendante (28 décembre 2026)
 
-### Périmètre correctif préparé
+#### Périmètre correctif préparé
 
 - La PR #171 reste la seule branche de travail ; les corrections sont préparées sur `feat/registry-supabase-reader-20261228`, sans modification de `main`.
 - La fabrique du lecteur n'accepte plus une URL de production codée en dur. Elle exige une liste d'URL explicitement autorisées (`SUPABASE_ALLOWED_URLS`) ; les URL hébergées `*.supabase.co` exigent en plus un opt-in distinct (`SUPABASE_ALLOW_HOSTED_PROJECT=true`). Les tests locaux/jetables n'ont besoin d'aucune autorisation de projet hébergé.
 - La pagination contrôle désormais les clés logiques des vues courantes : identité fournisseur, paire de sources/champ pour les lignées, entité/champ pour les décisions, et clé primaire SQL pour les liens décision-observation. Deux contenus différents pour une même clé logique entraînent un refus du contexte au lieu d'un mélange silencieux.
 - Le dédoublonnage des liens décision-observation utilise la clé primaire SQL `(decision_id, observation_id)`, et compare le contenu complet, dont `relation` et `position`.
 
-### Limites de cohérence
+#### Limites de cohérence
 
 - La RPC réalisait alors une requête par page et ne fournissait pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectaient les versions contradictoires observées sous une même clé logique, sans prouver qu'aucune vue courante n'avait changé entre deux pages lorsqu'aucune clé commune ne permettait de le constater.
 - **Évolution historique ultérieure :** cette limite a été levée par l'ajout du mécanisme de snapshot décrit dans l'archive historique suivante. La pagination finale lit une photographie serveur unique ; pour l'état livré, voir la section 66.
@@ -2585,7 +2585,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 
 ### Archive historique — PR #171 : snapshots cohérents du contexte de résolution (état avant fusion ; état final en section 66)
 
-### Objectif et périmètre
+#### Objectif et périmètre
 
 - La mission a été autorisée par le propriétaire le 28 décembre 2026 et est réalisée uniquement sur la branche `feat/registry-supabase-reader-20261228`. `main` reste inchangée.
 - Le lecteur ne doit plus agréger des pages obtenues depuis des états différents des vues courantes d'identité, de lignée et de décision.
@@ -2594,7 +2594,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Durée par défaut : 15 minutes ; plafond serveur : 15 minutes ; nettoyage opportuniste des snapshots expirés lors d'une nouvelle création. Un appel de test peut demander une durée plus courte, jamais plus longue.
 - Limite de sécurité/volume : 50 000 observations par snapshot ; taille réelle des autres éléments de contexte et charge SQL restent à mesurer avant tout déploiement.
 
-### Changements préparés
+#### Changements préparés
 
 - Nouveau script candidat `tests/postgres/resolver_context_snapshots.sql` : table privée temporaire, RPC de création, RPC de lecture paginée, ACLs minimales, refus d'accès public, vérification de l'expiration.
 - Le script est exécuté après les scripts candidats Phases 1 à 3 et les RPC de persistance, uniquement dans PostgreSQL 17 éphémère. Ce n'est pas une migration Supabase.
@@ -2602,7 +2602,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - La création écrit uniquement une ligne temporaire dans `private.resolver_context_snapshots`. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur n'est donc plus strictement sans écriture SQL, mais reste sans écriture métier.
 - Tests hors ligne du lecteur et test PostgreSQL simulant des changements d'identité et de décision après la capture, tout en vérifiant que le snapshot conserve les observations initiales.
 
-### Impacts et limites
+#### Impacts et limites
 
 - Aucun changement direct des collecteurs UFC/PFL/ARES/Hexagone/UFCalendar, des quotas fournisseurs, du site public ou des workflows métier.
 - Le futur appelant du résolveur devra créer un snapshot avant la lecture paginée. Le lecteur n'est pas raccordé à un workflow de production dans cette PR.
