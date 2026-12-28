@@ -3,9 +3,12 @@
 Toutes les données restent secondaires. Aucune section, aucun horaire individuel et aucune URL
 publique ne sont déduits : ce qui n'est pas fourni par l'API reste vide ou non résolu.
 '''
+import copy
 import datetime as dt
 import re
 from zoneinfo import ZoneInfo
+
+from sources.common.registry import CANONICAL_FIELD_PATHS
 
 API = 'https://api.ufcalendar.com'
 ADMISSIBLE = {'ufc': 'UFC', 'pfl': 'PFL'}
@@ -458,6 +461,281 @@ def compare_card(bouts, baseline_event, folded):
             'merge_affected_provider_bouts': sum(1 for b in mma_bouts if any(f.get('merge_affected') for f in b['fighters'])),
             'identity_resolution': 'partial_due_to_fighter_merge' if merge_affected else 'name_based',
             'unnamed_provider_bouts': len(mma_bouts) - len(new)}
+
+
+_UFCALENDAR_CANONICAL_FIELD_MAP = {
+    "event.sport": "event.discipline",
+    "fight.sport": "fight.discipline",
+    "fight.scheduled_rounds": "fight.rounds",
+}
+_UFCALENDAR_OPPONENT_PATHS = (
+    "fight.fighter_a.name",
+    "fight.fighter_b.name",
+)
+
+
+def canonicalize_field_observations(collection, observations):
+    """Convertit le rapport UFCalendar historique vers les chemins canoniques.
+
+    Cette conversion pure n'est pas branchée sur le rapport opérationnel.
+    Les champs sans correspondance sémantique sûre sont renvoyés séparément.
+    """
+    if not isinstance(collection, dict):
+        raise ValueError("collection doit être un objet")
+    if not isinstance(observations, (list, tuple)):
+        raise ValueError("observations doit être une liste")
+    scope = collection.get("scope")
+    if not isinstance(scope, dict):
+        raise ValueError("collection.scope doit être un objet")
+    requested = scope.get("fields_requested")
+    if not isinstance(requested, list):
+        raise ValueError("collection.scope.fields_requested doit être une liste")
+
+    result_collection = copy.deepcopy(collection)
+    result_scope = result_collection["scope"]
+    coverage = result_collection.get("field_coverage")
+    if not isinstance(coverage, dict):
+        raise ValueError("collection.field_coverage doit être un objet")
+
+    def canonical_path(path):
+        if path in _UFCALENDAR_OPPONENT_PATHS:
+            return "fight.opponents"
+        mapped = _UFCALENDAR_CANONICAL_FIELD_MAP.get(path, path)
+        return mapped if mapped in CANONICAL_FIELD_PATHS else None
+
+    unmapped = []
+    canonical_observations = []
+    opponent_groups = {}
+    for index, item in enumerate(observations):
+        if not isinstance(item, dict):
+            unmapped.append({"index": index, "reason": "OBSERVATION_NOT_OBJECT"})
+            continue
+        path = item.get("field_path")
+        if path in _UFCALENDAR_OPPONENT_PATHS:
+            key = (
+                item.get("collection_id"), item.get("source_id"),
+                item.get("entity_type"), item.get("external_id"),
+                item.get("source_record_id"), item.get("organization_scope"),
+                item.get("observed_at"),
+            )
+            opponent_groups.setdefault(key, {}).setdefault(path, []).append(item)
+            continue
+        canonical = canonical_path(path)
+        if canonical is None:
+            unmapped.append({
+                "observation_id": item.get("observation_id"),
+                "field_path": path,
+                "source_field_path": item.get("source_field_path"),
+                "reason": "NO_CANONICAL_FIELD_MAPPING",
+            })
+            continue
+        converted = copy.deepcopy(item)
+        converted["field_path"] = canonical
+        if canonical != path:
+            converted["observation_id"] = (
+                str(item.get("observation_id") or "observation")
+                + "::canonical::" + canonical
+            )
+        canonical_observations.append(converted)
+
+    for key, group in sorted(opponent_groups.items(), key=lambda pair: str(pair[0])):
+        rows = []
+        duplicate = False
+        for path in _UFCALENDAR_OPPONENT_PATHS:
+            matches = group.get(path, [])
+            if len(matches) > 1:
+                duplicate = True
+            rows.extend(matches[:1])
+            for extra in matches[1:]:
+                unmapped.append({
+                    "observation_id": extra.get("observation_id"),
+                    "field_path": extra.get("field_path"),
+                    "reason": "DUPLICATE_OPPONENT_FIELD",
+                })
+        if duplicate:
+            unmapped.append({
+                "source_record_id": key[4],
+                "field_path": "fight.opponents",
+                "reason": "DUPLICATE_OPPONENT_FIELD",
+            })
+        if not rows:
+            continue
+        evidence_rows = [row.get("evidence") for row in rows]
+        if any(not isinstance(value, dict) for value in evidence_rows):
+            unmapped.append({
+                "source_record_id": key[4],
+                "field_path": "fight.opponents",
+                "reason": "OPPONENT_EVIDENCE_INVALID",
+            })
+            continue
+        evidence_keys = {
+            (value.get("url"), value.get("reference")) for value in evidence_rows
+        }
+        if len(evidence_keys) != 1:
+            unmapped.append({
+                "source_record_id": key[4],
+                "field_path": "fight.opponents",
+                "reason": "OPPONENT_EVIDENCE_MISMATCH",
+            })
+            continue
+        names = []
+        raw_names = []
+        source_paths = []
+        locators = []
+        for row in rows:
+            value = row.get("value")
+            if not isinstance(value, dict) or value.get("state") != "value":
+                continue
+            normalized = value.get("normalized")
+            if not isinstance(normalized, str) or not normalized.strip():
+                continue
+            names.append(normalized.strip())
+            raw_names.append(value.get("raw"))
+            if isinstance(row.get("source_field_path"), str):
+                source_paths.append(row["source_field_path"])
+            locator = (row.get("evidence") or {}).get("locator")
+            if isinstance(locator, str) and locator.strip():
+                locators.append(locator.strip())
+        if not names:
+            unmapped.append({
+                "source_record_id": key[4],
+                "field_path": "fight.opponents",
+                "reason": "OPPONENT_DISPLAY_NAMES_UNAVAILABLE",
+            })
+            continue
+        converted = copy.deepcopy(rows[0])
+        converted["field_path"] = "fight.opponents"
+        converted["observation_id"] = (
+            str(rows[0].get("observation_id") or "observation")
+            + "::canonical::fight.opponents"
+        )
+        converted["source_field_path"] = " + ".join(source_paths) or "data.card[]"
+        converted["value"] = {
+            "raw": raw_names,
+            "normalized": names,
+            "state": "value",
+        }
+        converted["evidence"] = copy.deepcopy(evidence_rows[0])
+        if locators:
+            converted["evidence"]["locator"] = " + ".join(locators)
+        canonical_observations.append(converted)
+
+    canonical_observations.sort(key=lambda item: (
+        str(item.get("entity_type") or ""),
+        str(item.get("external_id") or ""),
+        str(item.get("field_path") or ""),
+        str(item.get("observation_id") or ""),
+    ))
+
+    canonical_requested = []
+    for path in requested:
+        canonical = canonical_path(path)
+        if canonical is None:
+            unmapped.append({
+                "field_path": path,
+                "reason": "REQUESTED_FIELD_HAS_NO_CANONICAL_MAPPING",
+            })
+        elif canonical not in canonical_requested:
+            canonical_requested.append(canonical)
+    result_scope["fields_requested"] = canonical_requested
+
+    canonical_coverage = {}
+    unmapped_coverage = []
+    for entity_type, fields in coverage.items():
+        if not isinstance(fields, dict):
+            raise ValueError("collection.field_coverage doit contenir des objets par entité")
+        for path, item in fields.items():
+            canonical = canonical_path(path)
+            if canonical is None:
+                unmapped_coverage.append({
+                    "entity_type": entity_type,
+                    "field_path": path,
+                    "reason": "FIELD_COVERAGE_HAS_NO_CANONICAL_MAPPING",
+                })
+                continue
+            target = canonical_coverage.setdefault(entity_type, {})
+            if canonical == "fight.opponents":
+                target.setdefault(canonical, []).append(item)
+            else:
+                target[canonical] = copy.deepcopy(item)
+
+    for entity_type, fields in list(canonical_coverage.items()):
+        for path, item in list(fields.items()):
+            if path != "fight.opponents" or not isinstance(item, list):
+                continue
+            returned = [
+                value for value in item
+                if isinstance(value, dict) and value.get("state") == "returned"
+            ]
+            evidence_items = [
+                value.get("evidence") for value in returned
+                if isinstance(value.get("evidence"), dict)
+            ]
+            locators = [
+                evidence.get("locator") for evidence in evidence_items
+                if isinstance(evidence.get("locator"), str)
+            ]
+            references = [
+                evidence.get("reference") for evidence in evidence_items
+                if isinstance(evidence.get("reference"), str)
+            ]
+            if returned:
+                fields[path] = {
+                    "state": "returned",
+                    "basis": "response_payload",
+                    "evidence": {
+                        "kind": "response_payload",
+                        "reference": " + ".join(dict.fromkeys(references)) or None,
+                        "locator": " + ".join(dict.fromkeys(locators)) or "data.card[]",
+                    },
+                    "limitation": (
+                        "Les noms d'affichage observés ne prouvent pas l'identité des combattants."
+                        if len(returned) == 2 else
+                        "Une seule observation de nom est disponible ; l'autre adversaire reste inconnu. "
+                        "Le nom observé ne prouve pas l'identité du combattant."
+                    ),
+                }
+            else:
+                first = item[0] if item and isinstance(item[0], dict) else {}
+                fields[path] = {
+                    "state": first.get("state", "unknown"),
+                    "basis": first.get("basis", "unknown"),
+                    "evidence": first.get("evidence"),
+                    "limitation": first.get("limitation")
+                    or "Aucune valeur d'adversaire exploitable n'a été observée.",
+                }
+
+    result_collection["field_coverage"] = canonical_coverage
+    result_collection["unmapped_field_coverage"] = unmapped_coverage
+    result_collection["unmapped_item_count"] = len(unmapped)
+    warnings = result_collection.get("warnings")
+    if not isinstance(warnings, list):
+        warnings = []
+    for path in sorted({
+        item.get("field_path") for item in unmapped
+        if isinstance(item, dict) and isinstance(item.get("field_path"), str)
+    }):
+        warnings.append({
+            "code": "CANONICAL_FIELD_MAPPING_UNRESOLVED",
+            "field_path": path,
+        })
+    result_collection["warnings"] = warnings
+
+    counters = result_collection.get("counters")
+    if isinstance(counters, dict):
+        counters["field_observations"] = sum(
+            item.get("observation_kind", "field_value") == "field_value"
+            for item in canonical_observations
+        )
+        counters["observations"] = len(canonical_observations)
+
+    return {
+        "collection": result_collection,
+        "observations": canonical_observations,
+        "unmapped": unmapped,
+    }
+
+
 
 def build_field_observations(events, cards, collection_id, observed_at):
     """Convertit les valeurs événement/carte en observations communes traçables."""
