@@ -1,39 +1,47 @@
-## 66. PR #171 — client Python de lecture du registre (28 décembre 2026)
+## 66. PR #171 — lecteur Python du registre avec snapshots cohérents (28 décembre 2026)
 
-### Référence et périmètre
+### Référence et état GitHub vérifiés
 
-- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add read-only source registry Supabase client », est ouverte et prête pour revue, non fusionnée.
-- Base : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
+- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add snapshot-backed source registry reader », est ouverte et fusionnable ; elle n'est pas fusionnée.
+- Base de la PR : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
 - Branche : `feat/registry-supabase-reader-20261228`.
-- Tête code/tests validée : `145565925c7316c299db2d12ab46499856f7cf57`.
-- La PR ajoute `collector/registry_supabase_reader.py` et `collector/test_registry_supabase_reader.py`. Le lecteur reste dans le collecteur commun, hors du paquet UFCalendar qui possède un test de sécurité interdisant toute dépendance Supabase. Le workflow `collector-tests.yml` exécute explicitement les tests UFCalendar hors ligne en complément des tests du collecteur.
+- Tête code/tests validée : `46ba011d1c1946c700ab224c11df7a5e08e658b4`. La tête documentaire actuelle après les corrections de cette mission sera consignée par le commit GitHub résultant.
+- Fichiers principaux : `collector/registry_supabase_reader.py`, `collector/test_registry_supabase_reader.py` et `tests/postgres/resolver_context_snapshots.sql`. Le lecteur reste dans le collecteur commun, hors du paquet UFCalendar qui interdit toute dépendance Supabase.
 
-### Comportement préparé
+### Comportement final préparé
 
-- Le lecteur appelle uniquement la RPC fixe `read_resolver_context_v1`, avec un filtre `collection_id`, une limite et un offset.
-- Il suit toutes les pages jusqu'à la fin, contrôle l'UUID de collecte, la stabilité de l'enveloppe de collecte et la cohérence des métadonnées de pagination. Chaque page est un appel RPC distinct : la collecte et ses observations sont immuables selon le contrat Phase 1, mais les vues courantes d'identité, de lignée et de décision peuvent évoluer entre deux pages ; aucune photographie transactionnelle globale n'est promise.
-- Il agrège les observations, liens d'identité courants, lignées, décisions courantes et liens décision-observation. Les doublons identiques sont dédupliqués ; les doublons contradictoires provoquent un arrêt.
-- Des plafonds explicites limitent la taille de page et le nombre de pages. Si la pagination n'est pas terminée dans la limite, le lecteur refuse de retourner un contexte partiel.
-- Le module ne propose ni écriture, ni RPC arbitraire, ni connexion à l'import. La fabrique de client exige une configuration explicite et vérifie l'URL attendue avant de créer le client.
-- La clé `service_role` reste un secret privilégié et n'est ni ajoutée à un workflow, ni utilisée pendant les tests. La présence d'un wrapper de lecture seule ne réduit pas les privilèges intrinsèques de cette clé.
-- Les décisions courantes sont restituées, mais leur chaîne `supersedes_decision_id` n'est pas encore interprétée par le résolveur. Le client ne prépare aucun lot Phase 2/3 et n'appelle aucune RPC d'écriture.
+- Le lecteur appelle une RPC de création de snapshot, puis une RPC fixe de lecture paginée : `create_resolver_context_snapshot_v1` et `read_resolver_context_snapshot_v1`.
+- La création capture la collecte, ses observations et le contexte courant (identités, lignées, décisions et liens décision-observation) dans une seule instruction SQL `INSERT ... SELECT`. Les lectures des tables et vues sont donc cohérentes sous le même snapshot MVCC.
+- La photographie est conservée temporairement dans `private.resolver_context_snapshots`. Toutes les pages suivantes lisent ce JSONB immuable et ne relisent pas les vues courantes.
+- Le contexte associé est transmis une seule fois, sur la première page. Le lecteur vérifie l'identifiant du snapshot, la collecte, les métadonnées de pagination et le nombre total d'observations ; il refuse un résultat incomplet ou incohérent.
+- Durée par défaut et maximum : 900 secondes. Le plafond est de 50 000 observations par snapshot. La création supprime opportunément les snapshots expirés ; aucun cron de nettoyage n'est défini.
+- La création du snapshot est une écriture SQL technique temporaire. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur est donc sans écriture métier, mais pas strictement sans écriture SQL.
+- La fabrique du client exige une URL explicitement autorisée via `SUPABASE_ALLOWED_URLS`. Les projets hébergés `*.supabase.co` exigent aussi `SUPABASE_ALLOW_HOSTED_PROJECT=true`. Le lecteur n'accepte pas de RPC arbitraire et n'est raccordé à aucun workflow de production.
+- La clé `service_role` reste un secret privilégié ; elle n'est ni ajoutée à un workflow ni utilisée dans les tests.
 
-### Vérifications et limites
+### Vérifications CI — tête actuelle de la PR
 
-- **[Fait vérifié — succès CI]** Tests collecteur et PostgreSQL 17 éphémère : [run 52228202257](https://github.com/Snip693Zz/mma-agenda/actions/runs/52228202257) — succès. Le run a exécuté les tests Python du collecteur (dont les tests du nouveau lecteur), la suite UFCalendar hors ligne, les tests navigateur PFL, les scripts SQL du registre Phases 1 à 3, les contrôles de contention et le publisher PFL sur bases jetables.
-- **[Fait vérifié — succès CI]** Vérification générale de l'agenda : [run 52228202363](https://github.com/Snip693Zz/mma-agenda/actions/runs/52228202363) — succès.
-- **[Fait vérifié — succès CI]** Tests PFL isolés sans secrets : [run 52228202250](https://github.com/Snip693Zz/mma-agenda/actions/runs/52228202250) — succès ; régressions du sélecteur PFL : [run 52228202260](https://github.com/Snip693Zz/mma-agenda/actions/runs/52228202260) — succès.
-- Une première exécution a confirmé le garde-fou existant interdisant Supabase dans le paquet UFCalendar. Le lecteur et ses tests ont été déplacés dans le collecteur commun ; le contrôle de sécurité existant a été conservé et la CI finale a réussi.
-- Les tests utilisent un faux client Supabase. Ils vérifient le contrat d'appel, la pagination, les doublons, les erreurs, les limites et la validation de configuration sans réseau.
-- Aucune migration Supabase, aucune RPC hébergée, aucune lecture de données de production, aucune écriture Supabase, aucun appel UFCalendar, aucune collecte réelle et aucune publication n'ont été effectués.
-- La PR ne valide pas encore le comportement PostgREST/Data API sur une instance locale ou jetable. Cette validation reste une étape distincte ; elle ne doit pas utiliser la production.
-- La PR est ouverte et prête pour revue. Aucune fusion n'est autorisée par la préparation de cette mission.
+- **[Fait vérifié — succès CI]** Collecteur et PostgreSQL 17 éphémère : [run 52234475292](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475292) — succès.
+- **[Fait vérifié — succès CI]** Vérification générale : [run 52234475281](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475281) — succès.
+- **[Fait vérifié — succès CI]** Tests PFL isolés : [run 52234475286](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475286) — succès.
+- **[Fait vérifié — succès CI]** Régressions du sélecteur PFL : [run 52234475287](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475287) — succès.
+- Les tests PostgreSQL éphémères vérifient notamment qu'une nouvelle décision et une nouvelle décision d'identité après la capture ne changent pas les pages du snapshot déjà créé, ainsi que l'expiration et les permissions.
+- Les tests Python utilisent un faux client et n'effectuent aucun appel réseau Supabase.
 
-### Point de reprise
+### Sécurité, limites et portée réelle
 
-- Effectuer la revue finale du diff et décider séparément si la PR peut être fusionnée ; aucune fusion n'a été effectuée.
-- Décider séparément de la suite : chaînage des décisions courantes, tests PostgREST locaux/jetables, puis seulement plus tard préparation des écritures et migrations avec autorisations distinctes.
+- Les snapshots sont stockés dans le schéma privé avec RLS ; les accès directs publics sont révoqués. Les RPC sont `SECURITY INVOKER`, avec `search_path` vide et exécution réservée à `service_role`. Les droits de la table sont minimisés ; le rôle serveur dispose des droits nécessaires à la création, lecture et suppression des snapshots, sans droit UPDATE/TRUNCATE.
+- Le JSONB peut devenir volumineux ; le temps de capture, la taille du contexte et le stockage doivent être mesurés avant tout déploiement. Les lignes expirées peuvent rester stockées jusqu'à une prochaine création de snapshot.
+- Les scripts SQL restent des candidats de test exécutés sur PostgreSQL 17 éphémère. Ils ne sont ni des migrations ni des RPC présentes dans Supabase hébergé.
+- Aucun test PostgREST/Data API réel n'a été exécuté. Les tests éphémères ne valident pas la compatibilité effective de l'API Supabase hébergée, les permissions effectives en production ou le comportement du client contre un projet réel.
+- Aucun accès réseau Supabase, aucune lecture ou écriture de production, aucune migration, aucun appel UFCalendar, aucune collecte réelle, aucune publication et aucune fusion n'ont été effectués.
+- Aucun workflow métier, collecteur de production, quota fournisseur ou site public n'utilise encore ce lecteur.
 
+### Conclusion et point de reprise
+
+- **[Avis de revue indépendante]** Le défaut de cohérence entre pages est corrigé dans le code et couvert par les tests éphémères. Aucun défaut bloquant supplémentaire n'a été identifié dans le périmètre revu. La PR est techniquement acceptable pour son périmètre actuel, sous réserve de conserver les limites ci-dessus.
+- La prochaine validation technique éventuelle est un test PostgREST/Data API sur un environnement local ou jetable, jamais sur la production par défaut. Il devra être autorisé et préparé séparément.
+- Toute migration hébergée, connexion au projet Supabase de production, intégration au résolveur, activation d'une écriture métier ou fusion de la PR reste une décision distincte soumise à autorisation explicite.
 ---
 
 ## 65. PR #170 — durcissement du candidat de persistance fusionné (28 décembre 2026)
@@ -2496,6 +2504,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 ### Limites de cohérence
 
 - La RPC réalise toujours une requête par page et ne fournit pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectent les versions contradictoires observées sous une même clé logique ; ils ne prouvent pas qu'aucune vue courante n'a changé entre deux pages lorsqu'aucune clé commune ne permet de le constater. Un snapshot serveur reste nécessaire avant toute utilisation opérationnelle du contexte par un résolveur.
+- **État historique supersédé :** cette limite a été levée par l'ajout du mécanisme de snapshot décrit dans la section 68 ci-dessous. La pagination finale lit désormais une photographie serveur unique ; ne pas interpréter ce constat intermédiaire comme l'état actuel de la PR.
 - Aucun test n'utilise le projet Supabase de production. Aucune migration, RPC hébergée, lecture/écriture Supabase, collecte UFCalendar, publication ou fusion n'est incluse dans cette correction.
 - **Tête code/tests contrôlée :** `453c536e6bea370843077fb5e7eeef673efa8182`. Les quatre workflows associés ont réussi : vérification générale [52229924459](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924459), collecteur/PostgreSQL 17 éphémère [52229924504](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924504), tests PFL isolés [52229924485](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924485) et régressions du sélecteur PFL [52229924457](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924457). Le job collecteur confirme notamment le succès de la suite Python sans secrets, des tests UFCalendar hors ligne et des scénarios PostgreSQL jetables.
 
@@ -2528,12 +2537,8 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Les snapshots consomment temporairement du stockage Supabase et ajoutent un appel RPC de création. Le nettoyage est opportuniste ; aucun cron ou nettoyage planifié n'est ajouté dans cette mission.
 - La table et les RPC restent candidates tant qu'aucune migration hébergée distincte n'a été autorisée et revue.
 - Aucune migration, aucun appel réseau Supabase, aucune lecture/écriture Supabase hébergée, aucun appel UFCalendar, aucune collecte réelle, aucune publication et aucune fusion ne sont inclus.
-- **Tête code/tests finale validée :** `46ba011d1c1946c700ab224c11df7a5e08e658b4`.
-- **CI PostgreSQL 17 éphémère / collecteur :** [run 52234267611](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234267611) — succès. Le job a exécuté les suites Python, UFCalendar hors ligne, PFL, les scripts SQL Phases 1 à 3, les RPC de persistance, le nouveau script de snapshots, les tests de contention et le publisher PFL.
-- **CI collecteur sur événement pull_request :** [run 52234275887](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234275887) — succès.
-- **Vérification générale :** [run 52234267626](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234267626) — succès.
-- **Vérification générale pull_request :** [run 52234275884](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234275884) — succès.
-- **Tests PFL isolés :** [run 52234275872](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234275872) — succès.
-- **Régressions du sélecteur PFL :** [run 52234275959](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234275959) — succès.
+- **Tête code/tests validée :** `46ba011d1c1946c700ab224c11df7a5e08e658b4`. Les commits documentaires ultérieurs ne changent pas ce code.
+- **Contrôles sur la tête PR actuelle avant cette correction documentaire :** collecteur / PostgreSQL 17 éphémère [run 52234475292](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475292), vérification générale [run 52234475281](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475281), tests PFL isolés [run 52234475286](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475286) et régressions du sélecteur PFL [run 52234475287](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475287) : tous réussis.
+- Les runs antérieurs de validation snapshot et leurs scénarios de mutation après capture sont conservés dans l'historique de cette section ; les quatre contrôles ci-dessus constituent les checks les plus récents observés lors de la revue.
 - Les tests snapshot démontrent qu'après création, une nouvelle décision et une nouvelle décision d'identité dans le registre courant ne changent pas les pages déjà matérialisées ; le snapshot conserve les valeurs initiales. L'expiration et les permissions sont également testées.
 - Les validations restent exclusivement hors ligne / PostgreSQL 17 éphémère : elles ne valident pas PostgREST/Data API hébergé. Aucune migration, lecture/écriture Supabase hébergée, collecte réelle, publication ou fusion.
