@@ -6,8 +6,9 @@
 - La vue `private.current_resolution_decisions` conserve la dernière décision de chaque champ et ajoute `evidence_is_current`. Pour une décision `RESOLVED`, la valeur est recalculée à partir des liens d'identité courants de **toutes** les observations sélectionnées. Chaque lien doit rester `verified` vers la même entité canonique.
 - Pour une décision `CONFIRMED`, chaque paire de sources sélectionnées doit aussi conserver une relation `independent` propre au champ. Une relation courante `same_origin` ou `unknown`, au niveau global ou du champ, invalide la confirmation.
 - Une décision dont les preuves ne sont plus valides n'est ni supprimée ni réécrite : elle reste dans l'historique et la vue courante avec `evidence_is_current=false`. La vue des observations expose aussi `identity_is_current` pour chaque observation.
-- Le lecteur `read_resolver_context_v1` restitue le nouveau booléen via la sérialisation de la vue. Les snapshots déjà créés restent immuables et conservent l'état capturé ; un nouveau snapshot n'inclut pas une décision dont l'identité sélectionnée a été rejetée.
-- Les tests couvrent la révocation d'une identité officielle, le remplacement d'une lineage indépendante par `unknown`, l'exposition du booléen par le lecteur RPC, la conservation de l'ancien snapshot et l'absence de décision périmée dans un nouveau snapshot.
+- Le lecteur `read_resolver_context_v1` et le créateur de snapshots excluent toute décision dont `evidence_is_current` n'est pas explicitement vrai, ainsi que les liens d'observation associés. Les décisions périmées restent append-only et consultables dans les vues privées pour diagnostic, mais ne sont jamais transmises comme résolutions utilisables.
+- Un snapshot déjà créé reste immuable et conserve le contexte valide capturé à l'époque ; les nouveaux contextes RPC et snapshots n'exposent pas une décision confirmée dès qu'une seule des identités sélectionnées est rejetée, même si l'autre reste vérifiée.
+- Un test PostgreSQL dédié couvre le scénario à deux sources : révocation d'une seule identité, maintien de l'autre identité vérifiée, exclusion de la décision et de ses liens par le lecteur RPC et un nouveau snapshot, et conservation du snapshot antérieur.
 
 ### Vérifications CI sur le commit de code
 
