@@ -4,6 +4,7 @@ The client creates one short-lived snapshot, then reads every page from that
 snapshot. Snapshot creation writes only temporary private snapshot storage; it
 never writes observations, identities, lineages, decisions, or publication data.
 """
+import inspect
 import json
 import os
 import uuid
@@ -253,25 +254,42 @@ def reader_from_env(env=None, *, client_factory=None):
         raise RegistryReadError("HTTP est réservé aux hôtes locaux.")
     if parsed.hostname.endswith(".supabase.co") and env.get("SUPABASE_ALLOW_HOSTED_PROJECT") != "true":
         raise RegistryReadError("Connexion à un projet Supabase hébergé explicitement désactivée.")
-    if client_factory is None:
+    using_default_factory = client_factory is None
+    if using_default_factory:
         try:
             from supabase import create_client
         except ImportError:
             raise RegistryReadError("Le paquet Python supabase est requis pour cette connexion.") from None
         client_factory = create_client
     try:
-        client = client_factory(url, key)
-        postgrest = getattr(client, "postgrest", None)
-        if postgrest is not None:
-            # supabase-py 2.x exposes auth(); newer releases expose set_auth().
-            # Set the service-role bearer explicitly instead of relying on the
-            # SDK's default Authorization header or a restored user session.
-            set_auth = getattr(postgrest, "set_auth", None)
-            if not callable(set_auth):
-                set_auth = getattr(postgrest, "auth", None)
-            if not callable(set_auth):
-                raise RegistryReadError("Le client Supabase ne permet pas de définir le jeton PostgREST.")
-            set_auth(key)
+        if using_default_factory:
+            # supabase-py 2.x accepts ClientOptions(headers=...), while newer
+            # releases accept headers= directly. Pin the bearer explicitly in
+            # either API so the service-role key is not treated as apikey only.
+            try:
+                parameters = inspect.signature(client_factory).parameters
+            except (TypeError, ValueError):
+                parameters = {}
+            auth_headers = {"Authorization": "Bearer " + key}
+            if "headers" in parameters:
+                client = client_factory(url, key, headers=auth_headers)
+            elif "options" in parameters:
+                from supabase.client import ClientOptions
+                client = client_factory(url, key, options=ClientOptions(headers=auth_headers))
+            elif "access_token" in parameters:
+                client = client_factory(url, key, access_token=lambda: key)
+            else:
+                raise RegistryReadError("Version du client Supabase sans configuration explicite du jeton.")
+            postgrest = getattr(client, "postgrest", None)
+        else:
+            client = client_factory(url, key)
+            postgrest = getattr(client, "postgrest", None)
+            if postgrest is not None:
+                set_auth = getattr(postgrest, "set_auth", None)
+                if not callable(set_auth):
+                    set_auth = getattr(postgrest, "auth", None)
+                if callable(set_auth):
+                    set_auth(key)
     except RegistryReadError:
         raise
     except Exception:
