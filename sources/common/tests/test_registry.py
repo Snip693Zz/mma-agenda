@@ -497,6 +497,11 @@ class SourceDeclarationTests(unittest.TestCase):
             "https://user:password@provider.example/api",
             "https://provider.example/api?token=secret",
             "https://provider.example/api#fragment",
+            "https:// bad-host.example/api",
+            "https://provider.example:invalid/api",
+            "https://provider.example:70000/api",
+            "https://[::1/api",
+            "https://provider.example:/api",
         ):
             with self.subTest(url=url):
                 with self.assertRaises(ValueError):
