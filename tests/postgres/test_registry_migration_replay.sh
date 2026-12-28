@@ -48,7 +48,36 @@ for migration in supabase/migrations/*.sql; do
       # historical migration; the fixture is test-only and never reaches Supabase.
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fixtures/registry_replay_ufc_update_event_precondition.sql
     fi
+    if [[ "$migration" == *20261228234912_add_permanent_fight_id.sql ]]; then
+      # Seed a legacy fight before the additive migration to verify backfill on pre-existing rows.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'BACKFILL_SEED'
+      INSERT INTO public.events(id, org, title, event_date)
+      VALUES ('pr1-backfill-fixture', 'UFC', 'PR1 backfill fixture', DATE '2027-01-01');
+      INSERT INTO public.event_cards(event_id, position, name)
+      VALUES ('pr1-backfill-fixture', 0, 'Main Card');
+      INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+      VALUES ('pr1-backfill-fixture', 0, 0, 'Legacy Fighter A', 'Legacy Fighter B');
+BACKFILL_SEED
+    fi
     psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
+    if [[ "$migration" == *20261228234912_add_permanent_fight_id.sql ]]; then
+      # Verify the legacy row received a stable UUID, then remove only this disposable fixture.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'BACKFILL_CHECK'
+      DO $
+      BEGIN
+        IF (SELECT count(*) FROM public.fights
+            WHERE event_id = 'pr1-backfill-fixture' AND fight_id IS NOT NULL) <> 1 THEN
+          RAISE EXCEPTION 'legacy fight did not receive a non-null fight_id during migration';
+        END IF;
+        IF (SELECT count(DISTINCT fight_id) FROM public.fights
+            WHERE event_id = 'pr1-backfill-fixture') <> 1 THEN
+          RAISE EXCEPTION 'legacy fight backfill did not produce a unique fight_id';
+        END IF;
+      END
+      $;
+      DELETE FROM public.events WHERE id = 'pr1-backfill-fixture';
+BACKFILL_CHECK
+    fi
   fi
   count=$((count + 1))
 done
