@@ -1,3 +1,42 @@
+## 74. PR #181 fusionnée et PR #182 — migrations candidates du registre, répétition locale et écart historique (28 décembre 2026)
+
+### Fusion documentaire #181
+
+- **[Fait vérifié]** La PR [#181](https://github.com/Snip693Zz/mma-agenda/pull/181), « Actualiser l'audit de préparation du registre commun », a été fusionnée par squash au commit `4d7362ff74461b5ebbcf7df41f28ac63239ffc5d`.
+- Son contrôle CI [run 52280729277](https://github.com/Snip693Zz/mma-agenda/actions/runs/52280729277) a conclu `success`. La PR est documentaire ; aucun changement Supabase hébergé n'a été effectué.
+
+### PR #182 — migrations candidates et validations
+
+- **[Fait vérifié au 28 décembre, PR ouverte et non fusionnée]** La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182), branche `feat/registry-dedicated-migrations-20261228`, tête contrôlée `52f7c3fa01e2d0b2631f3c586405e789aa1ad2dd`, extrait les objets de production des cinq scripts PostgreSQL de test vers cinq migrations candidates ordonnées.
+- Les migrations couvrent le registre des observations, les identités canoniques et lignées, les décisions de résolution, les RPC de persistance et les snapshots. Elles créent neuf tables privées, quatre vues privées et sept RPC publiques `SECURITY INVOKER`.
+- Le script `tests/postgres/test_registry_migration_replay.sh` reconstruit une base PostgreSQL 17 jetable en rejouant les 36 fichiers historiques puis les cinq migrations candidates. Il vérifie RLS, ACL, fonctions, tables historiques et absence de lignes métier de test.
+- Un jeu synthétique séparé prépare les appels PostgREST sur cette base. La CI teste désormais les migrations réelles, pas seulement les anciens scripts de test.
+
+### Contrôles CI vérifiés sur la tête de PR #182
+
+- **[Succès]** Collecteur et PostgreSQL 17 éphémère : [run 52282570376](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570376), run #553. Tous les tests Python, UFCalendar hors ligne, PFL, registre, contention et publisher PFL ont réussi.
+- **[Succès]** Le rejeu affiche neuf tables privées et quatre vues privées. Les 36 DDL historiques et les cinq migrations candidates ont été exécutés dans la base jetable.
+- **[Succès]** PostgREST local : trois tests d'intégration ont réussi contre la base reconstruite, avec les données synthétiques dédiées. Le rôle anonyme est refusé ; le lecteur et la pagination fonctionnent.
+- **[Succès]** Vérification générale et navigateur : [run 52282570365](https://github.com/Snip693Zz/mma-agenda/actions/runs/52282570365), run #1002.
+- Ces résultats ne valident ni la Data API Supabase hébergée ni un déploiement. La PR #182 reste ouverte ; aucune fusion n'est annoncée.
+
+### Écarts historiques découverts pendant le rejeu
+
+- La migration PFL `20261118013511` contient un bloc de test de rollback qui exige une ancienne collecte réelle précise (24 propositions, 9 `add_fight`, 14 bloquées). Cette donnée n'est pas présente dans une base vierge. Le rejeu CI conserve le DDL/RPC de la migration et omet uniquement ce bloc de test dépendant de données.
+- La migration UFC `20261205033218` suppose que `public.record_ufc_report_v1(jsonb)` accepte déjà `update_event_proposal`. Or cette branche n'apparaît dans aucune migration antérieure enregistrée ; la recherche en lecture seule de l'historique Supabase confirme cette absence.
+- La définition actuelle de la fonction en production contient bien `update_event_proposal` et `card_update_proposal`. L'origine de l'ajout intermédiaire `update_event_proposal` n'est pas établie.
+- Pour tester la suite historique sans réécrire les migrations appliquées, le rejeu utilise un shim de test explicite, limité à la base jetable, qui reconstruit cette précondition avant `20261205033218`. Ce shim n'est pas une migration et ne doit jamais être appliqué à Supabase.
+- **Conclusion :** les 36 versions et noms de migration correspondent entre Git et Supabase, mais les fichiers versionnés ne suffisent pas à reproduire exactement l'état intermédiaire de cette fonction. Cette dérive historique doit être résolue ou documentée avant de considérer le déploiement comme reproductible.
+
+### Sécurité et point de reprise
+
+- Aucune migration n'a été appliquée à Supabase hébergé. Aucune table, donnée métier, identité, publication, permission ou configuration de production n'a été modifiée.
+- Le schéma `private` reste absent de la production et le registre hébergé reste inexistant. Les cinq nouvelles migrations sont seulement candidates dans la PR #182.
+- Prochaine étape : examiner la provenance de la modification UFC non versionnée, déterminer une stratégie de reconstruction fidèle sans réécrire silencieusement les migrations déjà appliquées, puis refaire une revue indépendante de la PR #182.
+- Le déploiement hébergé, l'initialisation des identités, le raccordement des collecteurs et toute écriture/publication restent des décisions séparées soumises à autorisation explicite.
+
+---
+
 ## 73. PR #179 et #180 fusionnées — validation PostgREST locale et audit de préparation du registre (28 décembre 2026)
 
 ### Fusions et contrôles GitHub vérifiés
