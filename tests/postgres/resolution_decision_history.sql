@@ -343,7 +343,8 @@ GRANT SELECT ON private.current_resolution_decisions,
 INSERT INTO private.canonical_entities (id, entity_type) VALUES
   ('30000000-0000-0000-0000-000000000001', 'event'),
   ('30000000-0000-0000-0000-000000000002', 'event'),
-  ('30000000-0000-0000-0000-000000000003', 'event');
+  ('30000000-0000-0000-0000-000000000003', 'event'),
+  ('30000000-0000-0000-0000-000000000004', 'fighter');
 
 INSERT INTO private.identity_link_decisions (
   decision_id, source_id, entity_type, external_id, organization_scope,
@@ -372,6 +373,14 @@ INSERT INTO private.identity_link_decisions (
   ('30000000-0000-0000-0000-000000000016', 'secondary_c', 'event', 'evt-2c', 'ufc',
    '30000000-0000-0000-0000-000000000002', 'verified', 'stable_external_id_mapping',
    '{"kind":"direct_source_comparison","reference":"fixture:secondary-c-event-2"}',
+   'identity-rules-0.1.1', '2026-12-28T10:00:00Z'),
+  ('30000000-0000-0000-0000-000000000017', 'secondary_unverified', 'event', 'evt-3-unverified', 'ufc',
+   '30000000-0000-0000-0000-000000000003', 'candidate', 'provider_observation_candidate',
+   '{"kind":"provider_attribution","reference":"fixture:unverified-identity"}',
+   'identity-rules-0.1.1', '2026-12-28T10:00:00Z'),
+  ('30000000-0000-0000-0000-000000000018', 'secondary_c', 'fighter', 'fighter-1', 'ufc',
+   '30000000-0000-0000-0000-000000000004', 'verified', 'stable_external_id_mapping',
+   '{"kind":"direct_source_comparison","reference":"fixture:verified-fighter-identity"}',
    'identity-rules-0.1.1', '2026-12-28T10:00:00Z');
 
 INSERT INTO private.source_lineages (
@@ -405,6 +414,9 @@ INSERT INTO private.source_collections (
    '2026-12-28T10:00:00Z', '2026-12-28T10:00:01Z', 'success', 'complete',
    '{"organization":"ufc"}', '{}', '{}', '{}', '[]', '[]', '{}'),
   ('30000000-0000-0000-0000-000000000036', 'secondary_c', 'secondary', '1.0-draft', 'fixture-1',
+   '2026-12-28T10:00:00Z', '2026-12-28T10:00:01Z', 'success', 'complete',
+   '{"organization":"ufc"}', '{}', '{}', '{}', '[]', '[]', '{}'),
+  ('30000000-0000-0000-0000-000000000037', 'secondary_unverified', 'secondary', '1.0-draft', 'fixture-1',
    '2026-12-28T10:00:00Z', '2026-12-28T10:00:01Z', 'success', 'complete',
    '{"organization":"ufc"}', '{}', '{}', '{}', '[]', '[]', '{}');
 
@@ -441,7 +453,23 @@ INSERT INTO private.source_observations (
   ('fixture-secondary-c-event-date', '30000000-0000-0000-0000-000000000036',
    'field_value', '1.0-draft', 'secondary_c', 'secondary', 'event', 'evt-2c', 'ufc',
    NULL, 'event.date', '"2027-02-10"', '"2027-02-10"', 'value',
-   '2026-12-28T10:00:00Z', '{"reference":"fixture:secondary-c-date"}');
+   '2026-12-28T10:00:00Z', '{"reference":"fixture:secondary-c-date"}'),
+  ('fixture-secondary-a-event-date-duplicate', '30000000-0000-0000-0000-000000000033',
+   'field_value', '1.0-draft', 'secondary_a', 'secondary', 'event', 'evt-2a', 'ufc',
+   NULL, 'event.date', '"2027-02-10"', '"2027-02-10"', 'value',
+   '2026-12-28T10:00:00Z', '{"reference":"fixture:secondary-a-date-duplicate"}'),
+  ('fixture-secondary-event-venue', '30000000-0000-0000-0000-000000000035',
+   'field_value', '1.0-draft', 'secondary_calendar', 'secondary', 'event', 'evt-3', 'ufc',
+   NULL, 'event.venue', '"Arena"', '"Arena"', 'value',
+   '2026-12-28T10:00:00Z', '{"reference":"fixture:secondary-event-venue"}'),
+  ('fixture-wrong-entity-type', '30000000-0000-0000-0000-000000000036',
+   'field_value', '1.0-draft', 'secondary_c', 'secondary', 'fighter', 'fighter-1', 'ufc',
+   NULL, 'event.date', '"2027-03-10"', '"2027-03-10"', 'value',
+   '2026-12-28T10:00:00Z', '{"reference":"fixture:wrong-entity-type"}'),
+  ('fixture-unverified-event-date', '30000000-0000-0000-0000-000000000037',
+   'field_value', '1.0-draft', 'secondary_unverified', 'secondary', 'event', 'evt-3-unverified', 'ufc',
+   NULL, 'event.date', '"2027-03-10"', '"2027-03-10"', 'value',
+   '2026-12-28T10:00:00Z', '{"reference":"fixture:unverified-event-date"}');
 
 SET ROLE service_role;
 
@@ -591,14 +619,120 @@ BEGIN
       ('30000000-0000-0000-0000-000000000106',
        'fixture-secondary-a-event-date', 'selected', 1),
       ('30000000-0000-0000-0000-000000000106',
-       'fixture-secondary-c-event-date', 'selected', 2);
+       'fixture-secondary-b-event-date', 'selected', 2),
+      ('30000000-0000-0000-0000-000000000106',
+       'fixture-secondary-c-event-date', 'selected', 3);
     SET CONSTRAINTS ALL IMMEDIATE;
   EXCEPTION WHEN OTHERS THEN
     v_failed := true;
     SET CONSTRAINTS ALL DEFERRED;
   END;
   IF NOT v_failed THEN
-    RAISE EXCEPTION 'CONFIRMED decision without two independent sources was accepted';
+    RAISE EXCEPTION 'CONFIRMED decision without pairwise independence for every selected source was accepted';
+  END IF;
+
+  -- Two observations from one provider are still only one source.
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.resolution_decisions (
+      decision_id, canonical_entity_id, field_path, status, reliability,
+      resolved_value, reason_codes, rule_version, decided_at,
+      supersedes_decision_id
+    ) VALUES (
+      '30000000-0000-0000-0000-000000000116',
+      '30000000-0000-0000-0000-000000000002', 'event.date', 'RESOLVED',
+      'CONFIRMED', '"2027-02-10"', ARRAY['DUPLICATE_OBSERVATIONS_ONE_SOURCE'],
+      'resolution-rules-0.1.0', '2026-12-28T15:00:00Z',
+      '30000000-0000-0000-0000-000000000102'
+    );
+    INSERT INTO private.resolution_decision_observations
+      (decision_id, observation_id, relation, position)
+    VALUES
+      ('30000000-0000-0000-0000-000000000116',
+       'fixture-secondary-a-event-date', 'selected', 1),
+      ('30000000-0000-0000-0000-000000000116',
+       'fixture-secondary-a-event-date-duplicate', 'selected', 2);
+    SET CONSTRAINTS ALL IMMEDIATE;
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := true;
+    SET CONSTRAINTS ALL DEFERRED;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'CONFIRMED decision using multiple observations from one source was accepted';
+  END IF;
+
+  -- A linked observation must match both the decision field and entity type.
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.resolution_decisions (
+      decision_id, canonical_entity_id, field_path, status, reliability,
+      resolved_value, reason_codes, rule_version, decided_at,
+      supersedes_decision_id
+    ) VALUES (
+      '30000000-0000-0000-0000-000000000113',
+      '30000000-0000-0000-0000-000000000003', 'event.venue', 'RESOLVED',
+      'NON_OFFICIAL_TO_CONFIRM', '"Arena"', ARRAY['FIELD_MISMATCH_TEST'],
+      'resolution-rules-0.1.0', '2026-12-28T15:10:00Z',
+      '30000000-0000-0000-0000-000000000105'
+    );
+    INSERT INTO private.resolution_decision_observations
+      (decision_id, observation_id, relation, position)
+    VALUES
+      ('30000000-0000-0000-0000-000000000113',
+       'fixture-secondary-event-date', 'selected', 1);
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'observation for a different field was accepted';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.resolution_decisions (
+      decision_id, canonical_entity_id, field_path, status, reliability,
+      resolved_value, reason_codes, rule_version, decided_at,
+      supersedes_decision_id
+    ) VALUES (
+      '30000000-0000-0000-0000-000000000114',
+      '30000000-0000-0000-0000-000000000003', 'event.date', 'RESOLVED',
+      'NON_OFFICIAL_TO_CONFIRM', '"2027-03-10"', ARRAY['ENTITY_TYPE_MISMATCH_TEST'],
+      'resolution-rules-0.1.0', '2026-12-28T15:20:00Z',
+      '30000000-0000-0000-0000-000000000103'
+    );
+    INSERT INTO private.resolution_decision_observations
+      (decision_id, observation_id, relation, position)
+    VALUES
+      ('30000000-0000-0000-0000-000000000114',
+       'fixture-wrong-entity-type', 'selected', 1);
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'observation for a different entity type was accepted';
+  END IF;
+
+  -- A provider identity that is only a candidate cannot support a decision.
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.resolution_decisions (
+      decision_id, canonical_entity_id, field_path, status, reliability,
+      resolved_value, reason_codes, rule_version, decided_at,
+      supersedes_decision_id
+    ) VALUES (
+      '30000000-0000-0000-0000-000000000115',
+      '30000000-0000-0000-0000-000000000003', 'event.date', 'RESOLVED',
+      'NON_OFFICIAL_TO_CONFIRM', '"2027-03-10"', ARRAY['UNVERIFIED_IDENTITY_TEST'],
+      'resolution-rules-0.1.0', '2026-12-28T15:30:00Z',
+      '30000000-0000-0000-0000-000000000103'
+    );
+    INSERT INTO private.resolution_decision_observations
+      (decision_id, observation_id, relation, position)
+    VALUES
+      ('30000000-0000-0000-0000-000000000115',
+       'fixture-unverified-event-date', 'selected', 1);
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'observation without a verified current canonical identity was accepted';
   END IF;
 
   v_failed := false;
@@ -684,24 +818,38 @@ RESET ROLE;
 SET ROLE anon;
 DO $phase3_acl$
 DECLARE
-  v_table_oid oid;
-  v_view_oid oid;
+  v_decisions_oid oid;
+  v_links_oid oid;
+  v_current_decisions_oid oid;
+  v_current_links_oid oid;
 BEGIN
-  SELECT relation.oid INTO v_table_oid
+  SELECT relation.oid INTO v_decisions_oid
     FROM pg_catalog.pg_class AS relation
     JOIN pg_catalog.pg_namespace AS namespace
       ON namespace.oid = relation.relnamespace
-    WHERE namespace.nspname = 'private'
-      AND relation.relname = 'resolution_decisions';
-  SELECT relation.oid INTO v_view_oid
+    WHERE namespace.nspname = 'private' AND relation.relname = 'resolution_decisions';
+  SELECT relation.oid INTO v_links_oid
     FROM pg_catalog.pg_class AS relation
     JOIN pg_catalog.pg_namespace AS namespace
       ON namespace.oid = relation.relnamespace
-    WHERE namespace.nspname = 'private'
-      AND relation.relname = 'current_resolution_decisions';
-  IF has_table_privilege(current_user, v_table_oid, 'SELECT')
-     OR has_table_privilege(current_user, v_view_oid, 'SELECT') THEN
-    RAISE EXCEPTION 'anon unexpectedly has access to private resolution history';
+    WHERE namespace.nspname = 'private' AND relation.relname = 'resolution_decision_observations';
+  SELECT relation.oid INTO v_current_decisions_oid
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace
+      ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'private' AND relation.relname = 'current_resolution_decisions';
+  SELECT relation.oid INTO v_current_links_oid
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace
+      ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'private' AND relation.relname = 'current_resolution_decision_observations';
+  IF has_table_privilege(current_user, v_decisions_oid, 'SELECT')
+     OR has_table_privilege(current_user, v_decisions_oid, 'INSERT')
+     OR has_table_privilege(current_user, v_links_oid, 'SELECT')
+     OR has_table_privilege(current_user, v_links_oid, 'INSERT')
+     OR has_table_privilege(current_user, v_current_decisions_oid, 'SELECT')
+     OR has_table_privilege(current_user, v_current_links_oid, 'SELECT') THEN
+    RAISE EXCEPTION 'anon unexpectedly has access to private resolution tables or views';
   END IF;
 END;
 $phase3_acl$;
@@ -710,31 +858,45 @@ RESET ROLE;
 SET ROLE authenticated;
 DO $phase3_acl$
 DECLARE
-  v_table_oid oid;
-  v_view_oid oid;
+  v_decisions_oid oid;
+  v_links_oid oid;
+  v_current_decisions_oid oid;
+  v_current_links_oid oid;
 BEGIN
-  SELECT relation.oid INTO v_table_oid
+  SELECT relation.oid INTO v_decisions_oid
     FROM pg_catalog.pg_class AS relation
     JOIN pg_catalog.pg_namespace AS namespace
       ON namespace.oid = relation.relnamespace
-    WHERE namespace.nspname = 'private'
-      AND relation.relname = 'resolution_decisions';
-  SELECT relation.oid INTO v_view_oid
+    WHERE namespace.nspname = 'private' AND relation.relname = 'resolution_decisions';
+  SELECT relation.oid INTO v_links_oid
     FROM pg_catalog.pg_class AS relation
     JOIN pg_catalog.pg_namespace AS namespace
       ON namespace.oid = relation.relnamespace
-    WHERE namespace.nspname = 'private'
-      AND relation.relname = 'current_resolution_decisions';
-  IF has_table_privilege(current_user, v_table_oid, 'SELECT')
-     OR has_table_privilege(current_user, v_view_oid, 'SELECT') THEN
-    RAISE EXCEPTION 'authenticated unexpectedly has access to private resolution history';
+    WHERE namespace.nspname = 'private' AND relation.relname = 'resolution_decision_observations';
+  SELECT relation.oid INTO v_current_decisions_oid
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace
+      ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'private' AND relation.relname = 'current_resolution_decisions';
+  SELECT relation.oid INTO v_current_links_oid
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace
+      ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'private' AND relation.relname = 'current_resolution_decision_observations';
+  IF has_table_privilege(current_user, v_decisions_oid, 'SELECT')
+     OR has_table_privilege(current_user, v_decisions_oid, 'INSERT')
+     OR has_table_privilege(current_user, v_links_oid, 'SELECT')
+     OR has_table_privilege(current_user, v_links_oid, 'INSERT')
+     OR has_table_privilege(current_user, v_current_decisions_oid, 'SELECT')
+     OR has_table_privilege(current_user, v_current_links_oid, 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated unexpectedly has access to private resolution tables or views';
   END IF;
 END;
 $phase3_acl$;
 RESET ROLE;
 
 SET ROLE service_role;
-DO $$
+DO $
 BEGIN
   IF NOT has_schema_privilege(current_user, 'private', 'USAGE')
      OR NOT has_table_privilege(current_user, 'private.resolution_decisions', 'SELECT')
@@ -742,12 +904,17 @@ BEGIN
      OR has_table_privilege(current_user, 'private.resolution_decisions', 'UPDATE')
      OR has_table_privilege(current_user, 'private.resolution_decisions', 'DELETE')
      OR has_table_privilege(current_user, 'private.resolution_decisions', 'TRUNCATE')
+     OR NOT has_table_privilege(current_user, 'private.resolution_decision_observations', 'SELECT')
+     OR NOT has_table_privilege(current_user, 'private.resolution_decision_observations', 'INSERT')
+     OR has_table_privilege(current_user, 'private.resolution_decision_observations', 'UPDATE')
+     OR has_table_privilege(current_user, 'private.resolution_decision_observations', 'DELETE')
+     OR has_table_privilege(current_user, 'private.resolution_decision_observations', 'TRUNCATE')
      OR NOT has_table_privilege(current_user, 'private.current_resolution_decisions', 'SELECT')
      OR NOT has_table_privilege(current_user, 'private.current_resolution_decision_observations', 'SELECT') THEN
-    RAISE EXCEPTION 'service_role privileges are not minimal and read-only for current views';
+    RAISE EXCEPTION 'service_role privileges are not minimal for both decision tables and read-only views';
   END IF;
 END;
-$$;
+$;
 
 DO $phase3_immutability$
 DECLARE
