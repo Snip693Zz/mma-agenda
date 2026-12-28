@@ -520,7 +520,7 @@ INSERT INTO private.resolution_decisions (
   'resolution-rules-0.1.0', '2026-12-28T12:00:00Z'
 );
 
-DO $$
+DO $phase3_main$
 DECLARE
   v_count integer;
   v_failed boolean;
@@ -676,7 +676,7 @@ BEGIN
     RAISE EXCEPTION 'duplicate resolution history root was accepted';
   END IF;
 END;
-$;
+$phase3_main$;
 
 RESET ROLE;
 
