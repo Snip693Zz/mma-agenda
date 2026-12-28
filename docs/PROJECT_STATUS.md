@@ -1,10 +1,38 @@
-## 78. Stabilisation du contrat commun des sources — PR #187 (28 décembre 2026, revue finale et correction ciblée)
+## 79. Contrôle post-fusion et synchronisation documentaire de la PR #187 (28 décembre 2026)
+
+### Fusion et référence de code
+
+- **[Fait vérifié]** La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187), « feat: stabiliser le contrat commun des sources », a été fusionnée par squash le 28 décembre 2026.
+- Le commit de fusion est `b8c448e1cbb164867920cd28d1e92d2ff712e3a2`. La branche `main` a été relue et pointe sur ce commit.
+- La PR est fermée et fusionnée. La section 78 conserve les constats et contrôles historiques réalisés avant fusion ; ses anciennes formulations de statut ne décrivent plus l'état courant.
+
+### Contrôles CI avant et après fusion
+
+- **[Succès avant fusion]** Sur la dernière tête documentaire de la PR, les trois workflows ont réussi : UFCalendar hors ligne [run 52372320081](https://github.com/Snip693Zz/mma-agenda/actions/runs/52372320081), général/navigateur [run 52372320051](https://github.com/Snip693Zz/mma-agenda/actions/runs/52372320051) et collecteur/Python [run 52372320100](https://github.com/Snip693Zz/mma-agenda/actions/runs/52372320100).
+- **[Succès post-fusion]** Le workflow collecteur/Python [run 52379888008](https://github.com/Snip693Zz/mma-agenda/actions/runs/52379888008), déclenché sur le commit de fusion, a terminé avec la conclusion GitHub `success`. Le job `tests` et toutes ses étapes ont réussi : tests Python sans secrets de production, compilation, registre commun, UFCalendar hors ligne, extraction PFL, PostgreSQL jetable, rejeu des migrations sur PostgreSQL 17, concurrence, PostgREST local et tests du publisher PFL.
+- L'artefact de rapport de tests associé recense **1 116 tests réussis, 3 ignorés et 1 293 sous-tests réussis**, sans échec ni erreur dans ce rapport.
+- **[Non observé au contrôle]** Aucun autre workflow post-fusion associé au commit n'a été retrouvé : pas de daily-refresh, de vérification générale/navigateur ni de déploiement GitHub Pages. Il ne faut donc pas présenter ces contrôles comme exécutés après fusion. Les trois workflows CI de la tête de PR restent des contrôles pré-fusion.
+
+### Périmètre et limites de l'étape
+
+- Le contrôle post-fusion était en lecture seule ; aucun workflow métier n'a été lancé manuellement.
+- Aucune migration n'a été appliquée à Supabase hébergé ; aucune donnée, identité, décision ou publication n'a été écrite.
+- Aucun appel réel à UFCalendar ou à un autre fournisseur et aucune consommation de quota n'ont eu lieu.
+- Le résultat confirme la présence de la PR #187 sur `main` et la réussite du workflow post-fusion observé. Il ne constitue pas un audit du schéma Supabase hébergé ni une validation de collecte ou de publication en production.
+
+### Point de reprise
+
+- La stabilisation du contrat commun et la projection pure UFCalendar sont intégrées dans `main`.
+- La projection reste hors du rapport opérationnel ; aucun raccordement de connecteur réel, aucune persistance métier et aucune publication secondaire ne sont ajoutés par la PR #187.
+- La synchronisation documentaire corrective est préparée séparément dans une PR documentaire ; sa fusion devra faire l'objet d'une décision distincte du propriétaire.
+
+## 78. Stabilisation du contrat commun des sources — PR #187 (état avant fusion, 28 décembre 2026)
 
 ### Référence et état de la PR
 
-- **[Fait vérifié]** La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187), « feat: stabiliser le contrat commun des sources », est ouverte et non fusionnée sur `feat/common-source-contract-stabilization-20261228`, basée sur `main` au commit `7709c98769f13da5427b25cd370b4ef2b4185dd4`.
-- **[Tête code/tests contrôlée]** `58de9b8e0830d11b15375a57a2f4740afb6d752e` après la correction finale de validation des URL de référence. Les quatre documents de suivi ont été synchronisés sur la branche et sont inclus dans la tête courante.
-- **[Non fusionnée]** Aucun changement de cette PR n'est dans `main`. Les contrôles CI et la revue corrective ne valent pas autorisation de fusion.
+- **[État historique avant fusion]** Au moment de la rédaction de cette section, la PR #187 était ouverte sur `feat/common-source-contract-stabilization-20261228`, avec `main` au commit `7709c98769f13da5427b25cd370b4ef2b4185dd4`.
+- **[Tête code/tests finale avant synchronisation documentaire]** `58de9b8e0830d11b15375a57a2f4740afb6d752e` après la correction finale de validation des URL de référence. Les quatre documents de suivi étaient synchronisés sur la branche de PR.
+- **[Mise à jour de statut]** La PR #187 a depuis été fusionnée ; voir la section 79 ci-dessus. Les lignes ci-dessous décrivent les vérifications et limites établies avant cette fusion.
 
 ### Corrections apportées après les deux revues indépendantes et la revue finale
 
@@ -30,7 +58,7 @@
 - Aucun appel API réel, aucune collecte réseau et aucune consommation de quota UFCalendar.
 - Aucun lancement manuel de workflow métier et aucun `daily-refresh` déclenché par cette passe.
 - Aucune migration appliquée à Supabase hébergé, aucune écriture de données, identité, décision ou publication.
-- **Point de reprise :** la revue finale du contenu et les trois workflows CI sur la tête `58de9b8` sont favorables. Avant fusion, vérifier que les checks de la dernière tête de PR restent verts après la synchronisation documentaire. La fusion intégrerait les changements de code et de documentation ensemble ; elle ne peut pas être considérée comme une fusion documentaire isolée. Toute fusion reste soumise à une autorisation distincte du propriétaire.
+- **Résultat de cette étape avant fusion :** la revue finale du contenu et les trois workflows CI sur la tête `58de9b8` étaient favorables. La fusion a ensuite été autorisée par le propriétaire et réalisée par squash ; le résultat post-fusion est consigné en section 79.
 
 
 ---

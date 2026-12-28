@@ -1000,11 +1000,11 @@ La stabilisation du catalogue, les déclarations techniques des connecteurs et l
 
 
 
-## 27. Stabilisation du contrat commun et projection UFCalendar — PR #187 (28 décembre 2026)
+## 27. Stabilisation du contrat commun et projection UFCalendar — PR #187 fusionnée (28 décembre 2026)
 
 ### Déclaration technique et autorisation de confiance
 
-La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187) est ouverte et non fusionnée. Elle complète la couche commune sans la raccorder à un flux de production.
+La PR [#187](https://github.com/Snip693Zz/mma-agenda/pull/187) a été fusionnée par squash dans `main` au commit `b8c448e1cbb164867920cd28d1e92d2ff712e3a2`. Elle complète la couche commune sans la raccorder à un flux de production.
 
 - `SourceDefinition` reste l'autorisation de confiance : nature officielle/secondaire, organisations et champs admissibles. Une déclaration technique ne peut jamais accorder cette confiance.
 - `SourceDeclaration` décrit le connecteur : identifiant stable, nom d'affichage, version, méthode, URL de référence et attribution éventuelle.
@@ -1039,12 +1039,12 @@ Le catalogue canonique est un vocabulaire métier, pas une copie des colonnes SQ
 
 ### Vérifications et limites
 
-Sur le commit de code correctif `e19b82fcc96ed2b297e1652eb28400a7be4e9764`, les contrôles suivants ont réussi :
+Les contrôles historiques sur le commit de code correctif `e19b82fcc96ed2b297e1652eb28400a7be4e9764` ont réussi :
 
 - Tests hors ligne UFCalendar, 77 tests : [run 52359834151](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834151).
 - Tests collecteur et registre commun (45 tests), PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et tests d'intégration : [run 52359834094](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834094).
 - Vérification générale, syntaxe, actionlint, tests du contrat commun d'observation et navigateur : [run 52359834818](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834818).
 
-Un premier passage a révélé une erreur dans la fixture du nouveau test de déclaration partielle ; elle a été corrigée avant le commit validé. La revue finale a ensuite renforcé la validation syntaxique des URL de référence et ajouté des cas négatifs pour les hôtes avec espaces, les ports invalides ou nuls et les URL IPv6 mal formées. Les trois workflows sur la tête finale de code `58de9b8` ont réussi : [UFCalendar hors ligne](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931544), [collecteur/Python](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931520) et [général/navigateur](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931508). La synchronisation documentaire ne modifie pas le code ; les checks de la dernière tête de PR doivent rester verts avant fusion.
+Un premier passage a révélé une erreur dans la fixture du nouveau test de déclaration partielle ; elle a été corrigée avant le commit validé. La revue finale a ensuite renforcé la validation syntaxique des URL de référence et ajouté des cas négatifs pour les hôtes avec espaces, les ports invalides ou nuls et les URL IPv6 mal formées. Les trois workflows sur la tête finale de code `58de9b8` ont réussi : [UFCalendar hors ligne](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931544), [collecteur/Python](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931520) et [général/navigateur](https://github.com/Snip693Zz/mma-agenda/actions/runs/52371931508). Les trois workflows de la tête documentaire finale avant fusion ont également réussi : [UFCalendar](https://github.com/Snip693Zz/mma-agenda/actions/runs/52372320081), [général/navigateur](https://github.com/Snip693Zz/mma-agenda/actions/runs/52372320051) et [collecteur/Python](https://github.com/Snip693Zz/mma-agenda/actions/runs/52372320100).
 
-Aucun appel à UFCalendar ou à un autre fournisseur, aucune consommation de quota, aucun lancement manuel de workflow métier, aucune migration hébergée, aucune écriture Supabase et aucune publication n'ont été effectués. La PR #187 reste ouverte ; la revue et la fusion sont des étapes séparées.
+Aucun appel à UFCalendar ou à un autre fournisseur, aucune consommation de quota, aucun lancement manuel de workflow métier, aucune migration hébergée, aucune écriture Supabase et aucune publication n'ont été effectués par cette PR. Après fusion, le workflow collecteur/Python [run 52379888008](https://github.com/Snip693Zz/mma-agenda/actions/runs/52379888008) a réussi sur le commit de fusion. Son rapport recense 1 116 tests réussis, 3 ignorés et 1 293 sous-tests réussis, sans échec ni erreur. Aucun daily-refresh, contrôle général/navigateur ou déploiement Pages post-fusion n'a été retrouvé au contrôle. Ces résultats ne valent ni audit Supabase hébergé ni validation de collecte/publication en production.
