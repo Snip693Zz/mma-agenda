@@ -274,7 +274,7 @@ def reader_from_env(env=None, *, client_factory=None):
             if "headers" in parameters:
                 client = client_factory(url, key, headers=auth_headers)
             elif "options" in parameters:
-                from supabase.client import ClientOptions
+                from supabase import ClientOptions
                 client = client_factory(url, key, options=ClientOptions(headers=auth_headers))
             elif "access_token" in parameters:
                 client = client_factory(url, key, access_token=lambda: key)
