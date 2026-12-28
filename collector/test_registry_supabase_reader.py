@@ -202,6 +202,23 @@ class RegistryReaderTests(unittest.TestCase):
         self.assertIsInstance(reader, SupabaseRegistryReader)
         self.assertEqual(calls, [(local_url, "secret")])
 
+    def test_reader_from_env_passes_service_role_as_explicit_access_token(self):
+        calls = []
+
+        def factory(url, key, *, access_token=None):
+            calls.append((url, key, access_token() if access_token else None))
+            return FakeClient([])
+
+        local_url = "http://127.0.0.1:54321"
+        env = {
+            "SUPABASE_URL": local_url,
+            "SUPABASE_ALLOWED_URLS": local_url,
+            "SUPABASE_SERVICE_ROLE_KEY": "test-service-role-jwt",
+        }
+        reader = reader_from_env(env, client_factory=factory)
+        self.assertIsInstance(reader, SupabaseRegistryReader)
+        self.assertEqual(calls, [(local_url, "test-service-role-jwt", "test-service-role-jwt")])
+
     def test_reader_from_env_blocks_hosted_projects_without_second_opt_in(self):
         calls = []
         factory = lambda url, key: calls.append((url, key)) or FakeClient([])
