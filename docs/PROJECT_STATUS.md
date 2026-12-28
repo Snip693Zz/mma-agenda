@@ -1,22 +1,60 @@
+## 62. Phase 3 — historique des décisions de résolution (28 décembre 2026)
+
+### Autorisation et référence
+
+- **[Décision du propriétaire]** Le passage à la Phase 3 est autorisé le 28 décembre 2026 : préparer l'historique des décisions de résolution champ par champ, les vues courantes privées et les tests PostgreSQL éphémères.
+- Base de travail : `main` après fusion de la PR #165 au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
+- Branche dédiée : `feat/resolution-decision-history-phase3-20261228`.
+- PR [#166](https://github.com/Snip693Zz/mma-agenda/pull/166), ouverte et non fusionnée. Tête courante au moment de la rédaction : `dd5230705f3124425de2806fdf2fdfd9dd4aee4b`.
+- Candidat SQL : `tests/postgres/resolution_decision_history.sql`, exécuté après les scripts des Phases 1 et 2 dans une base PostgreSQL 17 jetable.
+
+### Périmètre du candidat
+
+- `private.resolution_decisions` conserve une photographie append-only par entité canonique et champ : état, fiabilité, valeur résolue, codes de raison, version des règles, horodatage et décision remplacée.
+- `private.resolution_decision_observations` relie une décision à plusieurs observations sélectionnées ou alternatives, avec un ordre déterministe. Ce modèle relationnel évite de limiter une décision à un seul identifiant d'observation ou à une liste JSON opaque.
+- Une observation liée doit correspondre au même type d'entité et au même champ, et son identifiant fournisseur doit avoir une correspondance courante `verified` vers l'entité canonique. Le `local_entity_id` fourni par un collecteur n'est pas accepté comme preuve autonome.
+- La valeur normalisée de chaque observation sélectionnée doit correspondre à la valeur copiée dans la décision. Les sources officielles et secondaires sont séparées par niveau de fiabilité.
+- `CONFIRMED` exige au moins deux sources secondaires distinctes et une lignée `independent` prouvée pour le champ entre chaque paire de sources sélectionnées.
+- Les chaînes de décisions doivent rester linéaires, sans racine concurrente ni successeur multiple.
+- Les vues privées `current_resolution_decisions` et `current_resolution_decision_observations` exposent l'état courant sans modifier l'historique.
+
+### Vérifications et limites
+
+- **[En cours]** Le workflow PostgreSQL 17 éphémère et la vérification générale GitHub Actions ont été déclenchés sur la tête `dd5230705f3124425de2806fdf2fdfd9dd4aee4b`. Les résultats finaux ne sont pas encore confirmés.
+- Les données du candidat sont exclusivement synthétiques ; aucun appel fournisseur ni aucune donnée métier réelle ne sont utilisés.
+- Aucun fichier de migration Supabase n'est ajouté. Aucune écriture, lecture opérationnelle ou modification de configuration Supabase hébergée n'est réalisée.
+- Le résolveur Python n'est pas encore raccordé à une persistance. Le candidat ne démontre ni intégration applicative de bout en bout ni publication.
+
+### Critères d'arrêt
+
+- Arrêter si une observation peut être rattachée à une entité canonique sans lien fournisseur courant vérifié.
+- Arrêter si une décision sélectionne une observation incompatible avec sa valeur, son champ, son type d'entité ou sa fiabilité.
+- Arrêter si `CONFIRMED` peut être obtenu sans indépendance prouvée et limitée au champ pour chaque paire de sources.
+- Arrêter si une chaîne de décisions peut être modifiée, supprimée, tronquée ou bifurquer.
+- Arrêter si les rôles publics accèdent au schéma privé ou si les droits de `service_role` dépassent lecture/insertion.
+- Une réussite sur PostgreSQL éphémère ne vaut ni validation Data API Supabase ni autorisation de migration hébergée.
+
+---
+
 ## 61. Phase 2 — identités canoniques et lignées de sources (27 décembre 2026)
 
 ### Autorisation et périmètre
 
-- **[Décision du propriétaire]** Le passage à la Phase 2 est autorisé le 27 décembre 2026 : préparer les identifiants canoniques, l'historique des correspondances externes et les lignées de sources, avec validation sur PostgreSQL éphémère.
+- **[Décision du propriétaire]** Le passage à la Phase 2 a été autorisé le 27 décembre 2026 : préparer les identifiants canoniques, l'historique des correspondances externes et les lignées de sources, avec validation sur PostgreSQL éphémère.
 - Base de travail : `main` après fusion de la PR #164 au commit `c5e4f0608ee2e84e4c1256958fa8549c808b2b76`.
 - Branche dédiée : `feat/canonical-identities-source-lineages-phase2-20261227`.
 - Candidat SQL : `tests/postgres/canonical_identity_lineage.sql`, exécuté après le script de phase 1 dans la même base PostgreSQL 17 jetable.
-- Objets proposés : `private.canonical_entities`, `private.identity_link_decisions`, `private.source_lineages`, ainsi que les vues de lecture `private.current_identity_links` et `private.current_source_lineages`.
-- Les décisions de correspondance et les lignées sont append-only ; une nouvelle décision référence celle qu'elle remplace. Une redirection fournisseur conserve l'identifiant source et sa cible sans fusionner automatiquement deux identités canoniques.
-- Les identités vérifiées exigent une preuve positive et une base admise par le résolveur. Une indépendance de sources doit être démontrée par champ ; `unknown` et `same_origin` ne valent jamais indépendance.
-- Tests synthétiques exécutés : évolution candidate → verified, redirection fournisseur distincte, évolution de lignée unknown → independent, rejet des chaînes incohérentes, rejet des preuves insuffisantes, permissions et immutabilité. Deux tests supplémentaires prouvent qu'un second historique racine est rejeté lorsque `organization_scope` ou `field_path` vaut `NULL`.
-- **[Fait vérifié] Statut CI :** succès sur la tête `b79ac6bfb65f5ea79f0addc3a0c3292d818d5c2a`. Workflow collecteur PostgreSQL [52179446369](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446369) et vérification générale [52179446502](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446502) terminés avec succès. Le script Phase 2 a bien été exécuté après celui de Phase 1 dans PostgreSQL 17 éphémère.
-- La PR [#165](https://github.com/Snip693Zz/mma-agenda/pull/165) reste ouverte et non fusionnée. La validation concerne uniquement le candidat SQL et ses tests synthétiques.
-- Aucun connecteur, aucune collecte réelle, aucun appel UFCalendar, aucune fusion d'identité métier, aucune écriture Supabase hébergée, aucune migration et aucune publication.
+- Objets : `private.canonical_entities`, `private.identity_link_decisions`, `private.source_lineages`, et vues `private.current_identity_links` et `private.current_source_lineages`.
+- Les décisions de correspondance et les lignées sont append-only ; une nouvelle décision référence celle qu'elle remplace. Une redirection fournisseur conserve l'identifiant source et sa cible sans fusionner automatiquement des identités canoniques.
+- Les identités `verified` exigent une preuve positive. Une indépendance de sources doit être démontrée par champ ; `unknown` et `same_origin` ne valent jamais indépendance.
+- Tests synthétiques exécutés : transitions candidate → verified, redirection fournisseur distincte, évolution de lignée unknown → independent, rejet des chaînes incohérentes, preuves insuffisantes, permissions et immutabilité. Deux tests couvrent les doublons racines avec `organization_scope` ou `field_path` à `NULL`.
+- **[Fait vérifié]** La PR [#165](https://github.com/Snip693Zz/mma-agenda/pull/165) a été fusionnée le 27 décembre 2026 au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`.
+- **[Fait vérifié]** Les contrôles post-fusion GitHub Actions ont réussi : agenda run [52180920181](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180920181), collecteur run [52180920209](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180920209), et déploiement Pages run [52180918728](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180918728).
+- Aucune collecte réelle, aucun nouvel appel UFCalendar, aucune fusion d'identité métier, aucune écriture Supabase hébergée, aucune migration et aucune publication n'ont été effectués par cette phase.
 
 ### Critères d'arrêt
 
-- Arrêter si une identité peut être rapprochée par nom/position/date/paire de combattants sans preuve vérifiée.
+- Arrêter si une identité peut être rapprochée par nom, slug, date, position ou paire de combattants sans preuve vérifiée.
 - Arrêter si une redirection fournisseur entraîne une fusion locale automatique.
 - Arrêter si une lignée `independent` n'est pas limitée à un champ et soutenue par une preuve explicite.
 - Arrêter si une décision peut être modifiée/supprimée ou si les rôles publics accèdent au schéma privé.
