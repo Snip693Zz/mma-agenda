@@ -114,13 +114,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          psql -h "$PGHOST" -U "$PGUSER" -d source_observation_registry_test -v ON_ERROR_STOP=1 <<'SQL'
+          psql -h "$PGHOST" -U "$PGUSER" -d registry_migration_replay_test -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE authenticator LOGIN NOINHERIT PASSWORD 'postgrest-ci-password';
           GRANT anon, service_role TO authenticator;
           SQL
 
           docker run --detach --name mma-agenda-postgrest-registry-test --network host \
-            -e PGRST_DB_URI="postgres://authenticator:postgrest-ci-password@127.0.0.1:5432/source_observation_registry_test" \
+            -e PGRST_DB_URI="postgres://authenticator:postgrest-ci-password@127.0.0.1:5432/registry_migration_replay_test" \
             -e PGRST_DB_SCHEMAS=public \
             -e PGRST_DB_ANON_ROLE=anon \
             -e PGRST_JWT_SECRET="mma-agenda-postgrest-ci-only-secret-2026" \
@@ -144,6 +144,14 @@ jobs:
           fi
 
           python -m pytest -q test_registry_postgrest_integration.py
+      - name: Nettoyer la base de rejeu PostgreSQL 17 jetable
+        if: always()
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: dropdb --if-exists -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" registry_migration_replay_test
       - name: Tester la contention des verrous et la prévisualisation non bloquante
         env:
           PGHOST: localhost
