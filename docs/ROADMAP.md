@@ -1,6 +1,6 @@
 # Feuille de route
 
-État documentaire actualisé le 28 décembre 2026 à partir de `main` au commit `c7f531ada943711818a23f1144e4009a919e726b`. Les PR #170, #171, #172 et #173 sont fusionnées. Les PR #171 et #173 ont livré respectivement un lecteur Python à snapshots cohérents (non raccordé et non déployé) et un diagnostic manuel PFL HTTP/AJAX (non exécuté sur le réseau réel). La PR #172 a mis à jour les documents d'état et de contexte. Les détails et preuves sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 65 à 68.
+État documentaire actualisé le 28 décembre 2026 à partir de `main` au commit `c7f531ada943711818a23f1144e4009a919e726b`. Les PR #170, #171, #172 et #173 sont fusionnées. Les PR #171 et #173 ont livré respectivement un lecteur Python à snapshots cohérents (non raccordé et non déployé) et un diagnostic manuel PFL HTTP/AJAX (non exécuté sur le réseau réel). La PR #172 a mis à jour les documents d'état et de contexte. Les détails et preuves sont dans [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 65 à 69.
 
 Le registre commun (Phases 1 à 3) et ses RPC restent validés uniquement sur PostgreSQL 17 éphémère : aucune migration ni RPC du registre n'est déployée dans Supabase hébergé. Le lecteur de snapshots crée une écriture SQL temporaire et n'est raccordé à aucun workflow de production. Le projet Supabase de test est inactif. Il n'existe donc pas encore de voie générique de persistance/publication secondaire opérationnelle. La publication secondaire ne doit pas être activée à ce stade.
 
