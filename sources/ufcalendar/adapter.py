@@ -553,11 +553,7 @@ def canonicalize_field_observations(collection, observations):
         evidence = [row.get("evidence") for row in rows]
         if (
             any(not isinstance(item, dict) for item in evidence)
-            or any(
-                item.get("url") != evidence[0].get("url")
-                or item.get("reference") != evidence[0].get("reference")
-                for item in evidence[1:]
-            )
+            or any(item.get("url") != evidence[0].get("url") for item in evidence[1:])
         ):
             unmapped.append({
                 "source_record_id": group_key[4],
@@ -595,11 +591,18 @@ def canonicalize_field_observations(collection, observations):
             "state": "value",
         }
         record["evidence"] = copy.deepcopy(evidence[0])
+        references = [
+            row["evidence"]["reference"] for row in rows
+            if isinstance(row.get("evidence"), dict)
+            and isinstance(row["evidence"].get("reference"), str)
+        ]
         locators = [
             row["evidence"]["locator"] for row in rows
             if isinstance(row.get("evidence"), dict)
             and isinstance(row["evidence"].get("locator"), str)
         ]
+        if references:
+            record["evidence"]["reference"] = " + ".join(references)
         if locators:
             record["evidence"]["locator"] = " + ".join(locators)
         converted.append(record)
