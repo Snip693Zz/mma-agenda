@@ -896,7 +896,7 @@ $phase3_acl$;
 RESET ROLE;
 
 SET ROLE service_role;
-DO $
+DO $phase3_service_role$
 BEGIN
   IF NOT has_schema_privilege(current_user, 'private', 'USAGE')
      OR NOT has_table_privilege(current_user, 'private.resolution_decisions', 'SELECT')
@@ -914,7 +914,7 @@ BEGIN
     RAISE EXCEPTION 'service_role privileges are not minimal for both decision tables and read-only views';
   END IF;
 END;
-$;
+$phase3_service_role$;
 
 DO $phase3_immutability$
 DECLARE
