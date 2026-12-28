@@ -2519,7 +2519,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Le script est exécuté après les scripts candidats Phases 1 à 3 et les RPC de persistance, uniquement dans PostgreSQL 17 éphémère. Ce n'est pas une migration Supabase.
 - `collector/registry_supabase_reader.py` crée un snapshot puis lit toutes ses pages. Il vérifie l'identifiant du snapshot, la collecte, les métadonnées, la complétude du nombre d'observations et refuse tout résultat partiel.
 - La création écrit uniquement une ligne temporaire dans `private.resolver_context_snapshots`. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur n'est donc plus strictement sans écriture SQL, mais reste sans écriture métier.
-- Tests hors ligne du lecteur et test PostgreSQL simulant des changements d'identité, de décision et l'ajout d'une observation après la capture.
+- Tests hors ligne du lecteur et test PostgreSQL simulant des changements d'identité et de décision après la capture, tout en vérifiant que le snapshot conserve les observations initiales.
 
 ### Impacts et limites
 
