@@ -2909,3 +2909,45 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Les runs antérieurs de validation snapshot et leurs scénarios de mutation après capture sont conservés dans l'historique de cette section ; les quatre contrôles ci-dessus constituent les checks les plus récents observés lors de la revue.
 - Les tests snapshot démontrent qu'après création, une nouvelle décision et une nouvelle décision d'identité dans le registre courant ne changent pas les pages déjà matérialisées ; le snapshot conserve les valeurs initiales. L'expiration et les permissions sont également testées.
 - Les validations restent exclusivement hors ligne / PostgreSQL 17 éphémère : elles ne valident pas PostgREST/Data API hébergé. Aucune migration, lecture/écriture Supabase hébergée, collecte réelle, publication ou fusion.
+
+---
+
+## 80. Vérifié — lancement du chantier UFCalendar de bout en bout (28 décembre 2026)
+
+### Décision et référence de pilotage
+
+- La PR [#189](https://github.com/Snip693Zz/mma-agenda/pull/189) a été fusionnée par squash le 28 décembre 2026 au commit `f6c55caf55b2a1bda677edb045391ec73fdd2315`.
+- Elle ajoute `docs/ROADMAP_SECONDARY_SOURCES_UFCALENDAR.md`, feuille de route dédiée et validée par le propriétaire.
+- **Périmètre décidé : UFCalendar exclusivement** jusqu'à validation complète de la chaîne automatique, de la collecte à l'affichage public, y compris l'enrichissement d'événements déjà publiés. Next Fight, BoxeMag, Fight Forensics et toute autre source secondaire sont reportés.
+- Le nettoyage général du projet reste reporté jusqu'à ce que la publication automatique soit fiable.
+- La feuille de route générale doit être lue avec la feuille de route dédiée UFCalendar ; cette dernière prévaut pour l'ordre et le périmètre de ce chantier.
+
+### Audit initial de reprise — constats vérifiés
+
+- Le contrat commun, le registre déclaratif et le catalogue canonique sont présents dans le code.
+- Le résolveur multi-sources et l'adaptateur UFCalendar sont raccordés au rapport pilote en simulation ; ils ne constituent pas une chaîne de production.
+- Le pilote UFCalendar reste un workflow exclusivement manuel de génération de rapport. Il ne persiste pas les observations métier et ne publie pas.
+- Les préparateurs de lots de persistance et les RPC candidates sont validés dans les tests PostgreSQL 17/PostgREST locaux, mais ne sont pas déployés sur Supabase hébergé.
+- Le code de préparation de lots UFCalendar présente encore une restriction de portée aux organisations UFC/PFL ; la couverture des autres organisations UFCalendar doit être examinée avant de qualifier la collecte complète.
+- Le workflow pilote est limité à quatre appels API par exécution. La cadence envisagée dans la feuille de route est hebdomadaire, sous réserve de confirmer le budget réel et les en-têtes de quota. Aucun appel UFCalendar supplémentaire n'a été effectué pendant cet audit.
+- Aucun pipeline secondaire de propositions et de publication automatique n'est démontré.
+
+### Supabase — relevé en lecture seule
+
+- Projet connecté : `mma-agenda`, état `ACTIVE_HEALTHY`.
+- 36 migrations enregistrées ; 13 tables applicatives dans `public`.
+- Schéma `private` absent et aucun objet du registre commun déployé.
+- `proposals` contient 419 lignes, dont 40 au statut `published` ; toutes les lignes relevées ont `source_kind='official'`. Aucune proposition secondaire n'est actuellement enregistrée.
+- Relevé des données : 19 événements ; 3 sans carte active ; 32 cartes actives ; 2 cartes actives sans combat ; 10 cartes actives sans nom ou heure renseigné. Les 19 événements ont une date et un lieu renseignés.
+- Ces compteurs identifient des pistes d'enrichissement, mais ne prouvent pas que les données manquantes sont couvertes par UFCalendar ni qu'elles sont absentes du rendu public.
+- Aucune migration, écriture métier, modification de politique ou de configuration Supabase n'a été effectuée.
+
+### Limites de vérification
+
+- Le commit de fusion de la PR #189 a été confirmé par GitHub. Aucun check de statut n'était associé au commit de fusion au moment du contrôle ; ne pas présenter cette absence comme un succès CI.
+- L'audit de reprise est initial : il reste à établir la cartographie détaillée des modules, workflows, dépendances SQL, migrations candidates et preuves de fonctionnement. Les prochaines interventions restent conditionnées à cette analyse.
+- Aucun workflow métier n'a été déclenché, aucun appel fournisseur n'a été effectué et aucun résultat de publication sur le site n'a été revendiqué.
+
+### Point de reprise
+
+**Étape 0 — audit de reprise : en cours.** Compléter la cartographie du chemin UFCalendar, du contrat commun, de la persistance candidate, des migrations, des identités et des mécanismes de publication existants. Produire une liste précise des écarts et des critères d'arrêt avant de proposer la première modification technique. Ne pas appliquer les scripts SQL de test à Supabase hébergé et ne pas activer de publication secondaire pendant l'audit.
