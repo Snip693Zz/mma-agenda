@@ -2964,3 +2964,29 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 ### Point de reprise
 
 **Étape 0 — audit de reprise : en cours.** Compléter la cartographie du chemin UFCalendar, du contrat commun, de la persistance candidate, des migrations, des identités et des mécanismes de publication existants. Produire une liste précise des écarts et des critères d'arrêt avant de proposer la première modification technique. Ne pas appliquer les scripts SQL de test à Supabase hébergé et ne pas activer de publication secondaire pendant l'audit.
+
+---
+
+## 81. Vérifié — fusion de l'étape 1A de fiabilisation de la collecte UFCalendar (28 décembre 2026)
+
+### Fusion et périmètre livré
+
+- La PR [#191](https://github.com/Snip693Zz/mma-agenda/pull/191), « UFCalendar 1A : collecte fiable en rapport seul », a été fusionnée par squash le 28 décembre 2026.
+- Commit de fusion : `8f8b13c90aaf57fe83afeced4eadb4f9609828c2`. La PR était basée sur `main` au commit `8fac064d5f0376456855f5e1eb1d71a4c918bcab` et sa tête validée était `4f8738f145e45b33d0202dd603440732cd4a4181`.
+- Sept fichiers ont été modifiés : `sources/ufcalendar/README.md`, `client.py`, `report.py`, `run.py` et les tests `test_client.py`, `test_collection_reliability.py`, `test_run.py`. Aucun fichier `.github/workflows/**`, `collector/**` ou `supabase/**` ne figure dans le diff final.
+- La collecte en mode rapport distingue quatre états : `complete`, `partial`, `empty` et `failed`. La pagination continue tant que le budget le permet et que les curseurs permettent de poursuivre ; les interruptions et troncatures sont qualifiées, notamment `call_budget`, `quota_reserve`, `missing_cursor`, `pagination_unknown` et `repeated_cursor`.
+- Le budget par défaut reste de quatre appels par exécution ; le code accepte un plafond configurable jusqu'à 16. Une réserve de quota de 20 appels est appliquée par défaut lorsque `x-ratelimit-remaining` est disponible. Les cartes distinguent les états `fetched`, `empty`, `not_requested`, `unreadable`, `error` et `not_modified`. Une réponse HTTP 304 n'est pas classée comme erreur ni comme liste vide.
+- La PR annonce 97 tests UFCalendar et 45 tests communs réussis hors ligne. Les trois workflows de la tête de PR ont conclu `success` : vérification générale [run 52400335726](https://github.com/Snip693Zz/mma-agenda/actions/runs/52400335726), modules Python du collecteur [run 52400335600](https://github.com/Snip693Zz/mma-agenda/actions/runs/52400335600) et tests hors ligne UFCalendar [run 52400335539](https://github.com/Snip693Zz/mma-agenda/actions/runs/52400335539).
+
+### Limites et précautions
+
+- Aucun appel réel à l'API UFCalendar n'a été effectué ; la pagination réelle, les en-têtes de quota et les réponses 304 restent à valider avec une autorisation distincte.
+- La reconnaissance d'une réponse 304 est implémentée, mais aucun cache ETag / mécanisme opérationnel `If-None-Match` n'est encore démontré.
+- Un rapport `partial` peut conserver un code de sortie nul. Une future automatisation ne devra donc jamais interpréter le seul code de sortie comme preuve d'une collecte complète ; elle devra lire et contrôler l'état explicite du rapport.
+- Le plafond configurable à 16 n'augmente pas le budget mensuel UFCalendar et ne doit pas être utilisé sans stratégie de quota validée. Le budget par défaut reste quatre appels et la réserve de 20 doit être préservée.
+- Aucun changement de déclencheur ou de planification, aucune écriture Supabase, aucune migration, aucune modification de politique ou de configuration, aucune persistance métier et aucune publication n'ont été effectués. Le collecteur reste un rapport pilote, pas une chaîne de production.
+- **Contrôle post-fusion :** le workflow « Vérifier les modules Python du collecteur » [run 52401130143](https://github.com/Snip693Zz/mma-agenda/actions/runs/52401130143) s'est terminé avec la conclusion `success` sur le commit de fusion `8f8b13c90aaf57fe83afeced4eadb4f9609828c2`.
+
+### Point de reprise — préparation de l'étape 1B
+
+Préparer une mission distincte, d'abord en lecture seule et sans appel fournisseur, pour définir les validations nécessaires avant toute collecte réelle : capacité mensuelle et quota restant, nombre de requêtes par scénario, stratégie de cache ETag / `If-None-Match`, couverture et pagination réelles, politique de reprise, et critères d'arrêt. L'étape 1B devra rester séparée de toute écriture Supabase, migration, planification automatique ou publication tant que ces opérations n'auront pas reçu une autorisation spécifique. Ne pas commencer l'intégration d'autres sources secondaires avant validation complète du parcours UFCalendar en production, y compris l'enrichissement d'événements déjà publiés.
