@@ -36,7 +36,7 @@ def _valid_evidence(evidence: Any, *, allow_synthetic_evidence: bool) -> bool:
     if not _text(evidence.get("reference")):
         return False
     kind = evidence.get("kind")
-    if kind not in _ALLOWED_PROOF_KINDS:
+    if not isinstance(kind, str) or kind not in _ALLOWED_PROOF_KINDS:
         return False
     if kind == "synthetic_fixture" and not allow_synthetic_evidence:
         return False
@@ -78,6 +78,7 @@ def historical_event_links_from_identity_registry(
         if (
             entry.get("entity_type") != "event"
             or entry.get("status") != "verified"
+            or not isinstance(entry.get("basis"), str)
             or entry.get("basis") not in _ALLOWED_BASES
         ):
             continue
