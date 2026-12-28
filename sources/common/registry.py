@@ -44,7 +44,7 @@ class SourceDefinition:
         source_id = _text(self.source_id)
         if source_id is None or source_id != source_id.casefold():
             raise ValueError("source_id doit être stable, non vide et en minuscules")
-        if self.kind not in _SOURCE_KINDS:
+        if not isinstance(self.kind, str) or self.kind not in _SOURCE_KINDS:
             raise ValueError("source kind doit être official ou secondary")
         if not isinstance(self.organization_fields, Mapping) or not self.organization_fields:
             raise ValueError("organization_fields doit définir au moins une organisation")
@@ -84,7 +84,7 @@ class SourceDefinition:
                 grants: dict[str, str] = {}
                 for raw_field, kind in raw_grants.items():
                     field_path = _text(raw_field)
-                    if field_path not in normalized[key] or kind not in _SOURCE_KINDS:
+                    if field_path not in normalized[key] or not isinstance(kind, str) or kind not in _SOURCE_KINDS:
                         raise ValueError("dérogation de nature/champ invalide")
                     grants[field_path] = kind
                 overrides[key] = MappingProxyType(dict(sorted(grants.items())))
@@ -301,7 +301,7 @@ def validate_source_relationships(
         }
     normalized: list[dict[str, Any]] = []
     issues: list[dict[str, Any]] = []
-    seen: dict[tuple[tuple[str, str], str], str] = {}
+    seen: dict[tuple[tuple[str, str], str], tuple[str, str | None]] = {}
 
     for index, item in enumerate(relationships):
         label = {"index": index}
@@ -386,24 +386,23 @@ def validate_source_relationships(
             entry["upstream_source_id"] = upstream
 
         affected_fields = fields or ["*"]
-        conflict = False
-        for field in affected_fields:
-            for (known_pair, known_field), known_relationship in seen.items():
-                overlaps = (
-                    known_pair == pair
-                    and (
-                        known_field == "*"
-                        or field == "*"
-                        or known_field == field
-                    )
-                )
-                if overlaps and known_relationship != relationship:
-                    conflict = True
+        conflict = any(
+            known_pair == pair
+            and (known_field == "*" or field == "*" or known_field == field)
+            and (
+                known_value[0] != relationship
+                or (relationship == "same_origin" and known_value[1] != upstream)
+            )
+            for field in affected_fields
+            for (known_pair, known_field), known_value in seen.items()
+        )
         if conflict:
             issues.append({**label, "reason": "CONFLICTING_SOURCE_RELATIONSHIP"})
             continue
         for field in affected_fields:
-            seen[(pair, field)] = relationship
+            seen[(pair, field)] = (
+                relationship, upstream if relationship == "same_origin" else None
+            )
         normalized.append(entry)
 
     return {"valid": not issues, "relationships": normalized, "issues": issues}
