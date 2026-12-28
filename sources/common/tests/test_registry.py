@@ -472,7 +472,8 @@ class SourceDeclarationTests(unittest.TestCase):
         collection = self.collection()
         collection["source_id"] = "provider_beta"
         collection.pop("connector_version")
-        observation = self.observation(source_id="provider_beta")
+        observation = self.observation()
+        observation["source_id"] = "provider_beta"
 
         result = registry.validate_collection(collection, [observation])
         self.assertTrue(result["valid"], result["issues"])
