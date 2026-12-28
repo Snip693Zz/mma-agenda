@@ -9,7 +9,7 @@
 
 ### Audit final et PR #183
 
-- **[Fait vérifié]** La PR [#183](https://github.com/Snip693Zz/mma-agenda/pull/183) est ouverte sur la branche test/registry-real-migration-contracts-20261228, tête cdd9f3136d768f8780bd95b6404bd2ba8651e941. Elle contient uniquement des tests, scripts de test, workflow CI et documentation ; les cinq migrations de production ne sont pas modifiées.
+- **[Fait vérifié]** La PR [#183](https://github.com/Snip693Zz/mma-agenda/pull/183) est ouverte sur la branche test/registry-real-migration-contracts-20261228. Le dernier commit de code/tests est cdd9f3136d768f8780bd95b6404bd2ba8651e941 ; les commits ultérieurs de la PR ne modifient que la documentation. Elle contient uniquement des tests, scripts de test, workflow CI et documentation ; les cinq migrations de production ne sont pas modifiées.
 - Le rejeu PostgreSQL 17 exécute les 36 migrations historiques puis les cinq migrations du registre. Les nouveaux tests contrôlent directement les neuf tables privées, les quatre vues, les sept RPC, les ACL/RLS, SECURITY INVOKER, le search_path, les déclencheurs d'immutabilité, les erreurs, les chaînes d'identité/résolution et l'absence d'écriture partielle.
 - La concurrence des trois RPC de collecte, d'identité et de résolution est testée sur le schéma de test et sur les objets issus des migrations réellement rejouées.
 - PostgREST v16.8 local vérifie désormais le refus d'un véritable JWT portant le rôle anon, ainsi que le parcours service_role. Les snapshots sont testés pour l'expiration, le mauvais rattachement à une collecte, les limites de pagination et le nettoyage.

@@ -4,7 +4,7 @@
 
 - La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) a été fusionnée par squash au commit dc084951e0ade3103a40cb9fffeb156dd1d076af. Les cinq migrations du registre commun sont présentes dans main, mais aucune n'est appliquée à Supabase hébergé.
 - Le dernier audit de production a relevé 36 migrations enregistrées, 13 tables applicatives dans public, l'absence du schéma private et l'absence des objets du registre commun.
-- La PR [#183](https://github.com/Snip693Zz/mma-agenda/pull/183) renforce les tests directs sur les migrations réellement rejouées. PostgreSQL 17 jetable, tests de concurrence des trois RPC, PostgREST local avec JWT anon, snapshots et contrôles généraux ont réussi sur la tête cdd9f3136d768f8780bd95b6404bd2ba8651e941 (runs collecteur #573 et vérification générale #1034).
+- La PR [#183](https://github.com/Snip693Zz/mma-agenda/pull/183) renforce les tests directs sur les migrations réellement rejouées. PostgreSQL 17 jetable, tests de concurrence des trois RPC, PostgREST local avec JWT anon, snapshots et contrôles généraux ont réussi sur le commit de code/tests cdd9f3136d768f8780bd95b6404bd2ba8651e941 (runs collecteur #573 et vérification générale #1034) ; les commits ultérieurs de la PR sont documentaires.
 - Aucun test n'interroge la Data API hébergée. Aucun déploiement, appel RPC, backfill, changement de rôle, permission, configuration ou donnée métier Supabase n'a été effectué.
 
 
