@@ -575,18 +575,6 @@ INSERT INTO private.resolution_decisions (
   'resolution-rules-0.1.0', '2026-12-28T12:00:00Z'
 );
 
--- A global unknown lineage must invalidate a field-scoped independence claim,
--- matching the resolver's conservative rule for the same source pair.
-INSERT INTO private.source_lineages (
-  lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
-  basis, evidence, decided_at
-) VALUES (
-  '39000000-0000-0000-0000-000000000001', 'secondary_a', 'secondary_b',
-  'unknown', NULL, 'not_assessed',
-  '{"kind":"review_note","reference":"fixture:global-unknown-lineage"}',
-  '2026-12-28T10:30:00Z'
-);
-
 DO $phase3_main$
 DECLARE
   v_count integer;
@@ -674,6 +662,18 @@ BEGIN
   -- A global unknown lineage contradicts the field-scoped independent claim.
   v_failed := false;
   BEGIN
+    -- Flush earlier valid decisions before introducing a temporary conflicting lineage.
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+    INSERT INTO private.source_lineages (
+      lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+      basis, evidence, decided_at
+    ) VALUES (
+      '39000000-0000-0000-0000-000000000001', 'secondary_a', 'secondary_b',
+      'unknown', NULL, 'not_assessed',
+      '{"kind":"review_note","reference":"fixture:global-unknown-lineage"}',
+      '2026-12-28T10:30:00Z'
+    );
     INSERT INTO private.resolution_decisions (
       decision_id, canonical_entity_id, field_path, status, reliability,
       resolved_value, reason_codes, rule_version, decided_at, supersedes_decision_id
