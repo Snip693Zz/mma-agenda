@@ -2985,7 +2985,7 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - Un rapport `partial` peut conserver un code de sortie nul. Une future automatisation ne devra donc jamais interpréter le seul code de sortie comme preuve d'une collecte complète ; elle devra lire et contrôler l'état explicite du rapport.
 - Le plafond configurable à 16 n'augmente pas le budget mensuel UFCalendar et ne doit pas être utilisé sans stratégie de quota validée. Le budget par défaut reste quatre appels et la réserve de 20 doit être préservée.
 - Aucun changement de déclencheur ou de planification, aucune écriture Supabase, aucune migration, aucune modification de politique ou de configuration, aucune persistance métier et aucune publication n'ont été effectués. Le collecteur reste un rapport pilote, pas une chaîne de production.
-- Le contrôle post-fusion du workflow Python était encore en cours lors du premier relevé du commit de fusion (run [52401130143](https://github.com/Snip693Zz/mma-agenda/actions/runs/52401130143)) ; sa conclusion doit être vérifiée séparément avant de déclarer les contrôles post-fusion terminés.
+- **Contrôle post-fusion :** le workflow « Vérifier les modules Python du collecteur » [run 52401130143](https://github.com/Snip693Zz/mma-agenda/actions/runs/52401130143) s'est terminé avec la conclusion `success` sur le commit de fusion `8f8b13c90aaf57fe83afeced4eadb4f9609828c2`.
 
 ### Point de reprise — préparation de l'étape 1B
 
