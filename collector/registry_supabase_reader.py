@@ -1,14 +1,16 @@
-"""Read-only client for the candidate source-registry RPC.
+"""Supabase registry reader backed by a server-materialized immutable snapshot.
 
-This module deliberately exposes no generic RPC or write method. It does not
-connect to Supabase at import time and never logs credentials or server errors.
+The client creates one short-lived snapshot, then reads every page from that
+snapshot. Snapshot creation writes only temporary private snapshot storage; it
+never writes observations, identities, lineages, decisions, or publication data.
 """
 import json
 import os
 import uuid
 from urllib.parse import urlsplit
 
-RPC_NAME = "read_resolver_context_v1"
+SNAPSHOT_CREATE_RPC = "create_resolver_context_snapshot_v1"
+SNAPSHOT_READ_RPC = "read_resolver_context_snapshot_v1"
 MAX_PAGE_SIZE = 500
 DEFAULT_PAGE_SIZE = 100
 DEFAULT_MAX_PAGES = 100
@@ -49,26 +51,58 @@ def _deduplicate_rows(target, rows, key_fields, label, *, nullable_fields=()):
 
 
 class SupabaseRegistryReader:
-    """Read the registry context for one collection, following every page."""
+    """Read all pages from one server-side immutable registry snapshot."""
 
     def __init__(self, client):
         if client is None or not callable(getattr(client, "rpc", None)):
             raise ValueError("Un client Supabase compatible est obligatoire.")
         self._client = client
 
-    def _read_page(self, collection_id, page_size, offset):
+    def _execute_rpc(self, name, params):
         try:
-            response = self._client.rpc(
-                RPC_NAME,
-                {"p_filter": {"collection_id": collection_id, "limit": page_size, "offset": offset}},
-            ).execute()
+            response = self._client.rpc(name, params).execute()
         except Exception:
-            # Supabase/client exceptions can contain request metadata. Do not
-            # propagate them because they may include sensitive information.
+            # Client exceptions can contain request metadata. Never propagate
+            # them because they may include sensitive information.
             raise RegistryReadError("Échec de lecture du registre Supabase.") from None
         payload = getattr(response, "data", None)
         if not isinstance(payload, dict):
             raise RegistryReadError("Réponse RPC invalide : objet JSON attendu.")
+        return payload
+
+    def _create_snapshot(self, collection_id):
+        payload = self._execute_rpc(
+            SNAPSHOT_CREATE_RPC,
+            {"p_filter": {"collection_id": collection_id}},
+        )
+        try:
+            snapshot_id = str(uuid.UUID(str(payload.get("snapshot_id"))))
+            returned_collection_id = str(uuid.UUID(str(payload.get("collection_id"))))
+        except (TypeError, ValueError, AttributeError):
+            raise RegistryReadError("La RPC a retourné un identifiant de snapshot invalide.") from None
+        total = payload.get("total_observations")
+        if (returned_collection_id != collection_id or type(total) is not int
+                or total < 0 or payload.get("snapshot_version") != 1):
+            raise RegistryReadError("Métadonnées de création du snapshot incohérentes.")
+        if not isinstance(payload.get("created_at"), str) or not isinstance(payload.get("expires_at"), str):
+            raise RegistryReadError("Dates du snapshot absentes ou invalides.")
+        return {
+            "snapshot_id": snapshot_id,
+            "created_at": payload["created_at"],
+            "expires_at": payload["expires_at"],
+            "total_observations": total,
+        }
+
+    def _read_page(self, snapshot_id, collection_id, page_size, offset):
+        payload = self._execute_rpc(
+            SNAPSHOT_READ_RPC,
+            {"p_filter": {
+                "snapshot_id": snapshot_id,
+                "collection_id": collection_id,
+                "limit": page_size,
+                "offset": offset,
+            }},
+        )
         required = {
             "collection", "observations", "identity_links", "source_lineages",
             "resolution_decisions", "resolution_decision_observations", "pagination",
@@ -91,6 +125,9 @@ class SupabaseRegistryReader:
         if type(max_pages) is not int or not 1 <= max_pages <= DEFAULT_MAX_PAGES:
             raise ValueError("max_pages doit être compris entre 1 et %d." % DEFAULT_MAX_PAGES)
 
+        snapshot = self._create_snapshot(collection_id)
+        snapshot_id = snapshot["snapshot_id"]
+        total_observations = snapshot["total_observations"]
         result = {
             "collection": None,
             "observations": [],
@@ -98,12 +135,20 @@ class SupabaseRegistryReader:
             "source_lineages": [],
             "resolution_decisions": [],
             "resolution_decision_observations": [],
-            "pagination": {"page_size": page_size, "pages_read": 0, "has_more": False},
+            "pagination": {
+                "snapshot_id": snapshot_id,
+                "created_at": snapshot["created_at"],
+                "expires_at": snapshot["expires_at"],
+                "page_size": page_size,
+                "pages_read": 0,
+                "total_observations": total_observations,
+                "has_more": False,
+            },
             "_indexes": {},
         }
         offset = 0
-        for _ in range(max_pages):
-            payload = self._read_page(collection_id, page_size, offset)
+        for page_number in range(max_pages):
+            payload = self._read_page(snapshot_id, collection_id, page_size, offset)
             collection = payload["collection"]
             try:
                 returned_id = str(uuid.UUID(str(collection.get("collection_id"))))
@@ -117,8 +162,15 @@ class SupabaseRegistryReader:
                 raise RegistryReadError("La collecte a changé pendant la pagination.")
 
             page = payload["pagination"]
-            if page.get("limit") != page_size or page.get("offset") != offset or type(page.get("has_more")) is not bool:
+            if page.get("snapshot_id") != snapshot_id:
+                raise RegistryReadError("La RPC a changé de snapshot pendant la pagination.")
+            if (page.get("limit") != page_size or page.get("offset") != offset
+                    or page.get("total_observations") != total_observations
+                    or type(page.get("has_more")) is not bool):
                 raise RegistryReadError("Métadonnées de pagination incohérentes.")
+            expected_context_flag = offset == 0
+            if page.get("context_included") is not expected_context_flag:
+                raise RegistryReadError("Le contexte complet doit être fourni uniquement sur la première page.")
             has_more = page["has_more"]
             next_offset = page.get("next_offset")
             if has_more:
@@ -127,9 +179,6 @@ class SupabaseRegistryReader:
             elif next_offset is not None:
                 raise RegistryReadError("La dernière page ne doit pas annoncer de page suivante.")
 
-            # Current views are read independently on each RPC page. Reject
-            # conflicting versions for the same logical key rather than
-            # returning an aggregate that silently mixes current states.
             _deduplicate_rows(result, payload["observations"], ("observation_id",), "observations")
             _deduplicate_rows(
                 result, payload["identity_links"],
@@ -145,8 +194,6 @@ class SupabaseRegistryReader:
                 result, payload["resolution_decisions"],
                 ("canonical_entity_id", "field_path"), "resolution_decisions",
             )
-            # This is the SQL primary key. relation and position are payload,
-            # so differing values for the same pair must be treated as conflict.
             _deduplicate_rows(
                 result, payload["resolution_decision_observations"],
                 ("decision_id", "observation_id"), "resolution_decision_observations",
@@ -154,6 +201,8 @@ class SupabaseRegistryReader:
 
             result["pagination"]["pages_read"] += 1
             if not has_more:
+                if len(result["observations"]) != total_observations:
+                    raise RegistryReadError("Le nombre d'observations reçues ne correspond pas au snapshot.")
                 del result["_indexes"]
                 return result
             offset = next_offset
@@ -164,9 +213,9 @@ class SupabaseRegistryReader:
 def reader_from_env(env=None, *, client_factory=None):
     """Create the reader only for an explicitly allowlisted project.
 
-    Hosted Supabase URLs require a second explicit opt-in. This makes local or
-    disposable projects the default and prevents accidental production calls
-    from a generic SUPABASE_URL setting alone.
+    Hosted Supabase URLs require a second explicit opt-in. The reader creates
+    temporary snapshots, so this client performs bounded private snapshot
+    writes as well as reads; it never writes business registry records.
     """
     env = os.environ if env is None else env
     url = (env.get("SUPABASE_URL") or "").strip().rstrip("/")

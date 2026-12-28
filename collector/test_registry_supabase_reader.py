@@ -1,28 +1,51 @@
-"""Offline contract tests for the read-only Supabase registry client."""
+"""Offline contract tests for the snapshot-backed Supabase registry reader."""
 import unittest
 from types import SimpleNamespace
 
 from registry_supabase_reader import (
     DEFAULT_MAX_PAGES,
     MAX_PAGE_SIZE,
+    SNAPSHOT_CREATE_RPC,
+    SNAPSHOT_READ_RPC,
     RegistryReadError,
     SupabaseRegistryReader,
     reader_from_env,
 )
 
 COLLECTION_ID = "60000000-0000-0000-0000-000000000001"
+SNAPSHOT_ID = "70000000-0000-0000-0000-000000000099"
 
 
-def row_page(offset, *, has_more=False, next_offset=None, observations=(), identity_links=()):
+def snapshot_meta(total=3):
+    return {
+        "snapshot_id": SNAPSHOT_ID,
+        "collection_id": COLLECTION_ID,
+        "created_at": "2026-12-28T10:00:00Z",
+        "expires_at": "2026-12-28T10:15:00Z",
+        "total_observations": total,
+        "snapshot_version": 1,
+    }
+
+
+def row_page(offset, *, total=3, has_more=False, next_offset=None, observations=(),
+             identity_links=(), source_lineages=(), resolution_decisions=(),
+             resolution_decision_observations=(), context_included=None,
+             snapshot_id=SNAPSHOT_ID):
+    if context_included is None:
+        context_included = offset == 0
     collection = {"collection_id": COLLECTION_ID, "source_id": "ufcalendar_rest", "status": "success"}
     return {
         "collection": collection,
         "observations": list(observations),
         "identity_links": list(identity_links),
-        "source_lineages": [],
-        "resolution_decisions": [],
-        "resolution_decision_observations": [],
-        "pagination": {"limit": 2, "offset": offset, "next_offset": next_offset, "has_more": has_more},
+        "source_lineages": list(source_lineages),
+        "resolution_decisions": list(resolution_decisions),
+        "resolution_decision_observations": list(resolution_decision_observations),
+        "pagination": {
+            "snapshot_id": snapshot_id, "limit": 2, "offset": offset,
+            "total_observations": total, "next_offset": next_offset,
+            "has_more": has_more, "context_included": context_included,
+        },
     }
 
 
@@ -48,101 +71,96 @@ class FakeClient:
 
 
 class RegistryReaderTests(unittest.TestCase):
-    def test_reads_all_pages_and_deduplicates_context_rows(self):
+    def test_reads_all_pages_from_one_snapshot(self):
         identity = {"source_id": "ufcalendar_rest", "entity_type": "event", "external_id": "3554", "organization_scope": "ufc", "decision_id": "id-1", "status": "verified"}
         client = FakeClient([
-            row_page(0, has_more=True, next_offset=2,
+            snapshot_meta(3),
+            row_page(0, total=3, has_more=True, next_offset=2,
                      observations=[{"observation_id": "obs-1"}, {"observation_id": "obs-2"}],
                      identity_links=[identity]),
-            row_page(2, observations=[{"observation_id": "obs-3"}], identity_links=[identity]),
+            row_page(2, total=3, observations=[{"observation_id": "obs-3"}]),
         ])
         result = SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
         self.assertEqual([x["observation_id"] for x in result["observations"]], ["obs-1", "obs-2", "obs-3"])
         self.assertEqual(result["identity_links"], [identity])
-        self.assertEqual(result["pagination"], {"page_size": 2, "pages_read": 2, "has_more": False})
+        self.assertEqual(result["pagination"]["pages_read"], 2)
+        self.assertEqual(result["pagination"]["total_observations"], 3)
+        self.assertEqual(result["pagination"]["snapshot_id"], SNAPSHOT_ID)
         self.assertEqual(client.calls, [
-            ("read_resolver_context_v1", {"p_filter": {"collection_id": COLLECTION_ID, "limit": 2, "offset": 0}}),
-            ("read_resolver_context_v1", {"p_filter": {"collection_id": COLLECTION_ID, "limit": 2, "offset": 2}}),
+            (SNAPSHOT_CREATE_RPC, {"p_filter": {"collection_id": COLLECTION_ID}}),
+            (SNAPSHOT_READ_RPC, {"p_filter": {"snapshot_id": SNAPSHOT_ID, "collection_id": COLLECTION_ID, "limit": 2, "offset": 0}}),
+            (SNAPSHOT_READ_RPC, {"p_filter": {"snapshot_id": SNAPSHOT_ID, "collection_id": COLLECTION_ID, "limit": 2, "offset": 2}}),
         ])
 
-    def test_rejects_conflicting_duplicate_rows(self):
+    def test_rejects_conflicting_duplicate_rows_inside_snapshot(self):
         first = {"observation_id": "obs-1", "value": "a"}
         second = {"observation_id": "obs-1", "value": "b"}
         client = FakeClient([
-            row_page(0, has_more=True, next_offset=2, observations=[first]),
-            row_page(2, observations=[second]),
+            snapshot_meta(3),
+            row_page(0, total=3, has_more=True, next_offset=2, observations=[first]),
+            row_page(2, total=3, observations=[second, {"observation_id": "obs-3"}]),
         ])
         with self.assertRaisesRegex(RegistryReadError, "versions contradictoires"):
             SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
 
-    def test_rejects_conflicting_current_identity_for_same_external_key(self):
-        first = {"source_id": "ufcalendar_rest", "entity_type": "event", "external_id": "3554", "organization_scope": "ufc", "decision_id": "id-1", "status": "verified"}
-        second = dict(first, decision_id="id-2", status="candidate")
-        page1 = row_page(0, has_more=True, next_offset=2)
-        page1["identity_links"] = [first]
-        page2 = row_page(2)
-        page2["identity_links"] = [second]
-        with self.assertRaisesRegex(RegistryReadError, "versions contradictoires"):
-            SupabaseRegistryReader(FakeClient([page1, page2])).read_resolver_context(COLLECTION_ID, page_size=2)
+    def test_rejects_snapshot_id_change_between_pages(self):
+        client = FakeClient([
+            snapshot_meta(3),
+            row_page(0, total=3, has_more=True, next_offset=2,
+                     observations=[{"observation_id": "obs-1"}, {"observation_id": "obs-2"}]),
+            row_page(2, total=3, snapshot_id="70000000-0000-0000-0000-000000000098",
+                     observations=[{"observation_id": "obs-3"}]),
+        ])
+        with self.assertRaisesRegex(RegistryReadError, "changé de snapshot"):
+            SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
 
-    def test_rejects_conflicting_current_lineage_for_same_logical_key(self):
-        first = {"source_a_id": "official", "source_b_id": "ufcalendar_rest", "field_path": "event.date", "relationship": "independent"}
-        second = dict(first, relationship="same_origin")
-        page1 = row_page(0, has_more=True, next_offset=2)
-        page1["source_lineages"] = [first]
-        page2 = row_page(2)
-        page2["source_lineages"] = [second]
-        with self.assertRaisesRegex(RegistryReadError, "versions contradictoires"):
-            SupabaseRegistryReader(FakeClient([page1, page2])).read_resolver_context(COLLECTION_ID, page_size=2)
-
-    def test_rejects_conflicting_current_resolution_for_same_entity_field(self):
-        first = {"canonical_entity_id": "entity-1", "field_path": "event.date", "decision_id": "decision-1", "value": "2026-12-01"}
-        second = dict(first, decision_id="decision-2", value="2026-12-02")
-        page1 = row_page(0, has_more=True, next_offset=2)
-        page1["resolution_decisions"] = [first]
-        page2 = row_page(2)
-        page2["resolution_decisions"] = [second]
-        with self.assertRaisesRegex(RegistryReadError, "versions contradictoires"):
-            SupabaseRegistryReader(FakeClient([page1, page2])).read_resolver_context(COLLECTION_ID, page_size=2)
-
-    def test_resolution_decision_observation_uses_sql_primary_key(self):
-        first = {"decision_id": "decision-1", "observation_id": "obs-1", "relation": "selected", "position": 0}
-        second = dict(first, relation="alternative", position=1)
-        page1 = row_page(0, has_more=True, next_offset=2)
-        page1["resolution_decision_observations"] = [first]
-        page2 = row_page(2)
-        page2["resolution_decision_observations"] = [second]
-        with self.assertRaisesRegex(RegistryReadError, "versions contradictoires"):
-            SupabaseRegistryReader(FakeClient([page1, page2])).read_resolver_context(COLLECTION_ID, page_size=2)
+    def test_rejects_context_on_nonfirst_page(self):
+        client = FakeClient([
+            snapshot_meta(3),
+            row_page(0, total=3, has_more=True, next_offset=2,
+                     observations=[{"observation_id": "obs-1"}, {"observation_id": "obs-2"}]),
+            row_page(2, total=3, observations=[{"observation_id": "obs-3"}],
+                     identity_links=[{"source_id": "unexpected"}]),
+        ])
+        with self.assertRaisesRegex(RegistryReadError, "contexte complet"):
+            SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
 
     def test_rejects_wrong_collection(self):
         page = row_page(0)
         page["collection"]["collection_id"] = "60000000-0000-0000-0000-000000000099"
+        client = FakeClient([snapshot_meta(3), page])
         with self.assertRaisesRegex(RegistryReadError, "autre collecte"):
-            SupabaseRegistryReader(FakeClient([page])).read_resolver_context(COLLECTION_ID, page_size=2)
-
-    def test_rejects_collection_change_between_pages(self):
-        first = row_page(0, has_more=True, next_offset=2)
-        second = row_page(2)
-        second["collection"]["status"] = "partial"
-        with self.assertRaisesRegex(RegistryReadError, "changé pendant"):
-            SupabaseRegistryReader(FakeClient([first, second])).read_resolver_context(COLLECTION_ID, page_size=2)
+            SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
 
     def test_rejects_bad_pagination_metadata(self):
         page = row_page(0, has_more=True, next_offset=4)
+        client = FakeClient([snapshot_meta(3), page])
         with self.assertRaisesRegex(RegistryReadError, "Curseur"):
-            SupabaseRegistryReader(FakeClient([page])).read_resolver_context(COLLECTION_ID, page_size=2)
+            SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
 
     def test_rejects_incomplete_response(self):
         page = row_page(0)
         del page["source_lineages"]
+        client = FakeClient([snapshot_meta(3), page])
         with self.assertRaisesRegex(RegistryReadError, "incomplète"):
-            SupabaseRegistryReader(FakeClient([page])).read_resolver_context(COLLECTION_ID, page_size=2)
+            SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
 
     def test_rejects_page_limit_without_returning_partial_context(self):
-        page = row_page(0, has_more=True, next_offset=2)
+        client = FakeClient([
+            snapshot_meta(3),
+            row_page(0, total=3, has_more=True, next_offset=2,
+                     observations=[{"observation_id": "obs-1"}, {"observation_id": "obs-2"}]),
+        ])
         with self.assertRaisesRegex(RegistryReadError, "maximal de pages"):
-            SupabaseRegistryReader(FakeClient([page])).read_resolver_context(COLLECTION_ID, page_size=2, max_pages=1)
+            SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2, max_pages=1)
+
+    def test_rejects_total_count_mismatch(self):
+        client = FakeClient([
+            snapshot_meta(3),
+            row_page(0, total=3, observations=[{"observation_id": "obs-1"}]),
+        ])
+        with self.assertRaisesRegex(RegistryReadError, "ne correspond pas"):
+            SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
 
     def test_suppresses_transport_exception_details(self):
         secret = "sensitive-test-token"
@@ -164,6 +182,11 @@ class RegistryReaderTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reader.read_resolver_context(COLLECTION_ID, max_pages=value)
         self.assertEqual(client.calls, [])
+
+    def test_snapshot_creation_metadata_is_validated(self):
+        client = FakeClient([dict(snapshot_meta(1), collection_id="not-a-uuid")])
+        with self.assertRaisesRegex(RegistryReadError, "identifiant de snapshot"):
+            SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID)
 
     def test_reader_from_env_requires_explicit_allowlist(self):
         calls = []

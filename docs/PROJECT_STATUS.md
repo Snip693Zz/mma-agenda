@@ -2498,3 +2498,34 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 - La RPC réalise toujours une requête par page et ne fournit pas de jeton de snapshot transactionnel partagé. Les contrôles ajoutés détectent les versions contradictoires observées sous une même clé logique ; ils ne prouvent pas qu'aucune vue courante n'a changé entre deux pages lorsqu'aucune clé commune ne permet de le constater. Un snapshot serveur reste nécessaire avant toute utilisation opérationnelle du contexte par un résolveur.
 - Aucun test n'utilise le projet Supabase de production. Aucune migration, RPC hébergée, lecture/écriture Supabase, collecte UFCalendar, publication ou fusion n'est incluse dans cette correction.
 - **Tête code/tests contrôlée :** `453c536e6bea370843077fb5e7eeef673efa8182`. Les quatre workflows associés ont réussi : vérification générale [52229924459](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924459), collecteur/PostgreSQL 17 éphémère [52229924504](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924504), tests PFL isolés [52229924485](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924485) et régressions du sélecteur PFL [52229924457](https://github.com/Snip693Zz/mma-agenda/actions/runs/52229924457). Le job collecteur confirme notamment le succès de la suite Python sans secrets, des tests UFCalendar hors ligne et des scénarios PostgreSQL jetables.
+
+
+---
+
+## 68. PR #171 — snapshots cohérents du contexte de résolution (28 décembre 2026)
+
+### Objectif et périmètre
+
+- La mission a été autorisée par le propriétaire le 28 décembre 2026 et est réalisée uniquement sur la branche `feat/registry-supabase-reader-20261228`. `main` reste inchangée.
+- Le lecteur ne doit plus agréger des pages obtenues depuis des états différents des vues courantes d'identité, de lignée et de décision.
+- La création du snapshot matérialise temporairement, dans une table privée, le contexte complet d'une collecte ; la capture des observations et des vues courantes est effectuée dans une seule instruction SQL, donc sous un même snapshot MVCC de PostgreSQL.
+- Les pages suivantes lisent exclusivement cette photographie immuable. Le contexte associé est transmis une seule fois, sur la première page, pour éviter de répéter les mêmes données à chaque appel.
+- Durée par défaut : 15 minutes ; plafond serveur : 15 minutes ; nettoyage opportuniste des snapshots expirés lors d'une nouvelle création. Un appel de test peut demander une durée plus courte, jamais plus longue.
+- Limite de sécurité/volume : 50 000 observations par snapshot ; taille réelle des autres éléments de contexte et charge SQL restent à mesurer avant tout déploiement.
+
+### Changements préparés
+
+- Nouveau script candidat `tests/postgres/resolver_context_snapshots.sql` : table privée temporaire, RPC de création, RPC de lecture paginée, ACLs minimales, refus d'accès public, vérification de l'expiration.
+- Le script est exécuté après les scripts candidats Phases 1 à 3 et les RPC de persistance, uniquement dans PostgreSQL 17 éphémère. Ce n'est pas une migration Supabase.
+- `collector/registry_supabase_reader.py` crée un snapshot puis lit toutes ses pages. Il vérifie l'identifiant du snapshot, la collecte, les métadonnées, la complétude du nombre d'observations et refuse tout résultat partiel.
+- La création écrit uniquement une ligne temporaire dans `private.resolver_context_snapshots`. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur n'est donc plus strictement sans écriture SQL, mais reste sans écriture métier.
+- Tests hors ligne du lecteur et test PostgreSQL simulant des changements d'identité, de décision et l'ajout d'une observation après la capture.
+
+### Impacts et limites
+
+- Aucun changement direct des collecteurs UFC/PFL/ARES/Hexagone/UFCalendar, des quotas fournisseurs, du site public ou des workflows métier.
+- Le futur appelant du résolveur devra créer un snapshot avant la lecture paginée. Le lecteur n'est pas raccordé à un workflow de production dans cette PR.
+- Les snapshots consomment temporairement du stockage Supabase et ajoutent un appel RPC de création. Le nettoyage est opportuniste ; aucun cron ou nettoyage planifié n'est ajouté dans cette mission.
+- La table et les RPC restent candidates tant qu'aucune migration hébergée distincte n'a été autorisée et revue.
+- Aucune migration, aucun appel réseau Supabase, aucune lecture/écriture Supabase hébergée, aucun appel UFCalendar, aucune collecte réelle, aucune publication et aucune fusion ne sont inclus.
+- Vérifications CI et SHA de la tête finale à compléter après exécution des workflows.

@@ -873,3 +873,27 @@ Cette sous-section décrit le candidat préparé dans la PR #170, fusionnée dan
 ### Lecture paginée du registre — garde-fous du client
 
 Le lecteur Python candidat de la PR #171 n'accepte que des URL explicitement listées dans `SUPABASE_ALLOWED_URLS`. Les projets Supabase hébergés nécessitent un opt-in séparé (`SUPABASE_ALLOW_HOSTED_PROJECT=true`) ; les tests doivent cibler un environnement local ou jetable, jamais la production. Lors de l'agrégation des pages, le client dédoublonne les vues courantes sur leurs clés métier logiques et refuse les versions contradictoires. Pour les liens décision-observation, la clé est exactement la PK SQL `(decision_id, observation_id)` ; `relation` et `position` sont comparés comme contenu. Ces contrôles détectent des conflits visibles mais ne remplacent pas un snapshot transactionnel global partagé entre pages : celui-ci reste nécessaire avant toute consommation opérationnelle du contexte par le résolveur.
+
+
+## 23. Snapshot cohérent du contexte de résolution — PR #171
+
+### Raison d'être
+
+Une RPC par page ne garantit pas que les vues courantes d'identité, de lignée et de décision restent inchangées entre deux appels. Les contrôles de doublons contradictoires ne détectent pas toutes les mutations possibles. Le lecteur ne doit donc pas agréger plusieurs lectures indépendantes des vues courantes.
+
+### Contrat candidat
+
+- `public.create_resolver_context_snapshot_v1` capture la collecte, ses observations et le contexte courant associé dans une seule instruction SQL `INSERT ... SELECT`. Les CTE matérialisées et toutes les lectures de tables/vues sont évaluées sous le même snapshot MVCC de cette instruction.
+- Le résultat est conservé dans `private.resolver_context_snapshots`, table temporaire privée contenant le JSONB du contexte, un UUID de snapshot, la collecte, la date de création et la date d'expiration.
+- `public.read_resolver_context_snapshot_v1` ne relit aucune vue courante : elle extrait les observations par offset/limite depuis le JSONB capturé. Les identités, lignées, décisions et liens de décisions sont transmis une fois, sur la première page.
+- Le client exige le même UUID de snapshot sur chaque page, la même collecte et le nombre total d'observations annoncé à la création. Toute expiration, incohérence ou pagination incomplète entraîne un refus du contexte complet.
+- Durée par défaut et maximum : 900 secondes. Les tests peuvent raccourcir cette durée. Une création supprime les snapshots déjà expirés ; aucun cron de nettoyage n'est défini dans cette PR.
+- Plafond de 50 000 observations par snapshot. La volumétrie JSONB des vues associées doit être observée avant tout déploiement.
+
+### Sécurité et conséquences
+
+- Les snapshots ne sont pas des données métier ni des données publiques. La table est dans `private`, RLS activée, droits directs retirés à `PUBLIC`, `anon` et `authenticated`. Les deux RPC sont réservées à `service_role`.
+- La création est une écriture SQL temporaire. Le client ne modifie jamais les observations, les identités, les lignées, les décisions ni les tables de publication.
+- Le lecteur n'est donc plus « lecture seule » au sens strict ; il est sans écriture métier. Cette distinction doit rester explicite dans les noms, la documentation et les autorisations.
+- Les collecteurs, quotas des fournisseurs, UFCalendar, workflows métier et site public ne sont pas modifiés par le snapshot. Le futur résolveur devra demander le snapshot avant de lire son contexte.
+- Les scripts restent des candidats de test PostgreSQL 17 éphémère ; ils ne sont ni des migrations ni des RPC présentes dans Supabase hébergé. Aucun appel hébergé ni raccordement au résolveur n'est autorisé par cette PR.
