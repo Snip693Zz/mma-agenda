@@ -1,4 +1,4 @@
-## 66. PR #171 — lecteur Python du registre avec snapshots cohérents fusionnée (28 décembre 2026)
+## 66. PR #171 — lecteur Python du registre avec snapshots cohérents fusionné (28 décembre 2026)
 
 ### Fusion vérifiée
 
