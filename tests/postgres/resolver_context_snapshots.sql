@@ -228,7 +228,7 @@ BEGIN
     FROM private.resolver_context_snapshots
     WHERE snapshot_id = v_snapshot_id
       AND collection_id = v_collection_id
-      AND expires_at > pg_catalog.statement_timestamp();
+      AND expires_at > pg_catalog.clock_timestamp();
 
   IF NOT FOUND THEN
     IF EXISTS (
