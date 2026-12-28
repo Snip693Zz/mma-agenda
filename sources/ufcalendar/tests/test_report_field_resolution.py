@@ -295,6 +295,7 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             sum(
                 item.get("reason") == "NO_CANONICAL_FIELD_MAPPING"
                 and item.get("field_path") == "fight.section"
+                and item.get("observation_id") is not None
                 for item in canonical["unmapped"]
             ),
             13,
