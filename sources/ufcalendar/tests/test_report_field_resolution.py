@@ -274,11 +274,9 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             original_observations_json,
         )
         # The existing report still uses its historical simulation paths.
-        self.assertEqual(
-            {item["field_path"] for item in original_observations}.__contains__(
-                "event.sport"
-            ),
-            True,
+        self.assertIn(
+            "event.sport",
+            {item["field_path"] for item in original_observations},
         )
 
 
