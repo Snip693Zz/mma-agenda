@@ -7,14 +7,14 @@ class SourceRegistryTests(unittest.TestCase):
     def setUp(self):
         self.registry = SourceRegistry([
             SourceDefinition("provider_alpha", "secondary", {
-                "UFC": ("event.title", "event.date", "fight.sport"),
+                "UFC": ("event.title", "event.date", "fight.discipline"),
                 "PFL": ("event.title",),
             }),
             SourceDefinition("provider_beta", "secondary", {
                 "UFC": ("event.date",),
             }),
             SourceDefinition("ufc_official", "official", {
-                "UFC": ("event.title", "event.date", "fight.sport"),
+                "UFC": ("event.title", "event.date", "fight.discipline"),
             }),
         ])
 
@@ -52,7 +52,7 @@ class SourceRegistryTests(unittest.TestCase):
             policy["eligible_sources"]["event.title"]["pfl"],
             ["provider_alpha"],
         )
-        self.assertNotIn("pfl", policy["eligible_sources"]["fight.sport"])
+        self.assertNotIn("pfl", policy["eligible_sources"]["fight.discipline"])
 
     def test_accepts_observation_from_each_independent_provider_definition(self):
         for source_id, kind in (
@@ -92,7 +92,7 @@ class SourceRegistryTests(unittest.TestCase):
         result = self.registry.validate_collection(
             self.collection(),
             [self.observation(
-                field_path="fight.sport",
+                field_path="fight.discipline",
                 entity_type="fight",
                 organization_scope="PFL",
             )],
@@ -104,7 +104,7 @@ class SourceRegistryTests(unittest.TestCase):
 
     def test_rejects_entity_type_field_prefix_mismatch(self):
         result = self.registry.validate_collection(
-            self.collection(), [self.observation(field_path="fight.sport")]
+            self.collection(), [self.observation(field_path="fight.discipline")]
         )
         self.assertIn(
             "FIELD_ENTITY_TYPE_MISMATCH",
@@ -128,7 +128,7 @@ class SourceRegistryTests(unittest.TestCase):
             SourceDefinition(
                 "mixed_provider",
                 "secondary",
-                {"UFC": ("event.date", "fight.sport")},
+                {"UFC": ("event.date", "fight.discipline")},
                 field_kinds={"UFC": {"event.date": "official"}},
             )
         ])
@@ -138,7 +138,7 @@ class SourceRegistryTests(unittest.TestCase):
         )
         secondary_fight = self.observation(
             source_id="mixed_provider", source_kind="secondary",
-            entity_type="fight", field_path="fight.sport",
+            entity_type="fight", field_path="fight.discipline",
         )
         self.assertTrue(
             mixed.validate_collection(collection, [official_date, secondary_fight])["valid"]
@@ -164,6 +164,20 @@ class SourceRegistryTests(unittest.TestCase):
                 SourceDefinition("same", "official", {"UFC": ("event.date",)}),
             ])
 
+    def test_rejects_unrecognized_canonical_field_typos(self):
+        with self.assertRaises(ValueError):
+            SourceDefinition("typo", "secondary", {"UFC": ("event.dtae",)})
+
+    def test_malformed_collection_values_fail_closed_without_type_errors(self):
+        result = self.registry.validate_collection(
+            {**self.collection(), "source_kind": []},
+            [self.observation(observation_kind=[])],
+        )
+        self.assertFalse(result["valid"])
+        reasons = {issue["reason"] for issue in result["issues"]}
+        self.assertIn("COLLECTION_SOURCE_KIND_INVALID", reasons)
+        self.assertIn("OBSERVATION_KIND_INVALID", reasons)
+
     def test_rejects_wildcards_and_invalid_field_paths(self):
         with self.assertRaises(ValueError):
             SourceDefinition("wildcard", "secondary", {"*": ("event.date",)})
@@ -174,6 +188,12 @@ class SourceRegistryTests(unittest.TestCase):
 
 
 class SourceRelationshipTests(unittest.TestCase):
+    def setUp(self):
+        self.registry = SourceRegistry([
+            SourceDefinition("provider_a", "secondary", {"UFC": ("event.date",)}),
+            SourceDefinition("provider_b", "secondary", {"UFC": ("event.date",)}),
+        ])
+
     def test_independence_requires_field_scope_and_evidence(self):
         result = validate_source_relationships([{
             "source_ids": ["provider_a", "provider_b"],
@@ -201,9 +221,9 @@ class SourceRelationshipTests(unittest.TestCase):
                 "reference": "fixture:lineage",
             },
         }
-        self.assertFalse(validate_source_relationships([item])["valid"])
+        self.assertFalse(validate_source_relationships([item], registry=self.registry)["valid"])
         self.assertTrue(
-            validate_source_relationships([item], allow_synthetic=True)["valid"]
+            validate_source_relationships([item], registry=self.registry, allow_synthetic=True)["valid"]
         )
 
     def test_same_origin_requires_upstream_in_pair(self):
@@ -257,11 +277,68 @@ class SourceRelationshipTests(unittest.TestCase):
         result = validate_source_relationships([
             {**common, "upstream_source_id": "provider_a"},
             {**common, "upstream_source_id": "provider_b"},
-        ])
+        ], registry=self.registry)
         self.assertIn(
             "CONFLICTING_SOURCE_RELATIONSHIP",
             {issue["reason"] for issue in result["issues"]},
         )
+
+    def test_independence_rejects_shared_origin_evidence(self):
+        result = validate_source_relationships([{
+            "source_ids": ["provider_a", "provider_b"],
+            "relationship": "independent",
+            "field_path": "event.date",
+            "basis": "shared publication",
+            "evidence": {
+                "kind": "shared_origin_documentation",
+                "reference": "docs:shared-origin",
+            },
+        }], registry=self.registry)
+        self.assertIn(
+            "INDEPENDENCE_CONTRADICTED_BY_SHARED_ORIGIN_EVIDENCE",
+            {issue["reason"] for issue in result["issues"]},
+        )
+
+    def test_relationship_rejects_unregistered_source_ids(self):
+        result = validate_source_relationships([{
+            "source_ids": ["provider_a", "unknown_provider"],
+            "relationship": "unknown",
+            "basis": "not assessed",
+            "evidence": None,
+        }], registry=self.registry)
+        self.assertIn(
+            "SOURCE_NOT_REGISTERED",
+            {issue["reason"] for issue in result["issues"]},
+        )
+
+    def test_relationship_rejects_malformed_values_without_type_errors(self):
+        malformed = [
+            {"source_ids": ["provider_a", "provider_b"], "relationship": [], "basis": "x"},
+            {
+                "source_ids": ["provider_a", "provider_b"],
+                "relationship": "independent",
+                "field_paths": ["event.date", []],
+                "basis": "x",
+                "evidence": {"kind": "direct_source_comparison", "reference": "audit:1"},
+            },
+            {
+                "source_ids": ["provider_a", "provider_b"],
+                "relationship": "independent",
+                "field_path": "event.dtae",
+                "basis": "x",
+                "evidence": {"kind": "direct_source_comparison", "reference": "audit:1"},
+            },
+            {
+                "source_ids": ["provider_a", "provider_b"],
+                "relationship": "independent",
+                "field_path": "event.date",
+                "basis": "x",
+                "evidence": {"kind": [], "reference": "audit:1"},
+            },
+        ]
+        for item in malformed:
+            result = validate_source_relationships([item], registry=self.registry)
+            self.assertFalse(result["valid"])
 
     def test_conflicting_lineage_declarations_fail_closed(self):
         common = {
@@ -284,7 +361,7 @@ class SourceRelationshipTests(unittest.TestCase):
                 "upstream_source_id": "provider_a",
                 "field_path": "event.date",
             },
-        ])
+        ], registry=self.registry)
         self.assertIn(
             "CONFLICTING_SOURCE_RELATIONSHIP",
             {issue["reason"] for issue in result["issues"]},
