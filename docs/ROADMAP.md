@@ -1,6 +1,6 @@
 # Feuille de route
 
-État documentaire actualisé le 28 décembre 2026 à partir de `main` au commit `ab923b350d8532c93b94f33b90bbbb4ba36b5c75`. Les PR #182, #183 et #184 sont fusionnées. Les cinq migrations du registre Supabase sont versionnées dans le dépôt mais ne sont pas appliquées à Supabase hébergé. La première couche commune des sources est présente dans `sources/common/`, sans raccordement aux collecteurs ni publication. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 76 et 77.
+État documentaire actualisé le 28 décembre 2026 à partir de `main` au commit `55f913fdb70555498ec500419f6c1a295d0527ef`. Les PR #182, #183, #184 et la synchronisation documentaire #185 sont fusionnées. Les cinq migrations du registre Supabase sont versionnées dans le dépôt mais ne sont pas appliquées à Supabase hébergé. La première couche commune des sources est présente dans `sources/common/`, sans raccordement aux collecteurs ni publication. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), sections 76 et 77.
 
 La PR #184 introduit un registre déclaratif fournisseur-neutre, un catalogue canonique de champs v1.0-draft, la validation des portées de collecte et observations, les contrôles de lignée et la qualification explicite de la discipline. Ses 37 tests dédiés et ses workflows CI ont réussi. Cette livraison constitue une fondation technique uniquement : aucun connecteur réel, appel fournisseur, persistance métier ou publication n'est ajouté.
 
@@ -10,7 +10,7 @@ La prochaine priorité est de compléter le contrat commun des fournisseurs et s
 
 ## État vérifié au 28 décembre 2026
 
-- `main` est au commit `ab923b350d8532c93b94f33b90bbbb4ba36b5c75` après fusion des PR #182, #183 et #184.
+- `main` est au commit `55f913fdb70555498ec500419f6c1a295d0527ef` après fusion des PR #182, #183, #184 et de la synchronisation documentaire #185.
 - **Registre commun des sources — PR #184 :** paquet `sources/common/` fusionné ; catalogue de champs v1.0-draft, validation de registre/observations/lignées et qualification de discipline. Les 37 tests dédiés et les workflows CI de la PR ont réussi. Aucun raccordement fournisseur ou publication. Voir `PROJECT_STATUS.md`, section 77.
 - **Registre Supabase — PR #182 et #183 :** migrations versionnées et tests sur PostgreSQL 17/PostgREST locaux ; aucune migration ou RPC déployée dans Supabase hébergé. Voir `PROJECT_STATUS.md`, sections 76 et 77.
 - La PR [#174](https://github.com/Snip693Zz/mma-agenda/pull/174), documentaire, a été fusionnée par squash au commit `09adc11f6d613dfe258518c6ff56d2e8a33d494e`. Elle ne modifie que `PROJECT_STATUS.md`, `ROADMAP.md` et `AI_CONTEXT.md`. La CI finale #944 a réussi sur sa tête ; aucun workflow post-fusion n'était présent dans la liste des exécutions associées au commit lors du contrôle. Voir [PROJECT_STATUS.md](PROJECT_STATUS.md), section 71.

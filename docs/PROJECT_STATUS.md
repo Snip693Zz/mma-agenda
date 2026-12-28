@@ -13,13 +13,15 @@
 
 - **[Succès]** Tests collecteur, compilation Python et tests du nouveau paquet : [run 52348341849](https://github.com/Snip693Zz/mma-agenda/actions/runs/52348341849). Le journal confirme 37 tests du paquet commun réussis ; la suite existante du collecteur a également été exécutée.
 - **[Succès]** Vérification générale et navigateur : [run 52348341900](https://github.com/Snip693Zz/mma-agenda/actions/runs/52348341900).
-- Ces contrôles ont réussi sur la tête de PR `57d1aad7c83f179db9b5d1092cfe5c6805e4e35e` avant la fusion. Les workflows post-fusion déclenchés automatiquement sur `ab923b3` sont suivis séparément ; leur conclusion doit être vérifiée avant d'être annoncée.
+- Ces contrôles ont réussi sur la tête de PR `57d1aad7c83f179db9b5d1092cfe5c6805e4e35e` avant la fusion.
+- **[Succès post-fusion]** Collecteur et tests Python [run 52349743660](https://github.com/Snip693Zz/mma-agenda/actions/runs/52349743660), vérification générale/navigateur [run 52349743677](https://github.com/Snip693Zz/mma-agenda/actions/runs/52349743677) et GitHub Pages [run 52349747266](https://github.com/Snip693Zz/mma-agenda/actions/runs/52349747266) ont tous conclu `success` sur le commit de fusion. Aucun run `daily-refresh` n'a été déclenché par ces chemins modifiés.
 - La PR ne modifie aucun collecteur/adaptateur existant, ne contacte aucun fournisseur, ne raccorde pas le registre au résolveur de production et n'ajoute aucune persistance métier ni publication.
 - **[Non effectué]** Aucune migration n'a été appliquée, aucun objet du registre n'a été déployé dans Supabase hébergé et aucune donnée métier, identité, décision ou publication n'a été écrite.
 
 ### État et point de reprise
 
-- La PR #184 est fusionnée ; aucune autre PR ouverte n'était recensée immédiatement après la fusion.
+- La PR #184 est fusionnée ; la PR documentaire [#185](https://github.com/Snip693Zz/mma-agenda/pull/185) a ensuite synchronisé les quatre documents de référence et a été fusionnée au commit `55f913fdb70555498ec500419f6c1a295d0527ef`. Son contrôle général/navigateur a réussi : [run 52350011723](https://github.com/Snip693Zz/mma-agenda/actions/runs/52350011723).
+- Après cette synchronisation, `main` est au commit `55f913fdb70555498ec500419f6c1a295d0527ef` et aucune PR ouverte n'était recensée au contrôle final.
 - Le paquet commun est une fondation testée, pas encore un système secondaire opérationnel. Les connecteurs UFCalendar, Next Fight, BoxeMag, Fight Forensics et les collecteurs officiels ne sont pas raccordés à ce registre par cette PR.
 - Prochaine étape recommandée : définir le contrat commun de déclaration des fournisseurs et construire des fixtures multi-fournisseurs neutres, puis préparer un premier raccordement isolé sans appel réel ni écriture. Ne pas repartir sur un chantier PFL spécifique.
 - L'état Supabase reste celui du dernier audit du 28 décembre consigné en section 76 : 36 migrations enregistrées, 13 tables applicatives dans `public`, schéma `private` absent et aucun objet du registre commun déployé. La PR #184 n'ayant touché ni migrations ni Supabase, aucun changement de base n'est attendu ; revérifier avant tout futur déploiement.
