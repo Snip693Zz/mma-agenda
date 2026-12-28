@@ -26,7 +26,7 @@
 - **[Succès]** Collecteur, compilation Python, registre commun (45 tests), PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et tests d'intégration : [run 52359834094](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834094).
 - **[Succès]** Vérification générale, syntaxe, actionlint, contrat commun d'observation et navigateur : [run 52359834818](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834818).
 - Ces contrôles sont verts sur le commit de code `e19b82fcc96ed2b297e1652eb28400a7be4e9764`. Un premier passage avait détecté une erreur de fixture de test (`source_id` transmis à une méthode qui ne l'acceptait pas) ; cette fixture a été corrigée avant le commit validé.
-- La synchronisation documentaire est un changement séparé ; les contrôles de la tête finale de PR restent à vérifier après cette mise à jour.
+- La synchronisation documentaire est un changement séparé ; la CI de la tête courante est visible sur la PR et doit rester verte avant fusion.
 
 ### Limites et opérations non effectuées
 

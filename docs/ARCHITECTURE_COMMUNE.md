@@ -1045,6 +1045,6 @@ Sur le commit de code correctif `e19b82fcc96ed2b297e1652eb28400a7be4e9764`, les 
 - Tests collecteur et registre commun (45 tests), PostgreSQL 17 jetable, rejeu des migrations, PostgREST local, concurrence et tests d'intégration : [run 52359834094](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834094).
 - Vérification générale, syntaxe, actionlint, tests du contrat commun d'observation et navigateur : [run 52359834818](https://github.com/Snip693Zz/mma-agenda/actions/runs/52359834818).
 
-Un premier passage a révélé une erreur dans la fixture du nouveau test de déclaration partielle ; elle a été corrigée avant le commit validé. La synchronisation documentaire est distincte du code testé ; la tête finale de la PR doit encore être contrôlée après cette mise à jour.
+Un premier passage a révélé une erreur dans la fixture du nouveau test de déclaration partielle ; elle a été corrigée avant le commit validé. La synchronisation documentaire est distincte du code testé ; la CI de la tête courante est consultable sur la PR et doit rester verte avant fusion.
 
 Aucun appel à UFCalendar ou à un autre fournisseur, aucune consommation de quota, aucun lancement manuel de workflow métier, aucune migration hébergée, aucune écriture Supabase et aucune publication n'ont été effectués. La PR #187 reste ouverte ; la revue et la fusion sont des étapes séparées.
