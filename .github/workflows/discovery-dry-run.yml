@@ -18,7 +18,7 @@ jobs:
         run: python -m unittest discover -s collector -p 'test_*.py' -v
       - name: Examiner les sources sans écrire dans la base
         # The offline resolver branch must not trigger unrelated live source inspection.
-        if: github.ref != 'refs/heads/feat/offline-multisource-resolver-phase-a-20261227'
+        if: github.ref != 'refs/heads/feat/offline-multisource-resolver-phase-a-20261227' && github.ref != 'refs/heads/feat/secondary-event-preview-offline-20261228'
         run: python collector/v2.py --detail-limit 12
       - uses: actions/upload-artifact@v6
         if: always()
