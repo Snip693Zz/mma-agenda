@@ -120,7 +120,7 @@ class RegistryReaderTests(unittest.TestCase):
             row_page(0, total=3, has_more=True, next_offset=2,
                      observations=[{"observation_id": "obs-1"}, {"observation_id": "obs-2"}]),
             row_page(2, total=3, observations=[{"observation_id": "obs-3"}],
-                     identity_links=[{"source_id": "unexpected"}]),
+                     identity_links=[{"source_id": "unexpected", "entity_type": "event", "external_id": "1", "organization_scope": "ufc"}]),
         ])
         with self.assertRaisesRegex(RegistryReadError, "contexte complet"):
             SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
