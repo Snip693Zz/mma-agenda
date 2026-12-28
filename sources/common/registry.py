@@ -38,6 +38,7 @@ class SourceDefinition:
     source_id: str
     kind: str
     organization_fields: Mapping[str, Iterable[str]]
+    field_kinds: Mapping[str, Mapping[str, str]] | None = None
 
     def __post_init__(self) -> None:
         source_id = _text(self.source_id)
@@ -71,11 +72,33 @@ class SourceDefinition:
                     raise ValueError("chemin canonique invalide: %s" % field_path)
             normalized[key] = fields
 
+        overrides: dict[str, Mapping[str, str]] = {}
+        if self.field_kinds is not None:
+            if not isinstance(self.field_kinds, Mapping):
+                raise ValueError("field_kinds doit être un objet organisation/champ")
+            for raw_org, raw_grants in self.field_kinds.items():
+                org = _text(raw_org)
+                key = org.casefold() if org else None
+                if key not in normalized or not isinstance(raw_grants, Mapping):
+                    raise ValueError("field_kinds référence une organisation inconnue")
+                grants: dict[str, str] = {}
+                for raw_field, kind in raw_grants.items():
+                    field_path = _text(raw_field)
+                    if field_path not in normalized[key] or kind not in _SOURCE_KINDS:
+                        raise ValueError("dérogation de nature/champ invalide")
+                    grants[field_path] = kind
+                overrides[key] = MappingProxyType(dict(sorted(grants.items())))
+
         object.__setattr__(self, "source_id", source_id)
         object.__setattr__(
             self,
             "organization_fields",
             MappingProxyType({key: normalized[key] for key in sorted(normalized)}),
+        )
+        object.__setattr__(
+            self,
+            "field_kinds",
+            MappingProxyType({key: overrides[key] for key in sorted(overrides)}),
         )
 
     @property
@@ -87,6 +110,20 @@ class SourceDefinition:
         return tuple(sorted({
             field for fields in self.organization_fields.values() for field in fields
         }))
+
+    def kind_for(self, organization: str, field_path: str) -> str | None:
+        fields = self.organization_fields.get(organization.casefold())
+        if fields is None or field_path not in fields:
+            return None
+        return self.field_kinds.get(organization.casefold(), {}).get(field_path, self.kind)
+
+    @property
+    def kinds(self) -> frozenset[str]:
+        return frozenset(
+            self.kind_for(org, field)
+            for org, fields in self.organization_fields.items()
+            for field in fields
+        )
 
 
 class SourceRegistry:
@@ -108,15 +145,19 @@ class SourceRegistry:
     def definition(self, source_id: str) -> SourceDefinition | None:
         return self._definitions.get(source_id)
 
-    def resolver_policy(self) -> dict[str, dict[str, Any]]:
-        """Return source_registry and eligible_sources for the resolver."""
-        source_registry: dict[str, dict[str, Any]] = {}
+    def field_policy(self) -> dict[str, Any]:
+        """Return a provider-neutral policy retaining field-level source kind."""
+        source_registry: dict[str, Any] = {}
         eligible_sources: dict[str, dict[str, list[str]]] = {}
         for source_id, definition in self._definitions.items():
             source_registry[source_id] = {
-                "kind": definition.kind,
-                "organizations": list(definition.organizations),
-                "fields": list(definition.fields),
+                "organization_fields": {
+                    organization: {
+                        field: definition.kind_for(organization, field)
+                        for field in fields
+                    }
+                    for organization, fields in definition.organization_fields.items()
+                }
             }
             for organization, fields in definition.organization_fields.items():
                 for field_path in fields:
@@ -126,9 +167,30 @@ class SourceRegistry:
         for field_policy in eligible_sources.values():
             for source_ids in field_policy.values():
                 source_ids.sort()
+        return {"source_registry": source_registry, "eligible_sources": eligible_sources}
+
+    def resolver_policy(self) -> dict[str, dict[str, Any]]:
+        """Adapt to the current resolver only when each source has one kind."""
+        mixed = [
+            source_id for source_id, definition in self._definitions.items()
+            if len(definition.kinds) != 1
+        ]
+        if mixed:
+            raise ValueError(
+                "le résolveur actuel ne représente pas la nature de source par champ: "
+                + ", ".join(mixed)
+            )
+        field_policy = self.field_policy()
+        source_registry = {}
+        for source_id, definition in self._definitions.items():
+            source_registry[source_id] = {
+                "kind": next(iter(definition.kinds)),
+                "organizations": list(definition.organizations),
+                "fields": list(definition.fields),
+            }
         return {
             "source_registry": source_registry,
-            "eligible_sources": eligible_sources,
+            "eligible_sources": field_policy["eligible_sources"],
         }
 
     def validate_collection(self, collection: Any, observations: Any) -> dict[str, Any]:
@@ -142,7 +204,7 @@ class SourceRegistry:
             issues.append({"reason": "SOURCE_NOT_REGISTERED", "source_id": source_id})
         if collection.get("source_kind") not in _SOURCE_KINDS:
             issues.append({"reason": "COLLECTION_SOURCE_KIND_INVALID"})
-        elif definition and collection.get("source_kind") != definition.kind:
+        elif definition and collection.get("source_kind") not in definition.kinds:
             issues.append({"reason": "COLLECTION_SOURCE_KIND_MISMATCH"})
         if not _text(collection.get("contract_version")):
             issues.append({"reason": "COLLECTION_CONTRACT_VERSION_MISSING"})
@@ -191,8 +253,6 @@ class SourceRegistry:
                 continue
             if observation.get("source_id") != definition.source_id:
                 issues.append({**label, "reason": "OBSERVATION_SOURCE_ID_MISMATCH"})
-            if observation.get("source_kind") != definition.kind:
-                issues.append({**label, "reason": "OBSERVATION_SOURCE_KIND_MISMATCH"})
             if observation.get("contract_version") != collection.get("contract_version"):
                 issues.append({**label, "reason": "OBSERVATION_CONTRACT_VERSION_MISMATCH"})
 
@@ -219,6 +279,8 @@ class SourceRegistry:
                 issues.append({**label, "reason": "SOURCE_ORGANIZATION_NOT_ELIGIBLE"})
             elif field_path not in allowed_fields:
                 issues.append({**label, "reason": "SOURCE_FIELD_NOT_ELIGIBLE"})
+            elif observation.get("source_kind") != definition.kind_for(organization, field_path):
+                issues.append({**label, "reason": "OBSERVATION_SOURCE_KIND_MISMATCH"})
 
             observation_kind = observation.get("observation_kind", "field_value")
             if observation_kind not in {"field_value", "entity_relation"}:
