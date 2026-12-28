@@ -180,6 +180,12 @@ BEGIN
     RAISE EXCEPTION 'collection_id is required';
   END IF;
 
+  -- Serialize all writes/replays for this immutable collection without granting
+  -- UPDATE privileges merely to acquire a row lock.
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('source-collection:' || v_collection.collection_id::text, 0)
+  );
+
   SELECT pg_catalog.count(*),
          pg_catalog.count(DISTINCT value ->> 'observation_id')
     INTO v_input_count, v_distinct_count
@@ -206,8 +212,7 @@ BEGIN
   IF NOT v_is_new THEN
     SELECT * INTO v_existing_collection
       FROM private.source_collections
-      WHERE collection_id = v_collection.collection_id
-      FOR UPDATE;
+      WHERE collection_id = v_collection.collection_id;
     v_collection.recorded_at := v_existing_collection.recorded_at;
     IF v_existing_collection IS DISTINCT FROM v_collection THEN
       RAISE EXCEPTION 'collection_id already exists with different content';
