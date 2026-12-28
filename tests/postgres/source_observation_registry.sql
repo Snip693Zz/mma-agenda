@@ -206,7 +206,8 @@ BEGIN
   IF NOT v_is_new THEN
     SELECT * INTO v_existing_collection
       FROM private.source_collections
-      WHERE collection_id = v_collection.collection_id;
+      WHERE collection_id = v_collection.collection_id
+      FOR UPDATE;
     v_collection.recorded_at := v_existing_collection.recorded_at;
     IF v_existing_collection IS DISTINCT FROM v_collection THEN
       RAISE EXCEPTION 'collection_id already exists with different content';
@@ -258,35 +259,41 @@ BEGIN
       RAISE EXCEPTION 'observation source metadata does not match collection';
     END IF;
 
-    INSERT INTO private.source_observations (
-      observation_id, collection_id, observation_kind, source_record_id,
-      contract_version, source_id, source_kind, entity_type, external_id,
-      organization_scope, parent_external_ids, local_entity_id, field_path,
-      source_field_path, raw_value, normalized_value, value_state, observed_at,
-      source_updated_at, evidence, extra
-    ) VALUES (
-      v_observation.observation_id, v_observation.collection_id,
-      v_observation.observation_kind, v_observation.source_record_id,
-      v_observation.contract_version, v_observation.source_id,
-      v_observation.source_kind, v_observation.entity_type,
-      v_observation.external_id, v_observation.organization_scope,
-      v_observation.parent_external_ids, v_observation.local_entity_id,
-      v_observation.field_path, v_observation.source_field_path,
-      v_observation.raw_value, v_observation.normalized_value,
-      v_observation.value_state, v_observation.observed_at,
-      v_observation.source_updated_at, v_observation.evidence, v_observation.extra
-    ) ON CONFLICT (observation_id) DO NOTHING;
-    GET DIAGNOSTICS v_observation_inserted = ROW_COUNT;
-
-    IF v_observation_inserted = 0 THEN
+    IF NOT v_is_new THEN
+      -- A replay is a strict set comparison: it may not add, replace or mutate
+      -- observations after the collection has been recorded.
       SELECT * INTO v_existing_observation
         FROM private.source_observations
-        WHERE observation_id = v_observation.observation_id;
+        WHERE observation_id = v_observation.observation_id
+          AND collection_id = v_collection.collection_id;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'replayed collection observation set differs from recorded set';
+      END IF;
       v_observation.recorded_at := v_existing_observation.recorded_at;
       IF v_existing_observation IS DISTINCT FROM v_observation THEN
-        RAISE EXCEPTION 'observation_id already exists with different content';
+        RAISE EXCEPTION 'replayed collection observation content differs from recorded content';
       END IF;
-      IF v_is_new THEN
+    ELSE
+      INSERT INTO private.source_observations (
+        observation_id, collection_id, observation_kind, source_record_id,
+        contract_version, source_id, source_kind, entity_type, external_id,
+        organization_scope, parent_external_ids, local_entity_id, field_path,
+        source_field_path, raw_value, normalized_value, value_state, observed_at,
+        source_updated_at, evidence, extra
+      ) VALUES (
+        v_observation.observation_id, v_observation.collection_id,
+        v_observation.observation_kind, v_observation.source_record_id,
+        v_observation.contract_version, v_observation.source_id,
+        v_observation.source_kind, v_observation.entity_type,
+        v_observation.external_id, v_observation.organization_scope,
+        v_observation.parent_external_ids, v_observation.local_entity_id,
+        v_observation.field_path, v_observation.source_field_path,
+        v_observation.raw_value, v_observation.normalized_value,
+        v_observation.value_state, v_observation.observed_at,
+        v_observation.source_updated_at, v_observation.evidence, v_observation.extra
+      ) ON CONFLICT (observation_id) DO NOTHING;
+      GET DIAGNOSTICS v_observation_inserted = ROW_COUNT;
+      IF v_observation_inserted = 0 THEN
         RAISE EXCEPTION 'observation_id is already attached to another collection';
       END IF;
     END IF;
@@ -382,7 +389,7 @@ BEGIN
   v_batch := pg_catalog.jsonb_build_object(
     'collection', pg_catalog.jsonb_build_object(
       'collection_id', v_collection_id,
-      'source_id', 'ufcalendar',
+      'source_id', 'ufcalendar_rest',
       'source_kind', 'secondary',
       'contract_version', '1.0-draft',
       'connector_version', 'phase1-test',
@@ -400,11 +407,11 @@ BEGIN
     ),
     'observations', pg_catalog.jsonb_build_array(
       pg_catalog.jsonb_build_object(
-        'observation_id', 'ufcalendar:10000000-0000-0000-0000-000000000001:event:3554:title',
+        'observation_id', 'ufcalendar_rest:10000000-0000-0000-0000-000000000001:event:3554:title',
         'collection_id', v_collection_id,
         'observation_kind', 'field_value',
         'contract_version', '1.0-draft',
-        'source_id', 'ufcalendar',
+        'source_id', 'ufcalendar_rest',
         'source_kind', 'secondary',
         'entity_type', 'event',
         'external_id', '3554',
@@ -419,12 +426,12 @@ BEGIN
         'evidence', pg_catalog.jsonb_build_object('kind', 'fixture', 'reference', 'synthetic')
       ),
       pg_catalog.jsonb_build_object(
-        'observation_id', 'ufcalendar:10000000-0000-0000-0000-000000000001:fighter:314521:identity_redirect',
+        'observation_id', 'ufcalendar_rest:10000000-0000-0000-0000-000000000001:fighter:314521:identity_redirect',
         'collection_id', v_collection_id,
         'observation_kind', 'entity_relation',
         'source_record_id', '2422',
         'contract_version', '1.0-draft',
-        'source_id', 'ufcalendar',
+        'source_id', 'ufcalendar_rest',
         'source_kind', 'secondary',
         'entity_type', 'fighter',
         'external_id', '314521',
@@ -451,6 +458,61 @@ BEGIN
     RAISE EXCEPTION 'identical replay was not idempotent: %', v_result;
   END IF;
 
+
+  -- Replays must match the exact observation-ID set and every stored row.
+  v_bad_batch := pg_catalog.jsonb_set(
+    v_batch, '{observations,0,observation_id}', '"replacement-observation-id"'
+  );
+  v_failed := false;
+  BEGIN PERFORM public.record_source_batch_v1(v_bad_batch);
+  EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'replay accepted a replaced observation id'; END IF;
+
+  v_bad_batch := pg_catalog.jsonb_set(
+    v_batch, '{observations,0,normalized_value}', '"changed-value"'::jsonb
+  );
+  v_failed := false;
+  BEGIN PERFORM public.record_source_batch_v1(v_bad_batch);
+  EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'replay accepted modified observation content'; END IF;
+
+  v_bad_batch := pg_catalog.jsonb_set(
+    v_batch, '{observations}', (v_batch -> 'observations') - 0
+  );
+  v_failed := false;
+  BEGIN PERFORM public.record_source_batch_v1(v_bad_batch);
+  EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'replay accepted a removed observation'; END IF;
+
+  v_bad_batch := pg_catalog.jsonb_set(
+    v_batch, '{observations}',
+    (v_batch -> 'observations') || pg_catalog.jsonb_build_array(
+      pg_catalog.jsonb_set(v_batch -> 'observations' -> 0, '{observation_id}', '"added-observation-id"')
+    )
+  );
+  v_failed := false;
+  BEGIN PERFORM public.record_source_batch_v1(v_bad_batch);
+  EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'replay accepted an added observation'; END IF;
+
+  -- A globally reused observation ID cannot be attached to a second collection.
+  v_bad_batch := pg_catalog.jsonb_set(
+    v_batch, '{collection,collection_id}', '"10000000-0000-0000-0000-000000000003"'
+  );
+  v_bad_batch := pg_catalog.jsonb_set(
+    v_bad_batch, '{observations,0,collection_id}', '"10000000-0000-0000-0000-000000000003"'
+  );
+  v_bad_batch := pg_catalog.jsonb_set(
+    v_bad_batch, '{observations,1,collection_id}', '"10000000-0000-0000-0000-000000000003"'
+  );
+  v_failed := false;
+  BEGIN PERFORM public.record_source_batch_v1(v_bad_batch);
+  EXCEPTION WHEN OTHERS THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'observation id collision across collections was accepted'; END IF;
+  IF EXISTS (SELECT 1 FROM private.source_collections WHERE collection_id = '10000000-0000-0000-0000-000000000003') THEN
+    RAISE EXCEPTION 'cross-collection collision left a partial collection';
+  END IF;
+
   v_bad_batch := pg_catalog.jsonb_set(v_batch, '{collection,coverage_note}', '"changed"');
   v_failed := false;
   BEGIN
@@ -470,7 +532,7 @@ BEGIN
   END IF;
 
   v_rows := public.read_source_observations_v1(
-    pg_catalog.jsonb_build_object('source_id', 'ufcalendar', 'entity_type', 'fighter', 'limit', 10)
+    pg_catalog.jsonb_build_object('source_id', 'ufcalendar_rest', 'entity_type', 'fighter', 'limit', 10)
   );
   IF pg_catalog.jsonb_array_length(v_rows) <> 1 THEN
     RAISE EXCEPTION 'read RPC filters returned an unexpected row count';
@@ -489,7 +551,7 @@ BEGIN
   v_failed := false;
   BEGIN
     PERFORM public.read_source_observations_v1(
-      pg_catalog.jsonb_build_object('source_id', 'ufcalendar', 'unexpected', 'ignored')
+      pg_catalog.jsonb_build_object('source_id', 'ufcalendar_rest', 'unexpected', 'ignored')
     );
   EXCEPTION WHEN OTHERS THEN
     v_failed := true;
@@ -622,7 +684,7 @@ BEGIN
   v_failed := false;
   BEGIN
     DELETE FROM private.source_observations
-    WHERE observation_id = 'ufcalendar:10000000-0000-0000-0000-000000000001:event:3554:title';
+    WHERE observation_id = 'ufcalendar_rest:10000000-0000-0000-0000-000000000001:event:3554:title';
   EXCEPTION WHEN OTHERS THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'DELETE was not blocked'; END IF;

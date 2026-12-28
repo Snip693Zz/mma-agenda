@@ -294,7 +294,7 @@ BEGIN
     decision_id, source_id, entity_type, external_id, organization_scope,
     canonical_entity_id, status, basis, evidence, rule_version, decided_at
   ) VALUES (
-    v_candidate, 'ufcalendar', 'fighter', '33100', 'ufc',
+    v_candidate, 'ufcalendar_rest', 'fighter', '33100', 'ufc',
     v_entity, 'candidate', 'manual_review_required',
     '{"kind":"provider_attribution","reference":"fixture:identity-candidate"}',
     'identity-rules-0.1.0', '2026-12-27T12:00:00Z'
@@ -305,7 +305,7 @@ BEGIN
     canonical_entity_id, status, basis, evidence, rule_version, decided_at,
     supersedes_decision_id
   ) VALUES (
-    v_verified, 'ufcalendar', 'fighter', '33100', 'ufc',
+    v_verified, 'ufcalendar_rest', 'fighter', '33100', 'ufc',
     v_entity, 'verified', 'stable_external_id_mapping',
     '{"kind":"direct_source_comparison","reference":"fixture:verified-identity"}',
     'identity-rules-0.1.1', '2026-12-27T12:01:00Z', v_candidate
@@ -316,15 +316,15 @@ BEGIN
     canonical_entity_id, status, basis, evidence, rule_version,
     redirect_target_source_id, redirect_target_external_id, decided_at
   ) VALUES (
-    v_redirect, 'ufcalendar', 'fighter', '314521', 'ufc',
+    v_redirect, 'ufcalendar_rest', 'fighter', '314521', 'ufc',
     v_entity, 'redirected', 'provider_redirect',
     '{"kind":"provider_attribution","reference":"fixture:provider-redirect"}',
-    'identity-rules-0.1.1', 'ufcalendar', '33100', '2026-12-27T12:02:00Z'
+    'identity-rules-0.1.1', 'ufcalendar_rest', '33100', '2026-12-27T12:02:00Z'
   );
 
   SELECT count(*) INTO v_rows
     FROM private.current_identity_links
-    WHERE source_id = 'ufcalendar' AND entity_type = 'fighter'
+    WHERE source_id = 'ufcalendar_rest' AND entity_type = 'fighter'
       AND external_id = '33100' AND status = 'verified';
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'current identity view did not select verified decision';
@@ -332,7 +332,7 @@ BEGIN
 
   SELECT count(*) INTO v_rows
     FROM private.current_identity_links
-    WHERE source_id = 'ufcalendar' AND entity_type = 'fighter'
+    WHERE source_id = 'ufcalendar_rest' AND entity_type = 'fighter'
       AND external_id = '314521' AND status = 'redirected'
       AND redirect_target_external_id = '33100';
   IF v_rows <> 1 THEN
@@ -343,7 +343,7 @@ BEGIN
     lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
     basis, evidence, decided_at
   ) VALUES (
-    v_lineage_unknown, 'official_ufc', 'ufcalendar', 'unknown', 'event.date',
+    v_lineage_unknown, 'official_ufc', 'ufcalendar_rest', 'unknown', 'event.date',
     'not_assessed', '{"kind":"review_note","reference":"fixture:unknown-lineage"}',
     '2026-12-27T12:00:00Z'
   );
@@ -352,7 +352,7 @@ BEGIN
     lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
     basis, evidence, decided_at, supersedes_decision_id
   ) VALUES (
-    v_lineage_independent, 'official_ufc', 'ufcalendar', 'independent', 'event.date',
+    v_lineage_independent, 'official_ufc', 'ufcalendar_rest', 'independent', 'event.date',
     'direct_source_comparison',
     '{"kind":"direct_source_comparison","reference":"fixture:independent-date"}',
     '2026-12-27T12:01:00Z', v_lineage_unknown
@@ -360,7 +360,7 @@ BEGIN
 
   SELECT count(*) INTO v_rows
     FROM private.current_source_lineages
-    WHERE source_a_id = 'official_ufc' AND source_b_id = 'ufcalendar'
+    WHERE source_a_id = 'official_ufc' AND source_b_id = 'ufcalendar_rest'
       AND field_path = 'event.date' AND relationship = 'independent';
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'current source lineage view did not select latest decision';
@@ -373,7 +373,7 @@ BEGIN
       canonical_entity_id, status, basis, evidence, rule_version, decided_at,
       supersedes_decision_id
     ) VALUES (
-      '20000000-0000-0000-0000-000000000014', 'ufcalendar', 'fighter', 'different-id', 'ufc',
+      '20000000-0000-0000-0000-000000000014', 'ufcalendar_rest', 'fighter', 'different-id', 'ufc',
       v_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
       'identity-rules-0.1.0', '2026-12-27T12:03:00Z', v_verified
     );
@@ -389,7 +389,7 @@ BEGIN
       lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
       basis, evidence, decided_at
     ) VALUES (
-      '20000000-0000-0000-0000-000000000023', 'ufcalendar', 'ufcalendar',
+      '20000000-0000-0000-0000-000000000023', 'ufcalendar_rest', 'ufcalendar_rest',
       'unknown', NULL, 'not_assessed', '{}'::jsonb, '2026-12-27T12:03:00Z'
     );
   EXCEPTION WHEN OTHERS THEN v_failed := true;
@@ -404,7 +404,7 @@ BEGIN
       lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
       basis, evidence, decided_at
     ) VALUES (
-      '20000000-0000-0000-0000-000000000024', 'official_ufc', 'ufcalendar',
+      '20000000-0000-0000-0000-000000000024', 'official_ufc', 'ufcalendar_rest',
       'independent', NULL, 'direct_source_comparison',
       '{"kind":"direct_source_comparison","reference":"fixture:bad-scope"}',
       '2026-12-27T12:03:00Z'
@@ -422,7 +422,7 @@ BEGIN
       canonical_entity_id, status, basis, evidence, rule_version, decided_at,
       supersedes_decision_id
     ) VALUES (
-      '20000000-0000-0000-0000-000000000016', 'ufcalendar', 'fighter', '33100', 'ufc',
+      '20000000-0000-0000-0000-000000000016', 'ufcalendar_rest', 'fighter', '33100', 'ufc',
       v_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
       'identity-rules-0.1.2', '2026-12-27T12:03:00Z', v_candidate
     );
@@ -437,7 +437,7 @@ BEGIN
     decision_id, source_id, entity_type, external_id, organization_scope,
     canonical_entity_id, status, basis, evidence, rule_version, decided_at
   ) VALUES (
-    '20000000-0000-0000-0000-000000000031', 'ufcalendar', 'fighter', 'null-scope-id', NULL,
+    '20000000-0000-0000-0000-000000000031', 'ufcalendar_rest', 'fighter', 'null-scope-id', NULL,
     v_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
     'identity-rules-0.1.0', '2026-12-27T12:04:00Z'
   );
@@ -448,7 +448,7 @@ BEGIN
       decision_id, source_id, entity_type, external_id, organization_scope,
       canonical_entity_id, status, basis, evidence, rule_version, decided_at
     ) VALUES (
-      '20000000-0000-0000-0000-000000000032', 'ufcalendar', 'fighter', 'null-scope-id', NULL,
+      '20000000-0000-0000-0000-000000000032', 'ufcalendar_rest', 'fighter', 'null-scope-id', NULL,
       v_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
       'identity-rules-0.1.0', '2026-12-27T12:05:00Z'
     );
@@ -463,7 +463,7 @@ BEGIN
     lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
     basis, evidence, decided_at
   ) VALUES (
-    '20000000-0000-0000-0000-000000000033', 'official_ufc', 'ufcalendar',
+    '20000000-0000-0000-0000-000000000033', 'official_ufc', 'ufcalendar_rest',
     'unknown', NULL, 'not_assessed', '{}'::jsonb, '2026-12-27T12:04:00Z'
   );
 
@@ -473,7 +473,7 @@ BEGIN
       lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
       basis, evidence, decided_at
     ) VALUES (
-      '20000000-0000-0000-0000-000000000034', 'official_ufc', 'ufcalendar',
+      '20000000-0000-0000-0000-000000000034', 'official_ufc', 'ufcalendar_rest',
       'unknown', NULL, 'not_assessed', '{}'::jsonb, '2026-12-27T12:05:00Z'
     );
   EXCEPTION WHEN unique_violation THEN v_failed := true;
@@ -488,7 +488,7 @@ BEGIN
       lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
       basis, evidence, decided_at, supersedes_decision_id
     ) VALUES (
-      '20000000-0000-0000-0000-000000000025', 'official_ufc', 'ufcalendar',
+      '20000000-0000-0000-0000-000000000025', 'official_ufc', 'ufcalendar_rest',
       'unknown', 'event.date', 'not_assessed', '{}'::jsonb,
       '2026-12-27T12:03:00Z', v_lineage_unknown
     );
@@ -504,7 +504,7 @@ BEGIN
       decision_id, source_id, entity_type, external_id, organization_scope,
       canonical_entity_id, status, basis, evidence, rule_version, decided_at
     ) VALUES (
-      '20000000-0000-0000-0000-000000000026', 'ufcalendar', 'fighter', 'wrong-type', 'ufc',
+      '20000000-0000-0000-0000-000000000026', 'ufcalendar_rest', 'fighter', 'wrong-type', 'ufc',
       v_event_entity, 'candidate', 'manual_review_required', '{}'::jsonb,
       'identity-rules-0.1.0', '2026-12-27T12:03:00Z'
     );
@@ -520,7 +520,7 @@ BEGIN
       decision_id, source_id, entity_type, external_id, organization_scope,
       canonical_entity_id, status, basis, evidence, rule_version, decided_at
     ) VALUES (
-      '20000000-0000-0000-0000-000000000015', 'ufcalendar', 'fighter', 'bad-proof', 'ufc',
+      '20000000-0000-0000-0000-000000000015', 'ufcalendar_rest', 'fighter', 'bad-proof', 'ufc',
       v_entity, 'verified', 'stable_external_id_mapping', '{}'::jsonb,
       'identity-rules-0.1.0', '2026-12-27T12:03:00Z'
     );

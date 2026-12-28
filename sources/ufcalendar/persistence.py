@@ -42,7 +42,7 @@ def build_source_batch(collection,observations):
     contract=_required_text(collection.get("contract_version"),"collection.contract_version")
     if (source_id,source_kind,contract)!=(SOURCE_ID,SOURCE_KIND,CONTRACT_VERSION): raise ValueError("métadonnées de collecte UFCalendar non prises en charge")
     collection_row={key:collection.get(key) for key in COLLECTION_COLUMNS}
-    collection_row["collection_id"]=collection_id; collection_row["metadata"]=dict(collection.get("metadata") or {})
+    collection_row["collection_id"]=collection_id; collection_row["source_id"]=SOURCE_ID; collection_row["metadata"]=dict(collection.get("metadata") or {})
     for key in ("scope","field_coverage","counters","pagination"):
         if not isinstance(collection_row.get(key),dict): raise ValueError("collection.%s doit être un objet"%key)
     for key in ("errors","warnings"):
@@ -68,7 +68,9 @@ def build_source_batch(collection,observations):
         extra=dict(extra)
         if item.get("organization_code") is not None: extra.setdefault("organization_code",item["organization_code"])
         organization=item.get("organization_scope")
-        if organization is not None and str(organization).casefold() not in {"ufc","pfl"}: raise ValueError("%s organisation hors périmètre UFCalendar"%label)
+        if organization is not None:
+            if not isinstance(organization,str) or organization.strip().casefold() not in {"ufc","pfl"}: raise ValueError("%s organisation hors périmètre UFCalendar"%label)
+            organization=organization.strip().casefold()
         row={"observation_id":observation_id,"collection_id":collection_id,"observation_kind":item.get("observation_kind") or "field_value","source_record_id":item.get("source_record_id"),
              "contract_version":contract,"source_id":source_id,"source_kind":source_kind,"entity_type":entity_type,
              "external_id":None if item.get("external_id") is None else str(item["external_id"]),"organization_scope":organization,
@@ -129,10 +131,15 @@ def resolver_inputs_from_registry(collection_rows,observation_rows,identity_link
         observations.append(item)
     return {"collections":collections,"observations":normalize_resolver_observations(observations),**resolver_context_from_registry(identity_link_rows,source_lineage_rows),**resolver_policy()}
 
-def build_resolution_records(resolution,*,decided_at,decision_id_factory=None,supersedes_by_key=None):
+def build_resolution_records(resolution,*,decided_at,request_id=None,decision_id_factory=None,supersedes_by_key=None):
     """Prépare les lignes candidates Phase 3 sans les envoyer à Supabase."""
     if not isinstance(resolution,dict) or not isinstance(resolution.get("fields"),list): raise ValueError("rapport de résolution invalide")
-    decided_at=_required_text(decided_at,"decided_at"); factory=decision_id_factory or uuid.uuid4; supersedes_by_key=supersedes_by_key or {}
+    decided_at=_required_text(decided_at,"decided_at")
+    if request_id is not None and decision_id_factory is not None:
+        raise ValueError("request_id et decision_id_factory ne peuvent pas être combinés")
+    namespace=uuid.UUID(_uuid_text(request_id,"request_id")) if request_id is not None else None
+    factory=decision_id_factory or uuid.uuid4
+    supersedes_by_key=supersedes_by_key or {}
     decisions=[]; links=[]; skipped=[]; seen_decisions=set(); rule_version=resolution.get("rule_version") or "resolver-rules-0.1.0"
     for index,field in enumerate(resolution["fields"]):
         if not isinstance(field,dict): raise ValueError("fields[%d] doit être un objet"%index)
@@ -147,9 +154,11 @@ def build_resolution_records(resolution,*,decided_at,decision_id_factory=None,su
             resolved_value=field.get("value")
             if not selected: raise ValueError("une décision résolue doit référencer une observation sélectionnée")
         elif selected: raise ValueError("une décision non résolue ne peut sélectionner d'observation")
-        decision_id=_uuid_text(factory(),"decision_id")
+        field_path=_required_text(field.get("field_path"),"field_path")
+        decision_value=uuid.uuid5(namespace,canonical+"|"+field_path) if namespace is not None else factory()
+        decision_id=_uuid_text(decision_value,"decision_id")
         if decision_id in seen_decisions: raise ValueError("decision_id dupliqué")
-        seen_decisions.add(decision_id); field_path=_required_text(field.get("field_path"),"field_path")
+        seen_decisions.add(decision_id)
         supersedes=supersedes_by_key.get(canonical+"|"+field_path)
         if supersedes is not None: supersedes=_uuid_text(supersedes,"supersedes_decision_id")
         reasons=field.get("reasons") or []

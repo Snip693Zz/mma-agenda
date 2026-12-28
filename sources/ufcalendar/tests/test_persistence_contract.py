@@ -1,5 +1,6 @@
 """Offline tests for the UFCalendar persistence/resolver boundary."""
 import unittest
+import uuid
 from collector.multisource_resolver import resolve_observations
 from sources.ufcalendar.persistence import build_resolution_records,build_source_batch,normalize_resolver_observations,resolver_context_from_registry,resolver_inputs_from_registry,resolver_policy
 COLLECTION_ID="40000000-0000-0000-0000-000000000001"
@@ -15,6 +16,8 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         batch=build_source_batch(collection(),[field,relation]); self.assertEqual(len(batch["observations"]),2)
         field_row,relation_row=batch["observations"]
         self.assertEqual(field_row["raw_value"],field["value"]["raw"]); self.assertEqual(field_row["normalized_value"],field["value"]["normalized"])
+        self.assertEqual(field_row["source_id"],"ufcalendar_rest")
+        self.assertEqual(field_row["organization_scope"],"ufc")
         self.assertEqual(field_row["value_state"],"value"); self.assertEqual(field_row["extra"]["organization_code"],"UFC")
         self.assertEqual(relation_row["observation_kind"],"entity_relation"); self.assertEqual(relation_row["normalized_value"]["target_external_id"],"33100")
         self.assertNotIn("value",field_row)
@@ -59,6 +62,22 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         self.assertEqual(result["decisions"][0]["canonical_entity_id"],CANONICAL_ID); self.assertEqual(result["decisions"][0]["rule_version"],"resolver-rules-test")
         self.assertEqual([x["relation"] for x in result["decision_observations"]],["selected","alternative"])
         self.assertEqual(result["skipped"][0]["reason"],"CANONICAL_ID_NOT_VERIFIED")
+    def test_request_id_produces_stable_decision_ids_across_retries(self):
+        report={"fields":[
+            {"local_entity_id":CANONICAL_ID,"field_path":"event.date","status":"UNKNOWN","reasons":["NO_VALUE"]},
+            {"local_entity_id":CANONICAL_ID,"field_path":"event.title","status":"UNKNOWN","reasons":["NO_VALUE"]},
+        ]}
+        first=build_resolution_records(report,decided_at="2026-12-28T10:01:00Z",request_id="50000000-0000-0000-0000-000000000001")
+        retry=build_resolution_records(report,decided_at="2026-12-28T10:01:00Z",request_id="50000000-0000-0000-0000-000000000001")
+        other=build_resolution_records(report,decided_at="2026-12-28T10:01:00Z",request_id="50000000-0000-0000-0000-000000000002")
+        self.assertEqual([x["decision_id"] for x in first["decisions"]],[x["decision_id"] for x in retry["decisions"]])
+        self.assertNotEqual([x["decision_id"] for x in first["decisions"]],[x["decision_id"] for x in other["decisions"]])
+    def test_request_id_must_be_uuid_and_cannot_mix_with_factory(self):
+        report={"fields":[]}
+        with self.assertRaisesRegex(ValueError,"UUID"):
+            build_resolution_records(report,decided_at="2026-12-28T10:01:00Z",request_id="invalid")
+        with self.assertRaisesRegex(ValueError,"ne peuvent pas être combinés"):
+            build_resolution_records(report,decided_at="2026-12-28T10:01:00Z",request_id="50000000-0000-0000-0000-000000000001",decision_id_factory=lambda:uuid.uuid4())
     def test_non_resolved_decision_cannot_select_observations(self):
         with self.assertRaisesRegex(ValueError,"non résolue"):
             build_resolution_records({"fields":[{"local_entity_id":CANONICAL_ID,"field_path":"event.date","status":"AMBIGUOUS","selected_observations":[{"observation_id":"obs-a"}]}]},decided_at="2026-12-28T10:01:00Z")
