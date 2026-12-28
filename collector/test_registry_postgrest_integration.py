@@ -69,6 +69,12 @@ class RegistryPostgrestIntegrationTests(unittest.TestCase):
         )
 
     def test_service_role_reads_a_consistent_snapshot_through_postgrest(self):
+        headers = getattr(self.reader._client, "headers", {})
+        authorization = headers.get("Authorization") or headers.get("authorization")
+        self.assertEqual(
+            authorization, "Bearer " + self.token,
+            "Supabase client global Authorization header is not the configured service-role JWT.",
+        )
         context = self.reader.read_resolver_context(COLLECTION_ID, page_size=1)
 
         self.assertEqual(context["collection"]["collection_id"], COLLECTION_ID)
