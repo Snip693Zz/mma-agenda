@@ -4,6 +4,8 @@ import unittest
 from pathlib import Path
 
 from sources.ufcalendar.report import build_report
+from sources.ufcalendar import adapter
+from sources.common.registry import SourceDeclaration, SourceDefinition, SourceRegistry
 
 FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_resolver_sample.json"
 
@@ -183,6 +185,101 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             and "collection-a" in item["observation_id"]
             for item in first["ufcalendar"]["field_observations"]
         ))
+
+
+    def test_canonical_projection_passes_source_registry_without_changing_pilot_report(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        report = report_from_real_projection(sample)
+        collection = report["ufcalendar"]["field_collections"][0]
+        original_observations = report["ufcalendar"]["field_observations"]
+        original_collection = json.dumps(collection, sort_keys=True)
+        original_observations_json = json.dumps(original_observations, sort_keys=True)
+
+        canonical = adapter.canonicalize_field_observations(
+            collection, original_observations
+        )
+        fields = (
+            "event.title", "event.date", "event.discipline",
+            "fight.discipline", "fight.opponents", "fight.weight_class",
+            "fight.rounds", "fight.order", "fight.status",
+        )
+        registry = SourceRegistry(
+            [SourceDefinition(
+                "ufcalendar_rest", "secondary",
+                {"UFC": fields},
+            )],
+            declarations=[SourceDeclaration(
+                "ufcalendar_rest", "UFCalendar", "ufcalendar-rest",
+                "rest_api", "https://api.ufcalendar.com",
+            )],
+        )
+
+        validation = registry.validate_collection(
+            canonical["collection"], canonical["observations"]
+        )
+        self.assertTrue(validation["valid"], validation["issues"])
+        self.assertEqual(len(original_observations), 107)
+        self.assertEqual(len(canonical["observations"]), 94)
+        self.assertEqual(
+            canonical["collection"]["counters"]["field_observations"], 94
+        )
+        self.assertEqual(
+            set(canonical["collection"]["scope"]["fields_requested"]),
+            set(fields),
+        )
+        self.assertEqual(
+            set(canonical["collection"]["field_coverage"]["event"]),
+            {"event.title", "event.date", "event.discipline"},
+        )
+        self.assertEqual(
+            set(canonical["collection"]["field_coverage"]["fight"]),
+            {
+                "fight.discipline", "fight.opponents", "fight.weight_class",
+                "fight.rounds", "fight.order", "fight.status",
+            },
+        )
+
+        first_fight = next(
+            item for item in canonical["observations"]
+            if item["entity_type"] == "fight"
+            and item["external_id"] == "93823"
+            and item["field_path"] == "fight.opponents"
+        )
+        self.assertEqual(
+            first_fight["value"]["normalized"],
+            ["Yair Rodriguez", "Steve Garcia"],
+        )
+        self.assertIn("fighter_a.name", first_fight["source_field_path"])
+        self.assertIn("fighter_b.name", first_fight["source_field_path"])
+        self.assertNotIn(
+            "fight.section",
+            {item["field_path"] for item in canonical["observations"]},
+        )
+        self.assertEqual(
+            sum(
+                item.get("reason") == "NO_CANONICAL_FIELD_MAPPING"
+                and item.get("field_path") == "fight.section"
+                for item in canonical["unmapped"]
+            ),
+            13,
+        )
+        self.assertEqual(
+            len(canonical["collection"]["unmapped_field_coverage"]), 13
+        )
+        self.assertEqual(
+            json.dumps(collection, sort_keys=True), original_collection
+        )
+        self.assertEqual(
+            json.dumps(original_observations, sort_keys=True),
+            original_observations_json,
+        )
+        # The existing report still uses its historical simulation paths.
+        self.assertEqual(
+            {item["field_path"] for item in original_observations}.__contains__(
+                "event.sport"
+            ),
+            True,
+        )
 
 
 if __name__ == "__main__":
