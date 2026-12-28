@@ -11,7 +11,6 @@ import uuid
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
-import httpx
 
 SNAPSHOT_CREATE_RPC = "create_resolver_context_snapshot_v1"
 SNAPSHOT_READ_RPC = "read_resolver_context_snapshot_v1"
@@ -40,6 +39,10 @@ class _HttpxPostgrestRpcClient:
     """Small explicit PostgREST RPC client with fixed API-key and bearer headers."""
 
     def __init__(self, rest_url, service_role_key):
+        try:
+            import httpx
+        except ImportError:
+            raise RegistryReadError("Le paquet Python httpx est requis pour le lecteur REST.") from None
         self._client = httpx.Client(
             base_url=rest_url.rstrip("/") + "/",
             headers={
