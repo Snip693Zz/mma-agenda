@@ -93,6 +93,50 @@ jobs:
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_persistence_rpcs.sql
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_context_snapshots.sql
           PGDATABASE=source_observation_registry_test bash tests/postgres/test_registry_rpc_concurrency.sh
+      - name: Vérifier le lecteur du registre via PostgREST local isolé
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          SUPABASE_URL: http://127.0.0.1:3000
+          SUPABASE_REST_URL: http://127.0.0.1:3000
+          SUPABASE_ALLOWED_URLS: http://127.0.0.1:3000
+          MMA_AGENDA_POSTGREST_INTEGRATION: "true"
+        working-directory: collector
+        run: |
+          set -euo pipefail
+
+          psql -h "$PGHOST" -U "$PGUSER" -d source_observation_registry_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE authenticator LOGIN NOINHERIT PASSWORD 'postgrest-ci-password';
+          GRANT anon, service_role TO authenticator;
+          SQL
+
+          docker run --detach --name mma-agenda-postgrest-registry-test --network host \
+            -e PGRST_DB_URI="postgres://authenticator:postgrest-ci-password@127.0.0.1:5432/source_observation_registry_test" \
+            -e PGRST_DB_SCHEMAS=public \
+            -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET="mma-agenda-postgrest-ci-only-secret-2026" \
+            -e PGRST_SERVER_HOST=0.0.0.0 \
+            -e PGRST_SERVER_PORT=3000 \
+            ghcr.io/supabase/postgrest:v16.8
+          trap 'docker stop mma-agenda-postgrest-registry-test >/dev/null 2>&1 || true' EXIT
+
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            docker logs mma-agenda-postgrest-registry-test
+            echo "PostgREST local n'est pas devenu disponible."
+            exit 1
+          fi
+
+          python -m pytest -q test_registry_postgrest_integration.py
       - name: Tester la contention des verrous et la prévisualisation non bloquante
         env:
           PGHOST: localhost

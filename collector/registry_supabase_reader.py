@@ -6,8 +6,11 @@ never writes observations, identities, lineages, decisions, or publication data.
 """
 import json
 import os
+import re
 import uuid
+from types import SimpleNamespace
 from urllib.parse import urlsplit
+
 
 SNAPSHOT_CREATE_RPC = "create_resolver_context_snapshot_v1"
 SNAPSHOT_READ_RPC = "read_resolver_context_snapshot_v1"
@@ -18,6 +21,46 @@ DEFAULT_MAX_PAGES = 100
 
 class RegistryReadError(RuntimeError):
     """The registry context could not be read or failed its contract checks."""
+
+
+class _HttpxRpcCall:
+    def __init__(self, client, function_name, params):
+        self._client = client
+        self._function_name = function_name
+        self._params = params
+
+    def execute(self):
+        response = self._client.post("rpc/" + self._function_name, json=self._params)
+        response.raise_for_status()
+        return SimpleNamespace(data=response.json())
+
+
+class _HttpxPostgrestRpcClient:
+    """Small explicit PostgREST RPC client with fixed API-key and bearer headers."""
+
+    def __init__(self, rest_url, service_role_key):
+        try:
+            import httpx
+        except ImportError:
+            raise RegistryReadError("Le paquet Python httpx est requis pour le lecteur REST.") from None
+        self._client = httpx.Client(
+            base_url=rest_url.rstrip("/") + "/",
+            headers={
+                "apikey": service_role_key,
+                "Authorization": "Bearer " + service_role_key,
+                "Content-Type": "application/json",
+            },
+            timeout=30.0,
+            follow_redirects=False,
+        )
+
+    def rpc(self, function_name, params):
+        if not isinstance(function_name, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", function_name):
+            raise ValueError("Nom de RPC invalide.")
+        return _HttpxRpcCall(self._client, function_name, params)
+
+    def close(self):
+        self._client.close()
 
 
 def _canonical_json(value):
@@ -53,14 +96,26 @@ def _deduplicate_rows(target, rows, key_fields, label, *, nullable_fields=()):
 class SupabaseRegistryReader:
     """Read all pages from one server-side immutable registry snapshot."""
 
-    def __init__(self, client):
-        if client is None or not callable(getattr(client, "rpc", None)):
+    def __init__(self, client, *, rpc_client=None):
+        if client is None:
+            raise ValueError("Un client Supabase compatible est obligatoire.")
+        candidate = rpc_client if rpc_client is not None else getattr(client, "postgrest", None)
+        if candidate is None or not callable(getattr(candidate, "rpc", None)):
+            candidate = client
+        if not callable(getattr(candidate, "rpc", None)):
             raise ValueError("Un client Supabase compatible est obligatoire.")
         self._client = client
+        self._rpc_client = candidate
+
+    def close(self):
+        """Close the underlying HTTP transport when the reader owns one."""
+        close = getattr(self._rpc_client, "close", None)
+        if callable(close):
+            close()
 
     def _execute_rpc(self, name, params):
         try:
-            response = self._client.rpc(name, params).execute()
+            response = self._rpc_client.rpc(name, params).execute()
         except Exception:
             # Client exceptions can contain request metadata. Never propagate
             # them because they may include sensitive information.
@@ -245,14 +300,36 @@ def reader_from_env(env=None, *, client_factory=None):
         raise RegistryReadError("HTTP est réservé aux hôtes locaux.")
     if parsed.hostname.endswith(".supabase.co") and env.get("SUPABASE_ALLOW_HOSTED_PROJECT") != "true":
         raise RegistryReadError("Connexion à un projet Supabase hébergé explicitement désactivée.")
+    rest_url = (env.get("SUPABASE_REST_URL") or "").strip().rstrip("/")
+    if not rest_url:
+        rest_url = url + "/rest/v1"
+    try:
+        rest = urlsplit(rest_url)
+        if (rest.scheme != parsed.scheme or rest.hostname != parsed.hostname
+                or rest.port != parsed.port or rest.username or rest.password
+                or rest.query or rest.fragment or rest.path not in {"", "/", "/rest/v1"}):
+            raise ValueError
+        if parsed.hostname.endswith(".supabase.co") and rest.path.rstrip("/") != "/rest/v1":
+            raise ValueError
+    except ValueError:
+        raise RegistryReadError("URL REST Supabase invalide ou hors de l'origine autorisée.") from None
+
     if client_factory is None:
         try:
-            from supabase import create_client
-        except ImportError:
-            raise RegistryReadError("Le paquet Python supabase est requis pour cette connexion.") from None
-        client_factory = create_client
+            client = _HttpxPostgrestRpcClient(rest_url, key)
+        except Exception:
+            raise RegistryReadError("Impossible d'initialiser le client REST Supabase.") from None
+        return SupabaseRegistryReader(client)
+
     try:
         client = client_factory(url, key)
+        postgrest = getattr(client, "postgrest", None)
+        if postgrest is not None:
+            set_auth = getattr(postgrest, "set_auth", None)
+            if not callable(set_auth):
+                set_auth = getattr(postgrest, "auth", None)
+            if callable(set_auth):
+                set_auth(key)
     except Exception:
         raise RegistryReadError("Impossible d'initialiser le client Supabase.") from None
-    return SupabaseRegistryReader(client)
+    return SupabaseRegistryReader(client, rpc_client=postgrest)
