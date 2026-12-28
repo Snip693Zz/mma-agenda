@@ -475,7 +475,7 @@ BEGIN
   IF v_repeated_first -> 'identity_links' -> 0 ->> 'status' <> 'verified'
      OR v_repeated_first -> 'resolution_decisions' -> 0 ->> 'decision_id'
           <> '70000000-0000-0000-0000-000000000020'
-     OR v_repeated_first -> 'resolution_decisions' -> 0 ->> 'resolved_value' <> '"2027-01-15"'
+     OR v_repeated_first -> 'resolution_decisions' -> 0 ->> 'resolved_value' <> '2027-01-15'
      OR (v_repeated_first -> 'pagination' ->> 'total_observations')::integer <> 2 THEN
     RAISE EXCEPTION 'snapshot did not preserve the original identity, decision and observation set: %',v_repeated_first;
   END IF;
