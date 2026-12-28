@@ -6,11 +6,6 @@ set -euo pipefail
 DB_NAME="registry_migration_replay_test"
 
 createdb -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" "$DB_NAME"
-cleanup() {
-  dropdb -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" --if-exists "$DB_NAME"
-}
-trap cleanup EXIT
-
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
 DO $roles$
 BEGIN
@@ -142,3 +137,6 @@ SELECT
   (SELECT count(*) FROM pg_catalog.pg_views WHERE schemaname = 'private') AS registry_views,
   '36 historical migrations + 5 registry migrations replayed successfully' AS result;
 SQL
+
+# Seed only this disposable database for the PostgREST integration test that follows.
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/seed_registry_postgrest_migration_replay.sql
