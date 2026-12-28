@@ -24,8 +24,12 @@ BEGIN
     RAISE EXCEPTION 'new fight did not receive a permanent fight_id';
   END IF;
 
-  IF (SELECT count(DISTINCT fight_id) FROM public.fights) <> 1 THEN
-    RAISE EXCEPTION 'fight_id is not unique';
+  INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+  VALUES ('pr1-fight-identity-event', 0, 1, 'Fighter Gamma', 'Fighter Delta');
+
+  IF (SELECT count(*) FROM public.fights) <> 2
+     OR (SELECT count(DISTINCT fight_id) FROM public.fights) <> 2 THEN
+    RAISE EXCEPTION 'fight_id default did not produce distinct identifiers';
   END IF;
 
   INSERT INTO private.canonical_entities(id, entity_type)
@@ -93,6 +97,31 @@ BEGIN
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'projection accepted a canonical entity of the wrong type';
+  END IF;
+
+  -- One public fight cannot be attached to two canonical fight identities.
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.canonical_entities(id, entity_type)
+    VALUES ('71000000-0000-0000-0000-000000000003', 'fight');
+    INSERT INTO private.fight_projections(canonical_entity_id, fight_id)
+    VALUES ('71000000-0000-0000-0000-000000000003', v_fight_id);
+  EXCEPTION WHEN unique_violation THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'one public fight was projected to multiple canonical identities';
+  END IF;
+
+  -- A public event cannot be deleted while its canonical projection exists.
+  v_failed := false;
+  BEGIN
+    DELETE FROM public.events WHERE id = 'pr1-fight-identity-event';
+  EXCEPTION WHEN foreign_key_violation THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'deleting a projected event was not restricted';
   END IF;
 END
 $fight_projection_contract$;
