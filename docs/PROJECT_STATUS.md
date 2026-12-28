@@ -14,6 +14,7 @@
 
 - **[Succès]** Collecteur, tests Python et PostgreSQL 17 jetable : [run 52317458242](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458242), run #563. Résultat Python : 1 116 tests réussis, 3 ignorés, 1 293 sous-tests réussis. Les tests PostgreSQL du registre, le rejeu des migrations historiques et candidates, PostgREST local, la contention et le publisher PFL ont réussi.
 - **[Succès]** Vérification générale et navigateur : [run 52317458152](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458152), run #1017.
+- **[Succès — complément de la revue]** Le scénario end-to-end à deux sources a été ajouté dans `tests/postgres/resolution_evidence_consumers.sql`, appelé par le rejeu des migrations. Sur la tête de code/tests `f9d3598efeaab1e2aa39df69be53267e1166c92b`, la suite collecteur/PostgreSQL 17 a réussi ([run 52324949059](https://github.com/Snip693Zz/mma-agenda/actions/runs/52324949059), run #565) et la vérification générale/navigateur a réussi ([run 52324949167](https://github.com/Snip693Zz/mma-agenda/actions/runs/52324949167), run #1021).
 - Le premier passage CI avait révélé deux oublis de tests : le script PostgreSQL autonome contenait sa propre copie des vues, et le snapshot de test excluait correctement une décision dont l'identité était rejetée. Ces deux cas ont été alignés avec le comportement réel puis les contrôles ont réussi sur la tête finale de code.
 - **[Non effectué]** Aucune migration n'a été appliquée à Supabase hébergé ; aucune donnée, identité, permission ou publication de production n'a été modifiée.
 
