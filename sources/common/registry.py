@@ -12,7 +12,23 @@ from types import MappingProxyType
 from typing import Any, Iterable, Mapping
 
 _SOURCE_KINDS = frozenset({"official", "secondary"})
-_ENTITY_TYPES = frozenset({"organization", "event", "card", "fight", "fighter"})
+_ENTITY_FIELD_NAMES = {
+    "organization": frozenset({"name", "aliases", "discipline", "reference_url"}),
+    "event": frozenset({"title", "date", "timezone", "location", "venue", "status", "discipline"}),
+    "card": frozenset({"external_id", "event_id", "section", "order"}),
+    "fight": frozenset({
+        "external_id", "event_id", "card_id", "opponents", "order", "status",
+        "weight_class", "rules", "rounds", "discipline", "result",
+    }),
+    "fighter": frozenset({"external_id", "display_name", "aliases", "identity_redirect"}),
+}
+_ENTITY_TYPES = frozenset(_ENTITY_FIELD_NAMES)
+CANONICAL_FIELD_CATALOG_VERSION = "1.0-draft"
+_CANONICAL_FIELD_PATHS = frozenset(
+    f"{entity_type}.{field_name}"
+    for entity_type, field_names in _ENTITY_FIELD_NAMES.items()
+    for field_name in field_names
+)
 _RELATIONSHIPS = frozenset({"independent", "same_origin", "unknown"})
 _PROOF_KINDS = frozenset({
     "provider_attribution",
@@ -20,6 +36,14 @@ _PROOF_KINDS = frozenset({
     "direct_source_comparison",
     "synthetic_fixture",
 })
+_RELATIONSHIP_PROOF_KINDS = {
+    "independent": frozenset({"direct_source_comparison", "synthetic_fixture"}),
+    "same_origin": frozenset({
+        "provider_attribution", "shared_origin_documentation",
+        "direct_source_comparison", "synthetic_fixture",
+    }),
+    "unknown": _PROOF_KINDS,
+}
 
 
 def _text(value: Any) -> str | None:
@@ -27,8 +51,10 @@ def _text(value: Any) -> str | None:
 
 
 def _field_entity_type(field_path: str) -> str | None:
+    if field_path not in _CANONICAL_FIELD_PATHS:
+        return None
     prefix, separator, remainder = field_path.partition(".")
-    return prefix if separator and remainder and prefix in _ENTITY_TYPES else None
+    return prefix if separator and remainder else None
 
 
 @dataclass(frozen=True)
@@ -132,7 +158,10 @@ class SourceRegistry:
     def __init__(self, definitions: Iterable[SourceDefinition]):
         if isinstance(definitions, (str, bytes, Mapping)):
             raise ValueError("definitions doit être une liste de SourceDefinition")
-        items = tuple(definitions)
+        try:
+            items = tuple(definitions)
+        except TypeError as error:
+            raise ValueError("definitions doit être une liste de SourceDefinition") from error
         if not items or any(not isinstance(item, SourceDefinition) for item in items):
             raise ValueError("au moins une SourceDefinition valide est requise")
         by_id: dict[str, SourceDefinition] = {}
@@ -143,6 +172,8 @@ class SourceRegistry:
         self._definitions = dict(sorted(by_id.items()))
 
     def definition(self, source_id: str) -> SourceDefinition | None:
+        if not isinstance(source_id, str):
+            return None
         return self._definitions.get(source_id)
 
     def field_policy(self) -> dict[str, Any]:
@@ -202,9 +233,10 @@ class SourceRegistry:
         definition = self.definition(source_id) if source_id else None
         if definition is None:
             issues.append({"reason": "SOURCE_NOT_REGISTERED", "source_id": source_id})
-        if collection.get("source_kind") not in _SOURCE_KINDS:
+        collection_kind = collection.get("source_kind")
+        if not isinstance(collection_kind, str) or collection_kind not in _SOURCE_KINDS:
             issues.append({"reason": "COLLECTION_SOURCE_KIND_INVALID"})
-        elif definition and collection.get("source_kind") not in definition.kinds:
+        elif definition and collection_kind not in definition.kinds:
             issues.append({"reason": "COLLECTION_SOURCE_KIND_MISMATCH"})
         if not _text(collection.get("contract_version")):
             issues.append({"reason": "COLLECTION_CONTRACT_VERSION_MISSING"})
@@ -283,16 +315,32 @@ class SourceRegistry:
                 issues.append({**label, "reason": "OBSERVATION_SOURCE_KIND_MISMATCH"})
 
             observation_kind = observation.get("observation_kind", "field_value")
-            if observation_kind not in {"field_value", "entity_relation"}:
+            if (
+                not isinstance(observation_kind, str)
+                or observation_kind not in {"field_value", "entity_relation"}
+            ):
                 issues.append({**label, "reason": "OBSERVATION_KIND_INVALID"})
 
         return {"valid": not issues, "issues": issues}
 
 
 def validate_source_relationships(
-    relationships: Any, *, allow_synthetic: bool = False
+    relationships: Any,
+    *,
+    registry: SourceRegistry,
+    allow_synthetic: bool = False,
 ) -> dict[str, Any]:
-    """Validate source lineage evidence; missing evidence never means independence."""
+    """Validate lineage evidence against registered sources.
+
+    Evidence kinds are relationship-specific: shared-origin documentation can
+    never establish independence. Unknown lineage remains non-independent.
+    """
+    if not isinstance(registry, SourceRegistry):
+        return {
+            "valid": False,
+            "relationships": [],
+            "issues": [{"reason": "SOURCE_REGISTRY_REQUIRED"}],
+        }
     if not isinstance(relationships, (list, tuple)):
         return {
             "valid": False,
@@ -320,8 +368,18 @@ def validate_source_relationships(
         if len(pair) != 2:
             issues.append({**label, "reason": "SOURCE_PAIR_INVALID"})
             continue
+        missing_sources = [
+            source_id for source_id in pair if registry.definition(source_id) is None
+        ]
+        if missing_sources:
+            issues.append({
+                **label,
+                "reason": "SOURCE_NOT_REGISTERED",
+                "source_ids": missing_sources,
+            })
+            continue
         relationship = item.get("relationship")
-        if relationship not in _RELATIONSHIPS:
+        if not isinstance(relationship, str) or relationship not in _RELATIONSHIPS:
             issues.append({**label, "reason": "RELATIONSHIP_KIND_INVALID"})
             continue
         field_paths = item.get("field_paths")
@@ -333,9 +391,17 @@ def validate_source_relationships(
             if not isinstance(field_paths, (list, tuple)) or not field_paths:
                 issues.append({**label, "reason": "RELATIONSHIP_FIELD_SCOPE_INVALID"})
                 continue
-            fields = sorted({_text(value) for value in field_paths if _text(value)})
+            normalized_fields = [_text(value) for value in field_paths]
+            if any(value is None for value in normalized_fields):
+                issues.append({**label, "reason": "RELATIONSHIP_FIELD_SCOPE_INVALID"})
+                continue
+            fields = sorted(set(normalized_fields))
         elif field_path is not None:
-            fields = [_text(field_path)] if _text(field_path) else []
+            normalized_field = _text(field_path)
+            if normalized_field is None:
+                issues.append({**label, "reason": "RELATIONSHIP_FIELD_SCOPE_INVALID"})
+                continue
+            fields = [normalized_field]
         else:
             fields = []
         if any(_field_entity_type(value) is None for value in fields):
@@ -354,8 +420,19 @@ def validate_source_relationships(
                 continue
             kind = evidence.get("kind")
             reference = _text(evidence.get("reference"))
-            if kind not in _PROOF_KINDS or not reference:
+            if not isinstance(kind, str) or kind not in _PROOF_KINDS or not reference:
                 issues.append({**label, "reason": "RELATIONSHIP_EVIDENCE_INVALID"})
+                continue
+            if kind not in _RELATIONSHIP_PROOF_KINDS[relationship]:
+                issues.append({
+                    **label,
+                    "reason": (
+                        "INDEPENDENCE_CONTRADICTED_BY_SHARED_ORIGIN_EVIDENCE"
+                        if relationship == "independent"
+                        and kind == "shared_origin_documentation"
+                        else "RELATIONSHIP_EVIDENCE_MISMATCH"
+                    ),
+                })
                 continue
             if kind == "synthetic_fixture" and not allow_synthetic:
                 issues.append({**label, "reason": "SYNTHETIC_EVIDENCE_NOT_ALLOWED"})
