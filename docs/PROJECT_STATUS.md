@@ -24,7 +24,8 @@
 
 - La migration PFL `20261118013511` contient un bloc de test de rollback qui exige une ancienne collecte réelle précise (24 propositions, 9 `add_fight`, 14 bloquées). Cette donnée n'est pas présente dans une base vierge. Le rejeu CI conserve le DDL/RPC de la migration et omet uniquement ce bloc de test dépendant de données.
 - La migration UFC `20261205033218` suppose que `public.record_ufc_report_v1(jsonb)` accepte déjà `update_event_proposal`. Or cette branche n'apparaît dans aucune migration antérieure enregistrée ; la recherche en lecture seule de l'historique Supabase confirme cette absence.
-- La définition actuelle de la fonction en production contient bien `update_event_proposal` et `card_update_proposal`. L'origine de l'ajout intermédiaire `update_event_proposal` n'est pas établie.
+- La définition actuelle de la fonction en production contient bien `update_event_proposal` et `card_update_proposal`.
+- **[Fait vérifié]** Le code `collector/ufc_proposals.py` commence à émettre `update_event_proposal` dans le commit `fce53f37e0329e7dda73681372dbadf8cdd73dbe` du 14 novembre 2026. Aucune migration SQL antérieure au 5 décembre ne consigne l'ajout correspondant dans `record_ufc_report_v1`. Cela établit que le code attendait cette capacité dès le 14 novembre, mais ne prouve pas quand ni par quelle action la fonction de production a été modifiée.
 - Pour tester la suite historique sans réécrire les migrations appliquées, le rejeu utilise un shim de test explicite, limité à la base jetable, qui reconstruit cette précondition avant `20261205033218`. Ce shim n'est pas une migration et ne doit jamais être appliqué à Supabase.
 - **Conclusion :** les 36 versions et noms de migration correspondent entre Git et Supabase, mais les fichiers versionnés ne suffisent pas à reproduire exactement l'état intermédiaire de cette fonction. Cette dérive historique doit être résolue ou documentée avant de considérer le déploiement comme reproductible.
 
