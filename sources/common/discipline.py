@@ -29,13 +29,13 @@ def qualify_discipline(
     and fight observations. It never applies to an organization record.
     Inheritance is accepted only with explicit documentary evidence.
     """
-    if entity_type not in {"organization", "event", "fight"}:
+    if not isinstance(entity_type, str) or entity_type not in {"organization", "event", "fight"}:
         return {
             "discipline": "UNKNOWN",
             "origin": "NONE",
             "reason": "ENTITY_TYPE_NOT_QUALIFIABLE",
         }
-    if source_kind not in {"official", "secondary"}:
+    if not isinstance(source_kind, str) or source_kind not in {"official", "secondary"}:
         return {
             "discipline": "UNKNOWN",
             "origin": "NONE",
@@ -85,6 +85,13 @@ def qualify_discipline(
     else:
         discipline = "UNKNOWN"
 
+    if supplied_origin is not None and not isinstance(supplied_origin, str):
+        return {
+            "discipline": "UNKNOWN",
+            "origin": "NONE",
+            "reason": "DISCIPLINE_ORIGIN_INVALID",
+        }
+
     explicit_origins = {
         "organization": "EXPLICIT_ORGANIZATION_SPORT",
         "event": "EXPLICIT_EVENT_SPORT",
@@ -111,15 +118,16 @@ def qualify_discipline(
                 "reason": "INHERITANCE_ENTITY_NOT_SUPPORTED",
             }
         proof = inheritance_evidence
+        proof_organization = proof.get("organization_code") if isinstance(proof, dict) else None
         if (
-            not isinstance(proof, dict)
-            or proof.get("kind") not in {
-                "provider_attribution",
-                "shared_origin_documentation",
-                "direct_source_comparison",
-            }
+            source_kind != "secondary"
+            or not isinstance(proof, dict)
+            or proof.get("kind") != "organization_scope_sport"
             or not isinstance(proof.get("reference"), str)
             or not proof["reference"].strip()
+            or not org
+            or not isinstance(proof_organization, str)
+            or proof_organization.strip().casefold() != org
         ):
             return {
                 "discipline": "UNKNOWN",
@@ -128,7 +136,7 @@ def qualify_discipline(
             }
     elif (
         supplied_origin == "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"
-        and entity_type != "fight"
+        and (entity_type != "fight" or source_kind != "secondary")
     ):
         return {
             "discipline": "UNKNOWN",
@@ -149,6 +157,17 @@ def qualify_discipline(
             "discipline": "UNKNOWN",
             "origin": "NONE",
             "reason": "DISCIPLINE_ORIGIN_INVALID",
+        }
+
+    if (
+        source_kind == "secondary"
+        and discipline == "MMA"
+        and supplied_origin in {None, "NONE"}
+    ):
+        return {
+            "discipline": "UNKNOWN",
+            "origin": "NONE",
+            "reason": "SECONDARY_MMA_ORIGIN_REQUIRED",
         }
 
     if (
