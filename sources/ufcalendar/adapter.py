@@ -463,6 +463,7 @@ def compare_card(bouts, baseline_event, folded):
             'unnamed_provider_bouts': len(mma_bouts) - len(new)}
 
 
+
 _UFCALENDAR_CANONICAL_FIELD_MAP = {
     "event.sport": "event.discipline",
     "fight.sport": "fight.discipline",
@@ -475,50 +476,41 @@ _UFCALENDAR_OPPONENT_PATHS = (
 
 
 def canonicalize_field_observations(collection, observations):
-    """Convertit le rapport UFCalendar historique vers les chemins canoniques.
+    """Projette les champs du rapport UFCalendar vers le contrat canonique.
 
-    Cette conversion pure n'est pas branchée sur le rapport opérationnel.
-    Les champs sans correspondance sémantique sûre sont renvoyés séparément.
+    Conversion pure, non branchée sur le rapport opérationnel. Les champs
+    sans correspondance sémantique sûre restent visibles dans les diagnostics.
     """
-    if not isinstance(collection, dict):
-        raise ValueError("collection doit être un objet")
+    if not isinstance(collection, dict) or not isinstance(collection.get("scope"), dict):
+        raise ValueError("collection et collection.scope doivent être des objets")
     if not isinstance(observations, (list, tuple)):
         raise ValueError("observations doit être une liste")
-    scope = collection.get("scope")
-    if not isinstance(scope, dict):
-        raise ValueError("collection.scope doit être un objet")
-    requested = scope.get("fields_requested")
-    if not isinstance(requested, list):
-        raise ValueError("collection.scope.fields_requested doit être une liste")
-
-    result_collection = copy.deepcopy(collection)
-    result_scope = result_collection["scope"]
-    coverage = result_collection.get("field_coverage")
-    if not isinstance(coverage, dict):
-        raise ValueError("collection.field_coverage doit être un objet")
+    requested = collection["scope"].get("fields_requested")
+    coverage = collection.get("field_coverage")
+    if not isinstance(requested, list) or not isinstance(coverage, dict):
+        raise ValueError("champs demandés et couverture doivent être renseignés")
 
     def canonical_path(path):
+        if not isinstance(path, str):
+            return None
         if path in _UFCALENDAR_OPPONENT_PATHS:
             return "fight.opponents"
         mapped = _UFCALENDAR_CANONICAL_FIELD_MAP.get(path, path)
         return mapped if mapped in CANONICAL_FIELD_PATHS else None
 
-    unmapped = []
-    canonical_observations = []
-    opponent_groups = {}
+    result_collection = copy.deepcopy(collection)
+    unmapped, converted, opponent_groups = [], [], {}
     for index, item in enumerate(observations):
         if not isinstance(item, dict):
             unmapped.append({"index": index, "reason": "OBSERVATION_NOT_OBJECT"})
             continue
         path = item.get("field_path")
         if path in _UFCALENDAR_OPPONENT_PATHS:
-            key = (
-                item.get("collection_id"), item.get("source_id"),
-                item.get("entity_type"), item.get("external_id"),
-                item.get("source_record_id"), item.get("organization_scope"),
-                item.get("observed_at"),
-            )
-            opponent_groups.setdefault(key, {}).setdefault(path, []).append(item)
+            group_key = tuple(str(item.get(key) or "") for key in (
+                "collection_id", "source_id", "entity_type", "external_id",
+                "source_record_id", "organization_scope", "observed_at",
+            ))
+            opponent_groups.setdefault(group_key, {}).setdefault(path, []).append(item)
             continue
         canonical = canonical_path(path)
         if canonical is None:
@@ -529,105 +521,90 @@ def canonicalize_field_observations(collection, observations):
                 "reason": "NO_CANONICAL_FIELD_MAPPING",
             })
             continue
-        converted = copy.deepcopy(item)
-        converted["field_path"] = canonical
+        record = copy.deepcopy(item)
+        record["field_path"] = canonical
         if canonical != path:
-            converted["observation_id"] = (
+            record["observation_id"] = (
                 str(item.get("observation_id") or "observation")
                 + "::canonical::" + canonical
             )
-        canonical_observations.append(converted)
+        converted.append(record)
 
-    for key, group in sorted(opponent_groups.items(), key=lambda pair: str(pair[0])):
-        rows = []
-        duplicate = False
-        for path in _UFCALENDAR_OPPONENT_PATHS:
-            matches = group.get(path, [])
-            if len(matches) > 1:
-                duplicate = True
-            rows.extend(matches[:1])
-            for extra in matches[1:]:
-                unmapped.append({
-                    "observation_id": extra.get("observation_id"),
-                    "field_path": extra.get("field_path"),
-                    "reason": "DUPLICATE_OPPONENT_FIELD",
-                })
-        if duplicate:
+    for group_key, group in sorted(opponent_groups.items()):
+        rows = [group[path][0] for path in _UFCALENDAR_OPPONENT_PATHS if group.get(path)]
+        duplicates = [
+            row for path in _UFCALENDAR_OPPONENT_PATHS
+            for row in group.get(path, [])[1:]
+        ]
+        if duplicates:
+            unmapped.extend({
+                "observation_id": row.get("observation_id"),
+                "field_path": row.get("field_path"),
+                "reason": "DUPLICATE_OPPONENT_FIELD",
+            } for row in duplicates)
             unmapped.append({
-                "source_record_id": key[4],
+                "source_record_id": group_key[4],
                 "field_path": "fight.opponents",
                 "reason": "DUPLICATE_OPPONENT_FIELD",
             })
+            continue
         if not rows:
             continue
-        evidence_rows = [row.get("evidence") for row in rows]
-        if any(not isinstance(value, dict) for value in evidence_rows):
+        evidence = [row.get("evidence") for row in rows]
+        if (
+            any(not isinstance(item, dict) for item in evidence)
+            or any(
+                item.get("url") != evidence[0].get("url")
+                or item.get("reference") != evidence[0].get("reference")
+                for item in evidence[1:]
+            )
+        ):
             unmapped.append({
-                "source_record_id": key[4],
+                "source_record_id": group_key[4],
                 "field_path": "fight.opponents",
-                "reason": "OPPONENT_EVIDENCE_INVALID",
+                "reason": "OPPONENT_EVIDENCE_INVALID_OR_MISMATCHED",
             })
             continue
-        evidence_keys = {
-            (value.get("url"), value.get("reference")) for value in evidence_rows
-        }
-        if len(evidence_keys) != 1:
+        values = [
+            row.get("value") for row in rows
+            if isinstance(row.get("value"), dict)
+            and row["value"].get("state") == "value"
+            and isinstance(row["value"].get("normalized"), str)
+            and row["value"]["normalized"].strip()
+        ]
+        if not values:
             unmapped.append({
-                "source_record_id": key[4],
-                "field_path": "fight.opponents",
-                "reason": "OPPONENT_EVIDENCE_MISMATCH",
-            })
-            continue
-        names = []
-        raw_names = []
-        source_paths = []
-        locators = []
-        for row in rows:
-            value = row.get("value")
-            if not isinstance(value, dict) or value.get("state") != "value":
-                continue
-            normalized = value.get("normalized")
-            if not isinstance(normalized, str) or not normalized.strip():
-                continue
-            names.append(normalized.strip())
-            raw_names.append(value.get("raw"))
-            if isinstance(row.get("source_field_path"), str):
-                source_paths.append(row["source_field_path"])
-            locator = (row.get("evidence") or {}).get("locator")
-            if isinstance(locator, str) and locator.strip():
-                locators.append(locator.strip())
-        if not names:
-            unmapped.append({
-                "source_record_id": key[4],
+                "source_record_id": group_key[4],
                 "field_path": "fight.opponents",
                 "reason": "OPPONENT_DISPLAY_NAMES_UNAVAILABLE",
             })
             continue
-        converted = copy.deepcopy(rows[0])
-        converted["field_path"] = "fight.opponents"
-        converted["observation_id"] = (
+        record = copy.deepcopy(rows[0])
+        record["field_path"] = "fight.opponents"
+        record["observation_id"] = (
             str(rows[0].get("observation_id") or "observation")
             + "::canonical::fight.opponents"
         )
-        converted["source_field_path"] = " + ".join(source_paths) or "data.card[]"
-        converted["value"] = {
-            "raw": raw_names,
-            "normalized": names,
+        record["source_field_path"] = " + ".join(
+            row["source_field_path"] for row in rows
+            if isinstance(row.get("source_field_path"), str)
+        ) or "data.card[]"
+        record["value"] = {
+            "raw": [value.get("raw") for value in values],
+            "normalized": [value["normalized"].strip() for value in values],
             "state": "value",
         }
-        converted["evidence"] = copy.deepcopy(evidence_rows[0])
+        record["evidence"] = copy.deepcopy(evidence[0])
+        locators = [
+            row["evidence"]["locator"] for row in rows
+            if isinstance(row.get("evidence"), dict)
+            and isinstance(row["evidence"].get("locator"), str)
+        ]
         if locators:
-            converted["evidence"]["locator"] = " + ".join(locators)
-        canonical_observations.append(converted)
+            record["evidence"]["locator"] = " + ".join(locators)
+        converted.append(record)
 
-    canonical_observations.sort(key=lambda item: (
-        str(item.get("entity_type") or ""),
-        str(item.get("external_id") or ""),
-        str(item.get("field_path") or ""),
-        str(item.get("observation_id") or ""),
-    ))
-
-    canonical_requested = []
+    mapped_requested = []
     for path in requested:
         canonical = canonical_path(path)
         if canonical is None:
@@ -635,15 +612,14 @@ def canonicalize_field_observations(collection, observations):
                 "field_path": path,
                 "reason": "REQUESTED_FIELD_HAS_NO_CANONICAL_MAPPING",
             })
-        elif canonical not in canonical_requested:
-            canonical_requested.append(canonical)
-    result_scope["fields_requested"] = canonical_requested
+        elif canonical not in mapped_requested:
+            mapped_requested.append(canonical)
+    result_collection["scope"]["fields_requested"] = mapped_requested
 
-    canonical_coverage = {}
-    unmapped_coverage = []
+    mapped_coverage, unmapped_coverage = {}, []
     for entity_type, fields in coverage.items():
         if not isinstance(fields, dict):
-            raise ValueError("collection.field_coverage doit contenir des objets par entité")
+            raise ValueError("field_coverage doit contenir un objet par entité")
         for path, item in fields.items():
             canonical = canonical_path(path)
             if canonical is None:
@@ -653,88 +629,86 @@ def canonicalize_field_observations(collection, observations):
                     "reason": "FIELD_COVERAGE_HAS_NO_CANONICAL_MAPPING",
                 })
                 continue
-            target = canonical_coverage.setdefault(entity_type, {})
+            target = mapped_coverage.setdefault(entity_type, {})
             if canonical == "fight.opponents":
                 target.setdefault(canonical, []).append(item)
             else:
                 target[canonical] = copy.deepcopy(item)
 
-    for entity_type, fields in list(canonical_coverage.items()):
-        for path, item in list(fields.items()):
-            if path != "fight.opponents" or not isinstance(item, list):
+    for fields in mapped_coverage.values():
+        for path, entries in list(fields.items()):
+            if path != "fight.opponents" or not isinstance(entries, list):
                 continue
             returned = [
-                value for value in item
-                if isinstance(value, dict) and value.get("state") == "returned"
-            ]
-            evidence_items = [
-                value.get("evidence") for value in returned
-                if isinstance(value.get("evidence"), dict)
-            ]
-            locators = [
-                evidence.get("locator") for evidence in evidence_items
-                if isinstance(evidence.get("locator"), str)
-            ]
-            references = [
-                evidence.get("reference") for evidence in evidence_items
-                if isinstance(evidence.get("reference"), str)
+                item for item in entries
+                if isinstance(item, dict) and item.get("state") == "returned"
             ]
             if returned:
+                evidence = [
+                    item["evidence"] for item in returned
+                    if isinstance(item.get("evidence"), dict)
+                ]
+                refs = list(dict.fromkeys(
+                    item["reference"] for item in evidence
+                    if isinstance(item.get("reference"), str)
+                ))
+                locators = list(dict.fromkeys(
+                    item["locator"] for item in evidence
+                    if isinstance(item.get("locator"), str)
+                ))
                 fields[path] = {
                     "state": "returned",
                     "basis": "response_payload",
                     "evidence": {
                         "kind": "response_payload",
-                        "reference": " + ".join(dict.fromkeys(references)) or None,
-                        "locator": " + ".join(dict.fromkeys(locators)) or "data.card[]",
+                        "reference": " + ".join(refs) or None,
+                        "locator": " + ".join(locators) or "data.card[]",
                     },
                     "limitation": (
-                        "Les noms d'affichage observés ne prouvent pas l'identité des combattants."
+                        "Les noms observés sont des libellés, pas des preuves d'identité."
                         if len(returned) == 2 else
-                        "Une seule observation de nom est disponible ; l'autre adversaire reste inconnu. "
-                        "Le nom observé ne prouve pas l'identité du combattant."
+                        "Un seul nom d'adversaire est disponible ; l'autre reste inconnu. "
+                        "Le nom observé ne prouve pas l'identité."
                     ),
                 }
             else:
-                first = item[0] if item and isinstance(item[0], dict) else {}
-                fields[path] = {
-                    "state": first.get("state", "unknown"),
-                    "basis": first.get("basis", "unknown"),
-                    "evidence": first.get("evidence"),
-                    "limitation": first.get("limitation")
-                    or "Aucune valeur d'adversaire exploitable n'a été observée.",
+                fields[path] = entries[0] if entries else {
+                    "state": "unknown", "basis": "unknown",
+                    "evidence": None,
+                    "limitation": "Aucune valeur d'adversaire exploitable n'a été observée.",
                 }
 
-    result_collection["field_coverage"] = canonical_coverage
+    result_collection["field_coverage"] = mapped_coverage
     result_collection["unmapped_field_coverage"] = unmapped_coverage
     result_collection["unmapped_item_count"] = len(unmapped)
     warnings = result_collection.get("warnings")
     if not isinstance(warnings, list):
         warnings = []
-    for path in sorted({
+    warnings.extend({
+        "code": "CANONICAL_FIELD_MAPPING_UNRESOLVED",
+        "field_path": path,
+    } for path in sorted({
         item.get("field_path") for item in unmapped
         if isinstance(item, dict) and isinstance(item.get("field_path"), str)
-    }):
-        warnings.append({
-            "code": "CANONICAL_FIELD_MAPPING_UNRESOLVED",
-            "field_path": path,
-        })
+    }))
     result_collection["warnings"] = warnings
-
     counters = result_collection.get("counters")
     if isinstance(counters, dict):
         counters["field_observations"] = sum(
             item.get("observation_kind", "field_value") == "field_value"
-            for item in canonical_observations
+            for item in converted
         )
-        counters["observations"] = len(canonical_observations)
-
+        counters["observations"] = len(converted)
+    converted.sort(key=lambda item: (
+        str(item.get("entity_type") or ""),
+        str(item.get("external_id") or ""),
+        str(item.get("field_path") or ""),
+    ))
     return {
         "collection": result_collection,
-        "observations": canonical_observations,
+        "observations": converted,
         "unmapped": unmapped,
     }
-
 
 
 def build_field_observations(events, cards, collection_id, observed_at):
