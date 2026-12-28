@@ -37,6 +37,23 @@ BEGIN
     ('71000000-0000-0000-0000-000000000001', 'event'),
     ('71000000-0000-0000-0000-000000000002', 'fight');
 
+  INSERT INTO private.identity_link_decisions(
+    decision_id, source_id, entity_type, external_id, organization_scope,
+    canonical_entity_id, status, basis, evidence, rule_version
+  ) VALUES
+    (
+      '72000000-0000-0000-0000-000000000001', 'ufcalendar', 'event',
+      'pr1-event-external-1', 'UFC', '71000000-0000-0000-0000-000000000001',
+      'verified', 'stable_external_id_mapping',
+      '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
+    ),
+    (
+      '72000000-0000-0000-0000-000000000002', 'ufcalendar', 'fight',
+      'pr1-fight-external-1', 'UFC', '71000000-0000-0000-0000-000000000002',
+      'verified', 'stable_external_id_mapping',
+      '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
+    );
+
   INSERT INTO private.event_projections(canonical_entity_id, event_id)
   VALUES ('71000000-0000-0000-0000-000000000001', 'pr1-fight-identity-event');
 
@@ -99,13 +116,49 @@ BEGIN
     RAISE EXCEPTION 'projection accepted a canonical entity of the wrong type';
   END IF;
 
-  -- One public fight cannot be attached to two canonical fight identities.
+  -- An unverified candidate identity is not sufficient to create a public projection.
+  INSERT INTO private.canonical_entities(id, entity_type)
+  VALUES ('71000000-0000-0000-0000-000000000003', 'fight');
+  INSERT INTO private.identity_link_decisions(
+    decision_id, source_id, entity_type, external_id, organization_scope,
+    canonical_entity_id, status, basis, evidence, rule_version
+  ) VALUES (
+    '72000000-0000-0000-0000-000000000003', 'ufcalendar', 'fight',
+    'pr1-fight-candidate', 'UFC', '71000000-0000-0000-0000-000000000003',
+    'candidate', 'name_pair_only', '{}', 'pr1-test-v1'
+  );
+
   v_failed := false;
   BEGIN
-    INSERT INTO private.canonical_entities(id, entity_type)
-    VALUES ('71000000-0000-0000-0000-000000000003', 'fight');
     INSERT INTO private.fight_projections(canonical_entity_id, fight_id)
-    VALUES ('71000000-0000-0000-0000-000000000003', v_fight_id);
+    SELECT '71000000-0000-0000-0000-000000000003', fight_id
+    FROM public.fights
+    WHERE event_id = 'pr1-fight-identity-event'
+      AND card_position = 0 AND position = 1;
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'projection accepted a candidate-only source identity';
+  END IF;
+
+  -- One public fight cannot be attached to two verified canonical fight identities.
+  INSERT INTO private.canonical_entities(id, entity_type)
+  VALUES ('71000000-0000-0000-0000-000000000004', 'fight');
+  INSERT INTO private.identity_link_decisions(
+    decision_id, source_id, entity_type, external_id, organization_scope,
+    canonical_entity_id, status, basis, evidence, rule_version
+  ) VALUES (
+    '72000000-0000-0000-0000-000000000004', 'ufcalendar', 'fight',
+    'pr1-fight-external-2', 'UFC', '71000000-0000-0000-0000-000000000004',
+    'verified', 'stable_external_id_mapping',
+    '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
+  );
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.fight_projections(canonical_entity_id, fight_id)
+    VALUES ('71000000-0000-0000-0000-000000000004', v_fight_id);
   EXCEPTION WHEN unique_violation THEN
     v_failed := true;
   END;
