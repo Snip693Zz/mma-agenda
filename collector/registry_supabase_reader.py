@@ -53,16 +53,22 @@ def _deduplicate_rows(target, rows, key_fields, label, *, nullable_fields=()):
 class SupabaseRegistryReader:
     """Read all pages from one server-side immutable registry snapshot."""
 
-    def __init__(self, client):
-        if client is None or not callable(getattr(client, "rpc", None)):
+    def __init__(self, client, *, rpc_client=None):
+        if client is None:
+            raise ValueError("Un client Supabase compatible est obligatoire.")
+        candidate = rpc_client if rpc_client is not None else getattr(client, "postgrest", None)
+        if candidate is None or not callable(getattr(candidate, "rpc", None)):
+            candidate = client
+        if not callable(getattr(candidate, "rpc", None)):
             raise ValueError("Un client Supabase compatible est obligatoire.")
         self._client = client
+        # Keep the exact configured PostgREST instance. Some SDK versions
+        # expose it through a property that may return a new wrapper.
+        self._rpc_client = candidate
 
     def _execute_rpc(self, name, params):
         try:
-            postgrest = getattr(self._client, "postgrest", None)
-            rpc_client = postgrest if callable(getattr(postgrest, "rpc", None)) else self._client
-            response = rpc_client.rpc(name, params).execute()
+            response = self._rpc_client.rpc(name, params).execute()
         except Exception:
             # Client exceptions can contain request metadata. Never propagate
             # them because they may include sensitive information.
@@ -270,4 +276,4 @@ def reader_from_env(env=None, *, client_factory=None):
         raise
     except Exception:
         raise RegistryReadError("Impossible d'initialiser le client Supabase.") from None
-    return SupabaseRegistryReader(client)
+    return SupabaseRegistryReader(client, rpc_client=postgrest)
