@@ -646,25 +646,55 @@ RESET ROLE;
 
 -- Public roles must not see the private decision tables or views.
 SET ROLE anon;
-DO $$
+DO $
+DECLARE
+  v_table_oid oid;
+  v_view_oid oid;
 BEGIN
-  IF has_table_privilege(current_user, 'private.resolution_decisions', 'SELECT')
-     OR has_table_privilege(current_user, 'private.current_resolution_decisions', 'SELECT') THEN
+  SELECT relation.oid INTO v_table_oid
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace
+      ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'private'
+      AND relation.relname = 'resolution_decisions';
+  SELECT relation.oid INTO v_view_oid
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace
+      ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'private'
+      AND relation.relname = 'current_resolution_decisions';
+  IF has_table_privilege(current_user, v_table_oid, 'SELECT')
+     OR has_table_privilege(current_user, v_view_oid, 'SELECT') THEN
     RAISE EXCEPTION 'anon unexpectedly has access to private resolution history';
   END IF;
 END;
-$$;
+$;
 RESET ROLE;
 
 SET ROLE authenticated;
-DO $$
+DO $
+DECLARE
+  v_table_oid oid;
+  v_view_oid oid;
 BEGIN
-  IF has_table_privilege(current_user, 'private.resolution_decisions', 'SELECT')
-     OR has_table_privilege(current_user, 'private.current_resolution_decisions', 'SELECT') THEN
+  SELECT relation.oid INTO v_table_oid
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace
+      ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'private'
+      AND relation.relname = 'resolution_decisions';
+  SELECT relation.oid INTO v_view_oid
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace
+      ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'private'
+      AND relation.relname = 'current_resolution_decisions';
+  IF has_table_privilege(current_user, v_table_oid, 'SELECT')
+     OR has_table_privilege(current_user, v_view_oid, 'SELECT') THEN
     RAISE EXCEPTION 'authenticated unexpectedly has access to private resolution history';
   END IF;
 END;
-$$;
+$;
 RESET ROLE;
 
 SET ROLE service_role;
