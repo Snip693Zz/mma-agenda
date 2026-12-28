@@ -1,47 +1,74 @@
-## 66. PR #171 — lecteur Python du registre avec snapshots cohérents (28 décembre 2026)
+## 67. PR #173 fusionnée — diagnostic comparatif HTTP PFL et contrôles post-fusion (28 décembre 2026)
 
-### Référence et état GitHub vérifiés
+### Fusion vérifiée et périmètre livré
 
-- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add snapshot-backed source registry reader », est ouverte et fusionnable ; elle n'est pas fusionnée.
-- Base de la PR : `main` au commit `50c3e49822171313df491b5dc6c14655c8d1bf6a`, après fusion de la PR #170.
-- Branche : `feat/registry-supabase-reader-20261228`.
-- Tête code/tests validée : `46ba011d1c1946c700ab224c11df7a5e08e658b4`. Les commits documentaires ultérieurs ne modifient pas cette tête code/tests.
-- Fichiers principaux : `collector/registry_supabase_reader.py`, `collector/test_registry_supabase_reader.py` et `tests/postgres/resolver_context_snapshots.sql`. Le lecteur reste dans le collecteur commun, hors du paquet UFCalendar qui interdit toute dépendance Supabase.
+- **[Fait vérifié]** La PR [#173](https://github.com/Snip693Zz/mma-agenda/pull/173), « diagnostics: compare PFL AJAX response with direct HTTP replay », a été fusionnée par squash le 28 décembre 2026 à 07:17:58 UTC.
+- Tête finale avant fusion : `e527712d3ddb3cdf132d300d4b7c2099d35f057c`. Commit de fusion : `17b4af117e7ea64b016312ac9c89a4cde33d2675`, parent `e0a25f21cb96749fe862fa8cc2271dd3e8daf62c`. La branche `main` a été relue et son HEAD confirmé sur le commit de fusion.
+- Fichiers livrés : `.github/workflows/pfl-http-compare.yml`, `collector/pfl_http_compare_probe.cjs`, ses tests hors ligne et deux lignes ajoutées au workflow de tests collecteur. Aucun collecteur PFL de production, workflow quotidien, migration ou configuration Supabase n'a été modifié.
+- Le workflow `pfl-http-compare.yml` est déclenché manuellement (`workflow_dispatch`) et demande l'URL exacte d'une fiche événement PFL. Il vérifie le script et ses tests hors ligne, installe Chromium, puis exécute le diagnostic ; le rapport `pfl-http-compare` est conservé comme artefact pendant 7 jours.
+- Le diagnostic utilise Chromium pour observer la requête AJAX POST réellement émise par la page, puis rejoue cette requête par `fetch` HTTP direct en réutilisant en mémoire les cookies et en-têtes de session observés. Il compare statut HTTP, type de contenu, taille et empreinte SHA-256 des réponses. Il ne s'agit donc pas encore d'une collecte HTTP autonome sans navigateur : le navigateur fournit le contexte de session nécessaire au rejeu.
+- Le rapport ne conserve ni cookies, ni jetons, ni corps de réponse ou en-têtes sensibles ; ces valeurs restent en mémoire. Le code limite les hôtes et paramètres autorisés, borne la taille des réponses et interdit les requêtes GET vers la route AJAX PFL, y compris avec query string, slash final ou hôte `www`. Les tests couvrent ces variantes et vérifient qu'un GET CDN ordinaire reste autorisé.
 
-### Comportement final préparé
+### Vérifications CI et exécutions après fusion
 
-- Le lecteur appelle une RPC de création de snapshot, puis une RPC fixe de lecture paginée : `create_resolver_context_snapshot_v1` et `read_resolver_context_snapshot_v1`.
-- La création capture la collecte, ses observations et le contexte courant (identités, lignées, décisions et liens décision-observation) dans une seule instruction SQL `INSERT ... SELECT`. Les lectures des tables et vues sont donc cohérentes sous le même snapshot MVCC.
-- La photographie est conservée temporairement dans `private.resolver_context_snapshots`. Toutes les pages suivantes lisent ce JSONB immuable et ne relisent pas les vues courantes.
-- Le contexte associé est transmis une seule fois, sur la première page. Le lecteur vérifie l'identifiant du snapshot, la collecte, les métadonnées de pagination et le nombre total d'observations ; il refuse un résultat incomplet ou incohérent.
-- Durée par défaut et maximum : 900 secondes. Le plafond est de 50 000 observations par snapshot. La création supprime opportunément les snapshots expirés ; aucun cron de nettoyage n'est défini.
-- La création du snapshot est une écriture SQL technique temporaire. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication. Le lecteur est donc sans écriture métier, mais pas strictement sans écriture SQL.
-- La fabrique du client exige une URL explicitement autorisée via `SUPABASE_ALLOWED_URLS`. Les projets hébergés `*.supabase.co` exigent aussi `SUPABASE_ALLOW_HOSTED_PROJECT=true`. Le lecteur n'accepte pas de RPC arbitraire et n'est raccordé à aucun workflow de production.
-- La clé `service_role` reste un secret privilégié ; elle n'est ni ajoutée à un workflow ni utilisée dans les tests.
+Sur la tête finale de PR `e527712d`, les cinq contrôles CI étaient réussis : tests du collecteur, régressions, tests PFL isolés, vérification navigateur et découverte MMA. Après fusion sur `17b4af117e7ea64b016312ac9c89a4cde33d2675`, les cinq workflows automatiques suivants ont été vérifiés terminés avec la conclusion GitHub `success` :
 
-### Vérifications CI — tête code/tests avant la correction documentaire
+- Tests des modules Python du collecteur : [run 52246589150](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246589150).
+- Vérification générale et navigateur de l'agenda : [run 52246589175](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246589175).
+- Découverte MMA sans écriture : [run 52246589264](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246589264).
+- Rafraîchissement quotidien UFC/PFL : [run 52246589155](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246589155).
+- Build et déploiement GitHub Pages : [run 52246587351](https://github.com/Snip693Zz/mma-agenda/actions/runs/52246587351).
 
-- **[Fait vérifié — succès CI]** Collecteur et PostgreSQL 17 éphémère : [run 52234475292](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475292) — succès.
-- **[Fait vérifié — succès CI]** Vérification générale : [run 52234475281](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475281) — succès.
-- **[Fait vérifié — succès CI]** Tests PFL isolés : [run 52234475286](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475286) — succès.
-- **[Fait vérifié — succès CI]** Régressions du sélecteur PFL : [run 52234475287](https://github.com/Snip693Zz/mma-agenda/actions/runs/52234475287) — succès.
-- Les tests PostgreSQL éphémères vérifient notamment qu'une nouvelle décision et une nouvelle décision d'identité après la capture ne changent pas les pages du snapshot déjà créé, ainsi que l'expiration et les permissions.
-- Les tests Python utilisent un faux client et n'effectuent aucun appel réseau Supabase.
+Le `daily-refresh` s'est déclenché automatiquement à la suite de la fusion ; il n'a pas été lancé manuellement dans le cadre de cette mission. Son artefact `rafraichissement-ufc` (ID `18031346263`) a été téléchargé et examiné en lecture seule. Le rapport UFC indique `mode: read_only`, aucune écriture de l'agenda, aucune publication et deux propositions consignées dans le journal. Le rapport PFL reste en échec métier : 145 liens détectés, 50 pages inspectées, 95 non inspectées, 0 métadonnée complète, 0 événement à venir exploitable ; cinq mises à jour écartées pour `date_manquante`, quatre erreurs de rapprochement et sauvegarde bloquée. La conclusion globale GitHub `success` ne signifie donc pas que la réconciliation PFL est réparée.
+
+### Limites et point de reprise
+
+- **[Fait vérifié]** Le workflow comparatif manuel est présent sur `main`, mais il n'a pas été déclenché. Aucun diagnostic réseau réel PFL ni résultat de comparaison Chromium/HTTP n'est donc disponible à ce stade. Les contrôles CI prouvent les tests automatisés et les garde-fous, pas la réussite d'une requête PFL réelle.
+- Le diagnostic ne modifie ni Supabase, ni l'agenda, ni les publications. Il ne change pas les collecteurs PFL de production et ne corrige pas la limite de découverte à 50 pages ni l'extraction des dates sans année.
+- **Point de reprise recommandé :** examiner séparément le rapport d'un lancement manuel autorisé du workflow comparatif, puis décider si le rejeu HTTP peut être rendu autonome et si une méthode de collecte de production mérite un chantier distinct. Ne pas retirer les garde-fous de réconciliation PFL ni modifier la collecte de production sur la seule base de ce diagnostic.
+
+---
+
+## 66. PR #171 — lecteur Python du registre avec snapshots cohérents fusionné (28 décembre 2026)
+
+### Fusion vérifiée
+
+- **[Fait vérifié]** La PR [#171](https://github.com/Snip693Zz/mma-agenda/pull/171), « feat: add snapshot-backed source registry reader », a été fusionnée par squash le 28 décembre 2026.
+- Commit de fusion : `e0a25f21cb96749fe862fa8cc2271dd3e8daf62c`. La branche `main` a été relue sur ce commit après la fusion.
+- Tête finale de la PR avant fusion : `4822a4e17194bbac2771be8f710c1bcb5523ad29`. La PR comprenait huit fichiers modifiés.
+- La fusion a été réalisée après revue indépendante favorable et autorisation explicite du propriétaire.
+
+### Contrôles post-fusion
+
+- **[Fait vérifié — succès]** Collecteur et PostgreSQL 17 éphémère : [run 52237796804](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796804), job `tests` terminé avec succès.
+- **[Fait vérifié — succès]** Vérification générale et navigateur : [run 52237796919](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796919), job `browser` terminé avec succès ; syntaxe, actionlint, contrôles des migrations, contrat commun et tests navigateur réussis.
+- **[Fait vérifié — succès]** Découverte MMA sans écriture : [run 52237796809](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796809), job `discovery` terminé avec succès. L'artefact `rapport-decouverte-mma-v2` a été produit.
+- **[Fait vérifié — conclusion GitHub `success`, avec échec PFL interne]** Le workflow quotidien [run 52237796870](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796870), run #209 sur le commit `e0a25f21cb96749fe862fa8cc2271dd3e8daf62c`, s'est terminé le 28 décembre 2026 à 06:30:47 UTC ; les jobs `tests` et `refresh` sont déclarés réussis par l'API GitHub. Le rapport UFC indique un mode `read_only`, une base de référence de 19 événements, 36 cartes et 188 combats, six entrées `unchanged`, deux `watch_only` et aucune erreur. Le rapport a été enregistré dans le journal par `record_ufc_report_v1` avec `proposals_recorded: 2` ; cela constitue une écriture du journal de propositions, mais le reçu confirme `agenda_writes: false`. Le contrôle du publieur est `disabled_verified`, le publieur retourne `no_eligible_proposals` (0 publiée, 0 échec) et aucune écriture dans l'agenda ni dans les secours n'est rapportée. **Aucune publication UFC n'est donc confirmée par ce run.** Pour PFL, la découverte a trouvé 145 liens, mais n'a inspecté que 50 pages (limite atteinte ; 95 non inspectées, rapport tronqué), sans erreur HTTP ; 0 métadonnée complète, 0 nouvel événement candidat, 5 événements existants, 45 nécessitant une revue et 0 événement à venir exploitable. Les 50 candidats soumis aux garde-fous sont tous `review_required` et aucun n'est auto-publiable. La création PFL produit 0 proposition ; la mise à jour en écarte 5 pour `date_manquante` ; le rapport de création de cartes donne 0 candidat. Malgré `PFL_APPLY=true`, la réconciliation échoue avec 4 erreurs sur 4 événements en base, 0 événement/combats observés et `save_blocked: collecte_incomplete_or_source_validation_failed` : aucune sauvegarde de réconciliation n'a été effectuée. Le journal de fin PFL marque `pfl_reconciliation=failure`, alors que GitHub classe le job et le workflow `success` ; cette différence de statut doit être conservée explicitement et mérite une investigation dédiée avant de considérer le chantier PFL comme sain. L'artefact `rafraichissement-ufc` (ID `18028305876`) contient les rapports détaillés et expire le 11 janvier 2027.
+
+### Comportement livré
+
+- Le lecteur Python `collector/registry_supabase_reader.py` crée un snapshot temporaire puis lit toutes les pages depuis cette photographie immuable.
+- La RPC de création capture la collecte, ses observations et le contexte courant (identités, lignées, décisions et liens décision-observation) dans une seule instruction SQL `INSERT ... SELECT`, sous un même snapshot MVCC.
+- Les pages suivantes lisent le même JSONB immuable, identifié par `snapshot_id` et `collection_id`. Le contexte associé est fourni uniquement sur la première page.
+- Le lecteur valide les identifiants, les métadonnées, le curseur de pagination et le nombre total d'observations ; il refuse les réponses incohérentes.
+- Durée par défaut et maximum : 900 secondes. Plafond : 50 000 observations par snapshot. Le nettoyage des snapshots expirés est opportuniste lors d'une nouvelle création ; aucun cron de nettoyage n'est défini.
+- La création du snapshot est une écriture SQL technique temporaire dans `private.resolver_context_snapshots`. Elle ne modifie aucune observation, identité, lignée, décision métier ou donnée de publication.
 
 ### Sécurité, limites et portée réelle
 
-- Les snapshots sont stockés dans le schéma privé avec RLS ; les accès directs publics sont révoqués. Les RPC sont `SECURITY INVOKER`, avec `search_path` vide et exécution réservée à `service_role`. Les droits de la table sont minimisés ; le rôle serveur dispose des droits nécessaires à la création, lecture et suppression des snapshots, sans droit UPDATE/TRUNCATE.
-- Le JSONB peut devenir volumineux ; le temps de capture, la taille du contexte et le stockage doivent être mesurés avant tout déploiement. Les lignes expirées peuvent rester stockées jusqu'à une prochaine création de snapshot.
-- Les scripts SQL restent des candidats de test exécutés sur PostgreSQL 17 éphémère. Ils ne sont ni des migrations ni des RPC présentes dans Supabase hébergé.
-- Aucun test PostgREST/Data API réel n'a été exécuté. Les tests éphémères ne valident pas la compatibilité effective de l'API Supabase hébergée, les permissions effectives en production ou le comportement du client contre un projet réel.
-- Aucun accès réseau Supabase, aucune lecture ou écriture de production, aucune migration, aucun appel UFCalendar, aucune collecte réelle, aucune publication et aucune fusion n'ont été effectués.
-- Aucun workflow métier, collecteur de production, quota fournisseur ou site public n'utilise encore ce lecteur.
+- Les scripts SQL des RPC et de la table privée restent des candidats de test dans `tests/postgres/resolver_context_snapshots.sql`, validés sur PostgreSQL 17 éphémère. Ils ne sont pas des migrations et ne sont pas déployés dans Supabase hébergé.
+- Aucun test PostgREST/Data API réel n'a été exécuté. Les tests éphémères ne prouvent pas la compatibilité effective avec Supabase hébergé ni les permissions effectives en production.
+- Le lecteur n'est raccordé à aucun collecteur ou workflow de production, au résolveur, à une persistance réelle ou à la publication.
+- Aucun déploiement de migration Supabase, appel RPC hébergé ou test contre le projet Supabase de production n'a été réalisé par cette PR.
+- La taille du JSONB, le temps de capture et le stockage temporaire doivent être mesurés avant toute généralisation. Les lignes expirées peuvent rester présentes jusqu'à une nouvelle création de snapshot.
 
-### Conclusion et point de reprise
+### Point de reprise
 
-- **[Avis de revue indépendante]** Le défaut de cohérence entre pages est corrigé dans le code et couvert par les tests éphémères. Aucun défaut bloquant supplémentaire n'a été identifié dans le périmètre revu. La PR est techniquement acceptable pour son périmètre actuel, sous réserve de conserver les limites ci-dessus.
-- La prochaine validation technique éventuelle est un test PostgREST/Data API sur un environnement local ou jetable, jamais sur la production par défaut. Il devra être autorisé et préparé séparément.
-- Toute migration hébergée, connexion au projet Supabase de production, intégration au résolveur, activation d'une écriture métier ou fusion de la PR reste une décision distincte soumise à autorisation explicite.
+- La PR #171 est fusionnée et son code est intégré à `main`, mais le lecteur reste une brique non raccordée et non déployée.
+- La prochaine validation technique éventuelle est un test PostgREST/Data API sur un environnement local ou jetable dont l'isolation et le coût auront été vérifiés. Ne pas utiliser le projet Supabase de production par défaut.
+- Toute migration hébergée, connexion RPC réelle, intégration au résolveur ou activation d'une écriture métier reste une mission distincte soumise à revue et autorisation explicite.
+- Le suivi du workflow quotidien post-fusion [52237796870](https://github.com/Snip693Zz/mma-agenda/actions/runs/52237796870) est documenté ci-dessus : aucune publication UFC n'est confirmée ; la découverte et la réconciliation PFL restent incomplètes, avec un échec interne de réconciliation masqué par la conclusion GitHub `success`.
+
 ---
 
 ## 65. PR #170 — durcissement du candidat de persistance fusionné (28 décembre 2026)
