@@ -6,6 +6,7 @@ on:
     branches: [main, fix/pfl-source-validation, feat/registry-supabase-reader-20261228]
     paths:
       - 'collector/**'
+      - 'sources/common/**'
       - 'sources/ufcalendar/**'
       - 'tests/postgres/**'
       - 'supabase/migrations/**'
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'collector/**'
+      - 'sources/common/**'
       - 'sources/ufcalendar/**'
       - 'tests/postgres/**'
       - 'supabase/migrations/**'
@@ -90,6 +92,10 @@ jobs:
           status=$?
           printf '%s' "$status" > ../reports/collector-tests.exit
           exit "$status"
+      - name: Vérifier la compilation et exécuter les tests du registre commun des sources
+        run: |
+          python -m compileall -q sources/common
+          python -m unittest discover -s sources/common/tests -t . -v
       - name: Exécuter les tests UFCalendar hors ligne
         run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
       - name: Tester l'extraction des dates PFL du navigateur
