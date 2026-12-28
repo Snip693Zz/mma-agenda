@@ -40,7 +40,7 @@ for migration in supabase/migrations/*.sql; do
     # requires a specific real PFL ingest_run fixture (24 proposals, 9 add_fight,
     # 14 blocked). That source row is not part of a clean schema reconstruction.
     # Replay the complete production DDL/RPC and omit only that data-dependent DO test.
-    awk '/^DO \\$integration_test\\$/ { exit } { print }' "$migration" |
+    awk '/^DO \$integration_test\$/ { exit } { print }' "$migration" |
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1
   else
     psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
