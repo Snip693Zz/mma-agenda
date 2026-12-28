@@ -49,7 +49,7 @@ class FakeClient:
 
 class RegistryReaderTests(unittest.TestCase):
     def test_reads_all_pages_and_deduplicates_context_rows(self):
-        identity = {"decision_id": "id-1", "status": "verified"}
+        identity = {"source_id": "ufcalendar_rest", "entity_type": "event", "external_id": "3554", "organization_scope": "ufc", "decision_id": "id-1", "status": "verified"}
         client = FakeClient([
             row_page(0, has_more=True, next_offset=2,
                      observations=[{"observation_id": "obs-1"}, {"observation_id": "obs-2"}],
