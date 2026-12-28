@@ -150,6 +150,16 @@ BEGIN
     RAISE EXCEPTION 'linked observation must be a field value for the same entity type and field';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+      FROM private.source_collections AS collection
+      WHERE collection.collection_id = v_observation.collection_id
+        AND collection.source_id = v_observation.source_id
+        AND collection.source_kind = v_observation.source_kind
+  ) THEN
+    RAISE EXCEPTION 'observation source identity and kind must match its recorded collection';
+  END IF;
+
   -- Never trust a connector-supplied local_entity_id. The source identity must
   -- have a current, positively verified link to this canonical entity.
   IF NOT EXISTS (
