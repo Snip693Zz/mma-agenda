@@ -93,6 +93,13 @@ jobs:
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_persistence_rpcs.sql
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_context_snapshots.sql
           PGDATABASE=source_observation_registry_test bash tests/postgres/test_registry_rpc_concurrency.sh
+      - name: Rejouer les migrations historiques et du registre sur PostgreSQL 17 jetable
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: bash tests/postgres/test_registry_migration_replay.sh
       - name: Vérifier le lecteur du registre via PostgREST local isolé
         env:
           PGHOST: localhost
