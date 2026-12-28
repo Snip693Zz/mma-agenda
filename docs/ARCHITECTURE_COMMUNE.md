@@ -966,8 +966,9 @@ La vue `private.current_resolution_decisions` ne doit pas assimiler « dernière
 
 - Pour une décision `RESOLVED`, chaque observation sélectionnée doit encore être liée par une identité courante `verified` à la même entité canonique.
 - Pour une décision `CONFIRMED`, chaque paire de sources sélectionnées doit conserver une lineage `independent` spécifique au champ. Toute lineage courante `same_origin` ou `unknown`, globale ou spécifique au champ, invalide la confirmation.
-- Les décisions invalidées restent append-only et consultables avec `evidence_is_current=false`. La vue des observations expose `identity_is_current` par observation. Les consommateurs doivent refuser toute décision `RESOLVED` dont `evidence_is_current` n'est pas vrai.
-- Le lecteur RPC sérialise ce booléen. Un snapshot déjà créé garde la valeur capturée à l'époque ; un nouveau snapshot ne conserve pas une décision dont l'identité sélectionnée n'est plus vérifiée.
+- Les décisions invalidées restent append-only et consultables dans les vues privées avec `evidence_is_current=false`. La vue des observations expose `identity_is_current` par observation.
+- Le lecteur `read_resolver_context_v1` et le créateur de snapshots excluent explicitement toute décision dont `evidence_is_current` n'est pas vrai, ainsi que les liens d'observation associés. Le filtrage ne dépend donc pas de la vigilance de chaque consommateur : aucune décision périmée n'est transmise comme résolution utilisable.
+- Un snapshot déjà créé conserve le contexte valide capturé à l'époque. Un nouveau snapshot n'inclut pas une décision `CONFIRMED` dès qu'une seule identité sélectionnée est rejetée, même si une autre identité sélectionnée reste vérifiée. Un test PostgreSQL dédié couvre ce scénario de bout en bout pour le lecteur RPC et les snapshots.
 - Tests de régression réussis sur PostgreSQL 17 jetable dans [run #563](https://github.com/Snip693Zz/mma-agenda/actions/runs/52317458242), avec tests d'identité rejetée, de lineage devenue `unknown`, de lecteur RPC et de snapshots avant/après mutation.
 
 Ce correctif est dans la PR #182, toujours non fusionnée. Il n'est pas déployé dans Supabase hébergé. La revue finale, la fusion et le déploiement restent des étapes séparées.
