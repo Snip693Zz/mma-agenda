@@ -256,11 +256,16 @@ class SourceRegistry:
                 issues.append({"reason": "COLLECTION_ORGANIZATION_SCOPE_INVALID"})
                 scoped_orgs = set()
             else:
-                scoped_orgs = {
+                normalized_orgs = [
                     value.strip().casefold()
+                    if isinstance(value, str) and value.strip() else None
                     for value in raw_orgs
-                    if isinstance(value, str) and value.strip()
-                }
+                ]
+                if not normalized_orgs or any(value is None for value in normalized_orgs):
+                    issues.append({"reason": "COLLECTION_ORGANIZATION_SCOPE_INVALID"})
+                    scoped_orgs = set()
+                else:
+                    scoped_orgs = set(normalized_orgs)
                 if definition is not None:
                     for org in scoped_orgs:
                         if org not in definition.organization_fields:
