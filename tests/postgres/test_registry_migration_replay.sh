@@ -53,7 +53,7 @@ for migration in supabase/migrations/*.sql; do
   count=$((count + 1))
 done
 
-if [ "$count" -ne 41 ]; then
+if [ "$count" -ne 42 ]; then
   echo "Nombre inattendu de migrations rejouées : $count (attendu : 41)." >&2
   exit 1
 fi
@@ -149,7 +149,7 @@ $registry_contract$;
 SELECT
   (SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'private') AS registry_tables,
   (SELECT count(*) FROM pg_catalog.pg_views WHERE schemaname = 'private') AS registry_views,
-  '36 historical migration DDL + 5 registry migrations replayed with explicit test-only compatibility fixtures' AS result;
+  '36 historical migration DDL + 6 registry/projection migrations replayed with explicit test-only compatibility fixtures' AS result;
 SQL
 
 # Verify that a multi-source resolution is excluded after only one selected identity is revoked.
