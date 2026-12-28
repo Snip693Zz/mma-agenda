@@ -24,7 +24,7 @@ function allowed(value, method, body, tag) {
     if (method === 'GET') {
       const endpoint = new URL(ENDPOINT);
       const isPflHost = ['pflmma.com','www.pflmma.com'].includes(u.hostname);
-      const requestPath = u.pathname.replace(/\\/+$/, '');
+      const requestPath = u.pathname.replace(/\/+$/, '');
       return !(isPflHost && u.protocol === endpoint.protocol && requestPath === endpoint.pathname);
     }
     if (method !== 'POST' || u.href !== ENDPOINT) return false;
