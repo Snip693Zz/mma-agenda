@@ -682,7 +682,7 @@ RESET ROLE;
 
 -- Public roles must not see the private decision tables or views.
 SET ROLE anon;
-DO $
+DO $phase3_acl$
 DECLARE
   v_table_oid oid;
   v_view_oid oid;
@@ -704,11 +704,11 @@ BEGIN
     RAISE EXCEPTION 'anon unexpectedly has access to private resolution history';
   END IF;
 END;
-$;
+$phase3_acl$;
 RESET ROLE;
 
 SET ROLE authenticated;
-DO $
+DO $phase3_acl$
 DECLARE
   v_table_oid oid;
   v_view_oid oid;
@@ -730,7 +730,7 @@ BEGIN
     RAISE EXCEPTION 'authenticated unexpectedly has access to private resolution history';
   END IF;
 END;
-$;
+$phase3_acl$;
 RESET ROLE;
 
 SET ROLE service_role;
@@ -814,7 +814,7 @@ BEGIN
     RAISE EXCEPTION 'resolution decision observation TRUNCATE was accepted';
   END IF;
 END;
-$;
+$phase3_acl$;
 RESET ROLE;
 
 SELECT 'Phase 3 resolution decision history tests passed.' AS result;
