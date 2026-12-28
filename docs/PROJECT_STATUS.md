@@ -38,7 +38,7 @@ Le catalogue canonique est un vocabulaire métier et non une copie des colonnes 
 - **[Succès]** Tests UFCalendar hors ligne : 74 tests, [run 52355001808](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001808).
 - **[Succès]** Tests du collecteur et du registre commun, tests PostgreSQL 17 sur base jetable, rejeu des migrations, PostgREST local et concurrence : [run 52355001802](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001802).
 - **[Succès]** Vérification générale, syntaxe, actionlint, contrat commun d'observation et navigateur : [run 52355001815](https://github.com/Snip693Zz/mma-agenda/actions/runs/52355001815).
-- Ces contrôles ont réussi sur le commit de code `a3f91ce94544d95c8019ba886f4bf9ac01aa01af`. La synchronisation documentaire ajoutée ensuite à la même PR doit encore passer ses contrôles CI avant toute fusion.
+- Ces contrôles ont réussi sur le commit de code `a3f91ce94544d95c8019ba886f4bf9ac01aa01af`. La tête finale de la PR, incluant la synchronisation documentaire, doit être vérifiée par la CI avant toute fusion.
 
 ### Limites et opérations non effectuées
 
