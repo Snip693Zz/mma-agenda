@@ -72,7 +72,7 @@ class RegistryReaderTests(unittest.TestCase):
             row_page(0, has_more=True, next_offset=2, observations=[first]),
             row_page(2, observations=[second]),
         ])
-        with self.assertRaisesRegex(RegistryReadError, "doublon contradictoire"):
+        with self.assertRaisesRegex(RegistryReadError, "versions contradictoires"):
             SupabaseRegistryReader(client).read_resolver_context(COLLECTION_ID, page_size=2)
 
     def test_rejects_conflicting_current_identity_for_same_external_key(self):
