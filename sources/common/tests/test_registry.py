@@ -214,7 +214,7 @@ class SourceRelationshipTests(unittest.TestCase):
                 "kind": "direct_source_comparison",
                 "reference": "audit:42",
             },
-        }])
+        }], registry=self.registry)
         self.assertFalse(result["valid"])
         self.assertEqual(
             result["issues"][0]["reason"],
@@ -247,7 +247,7 @@ class SourceRelationshipTests(unittest.TestCase):
                 "kind": "shared_origin_documentation",
                 "reference": "docs:source",
             },
-        }])
+        }], registry=self.registry)
         self.assertEqual(
             result["issues"][0]["reason"],
             "SAME_ORIGIN_UPSTREAM_INVALID",
@@ -258,7 +258,7 @@ class SourceRelationshipTests(unittest.TestCase):
             "source_ids": ["provider_a", "provider_b"],
             "relationship": "unknown",
             "evidence": None,
-        }])
+        }], registry=self.registry)
         self.assertIn(
             "RELATIONSHIP_BASIS_REQUIRED",
             {issue["reason"] for issue in result["issues"]},
@@ -270,7 +270,7 @@ class SourceRelationshipTests(unittest.TestCase):
             "relationship": "unknown",
             "basis": "not assessed",
             "evidence": None,
-        }])
+        }], registry=self.registry)
         self.assertTrue(result["valid"])
         self.assertEqual(result["relationships"][0]["relationship"], "unknown")
 
