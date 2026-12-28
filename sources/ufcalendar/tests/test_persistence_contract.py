@@ -1,6 +1,7 @@
 """Offline tests for the UFCalendar persistence/resolver boundary."""
 import unittest
-from sources.ufcalendar.persistence import build_resolution_records,build_source_batch,resolver_context_from_registry,resolver_inputs_from_registry
+from collector.multisource_resolver import resolve_observations
+from sources.ufcalendar.persistence import build_resolution_records,build_source_batch,normalize_resolver_observations,resolver_context_from_registry,resolver_inputs_from_registry,resolver_policy
 COLLECTION_ID="40000000-0000-0000-0000-000000000001"
 CANONICAL_ID="40000000-0000-0000-0000-000000000002"
 def collection():
@@ -36,6 +37,13 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         self.assertEqual(len(context["identity_registry"]),1); self.assertEqual(context["identity_registry"][0]["local_entity_id"],CANONICAL_ID)
         self.assertEqual(context["identity_registry"][0]["external_ids"][0]["external_id"],"33100"); self.assertEqual(len(context["source_relationships"]),2)
         self.assertIsNone(context["source_relationships"][1].get("field_path"))
+    def test_resolver_matches_verified_identity_across_organization_scope_case(self):
+        identity_rows=[{"source_id":"ufcalendar_rest","entity_type":"event","external_id":"3554","organization_scope":"ufc","canonical_entity_id":CANONICAL_ID,"status":"verified","basis":"stable_external_id_mapping","evidence":{"kind":"direct_source_comparison","reference":"fixture:identity"}}]
+        context=resolver_context_from_registry(identity_rows,[])
+        result=resolve_observations([collection()],normalize_resolver_observations([observation()]),identity_registry=context["identity_registry"],eligible_sources=resolver_policy()["eligible_sources"],source_registry=resolver_policy()["source_registry"])
+        self.assertEqual(len(result["fields"]),1)
+        self.assertEqual(result["fields"][0]["local_entity_id"],CANONICAL_ID)
+
     def test_sql_rows_are_rehydrated_to_resolver_value_shape(self):
         result=resolver_inputs_from_registry([collection()],[{**observation(),"raw_value":"2027-01-16T03:00:00Z","normalized_value":"2027-01-15","value_state":"value","extra":{"organization_code":"UFC"}}])
         self.assertEqual(result["observations"][0]["value"],{"raw":"2027-01-16T03:00:00Z","normalized":"2027-01-15","state":"value"})
