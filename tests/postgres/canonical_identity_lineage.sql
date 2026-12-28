@@ -86,6 +86,7 @@ CREATE TABLE private.source_lineages (
   )),
   CHECK (relationship <> 'same_origin' OR (
     upstream_source_id IS NOT NULL
+    AND upstream_source_id IN (source_a_id, source_b_id)
     AND COALESCE(evidence ->> 'kind' IN ('shared_origin_documentation', 'provider_attribution'), false)
     AND COALESCE(NULLIF(btrim(evidence ->> 'reference'), ''), '') <> ''
   )),
@@ -396,6 +397,23 @@ BEGIN
   END;
   IF NOT v_failed THEN
     RAISE EXCEPTION 'self lineage was accepted';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO private.source_lineages (
+      lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+      upstream_source_id, basis, evidence, decided_at
+    ) VALUES (
+      '20000000-0000-0000-0000-000000000035', 'official_ufc', 'ufcalendar_rest',
+      'same_origin', NULL, 'unrelated_source', 'documented_republication',
+      '{"kind":"shared_origin_documentation","reference":"fixture:foreign-upstream"}',
+      '2026-12-27T12:03:00Z'
+    );
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'same-origin lineage with upstream source outside the pair was accepted';
   END IF;
 
   v_failed := false;
