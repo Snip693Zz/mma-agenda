@@ -81,31 +81,16 @@ class SourceDeclaration:
         if reference_url is not None:
             if not isinstance(reference_url, str) or not reference_url.strip():
                 raise ValueError("reference_url doit être une URL HTTP(S) absolue ou NULL")
-            try:
-                parsed = urlsplit(reference_url.strip())
-                hostname = parsed.hostname
-                port = parsed.port
-            except ValueError as error:
-                raise ValueError(
-                    "reference_url doit être une URL HTTP(S) correctement formée"
-                ) from error
+            parsed = urlsplit(reference_url.strip())
             if (
                 parsed.scheme not in {"http", "https"}
                 or not parsed.netloc
-                or hostname is None
-                or any(character.isspace() for character in parsed.netloc)
-                or "\\" in parsed.netloc
-                or parsed.netloc.endswith(":")
-                or (port is not None and port == 0)
                 or parsed.username is not None
                 or parsed.password is not None
                 or parsed.query
                 or parsed.fragment
             ):
-                raise ValueError(
-                    "reference_url doit être une URL HTTP(S) valide, "
-                    "sans identifiant, requête ni fragment"
-                )
+                raise ValueError("reference_url doit être une URL HTTP(S) sans identifiant, requête ni fragment")
             reference_url = reference_url.strip()
 
         attribution = self.attribution
