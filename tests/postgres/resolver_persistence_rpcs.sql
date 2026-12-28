@@ -115,8 +115,15 @@ BEGIN
     IF v_identity.decision_id IS NULL OR v_identity.decided_at IS NULL THEN
       RAISE EXCEPTION 'identity link requires stable decision_id and decided_at';
     END IF;
+    v_identity.source_id := pg_catalog.lower(pg_catalog.btrim(v_identity.source_id));
+    IF v_identity.redirect_target_source_id IS NOT NULL THEN
+      v_identity.redirect_target_source_id := pg_catalog.lower(pg_catalog.btrim(v_identity.redirect_target_source_id));
+    END IF;
     IF v_identity.organization_scope IS NOT NULL THEN
       v_identity.organization_scope := pg_catalog.lower(pg_catalog.btrim(v_identity.organization_scope));
+    END IF;
+    IF v_identity.redirect_target_organization_scope IS NOT NULL THEN
+      v_identity.redirect_target_organization_scope := pg_catalog.lower(pg_catalog.btrim(v_identity.redirect_target_organization_scope));
     END IF;
     INSERT INTO private.identity_link_decisions (
       decision_id, source_id, entity_type, external_id, organization_scope,
@@ -176,6 +183,11 @@ BEGIN
     v_lineage := pg_catalog.jsonb_populate_record(NULL::private.source_lineages, v_lineage_json);
     IF v_lineage.lineage_decision_id IS NULL OR v_lineage.decided_at IS NULL THEN
       RAISE EXCEPTION 'source lineage requires stable lineage_decision_id and decided_at';
+    END IF;
+    v_lineage.source_a_id := pg_catalog.lower(pg_catalog.btrim(v_lineage.source_a_id));
+    v_lineage.source_b_id := pg_catalog.lower(pg_catalog.btrim(v_lineage.source_b_id));
+    IF v_lineage.upstream_source_id IS NOT NULL THEN
+      v_lineage.upstream_source_id := pg_catalog.lower(pg_catalog.btrim(v_lineage.upstream_source_id));
     END IF;
     IF v_lineage.source_a_id > v_lineage.source_b_id THEN
       RAISE EXCEPTION 'source lineage source ids must be sorted';
@@ -461,12 +473,17 @@ BEGIN
     FROM private.current_resolution_decisions d
     WHERE EXISTS (
       SELECT 1 FROM private.current_identity_links i
-      JOIN private.source_observations o
+      JOIN (
+        SELECT o.source_id,o.entity_type,o.external_id,o.organization_scope
+        FROM private.source_observations o
+        WHERE o.collection_id=v_collection_id
+        ORDER BY o.observed_at,o.observation_id
+        LIMIT v_limit OFFSET v_offset
+      ) o
         ON o.source_id=i.source_id AND o.entity_type=i.entity_type
        AND o.external_id=i.external_id
        AND o.organization_scope IS NOT DISTINCT FROM i.organization_scope
-      WHERE o.collection_id=v_collection_id
-        AND i.status='verified'
+      WHERE i.status='verified'
         AND i.canonical_entity_id=d.canonical_entity_id
     );
 
@@ -476,12 +493,17 @@ BEGIN
     FROM private.current_resolution_decision_observations r
     WHERE EXISTS (
       SELECT 1 FROM private.current_identity_links i
-      JOIN private.source_observations o
+      JOIN (
+        SELECT o.source_id,o.entity_type,o.external_id,o.organization_scope
+        FROM private.source_observations o
+        WHERE o.collection_id=v_collection_id
+        ORDER BY o.observed_at,o.observation_id
+        LIMIT v_limit OFFSET v_offset
+      ) o
         ON o.source_id=i.source_id AND o.entity_type=i.entity_type
        AND o.external_id=i.external_id
        AND o.organization_scope IS NOT DISTINCT FROM i.organization_scope
-      WHERE o.collection_id=v_collection_id
-        AND i.status='verified'
+      WHERE i.status='verified'
         AND i.canonical_entity_id=r.canonical_entity_id
     );
 
