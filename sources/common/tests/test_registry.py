@@ -243,6 +243,26 @@ class SourceRelationshipTests(unittest.TestCase):
         self.assertTrue(result["valid"])
         self.assertEqual(result["relationships"][0]["relationship"], "unknown")
 
+    def test_conflicting_same_origin_upstream_declarations_fail_closed(self):
+        common = {
+            "source_ids": ["provider_a", "provider_b"],
+            "relationship": "same_origin",
+            "basis": "shared origin",
+            "evidence": {
+                "kind": "shared_origin_documentation",
+                "reference": "docs:source",
+            },
+            "field_path": "event.date",
+        }
+        result = validate_source_relationships([
+            {**common, "upstream_source_id": "provider_a"},
+            {**common, "upstream_source_id": "provider_b"},
+        ])
+        self.assertIn(
+            "CONFLICTING_SOURCE_RELATIONSHIP",
+            {issue["reason"] for issue in result["issues"]},
+        )
+
     def test_conflicting_lineage_declarations_fail_closed(self):
         common = {
             "source_ids": ["provider_a", "provider_b"],
