@@ -19,18 +19,20 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 28 décembre 2026 (PR #189 fusionnée ; feuille de route UFCalendar et point de reprise consignés dans PROJECT_STATUS.md, section 80).
+Dernière révision : 28 décembre 2026 (PR #191 fusionnée ; étape 1A de fiabilisation de la collecte UFCalendar consignée dans PROJECT_STATUS.md, section 81).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
 ## État technique courant — 28 décembre 2026
 
-- `main` est au commit `b8c448e1cbb164867920cd28d1e92d2ff712e3a2`, après fusion par squash de la PR #187.
+- `main` est au commit `8f8b13c90aaf57fe83afeced4eadb4f9609828c2`, après fusion par squash de la PR #191 (étape 1A UFCalendar).
 - La PR #184 ajoute le paquet fournisseur-neutre `sources/common/` : registre déclaratif des sources et de leurs champs, catalogue canonique v1.0-draft, validation des observations et des lignées, et qualification explicite de la discipline. Les 37 tests dédiés et les workflows CI de la PR ont réussi.
 - La PR #187 est fusionnée dans `main` au commit `b8c448e1cbb164867920cd28d1e92d2ff712e3a2`. Elle ajoute des déclarations techniques facultatives par source, distinctes des autorisations de confiance ; seule une source déclarée doit fournir une `connector_version` correspondante. Sa passe corrective sécurise le regroupement des deux noms UFCalendar et la validation des URL de référence. La projection reste pure, hors du rapport opérationnel, sans raccordement de collecteur, persistance ou publication.
 - Le registre Supabase et ses cinq migrations restent non déployés dans Supabase hébergé. Le dernier audit de production (28 décembre, section 76 de `PROJECT_STATUS.md`) relevait 36 migrations enregistrées, 13 tables `public`, aucun schéma `private` et aucun objet du registre commun.
 - **Contrôle post-fusion PR #187 :** le workflow collecteur/Python [run 52379888008](https://github.com/Snip693Zz/mma-agenda/actions/runs/52379888008) a réussi sur le commit de fusion. Son rapport recense 1 116 tests réussis, 3 ignorés et 1 293 sous-tests réussis, sans échec ni erreur. Aucun daily-refresh, workflow général/navigateur ou déploiement Pages post-fusion n'a été retrouvé au contrôle. Les trois workflows de la tête finale de PR avaient réussi avant fusion. Voir `PROJECT_STATUS.md`, section 79. Aucun déploiement Supabase, appel fournisseur ou changement de publication n'a été effectué.
 
+
+- **Fiabilisation de la collecte UFCalendar — PR [#191](https://github.com/Snip693Zz/mma-agenda/pull/191), fusionnée par squash le 28 décembre 2026** au commit `8f8b13c90aaf57fe83afeced4eadb4f9609828c2`. Le collecteur de rapport distingue désormais les états `complete`, `partial`, `empty` et `failed`, suit la pagination dans les limites d'appels et de quota, signale les curseurs absents/répétés et réserve par défaut 20 appels lorsque l'en-tête de quota est disponible. Le plafond est de 4 appels par défaut, configurable jusqu'à 16. Les états des fiches de carte distinguent notamment `not_requested`, `unreadable`, `error` et `not_modified`; une réponse HTTP 304 n'est pas assimilée à une erreur ou à une liste vide. Les tests hors ligne annoncés dans la PR sont 97 tests UFCalendar et 45 tests communs ; les trois workflows de PR ont réussi. **Limites :** aucune validation réelle de l'API, de la pagination fournisseur, des en-têtes de quota ou du comportement 304 ; la reconnaissance de 304 ne constitue pas encore un cache ETag opérationnel. L'état `partial` peut produire un code de sortie nul : toute future automatisation doit examiner explicitement l'état du rapport, pas seulement le code de sortie. Aucun appel UFCalendar, aucune écriture Supabase, aucune migration, aucun changement de workflow ou publication n'a été effectué dans cette étape. Voir `PROJECT_STATUS.md`, section 81.
 
 ## Décision de pilotage — chantier prioritaire UFCalendar (28 décembre 2026)
 
