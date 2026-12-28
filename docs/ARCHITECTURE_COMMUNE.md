@@ -748,7 +748,7 @@ Cette phase n'est pas nécessaire pour enregistrer les premières observations, 
 - Une indépendance n'est reconnue que pour les champs couverts par une preuve positive. Une relation inconnue ou une republication ne peut jamais contribuer au niveau `CONFIRMED`.
 - Le registre d'admissibilité des sources par organisation et champ peut rester versionné dans le code au début ; il ne faut pas créer une table de configuration générique tant qu'un besoin opérationnel réel n'est pas démontré.
 
-### 19.4.1 Candidat d'implémentation Phase 2 — validé sur PostgreSQL éphémère (PR #165 non fusionnée)
+### 19.4.1 Candidat d'implémentation Phase 2 — validé sur PostgreSQL éphémère (PR #165 fusionnée)
 
 Le candidat de phase 2 est préparé dans `tests/postgres/canonical_identity_lineage.sql`. Il s'exécute après le script de phase 1, dans la même base PostgreSQL 17 jetable. Ce fichier est un script de test autonome, pas une migration Supabase.
 
@@ -760,7 +760,7 @@ Le candidat de phase 2 est préparé dans `tests/postgres/canonical_identity_lin
 - Les index uniques des historiques racines utilisent `NULLS NOT DISTINCT` pour que `organization_scope IS NULL` et `field_path IS NULL` ne permettent pas de créer plusieurs racines concurrentes. Deux tests PostgreSQL tentent ces doublons et exigent leur rejet.
 - Les trois tables sont privées, RLS activé, accessibles uniquement au rôle applicatif `service_role` en lecture/insertion ; aucune permission de modification, suppression ou troncature n'est accordée. Les déclencheurs bloquent également ces mutations.
 - Le test vérifie les transitions synthétiques, les redirections sans fusion, les preuves insuffisantes, les portées de lignées (y compris les doublons à portée `NULL`) et les privilèges. Il ne valide pas les données réelles ni l'intégration applicative.
-- **[Fait vérifié]** La tête `b79ac6bfb65f5ea79f0addc3a0c3292d818d5c2a` a passé le workflow PostgreSQL [52179446369](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446369) et la vérification générale [52179446502](https://github.com/Snip693Zz/mma-agenda/actions/runs/52179446502). La PR #165 reste ouverte et non fusionnée.
+- **[Fait vérifié]** La PR #165 a été fusionnée au commit `f1d88b8f940e3f9b7d92624c3ddadf06962c293f`. Les contrôles post-fusion agenda [52180920181](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180920181), collecteur [52180920209](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180920209) et Pages [52180918728](https://github.com/Snip693Zz/mma-agenda/actions/runs/52180918728) ont réussi.
 - Aucun rapprochement par nom, slug, date, position ou paire de combattants n'est autorisé. Aucun lien canonique n'est encore créé depuis une observation réelle ou une ligne métier existante.
 
 La phase 2 n'ajoute pas encore de RPC d'écriture applicative ni de connexion au résolveur. Ces intégrations restent distinctes et ne doivent pas être déduites du seul schéma.
@@ -830,7 +830,7 @@ Le candidat SQL est testé uniquement sur PostgreSQL 17 éphémère, après les 
 - **[Fait vérifié]** La PR #163 a été fusionnée le 27 décembre 2026 au commit `027de381b45ded50d2f7f65748fc55b92ec8c8df`. Les contrôles UFCalendar et généraux ont réussi sur sa tête finale.
 - Aucun nouvel appel fournisseur n'a été nécessaire pour cette correction.
 
-**Étape B — tests PostgreSQL éphémères : en cours dans une PR dédiée.**
+**Étape B — tests PostgreSQL éphémères : terminée (PR #164 fusionnée).**
 
 - Le candidat est testé dans une base PostgreSQL 17 jetable créée par le service PostgreSQL déjà utilisé dans `.github/workflows/collector-tests.yml`. Le nouveau test crée une base distincte afin d'isoler ses objets des tests PostgreSQL existants.
 - Le script `tests/postgres/source_observation_registry.sql` ne crée que les deux tables de phase 1 : `private.source_collections` et `private.source_observations`. Il ne s'agit pas d'une migration Supabase et il n'est pas destiné à être appliqué à une base hébergée.
@@ -840,7 +840,7 @@ Le candidat SQL est testé uniquement sur PostgreSQL 17 éphémère, après les 
 - **Limite :** une réussite sur PostgreSQL standard valide le candidat SQL et les droits PostgreSQL simulés ; elle ne prouve pas à elle seule le comportement de la Data API Supabase ni la compatibilité avec une migration hébergée.
 - **[Fait vérifié]** La CI de la PR #164 a réussi sur la tête code/test `870f9ddb93b7feae79d535f442db15475163fd6c` : [tests du collecteur 52159798393](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798393) et [vérification générale 52159798410](https://github.com/Snip693Zz/mma-agenda/actions/runs/52159798410). Après le commit documentaire `501443488e2b4d0a72ce99f913ee05901b187d4e`, les deux workflows ont également réussi sur cette tête : [collecteur 52160059071](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059071) et [vérification générale 52160059106](https://github.com/Snip693Zz/mma-agenda/actions/runs/52160059106). Le nouveau test du registre PostgreSQL a réussi, de même que les tests PostgreSQL PFL existants, la suite Python et les tests navigateur.
 - Trois exécutions intermédiaires ont échoué sur des défauts du script de test (rôle `service_role` sans `BYPASSRLS`, terminateur d'un bloc SQL, puis assertion de privilège inversée) ; les trois causes ont été corrigées et le run final est entièrement réussi.
-- La PR #164 reste ouverte, non fusionnée et fusionnable. La réussite CI valide le candidat sur PostgreSQL 17 éphémère, pas le comportement de la Data API Supabase. La revue et la fusion restent séparées.
+- La PR #164 a été fusionnée dans `main`. La réussite CI valide le candidat sur PostgreSQL 17 éphémère, pas le comportement de la Data API Supabase. Aucune migration hébergée ni validation de la Data API n'en découle.
 
 **Étape C — migration hébergée éventuelle : non commencée.**
 
