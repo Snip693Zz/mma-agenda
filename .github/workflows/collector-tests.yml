@@ -84,6 +84,8 @@ jobs:
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/source_observation_registry.sql
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/canonical_identity_lineage.sql
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolution_decision_history.sql
+          PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_persistence_rpcs.sql
+          PGDATABASE=source_observation_registry_test bash tests/postgres/test_registry_rpc_concurrency.sh
       - name: Tester la contention des verrous et la prévisualisation non bloquante
         env:
           PGHOST: localhost
