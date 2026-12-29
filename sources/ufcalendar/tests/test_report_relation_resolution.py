@@ -9,7 +9,7 @@ def relation(observation_id, source_external_id, target_external_id, event_id="e
         "observation_id": observation_id,
         "observation_kind": "entity_relation",
         "source_record_id": observation_id,
-        "collection_id": "ufcalendar-test",
+        "collection_id": "40000000-0000-0000-0000-000000000021",
         "contract_version": "1.0-draft",
         "source_id": "ufcalendar_rest",
         "source_kind": "secondary",
@@ -42,7 +42,7 @@ def make_report(relations):
         observations=[], rejected=[], orgs={}, duplicates=0,
         changes={}, merges={}, skipped_changes={},
         entity_relation_observations=relations, entity_relation_skipped={},
-        relation_collection_id="ufcalendar-test", cards={},
+        relation_collection_id="40000000-0000-0000-0000-000000000021", cards={},
         state={"pages": {"events": 0}, "errors": [], "truncated": [], "not_fetched": []},
         baseline=[], today="2026-12-27", since="2026-12-20", calls=[], call_cap=4,
     )
@@ -60,6 +60,10 @@ class UFCalendarReportRelationResolutionTests(unittest.TestCase):
         self.assertEqual(collection["scope"]["entity_types"], ["event", "fight", "fighter"])
         self.assertEqual(collection["counters"]["entity_relation_observations"], 1)
         self.assertEqual(report["ufcalendar"]["persistence_observations"], [raw])
+        batch = report["ufcalendar"]["source_batch_preview"]
+        self.assertEqual(len(batch["observations"]), 1)
+        self.assertEqual(batch["observations"][0]["field_path"], "fighter.identity_redirect")
+        self.assertEqual(batch["observations"][0]["observation_kind"], "entity_relation")
         self.assertEqual(resolution["mode"], "simulation_only")
         self.assertFalse(resolution["side_effects"])
         self.assertEqual(resolution["input_issues"], [])
