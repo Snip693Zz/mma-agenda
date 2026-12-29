@@ -41,6 +41,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Installer et vérifier la version épinglée du client Supabase
+        run: |
+          python -m pip install 'supabase==2.27.0'
+          python -c "from supabase import create_client; print('Supabase SDK import OK')"
       - name: Télécharger le rapport UFCalendar archivé (run épinglé)
         uses: actions/download-artifact@v4
         with:
