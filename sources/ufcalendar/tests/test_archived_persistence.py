@@ -3,6 +3,12 @@ import copy
 import unittest
 
 from sources.ufcalendar.persist_archived_report import ArchivedReportError, build_batch_from_report
+from collector.ufcalendar_archived_registry_persist import (
+    EXPECTED_PROJECT_URL,
+    persist_and_verify,
+)
+from sources.ufcalendar.registry_writer import RegistryWriteError
+from types import SimpleNamespace
 
 COLLECTION_ID = "d3587564-4bb5-4c00-a2b5-537c39b0d7dd"
 
@@ -112,6 +118,177 @@ class ArchivedUFCalendarPersistenceTests(unittest.TestCase):
         report["ufcalendar"]["field_collections"][0]["scope"]["fields_requested"].append("event.place")
         with self.assertRaises(ArchivedReportError):
             build_batch_from_report(report)
+
+
+class FakeRpcCall:
+    def __init__(self, data=None, error=None):
+        self.data = data
+        self.error = error
+
+    def execute(self):
+        if self.error:
+            raise self.error
+        return SimpleNamespace(data=self.data)
+
+
+class FakePersistenceClient:
+    def __init__(self, batch, *, read_data=None, write_error=None, read_error=None, receipt=None):
+        self.batch = batch
+        self.read_data = read_data if read_data is not None else {
+            "collection": copy.deepcopy(batch["collection"]),
+            "observations": copy.deepcopy(batch["observations"]),
+            "identity_links": [],
+            "source_lineages": [],
+            "resolution_decisions": [],
+            "resolution_decision_observations": [],
+            "pagination": {"has_more": False},
+        }
+        self.write_error = write_error
+        self.read_error = read_error
+        self.receipt = receipt or {
+            "status": "recorded",
+            "collection_id": batch["collection"]["collection_id"],
+            "observations": len(batch["observations"]),
+        }
+        self.calls = []
+
+    def rpc(self, name, params):
+        self.calls.append((name, params))
+        if name == "record_source_batch_v1":
+            return FakeRpcCall(self.receipt, self.write_error)
+        if name == "read_resolver_context_v1":
+            return FakeRpcCall(self.read_data, self.read_error)
+        raise AssertionError("Unexpected RPC: " + name)
+
+
+def minimal_batch():
+    collection = {
+        "collection_id": COLLECTION_ID,
+        "source_id": "ufcalendar_rest",
+        "source_kind": "secondary",
+        "contract_version": "1.0-draft",
+        "connector_version": "ufcalendar-rest",
+        "started_at": "2026-12-28T22:52:31.719840+00:00",
+        "finished_at": "2026-12-28T22:52:31.719840+00:00",
+        "status": "partial",
+        "coverage": "partial",
+    }
+    row = {
+        "observation_id": "event-title-42",
+        "collection_id": COLLECTION_ID,
+        "source_id": "ufcalendar_rest",
+        "source_kind": "secondary",
+        "contract_version": "1.0-draft",
+        "observed_at": "2026-12-28T22:52:31.719840+00:00",
+        "source_updated_at": None,
+        "field_path": "event.title",
+        "observation_kind": "field_value",
+        "local_entity_id": None,
+    }
+    return {"collection": collection, "observations": [row]}
+
+
+class ArchivedUFCalendarWriterTests(unittest.TestCase):
+    def setUp(self):
+        self.batch = minimal_batch()
+        self.env = {
+            "SUPABASE_URL": EXPECTED_PROJECT_URL,
+            "SUPABASE_SERVICE_ROLE_KEY": "test-only-placeholder",
+        }
+
+    def test_missing_or_unexpected_configuration_stops_before_client_creation(self):
+        for env in (
+            {},
+            {"SUPABASE_URL": EXPECTED_PROJECT_URL},
+            {"SUPABASE_URL": "https://wrong-project.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "x"},
+        ):
+            created = []
+            with self.assertRaises(RuntimeError):
+                persist_and_verify(
+                    self.batch, env,
+                    create_client=lambda *args: created.append(args),
+                )
+            self.assertEqual(created, [])
+
+    def test_client_initialization_failure_is_reported_as_no_write(self):
+        states = []
+        with self.assertRaisesRegex(RuntimeError, "aucune écriture tentée"):
+            persist_and_verify(
+                self.batch, self.env,
+                create_client=lambda *args: (_ for _ in ()).throw(RuntimeError("private detail")),
+                on_progress=states.append,
+            )
+        self.assertEqual(states[-1]["status"], "client_initialization_failed")
+        self.assertFalse(states[-1]["write_attempted"])
+
+    def test_rpc_write_failure_is_marked_uncertain_and_never_retried(self):
+        client = FakePersistenceClient(self.batch, write_error=RuntimeError("private detail"))
+        states = []
+        with self.assertRaisesRegex(RuntimeError, "résultat est incertain"):
+            persist_and_verify(
+                self.batch, self.env, create_client=lambda *args: client,
+                on_progress=states.append,
+            )
+        self.assertEqual([call[0] for call in client.calls], ["record_source_batch_v1"])
+        self.assertEqual(states[-1]["status"], "write_outcome_uncertain")
+        self.assertTrue(states[-1]["manual_check_required"])
+
+    def test_invalid_acknowledgement_is_marked_uncertain(self):
+        client = FakePersistenceClient(
+            self.batch, receipt={"status": "recorded", "collection_id": COLLECTION_ID, "observations": 99}
+        )
+        states = []
+        with self.assertRaises(RuntimeError):
+            persist_and_verify(
+                self.batch, self.env, create_client=lambda *args: client,
+                on_progress=states.append,
+            )
+        self.assertEqual(states[-1]["status"], "write_outcome_uncertain")
+        self.assertEqual(len(client.calls), 1)
+
+    def test_read_failure_after_acknowledgement_requires_manual_check(self):
+        client = FakePersistenceClient(self.batch, read_error=RuntimeError("private detail"))
+        states = []
+        with self.assertRaisesRegex(RuntimeError, "écriture a été acceptée"):
+            persist_and_verify(
+                self.batch, self.env, create_client=lambda *args: client,
+                on_progress=states.append,
+            )
+        self.assertEqual(states[-1]["status"], "verification_failed")
+        self.assertTrue(states[-1]["manual_check_required"])
+        self.assertEqual([call[0] for call in client.calls], [
+            "record_source_batch_v1", "read_resolver_context_v1"
+        ])
+
+    def test_divergent_readback_fails_verification(self):
+        read_data = {
+            "collection": copy.deepcopy(self.batch["collection"]),
+            "observations": copy.deepcopy(self.batch["observations"]),
+            "identity_links": [], "source_lineages": [],
+            "resolution_decisions": [], "resolution_decision_observations": [],
+            "pagination": {"has_more": False},
+        }
+        read_data["observations"][0]["field_path"] = "event.date"
+        client = FakePersistenceClient(self.batch, read_data=read_data)
+        states = []
+        with self.assertRaises(RuntimeError):
+            persist_and_verify(
+                self.batch, self.env, create_client=lambda *args: client,
+                on_progress=states.append,
+            )
+        self.assertEqual(states[-1]["status"], "verification_failed")
+
+    def test_exact_readback_and_receipt_are_accepted(self):
+        client = FakePersistenceClient(self.batch)
+        states = []
+        result = persist_and_verify(
+            self.batch, self.env, create_client=lambda *args: client,
+            on_progress=states.append,
+        )
+        self.assertEqual(result["verification"]["status"], "verified")
+        self.assertEqual(states[-1]["status"], "verified")
+        self.assertEqual(len(client.calls), 2)
+
 
 
 if __name__ == "__main__":
