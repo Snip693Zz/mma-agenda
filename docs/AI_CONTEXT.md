@@ -42,7 +42,7 @@ Ce fichier est la référence des règles durables de fonctionnement du projet. 
 
 ## Repères historiques — état du 28 décembre 2026 (avant le déploiement Supabase du 29 décembre)
 
-> **Contexte historique uniquement.** Les constats de cette section décrivent l'état observé le 28 décembre 2026 et ne représentent plus l'état courant. Pour l'état actuel de GitHub et de Supabase, se reporter à la section « État technique courant — 29 décembre 2026, après fusion de la PR #198 » située plus haut. En particulier, les phrases indiquant que le registre n'était pas déployé ou que le schéma `private` était absent sont des constats historiques antérieurs aux migrations du 29 décembre.
+> **Contexte historique uniquement.** Les constats de cette section décrivent l'état observé le 28 décembre 2026 et ne représentent plus l'état courant. Pour l'état actuel de GitHub et de Supabase, se reporter à la section « État technique courant — 30 décembre 2026, après première persistance et audit de lecture » située plus haut. En particulier, les phrases indiquant que le registre n'était pas déployé ou que le schéma `private` était absent sont des constats historiques antérieurs aux migrations du 29 décembre.
 
 - La PR #191 (étape 1A UFCalendar) est fusionnée dans `main` par squash au commit `8f8b13c90aaf57fe83afeced4eadb4f9609828c2`.
 - La PR #184 ajoute le paquet fournisseur-neutre `sources/common/` : registre déclaratif des sources et de leurs champs, catalogue canonique v1.0-draft, validation des observations et des lignées, et qualification explicite de la discipline. Les 37 tests dédiés et les workflows CI de la PR ont réussi.
