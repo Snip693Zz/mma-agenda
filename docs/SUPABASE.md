@@ -1,12 +1,28 @@
 # Supabase
 
-## État courant — 28 décembre 2026
+## État courant — 29 décembre 2026, après déploiement en production
 
-- La PR [#182](https://github.com/Snip693Zz/mma-agenda/pull/182) a été fusionnée par squash au commit dc084951e0ade3103a40cb9fffeb156dd1d076af. Les cinq migrations du registre commun sont présentes dans main, mais aucune n'est appliquée à Supabase hébergé.
-- Le dernier audit de production a relevé 36 migrations enregistrées, 13 tables applicatives dans public, l'absence du schéma private et l'absence des objets du registre commun.
-- La PR [#183](https://github.com/Snip693Zz/mma-agenda/pull/183) renforce les tests directs sur les migrations réellement rejouées. PostgreSQL 17 jetable, tests de concurrence des trois RPC, PostgREST local avec JWT anon, snapshots et contrôles généraux ont réussi sur le commit de code/tests cdd9f3136d768f8780bd95b6404bd2ba8651e941 (runs collecteur #573 et vérification générale #1034) ; les commits ultérieurs de la PR sont documentaires.
-- Aucun test n'interroge la Data API hébergée. Aucun déploiement, appel RPC, backfill, changement de rôle, permission, configuration ou donnée métier Supabase n'a été effectué.
+- **[Fait vérifié]** Le projet de production `mma-agenda` (`wxrxjwfktdviiasixupk`), PostgreSQL 17.11, a reçu les sept migrations versionnées de `main` listées ci-dessous. Elles ont été appliquées dans l'ordre chronologique le 29 décembre 2026.
+- Versions appliquées : `20261228120100`, `20261228120200`, `20261228120300`, `20261228120400`, `20261228120500`, `20261228234912`, `20261229120000`. L'historique Supabase a été contrôlé après réalignement sur ces versions exactes ; 43 migrations sont enregistrées.
+- Les cinq premières migrations créent le registre des observations, les identités canoniques et lignées, l'historique des décisions, les RPC de persistance et les snapshots du résolveur.
+- `public.fights.fight_id` existe désormais : UUID non nul, unique, valeur par défaut `gen_random_uuid()`, protégé contre la modification par un trigger. La clé primaire historique `(event_id, card_position, position)` est conservée.
+- La migration finale installe les gardes des publieurs UFC/PFL contre les mises à jour de combats sans identité source stable.
+- Contrôles après application : 19 événements, 36 cartes, 188 combats et 419 propositions. Les 188 `fight_id` sont non nuls et distincts. Les tables `private.event_projections` et `private.fight_projections` sont créées et vides, sans backfill.
+- Les 11 tables privées contrôlées ont RLS activée ; pas d'accès direct aux tables pour `anon` et `authenticated`. Les RPC du registre contrôlées sont exécutables par `service_role` uniquement.
+- La politique UFC `card_update_v1` reste **désactivée**. Les autres politiques UFC sont restées inchangées ; aucune politique PFL n'a été modifiée. Ne pas réactiver `card_update_v1` sans autorisation distincte.
+- Supabase signale toujours l'avertissement préexistant sur `public.pfl_reconciliation_reports_v1()`, fonction `SECURITY DEFINER` exécutable par `anon` et `authenticated`. À examiner séparément.
+- Aucun collecteur, appel UFCalendar réel, publisher métier, publication ou workflow métier n'a été lancé. Aucune identité canonique n'a été reliée aux lignes publiques ; aucun test d'écriture RPC hébergé n'a été effectué.
+- Le propriétaire a autorisé le déploiement sans sauvegarde préalable (plan Free). Aucune sauvegarde n'a été créée et aucun test de restauration n'a été effectué. Les tests CI PostgreSQL 17 jetables ne prouvent pas à eux seuls le fonctionnement de bout en bout en production.
 
+### Migrations déployées
+
+1. `20261228120100_create_source_observation_registry.sql`
+2. `20261228120200_create_canonical_identity_lineage.sql`
+3. `20261228120300_create_resolution_decision_history.sql`
+4. `20261228120400_create_registry_persistence_rpcs.sql`
+5. `20261228120500_create_resolver_context_snapshots.sql`
+6. `20261228234912_add_permanent_fight_id.sql`
+7. `20261229120000_preserve_fight_identity_in_publishers.sql`
 
 ## Relevé historique du 10 décembre 2026
 

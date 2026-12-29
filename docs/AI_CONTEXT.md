@@ -19,20 +19,32 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-## État technique courant — 29 décembre 2026, après fusion de la PR #193
+## État technique courant — 29 décembre 2026, après déploiement des migrations en production
 
-- **[Fait vérifié]** La PR [#193](https://github.com/Snip693Zz/mma-agenda/pull/193) est fusionnée par squash dans `main` au commit `bd48229eb53ae95bbca0bd12e6eedcca48af8b2f`. La PR est fermée et la branche `main` a été relue sur ce commit.
-- `public.fights.fight_id` est maintenant défini dans une migration versionnée : UUID permanent, non nul, unique et immuable. La clé primaire historique fondée sur `event_id`, `card_position` et `position` est conservée.
-- Les tables privées `private.event_projections` et `private.fight_projections` établissent les correspondances entre identités canoniques vérifiées et lignes publiques. Les projections de combats utilisent `fight_id`, jamais une position, et les suppressions des lignes publiques projetées sont protégées.
-- Les workflows de vérification générale/navigateur (run [52412294748](https://github.com/Snip693Zz/mma-agenda/actions/runs/52412294748)) et collecteur/Python (run [52412294765](https://github.com/Snip693Zz/mma-agenda/actions/runs/52412294765)) ont réussi avant fusion. Les contrats PostgreSQL et le rejeu des migrations ont été exécutés sur PostgreSQL 17 jetable.
-- **Limite importante :** la migration n'a pas été appliquée à Supabase hébergé. Le schéma de production et ses données n'ont pas été modifiés par cette étape ; leur état doit être revérifié en lecture seule avant toute proposition de déploiement.
-- **Compatibilité à traiter avant toute projection réelle :** certains chemins des publieurs UFC/PFL suppriment puis recréent des combats. Ils doivent être adaptés pour préserver les `fight_id` et ne pas supprimer une ligne déjà projetée. C'est l'objet de l'étape suivante (PR2).
-- UFCalendar reste la seule source secondaire de la première phase. La PR #193 ne raccorde pas le fournisseur, ne crée aucune projection en production et n'active aucune publication secondaire.
-- Aucune migration hébergée, écriture de données, collecte réelle UFCalendar, publication ou exécution manuelle de workflow métier n'a été effectuée dans cette étape.
+- **[Fait vérifié]** La branche `main` est au commit `b2eba3a40fbccaa9623f3b08df7e4aa4dd9f9d79`. Les PR #193, #194, #195 et #196 sont fusionnées.
+- **[Fait vérifié — Supabase hébergé]** Les sept migrations versionnées ci-dessous ont été appliquées au projet de production `mma-agenda` (`wxrxjwfktdviiasixupk`) le 29 décembre 2026, dans l'ordre chronologique :
+  1. `20261228120100_create_source_observation_registry.sql`
+  2. `20261228120200_create_canonical_identity_lineage.sql`
+  3. `20261228120300_create_resolution_decision_history.sql`
+  4. `20261228120400_create_registry_persistence_rpcs.sql`
+  5. `20261228120500_create_resolver_context_snapshots.sql`
+  6. `20261228234912_add_permanent_fight_id.sql`
+  7. `20261229120000_preserve_fight_identity_in_publishers.sql`
+- L'historique `supabase_migrations.schema_migrations` a été contrôlé après l'application : 43 migrations enregistrées, avec les sept versions alignées sur les horodatages exacts des fichiers de `main`.
+- **[Contrôle production]** Après déploiement : 19 événements, 36 cartes et 188 combats. Les 188 combats possèdent un `fight_id` non nul et distinct ; la clé primaire historique `(event_id, card_position, position)` est conservée. Le déclencheur d'immuabilité de `fight_id` est actif.
+- Les tables privées du registre et des projections sont présentes. Les deux tables `private.event_projections` et `private.fight_projections` sont initialement vides ; aucun rattachement canonique ni backfill d'identité n'a été inventé.
+- **[Contrôle permissions]** Les 11 tables du schéma `private` ont RLS activée. Les rôles `anon` et `authenticated` n'ont pas d'accès direct aux tables ; les privilèges de tables contrôlés sont réservés à `service_role`. Les RPC du registre contrôlées sont exécutables par `service_role`, pas par les rôles publics.
+- Les marqueurs de protection sont présents dans les trois publieurs SQL UFC/PFL concernés : `publish_ufc_card_update_v1`, `publish_pfl_position_reconciliation_v1` et `publish_pfl_card_refresh_v1`.
+- **[Mesure temporaire toujours en place]** La politique UFC `card_update_v1` reste désactivée. Les autres politiques UFC n'ont pas été modifiées pendant cette opération. Ne pas la réactiver sans autorisation explicite du propriétaire après contrôle dédié.
+- **[Avertissement sécurité distinct]** Supabase signale toujours que `public.pfl_reconciliation_reports_v1()` est une fonction `SECURITY DEFINER` exécutable par `anon` et `authenticated`. Ce point préexistant n'a pas été modifié par ces migrations ; il doit faire l'objet d'une revue séparée, sans le présenter comme une vulnérabilité exploitée.
+- Aucun collecteur, appel réel UFCalendar, publisher métier, publication ni workflow métier n'a été lancé pendant le déploiement. Aucun événement, carte, combat ou proposition n'a été modifié intentionnellement par cette opération.
+- **Limite de récupération :** le projet Supabase est sur le plan Free, sans sauvegarde automatique/PITR disponible. Le propriétaire a explicitement autorisé l'application des migrations sans sauvegarde préalable et accepte le risque de réparation en cas d'erreur. Aucune sauvegarde n'a été créée.
+- **Précaution d'exploitation :** la présence des tables et RPC en production ne signifie pas que le parcours UFCalendar est validé de bout en bout. Les projections sont vides ; la collecte réelle, la persistance d'un lot, la résolution d'identités et la publication secondaire restent à valider séparément, étape par étape et avec les autorisations nécessaires.
+
 
 ---
 
-Dernière révision : 29 décembre 2026 (PR #193 fusionnée ; état courant consigné ci-dessus et dans PROJECT_STATUS.md, section 80).
+Dernière révision : 29 décembre 2026 (état post-déploiement Supabase ; point de reprise dans PROJECT_STATUS.md, section 81).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
