@@ -2,6 +2,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "supabase/migrations/20261219235512_pfl_position_reconciliation_v1.sql"
+IDENTITY_GUARD_MIGRATION = ROOT / "supabase/migrations/20261229120000_preserve_fight_identity_in_publishers.sql"
 
 
 def test_publisher_contract_targets_the_versioned_production_migration():
@@ -52,3 +53,23 @@ def test_workflow_stops_later_pfl_publications_after_position_publisher_failure(
     assert "id: pfl_position_publish" in workflow
     assert "steps.pfl_position_publish.outcome == 'success'" in workflow
     assert "steps.pfl_position_publish.outcome == 'success' && steps.pfl_publisher.outcome == 'success'" in workflow
+
+
+def test_fight_identity_guard_migration_patches_all_destructive_official_publishers():
+    sql = IDENTITY_GUARD_MIGRATION.read_text(encoding="utf-8")
+    assert "publish_ufc_card_update_v1(uuid)" in sql
+    assert "publish_pfl_position_reconciliation_v1(uuid,text,boolean)" in sql
+    assert "publish_pfl_card_refresh_v1(uuid)" in sql
+    assert sql.count("stable_fight_identity_unavailable") >= 3
+
+
+def test_pfl_publisher_requires_an_explicit_stable_identity_proof_before_rpc():
+    publisher = (ROOT / "collector/pfl_position_publisher.py").read_text(encoding="utf-8")
+    assert 'plan.get("stable_fight_identity_verified") is not True' in publisher
+    assert '"stable_fight_identity_unavailable"' in publisher
+
+
+def test_full_migration_replay_count_includes_the_new_identity_guard_migration():
+    replay = (ROOT / "tests/postgres/test_registry_migration_replay.sh").read_text(encoding="utf-8")
+    assert 'if [ "$count" -ne 43 ]; then' in replay
+    assert "attendu : 43" in replay
