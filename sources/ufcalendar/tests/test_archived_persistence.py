@@ -84,7 +84,7 @@ class ArchivedUFCalendarPersistenceTests(unittest.TestCase):
         self.assertIsNone(relation["local_entity_id"])
         self.assertEqual(batch["collection"]["counters"]["observations"], 2)
         self.assertEqual(batch["collection"]["counters"]["field_observations"], 1)
-        self.assertEqual(summary["side_effects"]["ufcalendar_api_calls_during_this_run"], 0)
+        self.assertEqual(summary["side_effects"]["external_api_calls_during_this_run"], 0)
 
     def test_duplicate_observation_id_stops_before_batch_creation(self):
         report = fixture_report()
