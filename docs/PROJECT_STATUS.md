@@ -3073,3 +3073,58 @@ Les contrôles CI doivent être terminés avec succès sur la tête finale de la
 ### Point de reprise — préparation de l'étape 1B
 
 Préparer une mission distincte, d'abord en lecture seule et sans appel fournisseur, pour définir les validations nécessaires avant toute collecte réelle : capacité mensuelle et quota restant, nombre de requêtes par scénario, stratégie de cache ETag / `If-None-Match`, couverture et pagination réelles, politique de reprise, et critères d'arrêt. L'étape 1B devra rester séparée de toute écriture Supabase, migration, planification automatique ou publication tant que ces opérations n'auront pas reçu une autorisation spécifique. Ne pas commencer l'intégration d'autres sources secondaires avant validation complète du parcours UFCalendar en production, y compris l'enrichissement d'événements déjà publiés.
+
+
+---
+
+## 82. Vérifié — fusion de la préparation de persistance du rapport UFCalendar archivé (29 décembre 2026)
+
+### Fusion et référence GitHub
+
+- La PR [#198](https://github.com/Snip693Zz/mma-agenda/pull/198), « feat: préparer la persistance contrôlée du rapport UFCalendar archivé », a été fusionnée par squash le 29 décembre 2026.
+- Commit de fusion et nouveau `main` vérifié après fusion : `89e2ad5d8040ad42dd9fac4ec407674f633ff451`.
+- Tête de PR avant fusion : `880c53ec20f88d4366b64ff98335cacf2ea7c1e3`. Base avant fusion : `e6ef88123572a534797bcbb7efdf75772c55e81e`.
+- La PR était initialement en brouillon. Après autorisation du propriétaire, elle a été marquée « prête pour examen », puis fusionnée. GitHub confirme la PR fermée et fusionnée.
+- Les six contrôles GitHub visibles sur le commit de tête avant fusion étaient terminés avec la conclusion `success` : trois contrôles nommés `tests`, `archived-report-preview`, `browser` et `regressions`. Il s'agit des checks de la PR avant fusion ; aucun contrôle post-fusion n'est revendiqué dans cette section.
+- Cinq fichiers ont été intégrés, avec 946 additions et aucune suppression :
+  - `sources/ufcalendar/persist_archived_report.py`
+  - `.github/workflows/ufcalendar-archived-registry-persistence.yml`
+  - `collector/ufcalendar_archived_registry_persist.py`
+  - `sources/ufcalendar/tests/test_archived_persistence.py`
+  - `.github/workflows/ufcalendar-tests.yml`
+
+### Objectif et fonctionnement livré
+
+- Préparer la persistance contrôlée dans le registre commun du rapport UFCalendar archivé du 28 décembre 2026, sans effectuer de nouvel appel à l'API UFCalendar.
+- L'archive source est identifiée par le run GitHub `52402906746`, l'artifact `18094117725` et le SHA-256 du JSON `4dcd1320ebe167d9bbf5635823dd3c683483084c6cbcdf2515e9b860a58ce4b7`.
+- Le convertisseur vérifie l'archive et reconstruit un lot canonique à partir des observations du rapport. Le workflow permet un aperçu hors ligne par défaut et réserve le mode d'écriture à un déclenchement manuel sur `main`, avec `persist=false` par défaut.
+- Le mode d'écriture prévu appelle une seule fois `record_source_batch_v1`, puis utilise `read_resolver_context_v1` pour contrôler les métadonnées et l'intégralité des observations enregistrées. Aucun mécanisme de relance automatique n'est prévu.
+- Le client Supabase Python est épinglé à `supabase==2.27.0` et son installation/import est vérifié dans la CI hors ligne.
+- Le rapport de persistance distingue notamment une écriture non tentée, une tentative, un résultat incertain et une vérification terminée. Si le processus s'interrompt après le marquage de la tentative, le résultat ne prétend pas que l'écriture a échoué : il demande un contrôle manuel et conserve un statut d'effet indéterminé. Aucun nouvel essai automatique ne doit être lancé dans ce cas.
+
+### Validation hors ligne sur le rapport réel archivé
+
+- Le workflow de validation a exécuté le job `archived-report-preview` avec succès sur le véritable artifact archivé : run [52620165889](https://github.com/Snip693Zz/mma-agenda/actions/runs/52620165889).
+- L'artifact de sortie `ufcalendar-archived-registry-preview` porte l'ID `18184559486`.
+- Le rapport source contenait 135 observations brutes : 134 valeurs de champs et une relation d'entité.
+- Le convertisseur a produit 99 observations canoniques : 98 valeurs de champs et une relation, réparties entre 20 observations d'événement, 78 de combat et une observation de combattant.
+- Les 25 éléments non mappés ont été classés dans les deux diagnostics attendus : 11 `EVENT_SPORT_ORIGIN_UNVERIFIED` pour `event.sport`, et 14 `NO_CANONICAL_FIELD_MAPPING` pour `fight.section`.
+- La relation explicite `fighter.identity_redirect` reste une observation de relation. Elle n'est pas transformée en lien d'identité ni en décision de fusion.
+- Le rapport confirme : zéro appel API externe, zéro lien d'identité écrit, zéro décision de résolution écrite, zéro modification de table publique, zéro publication et aucune persistance du lot (`persistence.status = not_requested`).
+- Les tests couvrent notamment les erreurs d'initialisation, d'appel RPC, de reçu, de relecture, les divergences de relecture et l'interruption après le marquage de tentative. Les cinq workflows/contrôles pertinents ont réussi à la tête finale de PR ; le relevé final du commit de tête a montré six check-runs réussis.
+
+### Limites, risques et autorisations
+
+- **La persistance réelle dans Supabase n'a pas été exécutée.** La fusion intègre le mécanisme, mais ne déclenche pas son workflow et ne vaut pas autorisation d'écriture.
+- Aucun nouvel appel UFCalendar n'a été effectué pendant la préparation, les tests ou la fusion.
+- Aucun enregistrement de collecte ou d'observation n'a été ajouté au registre hébergé ; aucune identité, lignée, décision, projection, proposition, donnée publique ou publication n'a été modifiée par cette PR.
+- Le workflow est manuel, sans planification automatique. Le mode aperçu est la valeur par défaut ; le mode `persist=true` doit faire l'objet d'une autorisation explicite et distincte du propriétaire avant toute exécution.
+- Le lecteur `collector/registry_supabase_reader.py` n'est pas un lecteur strictement sans écriture : la création de son snapshot écrit dans `private.resolver_context_snapshots` et nettoie les snapshots expirés. Ne pas le lancer sous une autorisation de simple lecture.
+- La comparaison post-écriture dépend de l'accès RPC hébergé. Les permissions et fonctions ont été inspectées, mais la couche HTTP PostgREST hébergée n'a pas encore été validée par une requête réelle.
+- Ne pas considérer le test hors ligne du convertisseur comme une validation de la persistance réelle, du résolveur, des projections, du pipeline de propositions ou de la publication.
+
+### Point de reprise
+
+**Prochaine étape proposée :** préparer un essai de persistance strictement borné à l'archive déjà validée, après autorisation explicite. Avant l'exécution, revérifier en lecture seule le commit `main`, le workflow, l'artifact et son empreinte, les permissions RPC, le projet Supabase ciblé et le quota UFCalendar (sans appel fournisseur). Exécuter uniquement le mode persistance de ce rapport archivé, jamais un collecteur UFCalendar ; contrôler le reçu et la relecture exacte ; arrêter et demander une intervention manuelle à la moindre incertitude. Cette étape ne doit pas inclure de résolution d'identité, de décision métier, de projection ou de publication sans autorisations et validations ultérieures distinctes.
+
+La documentation de référence `docs/AI_CONTEXT.md` a également été synchronisée : commit `main`, fusion PR #198, validation hors ligne, limites de persistance et point de reprise sont reflétés dans son état technique courant.
