@@ -974,3 +974,68 @@ BEGIN
 END $$;
 
 SELECT 'PFL PostgreSQL integration tests passed' AS result;
+
+
+-- PR2 guards are applied after the original migration's positive/negative contracts.
+-- These are disposable PostgreSQL definitions only; no hosted Supabase is involved.
+\ir ../../supabase/migrations/20261205033417_ufc_card_update_function_v1.sql
+\ir ../../supabase/migrations/20261204001357_pfl_card_refresh_v1.sql
+\ir ../../supabase/migrations/20261229120000_preserve_fight_identity_in_publishers.sql
+
+DO $fight_identity_guard_contract$
+DECLARE
+  v_ufc text;
+  v_pfl text;
+  v_legacy text;
+  v_before text;
+  v_result jsonb;
+BEGIN
+  v_ufc := pg_catalog.pg_get_functiondef(
+    'public.publish_ufc_card_update_v1(uuid)'::regprocedure
+  );
+  IF pg_catalog.strpos(v_ufc, 'stable_fight_identity_unavailable') = 0
+     OR pg_catalog.strpos(v_ufc, 'stable_fight_identity_unavailable')
+        > pg_catalog.strpos(v_ufc, 'delete from public.fights') THEN
+    RAISE EXCEPTION 'UFC publisher does not guard fight deletion before it occurs';
+  END IF;
+
+  v_pfl := pg_catalog.pg_get_functiondef(
+    'public.publish_pfl_position_reconciliation_v1(uuid,text,boolean)'::regprocedure
+  );
+  IF pg_catalog.strpos(v_pfl, 'stable_fight_identity_unavailable') = 0
+     OR pg_catalog.strpos(v_pfl, 'stable_fight_identity_unavailable')
+        > pg_catalog.strpos(v_pfl, 'pfl_position_pair_v1(v_fight)') THEN
+    RAISE EXCEPTION 'PFL position publisher does not guard pair-based matching';
+  END IF;
+
+  v_legacy := pg_catalog.pg_get_functiondef(
+    'public.publish_pfl_card_refresh_v1(uuid)'::regprocedure
+  );
+  IF pg_catalog.strpos(v_legacy, 'stable_fight_identity_unavailable') = 0
+     OR pg_catalog.strpos(v_legacy, 'stable_fight_identity_unavailable')
+        > pg_catalog.strpos(v_legacy, 'delete from public.fights') THEN
+    RAISE EXCEPTION 'Legacy PFL publisher does not guard pair-based removals';
+  END IF;
+
+  PERFORM public.test_seed_event(
+    'pfl-test-identity-guard',
+    '00000000-0000-0000-0000-000000000099'
+  );
+  v_before := public.test_state_digest();
+  v_result := public.publish_pfl_position_reconciliation_v1(
+    '00000000-0000-0000-0000-000000000099',
+    'pfl-test-identity-guard',
+    true
+  );
+  IF v_result->>'status' <> 'review_required'
+     OR v_result->>'reason' <> 'stable_fight_identity_unavailable'
+     OR (v_result->>'agenda_writes')::boolean THEN
+    RAISE EXCEPTION 'PFL publisher did not fail closed for existing fights: %', v_result;
+  END IF;
+  IF public.test_state_digest() IS DISTINCT FROM v_before THEN
+    RAISE EXCEPTION 'PFL identity guard changed business data';
+  END IF;
+END
+$fight_identity_guard_contract$;
+
+SELECT 'Fight identity publisher guard contracts passed' AS result;
