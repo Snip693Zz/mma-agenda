@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   tests:
@@ -26,3 +27,38 @@ jobs:
           python-version: '3.12'
       - name: Exécuter les tests du pilote
         run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
+
+  archived-report-preview:
+    # Ce test ciblé ne s'exécute que pour la PR #198.
+    # Il télécharge une archive GitHub existante et n'appelle aucune API externe.
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 198
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Télécharger le rapport UFCalendar archivé (run épinglé)
+        uses: actions/download-artifact@v4
+        with:
+          name: rapport-ufcalendar
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 52402906746
+          path: reports/archived
+      - name: Préparer le lot canonique en mode aperçu hors ligne
+        run: >-
+          python -m sources.ufcalendar.persist_archived_report
+          --report reports/archived/ufcalendar-report.json
+          --output reports/ufcalendar-registry-result.json
+      - name: Conserver le résultat de l'aperçu
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ufcalendar-archived-registry-preview
+          path: reports/ufcalendar-registry-result.json
+          if-no-files-found: warn
+          retention-days: 7
