@@ -190,8 +190,10 @@ def main(argv=None, env=None, out=print):
 
         def record_progress(state):
             summary["persistence"] = state
-            if state.get("status") in {"write_acknowledged", "verified"}:
+            if state.get("status") in {"write_acknowledged", "verification_failed", "verified"}:
                 summary["side_effects"]["registry_batch_written"] = True
+            elif state.get("status") == "write_outcome_uncertain":
+                summary["side_effects"]["registry_batch_written"] = None
             save_report(summary)
 
         summary["persistence"] = persist_and_verify(
