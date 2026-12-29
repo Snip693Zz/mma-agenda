@@ -19,7 +19,20 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-Dernière révision : 28 décembre 2026 (PR #191 fusionnée ; étape 1A de fiabilisation de la collecte UFCalendar consignée dans PROJECT_STATUS.md, section 81).
+## État technique courant — 29 décembre 2026, après fusion de la PR #193
+
+- **[Fait vérifié]** La PR [#193](https://github.com/Snip693Zz/mma-agenda/pull/193) est fusionnée par squash dans `main` au commit `bd48229eb53ae95bbca0bd12e6eedcca48af8b2f`. La PR est fermée et la branche `main` a été relue sur ce commit.
+- `public.fights.fight_id` est maintenant défini dans une migration versionnée : UUID permanent, non nul, unique et immuable. La clé primaire historique fondée sur `event_id`, `card_position` et `position` est conservée.
+- Les tables privées `private.event_projections` et `private.fight_projections` établissent les correspondances entre identités canoniques vérifiées et lignes publiques. Les projections de combats utilisent `fight_id`, jamais une position, et les suppressions des lignes publiques projetées sont protégées.
+- Les workflows de vérification générale/navigateur (run [52412294748](https://github.com/Snip693Zz/mma-agenda/actions/runs/52412294748)) et collecteur/Python (run [52412294765](https://github.com/Snip693Zz/mma-agenda/actions/runs/52412294765)) ont réussi avant fusion. Les contrats PostgreSQL et le rejeu des migrations ont été exécutés sur PostgreSQL 17 jetable.
+- **Limite importante :** la migration n'a pas été appliquée à Supabase hébergé. Le schéma de production et ses données n'ont pas été modifiés par cette étape ; leur état doit être revérifié en lecture seule avant toute proposition de déploiement.
+- **Compatibilité à traiter avant toute projection réelle :** certains chemins des publieurs UFC/PFL suppriment puis recréent des combats. Ils doivent être adaptés pour préserver les `fight_id` et ne pas supprimer une ligne déjà projetée. C'est l'objet de l'étape suivante (PR2).
+- UFCalendar reste la seule source secondaire de la première phase. La PR #193 ne raccorde pas le fournisseur, ne crée aucune projection en production et n'active aucune publication secondaire.
+- Aucune migration hébergée, écriture de données, collecte réelle UFCalendar, publication ou exécution manuelle de workflow métier n'a été effectuée dans cette étape.
+
+---
+
+Dernière révision : 29 décembre 2026 (PR #193 fusionnée ; état courant consigné ci-dessus et dans PROJECT_STATUS.md, section 80).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
