@@ -42,7 +42,7 @@ def persist_and_verify(batch, env, *, create_client=None, on_progress=None):
                     "write_acknowledged", "verification_failed", "verified",
                 },
                 "manual_check_required": status in {
-                    "write_outcome_uncertain", "verification_failed",
+                    "write_attempted", "write_outcome_uncertain", "verification_failed",
                 },
                 **details,
             })
@@ -192,7 +192,7 @@ def main(argv=None, env=None, out=print):
             summary["persistence"] = state
             if state.get("status") in {"write_acknowledged", "verification_failed", "verified"}:
                 summary["side_effects"]["registry_batch_written"] = True
-            elif state.get("status") == "write_outcome_uncertain":
+            elif state.get("status") in {"write_attempted", "write_outcome_uncertain"}:
                 summary["side_effects"]["registry_batch_written"] = None
             save_report(summary)
 
