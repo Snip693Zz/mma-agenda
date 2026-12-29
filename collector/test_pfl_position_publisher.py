@@ -41,6 +41,7 @@ def sample_report():
                 "source_evidence": verified_evidence(),
                 "position_reconciliation": {
                     "write_plan_valid": True,
+                    "stable_fight_identity_verified": True,
                     "status": "ready",
                 },
             }
@@ -69,6 +70,18 @@ def test_publish_calls_transaction_function_with_apply():
     assert result["status"] == "published"
     assert result["database_writes"] is True
     assert client.calls[0][1]["p_apply"] is True
+
+
+def test_publish_refuses_when_stable_fight_identity_is_not_verified():
+    client = FakeRpc([])
+    report = sample_report()
+    del report["reports"][0]["position_reconciliation"]["stable_fight_identity_verified"]
+    result = run(client, report, publish=True)
+
+    assert result["status"] == "blocked"
+    assert result["events"][0]["reason"] == "stable_fight_identity_unavailable"
+    assert result["events"][0]["agenda_writes"] is False
+    assert client.calls == []
 
 
 def test_invalid_plan_is_not_sent_to_database():

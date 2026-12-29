@@ -927,7 +927,7 @@ class RepeatedFighterGuardTests(unittest.TestCase):
                                  ('blocked', 'fighter_appears_in_multiple_fights'))
                 self.assertEqual(client.calls, [])
 
-    def test_ordinary_card_without_repetition_stays_ready_and_reaches_the_rpc(self):
+    def test_ordinary_card_without_stable_provider_identity_is_blocked_before_rpc(self):
         entry, existing = reconcile_names([('Ana Lee', 'Zed Ray'), ('Cal Roy', 'Bob Roy')],
                                           [row('Cal Roy', 'Bob Roy', 'c-1', 'd-1'), row('Ana Lee', 'Zed Ray', 'a-1', 'b-1')])
         plan = entry['position_reconciliation']
@@ -935,8 +935,10 @@ class RepeatedFighterGuardTests(unittest.TestCase):
         self.assertIsNone(sql_would_refuse(entry, existing))
         self.assertFalse(sql_repeated_name(entry['observed_fights']))
         client = StubRpcClient()
-        publisher_run(client, published_report(entry), publish=True)
-        self.assertEqual([call[0] for call in client.calls], ['publish_pfl_position_reconciliation_v1'])
+        result = publisher_run(client, published_report(entry), publish=True)
+        self.assertEqual(client.calls, [])
+        self.assertEqual(result['events'][0]['reason'], 'stable_fight_identity_unavailable')
+        self.assertIs(result['database_writes'], False)
 
     def test_a_repetition_only_in_the_stored_fights_keeps_its_existing_reason(self):
         entry, _existing = reconcile_names([('Ana Lee', 'Zed Ray'), ('Ana Lee', 'Bob Roy')],
