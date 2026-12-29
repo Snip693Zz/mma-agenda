@@ -38,6 +38,9 @@ jobs:
           PYTHONPATH: collector
         run: python -m pytest -q collector tests/test_ufc_update_proposals.py
   refresh:
+    # Pushes still run the offline tests above. The write-capable refresh job
+    # runs on schedule/manual dispatch, or on an explicitly opted-in push.
+    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[run-daily-refresh]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
