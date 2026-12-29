@@ -19,10 +19,14 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-## État technique courant — 29 décembre 2026, après déploiement des migrations en production
+## État technique courant — 29 décembre 2026, après fusion de la PR #198
 
-- **[Fait vérifié]** La branche `main` est au commit `b2eba3a40fbccaa9623f3b08df7e4aa4dd9f9d79`. Les PR #193, #194, #195 et #196 sont fusionnées.
-- **[Fait vérifié — Supabase hébergé]** Les sept migrations versionnées ci-dessous ont été appliquées au projet de production `mma-agenda` (`wxrxjwfktdviiasixupk`) le 29 décembre 2026, dans l'ordre chronologique :
+- **[Fait vérifié — GitHub]** La branche `main` est au commit `89e2ad5d8040ad42dd9fac4ec407674f633ff451`. La PR [#198](https://github.com/Snip693Zz/mma-agenda/pull/198), « feat: préparer la persistance contrôlée du rapport UFCalendar archivé », a été fusionnée par squash le 29 décembre 2026. La tête validée était `880c53ec20f88d4366b64ff98335cacf2ea7c1e3`. Les six contrôles GitHub de la PR avaient tous conclu `success` avant la fusion ; aucun résultat post-fusion n'est affirmé ici.
+- **[Périmètre livré — PR #198]** Cinq fichiers ont été intégrés : convertisseur du rapport archivé, workflow manuel de persistance, lanceur dédié, tests de persistance et ajustement du workflow de tests UFCalendar. Le traitement part de l'artifact GitHub UFCalendar du 28 décembre 2026 (run `52402906746`, artifact `18094117725`), vérifie son SHA-256, puis reconstruit un lot canonique sans nouvel appel au fournisseur.
+- **[Validation réelle hors ligne]** L'aperçu CI du rapport archivé a réussi (run `52620165889`, artifact de sortie `18184559486`). Il a converti 135 observations brutes en 99 observations canoniques (98 champs et une relation), et classé 25 éléments en diagnostics non mappés attendus. Aucun lien d'identité ni aucune décision de résolution n'a été créé. Le résultat confirme zéro appel API externe et zéro écriture Supabase pendant l'aperçu.
+- **[Garde-fous de persistance]** Le workflow `.github/workflows/ufcalendar-archived-registry-persistence.yml` est manuel (`workflow_dispatch`), réservé à `main`, et son entrée `persist` est fausse par défaut. Le mode aperçu ne reçoit pas les secrets Supabase. Le mode d'écriture prévu effectue un seul appel `record_source_batch_v1`, puis relit le contexte avec `read_resolver_context_v1` pour comparer les métadonnées et observations. Les interruptions ou résultats incertains doivent exiger un contrôle manuel ; aucune relance automatique n'est prévue.
+- **[Limite essentielle]** La PR #198 prépare et teste le mécanisme, mais **la persistance réelle dans Supabase n'a pas été exécutée**. Aucun appel UFCalendar, aucune écriture du registre, aucun lien d'identité, aucune décision de résolution, aucune projection, aucun publisher et aucune publication n'ont été déclenchés par cette PR ou par sa fusion. Le workflow de persistance ne doit pas être lancé avec `persist=true` sans autorisation explicite distincte du propriétaire.
+- **[Fait vérifié — Supabase hébergé, contrôle du 29 décembre]** Les sept migrations versionnées ci-dessous ont été appliquées au projet de production `mma-agenda` (`wxrxjwfktdviiasixupk`) le 29 décembre 2026, dans l'ordre chronologique :
   1. `20261228120100_create_source_observation_registry.sql`
   2. `20261228120200_create_canonical_identity_lineage.sql`
   3. `20261228120300_create_resolution_decision_history.sql`
@@ -32,19 +36,16 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
   7. `20261229120000_preserve_fight_identity_in_publishers.sql`
 - L'historique `supabase_migrations.schema_migrations` a été contrôlé après l'application : 43 migrations enregistrées, avec les sept versions alignées sur les horodatages exacts des fichiers de `main`.
 - **[Contrôle production]** Après déploiement : 19 événements, 36 cartes et 188 combats. Les 188 combats possèdent un `fight_id` non nul et distinct ; la clé primaire historique `(event_id, card_position, position)` est conservée. Le déclencheur d'immuabilité de `fight_id` est actif.
-- Les tables privées du registre et des projections sont présentes. Les deux tables `private.event_projections` et `private.fight_projections` sont initialement vides ; aucun rattachement canonique ni backfill d'identité n'a été inventé.
-- **[Contrôle permissions]** Les 11 tables du schéma `private` ont RLS activée. Les rôles `anon` et `authenticated` n'ont pas d'accès direct aux tables ; les privilèges de tables contrôlés sont réservés à `service_role`. Les RPC du registre contrôlées sont exécutables par `service_role`, pas par les rôles publics.
-- Les marqueurs de protection sont présents dans les trois publieurs SQL UFC/PFL concernés : `publish_ufc_card_update_v1`, `publish_pfl_position_reconciliation_v1` et `publish_pfl_card_refresh_v1`.
-- **[Mesure temporaire toujours en place]** La politique UFC `card_update_v1` reste désactivée. Les autres politiques UFC n'ont pas été modifiées pendant cette opération. Ne pas la réactiver sans autorisation explicite du propriétaire après contrôle dédié.
+- Les 11 tables du schéma `private` ont RLS activée. Les rôles `anon` et `authenticated` n'ont pas d'accès direct aux tables privées contrôlées ; les RPC du registre contrôlées sont exécutables par `service_role`, pas par les rôles publics. Les projections `private.event_projections` et `private.fight_projections` étaient vides lors du contrôle.
+- **[Contrôle du registre avant PR #198]** Les tables du registre observées étaient vides : aucune collection, observation, entité canonique, lignée, décision de résolution, projection ou snapshot de contexte n'avait été persisté. La PR #198 n'a pas changé cet état.
+- **[Mesure temporaire toujours en place]** La politique UFC `card_update_v1` reste désactivée. Ne pas la réactiver sans autorisation explicite du propriétaire après contrôle dédié.
 - **[Avertissement sécurité distinct]** Supabase signale toujours que `public.pfl_reconciliation_reports_v1()` est une fonction `SECURITY DEFINER` exécutable par `anon` et `authenticated`. Ce point préexistant n'a pas été modifié par ces migrations ; il doit faire l'objet d'une revue séparée, sans le présenter comme une vulnérabilité exploitée.
-- Aucun collecteur, appel réel UFCalendar, publisher métier, publication ni workflow métier n'a été lancé pendant le déploiement. Aucun événement, carte, combat ou proposition n'a été modifié intentionnellement par cette opération.
-- **Limite de récupération :** le projet Supabase est sur le plan Free, sans sauvegarde automatique/PITR disponible. Le propriétaire a explicitement autorisé l'application des migrations sans sauvegarde préalable et accepte le risque de réparation en cas d'erreur. Aucune sauvegarde n'a été créée.
-- **Précaution d'exploitation :** la présence des tables et RPC en production ne signifie pas que le parcours UFCalendar est validé de bout en bout. Les projections sont vides ; la collecte réelle, la persistance d'un lot, la résolution d'identités et la publication secondaire restent à valider séparément, étape par étape et avec les autorisations nécessaires.
-
-
+- **[Limites de validation]** Le contrat RPC et les permissions ont été inspectés, mais la couche HTTP PostgREST hébergée n'a pas encore été testée. Le lecteur `collector/registry_supabase_reader.py` crée un snapshot et nettoie les snapshots expirés : son exécution implique donc une écriture technique et ne doit pas être qualifiée de lecture pure ni lancée sans autorisation correspondante.
+- **[Récupération]** Le projet Supabase est sur le plan Free, sans sauvegarde automatique/PITR disponible ; aucune sauvegarde préalable ni restauration testée n'est disponible dans le relevé.
+- **[Avertissement distinct]** La présence des tables et RPC en production ne signifie pas que le parcours UFCalendar est validé de bout en bout. La collecte réelle, la persistance du lot, la résolution d'identités, les projections, la génération de propositions et la publication secondaire restent à valider séparément, étape par étape et avec les autorisations nécessaires.
 ---
 
-Dernière révision : 29 décembre 2026 (état post-déploiement Supabase ; point de reprise dans PROJECT_STATUS.md, section 81).
+Dernière révision : 29 décembre 2026 (fusion PR #198 ; point de reprise dans PROJECT_STATUS.md, section 82).
 
 Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
 
