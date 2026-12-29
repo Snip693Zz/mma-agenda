@@ -1,7 +1,7 @@
 '''Construction du rapport : rapprochement par refine() (inchangé), puis sections propres au pilote.'''
 from . import adapter
 from collector.multisource_resolver import resolve_observations
-from .persistence import normalize_resolver_observations, resolver_context_from_registry, resolver_policy
+from .persistence import build_source_batch, normalize_resolver_observations, resolver_context_from_registry, resolver_policy
 
 NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar ; aucune écriture Supabase, aucune publication, '
           'aucune valeur retenue automatiquement. Un new_candidate est uniquement une proposition calculée dans ce rapport, '
@@ -146,6 +146,32 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             **({'metadata': {'collection_status': status, 'feeds': state.get('feeds'), 'card_states': state.get('card_states')}}
                if status else {}),
         })
+    # Préparation du contrat canonique et du lot RPC : cette étape est pure.
+    # Aucun client Supabase n'est construit et aucune RPC n'est appelée ici.
+    source_batch_preview = None
+    canonicalization = {
+        'status': 'not_prepared',
+        'observation_count': 0,
+        'unmapped': [],
+        'unmapped_field_coverage': [],
+    }
+    if field_collections:
+        canonical = adapter.canonicalize_field_observations(
+            field_collections[0], all_observations
+        )
+        source_batch_preview = build_source_batch(
+            canonical['collection'], canonical['observations']
+        )
+        canonicalization = {
+            'status': 'prepared',
+            'observation_count': len(canonical['observations']),
+            'unmapped': canonical['unmapped'],
+            'unmapped_field_coverage': canonical['collection'].get(
+                'unmapped_field_coverage', []
+            ),
+            'warnings': canonical['collection'].get('warnings', []),
+        }
+
     # La qualification de la source est une politique fixe du code, pas une
     # propriété déduite des champs ou organisations présents dans le rapport.
     policy = resolver_policy()
@@ -235,6 +261,9 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'field_collections': field_collections,
         'field_resolution': field_resolution,
         'field_collections_count': len(field_collections),
+        'canonicalization': canonicalization,
+        'source_batch_preview': source_batch_preview,
+        'source_batch_ready': source_batch_preview is not None,
         'organizations_seen': orgs, 'events_rejected': rejected, 'duplicate_events_dropped': duplicates,
         'changes_skipped': skipped_changes, 'fighter_merges': merges, 'status_conflicts': [],
         'discipline_policy': {'event_and_fight_separate': True, 'unknown_never_inferred_as_mma': True,

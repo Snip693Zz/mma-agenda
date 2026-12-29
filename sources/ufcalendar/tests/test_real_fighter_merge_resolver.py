@@ -35,7 +35,7 @@ class RealUFCalendarFighterMergeTests(unittest.TestCase):
         self.assertEqual(summary_entry["after"]["merged_into_id"], 33100)
 
         relations, skipped_relations = ufcalendar_adapter.build_relation_observations(
-            [change], collection_id="ufcalendar-report-51900263247"
+            [change], collection_id="40000000-0000-0000-0000-000000000041"
         )
         self.assertEqual(skipped_relations, {
             "malformed": 0,
@@ -51,7 +51,7 @@ class RealUFCalendarFighterMergeTests(unittest.TestCase):
         self.assertEqual(relation["contract_version"], "1.0-draft")
         self.assertEqual(relation["source_id"], "ufcalendar_rest")
         self.assertEqual(relation["source_kind"], "secondary")
-        self.assertEqual(relation["collection_id"], "ufcalendar-report-51900263247")
+        self.assertEqual(relation["collection_id"], "40000000-0000-0000-0000-000000000041")
         self.assertEqual(relation["source_record_id"], "2422")
         self.assertEqual(relation["external_id"], "314521")
         self.assertEqual(relation["parent_external_ids"], {
@@ -67,16 +67,16 @@ class RealUFCalendarFighterMergeTests(unittest.TestCase):
         self.assertEqual(relation["evidence"]["reference"], "ufcalendar_rest:change:2422")
         self.assertIsNone(relation["local_entity_id"])
         repeated_relations, _ = ufcalendar_adapter.build_relation_observations(
-            [change], collection_id="ufcalendar-report-second-run"
+            [change], collection_id="40000000-0000-0000-0000-000000000042"
         )
         self.assertEqual(len(repeated_relations), 1)
         self.assertNotEqual(
             relation["observation_id"],
             repeated_relations[0]["observation_id"],
         )
-        self.assertIn("ufcalendar-report-51900263247", relation["observation_id"])
+        self.assertIn("40000000-0000-0000-0000-000000000041", relation["observation_id"])
         self.assertIn(
-            "ufcalendar-report-second-run",
+            "40000000-0000-0000-0000-000000000042",
             repeated_relations[0]["observation_id"],
         )
         self.assertIsNone(repeated_relations[0]["local_entity_id"])
@@ -101,7 +101,7 @@ class RealUFCalendarFighterMergeTests(unittest.TestCase):
             observations=[], rejected=[], orgs={}, duplicates=0,
             changes={}, merges={}, skipped_changes={},
             entity_relation_observations=relations, entity_relation_skipped=skipped_relations,
-            relation_collection_id='ufcalendar-report-51900263247', cards={},
+            relation_collection_id='40000000-0000-0000-0000-000000000041', cards={},
             state={'pages': {'events': 0}, 'errors': [], 'truncated': [], 'not_fetched': []},
             baseline=[], today='2026-12-27', since='2026-12-20', calls=[], call_cap=4,
         )

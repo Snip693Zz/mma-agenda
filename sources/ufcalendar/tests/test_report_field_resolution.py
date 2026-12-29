@@ -12,7 +12,7 @@ from sources.common.discipline import qualify_discipline
 FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_resolver_sample.json"
 
 
-def report_from_real_projection(sample, collection_id="ufcalendar-real-report"):
+def report_from_real_projection(sample, collection_id="40000000-0000-0000-0000-000000000001"):
     metadata = sample["fixture_metadata"]
     rows = sample["fields"]
     event_values = {
@@ -142,6 +142,14 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         self.assertEqual(len(report["events"][0]["ufcalendar_field_resolution"]), 107)
         self.assertFalse(report["database_writes"])
         self.assertFalse(report["automatic_publication"])
+        self.assertEqual(report["ufcalendar"]["canonicalization"]["status"], "prepared")
+        batch = report["ufcalendar"]["source_batch_preview"]
+        self.assertEqual(batch["collection"]["collection_id"], collection["collection_id"])
+        self.assertEqual(len(batch["observations"]), report["ufcalendar"]["canonicalization"]["observation_count"])
+        self.assertTrue(batch["observations"])
+        self.assertTrue(all(item["source_kind"] == "secondary" for item in batch["observations"]))
+        self.assertTrue(all(item["field_path"].count(".") == 1 for item in batch["observations"]))
+        self.assertTrue(report["ufcalendar"]["canonicalization"]["unmapped"])
 
 
     def test_requested_field_without_observation_remains_unknown_not_absent(self):
@@ -168,8 +176,8 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
 
     def test_field_observation_ids_are_scoped_to_each_collection(self):
         sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        first = report_from_real_projection(sample, collection_id="collection-a")
-        second = report_from_real_projection(sample, collection_id="collection-b")
+        first = report_from_real_projection(sample, collection_id="40000000-0000-0000-0000-000000000011")
+        second = report_from_real_projection(sample, collection_id="40000000-0000-0000-0000-000000000012")
         first_ids = {
             item["observation_id"]
             for item in first["ufcalendar"]["field_observations"]
@@ -183,8 +191,8 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         self.assertEqual(len(second_ids), 107)
         self.assertTrue(first_ids.isdisjoint(second_ids))
         self.assertTrue(all(
-            item["collection_id"] == "collection-a"
-            and "collection-a" in item["observation_id"]
+            item["collection_id"] == "40000000-0000-0000-0000-000000000011"
+            and "40000000-0000-0000-0000-000000000011" in item["observation_id"]
             for item in first["ufcalendar"]["field_observations"]
         ))
 
