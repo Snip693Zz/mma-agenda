@@ -1,3 +1,51 @@
+## 81. Déploiement en production des sept migrations du registre commun et des protections UFC/PFL — 29 décembre 2026
+
+### Autorisation et périmètre
+
+- Le propriétaire a explicitement autorisé l'application des sept migrations sur le projet Supabase de production malgré l'absence de sauvegarde préalable (plan Free).
+- Projet contrôlé : `mma-agenda`, identifiant `wxrxjwfktdviiasixupk`, PostgreSQL 17.11.
+- Opération limitée aux sept migrations listées ci-dessous et aux contrôles de lecture après application. Aucun workflow métier, collecteur, appel UFCalendar, publisher, publication ou backfill d'identité canonique n'a été lancé.
+- La politique UFC `card_update_v1` avait été désactivée séparément avec l'autorisation du propriétaire avant le déploiement ; elle est restée désactivée pendant et après l'opération.
+
+### Migrations appliquées
+
+Les sept migrations ont été appliquées dans l'ordre chronologique à partir de leur contenu lu sur `main`, puis l'historique Supabase a été aligné sur leurs versions exactes :
+
+1. `20261228120100_create_source_observation_registry.sql`
+2. `20261228120200_create_canonical_identity_lineage.sql`
+3. `20261228120300_create_resolution_decision_history.sql`
+4. `20261228120400_create_registry_persistence_rpcs.sql`
+5. `20261228120500_create_resolver_context_snapshots.sql`
+6. `20261228234912_add_permanent_fight_id.sql`
+7. `20261229120000_preserve_fight_identity_in_publishers.sql`
+
+- Historique contrôlé après opération : 43 migrations enregistrées ; les sept versions attendues sont présentes avec les horodatages exacts du dépôt. Les versions temporaires générées par l'outil d'application ont été réalignées sur les versions versionnées correspondantes.
+- La migration `20261228234912` a ajouté `public.fights.fight_id`, UUID avec défaut `gen_random_uuid()`, non nul, unique et protégé contre la modification par un déclencheur. La clé primaire historique `(event_id, card_position, position)` reste inchangée.
+- Les cinq premières migrations ont créé le registre commun, les identités canoniques, l'historique des décisions, les RPC de persistance et les snapshots du résolveur.
+- La migration `20261229120000` a installé les protections SQL des publieurs UFC/PFL, notamment le refus des chemins de mise à jour de combats qui ne peuvent pas prouver une identité source stable.
+
+### Contrôles de production après application
+
+- Volumes lus après opération : 19 événements, 36 cartes, 188 combats et 419 propositions.
+- Les 188 combats ont un `fight_id` non nul et distinct (unicité vérifiée). La clé primaire historique est conservée.
+- Les tables `private.event_projections` et `private.fight_projections` existent et contiennent zéro ligne chacune, comme attendu à ce stade. Aucun mapping n'a été déduit ou créé.
+- Onze tables du schéma `private` ont RLS activée. Les rôles `anon` et `authenticated` n'ont pas de privilège d'accès direct aux tables privées contrôlées. Les privilèges de tables contrôlés pour `service_role` correspondent au modèle prévu : lecture/insertion, sans mise à jour ; suppression uniquement pour les snapshots temporaires.
+- Les RPC du registre contrôlées sont exécutables par `service_role` uniquement ; aucun droit d'exécution n'a été constaté pour `anon` ou `authenticated`.
+- Les marqueurs de protection sont présents dans les définitions de `publish_ufc_card_update_v1(uuid)`, `publish_pfl_position_reconciliation_v1(uuid,text,boolean)` et `publish_pfl_card_refresh_v1(uuid)`.
+- La politique UFC `card_update_v1` est toujours désactivée ; les autres politiques UFC sont restées activées. Les politiques PFL n'ont pas été modifiées.
+- Les requêtes de contrôle n'ont révélé aucune diminution des volumes d'événements, cartes ou combats. Aucun DML métier n'a été exécuté volontairement.
+
+### Avertissements, limites et point de reprise
+
+- **Aucune sauvegarde préalable** : le plan Free ne fournit pas de sauvegarde automatique/PITR. Le propriétaire a accepté explicitement ce risque. Aucun mécanisme de restauration n'a été testé.
+- Supabase signale un avertissement préexistant sur `public.pfl_reconciliation_reports_v1()`, fonction `SECURITY DEFINER` exécutable par `anon` et `authenticated`. Ce point n'a pas été modifié pendant cette opération ; il doit être revu séparément.
+- Les projections canoniques sont vides : aucune identité d'événement ou de combat n'est encore reliée aux lignes publiques. Le déploiement du schéma ne valide pas à lui seul la résolution ni la publication secondaire.
+- Aucun test d'écriture sur les RPC hébergées, aucune collecte UFCalendar réelle et aucune publication n'ont été effectués. Les tests CI sur PostgreSQL jetable ne doivent pas être confondus avec une validation fonctionnelle de bout en bout en production.
+- **Action encore interdite sans autorisation distincte :** réactiver `card_update_v1`. La laisser désactivée jusqu'à une revue dédiée des gardes UFC après migration.
+- Prochaine étape recommandée : audit en lecture seule du contrat de persistance UFCalendar hébergé, puis test contrôlé de bout en bout seulement après définition du périmètre, du coût en quota, des données touchées et obtention des autorisations nécessaires.
+
+---
+
 ## 80. Fusion de l'identité permanente des combats — PR #193 (29 décembre 2026)
 
 ### Fusion et référence de code
