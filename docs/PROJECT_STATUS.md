@@ -1,3 +1,38 @@
+## 80. Fusion de l'identité permanente des combats — PR #193 (29 décembre 2026)
+
+### Fusion et référence de code
+
+- **[Fait vérifié]** La PR [#193](https://github.com/Snip693Zz/mma-agenda/pull/193), « PR1 — Ajouter un identifiant permanent aux combats », a été fusionnée par squash le 29 décembre 2026.
+- Commit de fusion : `bd48229eb53ae95bbca0bd12e6eedcca48af8b2f`. Après fusion, la branche `main` a été relue et pointe sur ce commit.
+- La PR est fermée et fusionnée. Sa branche de travail était `feat/ufcalendar-permanent-fight-id-20261229`, avec la tête finale `1fa8ef06e012c40ca51d4b308f3313d0dc66784d`.
+- La PR a été passée de brouillon à prête pour revue immédiatement avant sa fusion, après contrôle de son état et des vérifications disponibles.
+
+### Changements intégrés
+
+- Ajout de `public.fights.fight_id`, identifiant UUID permanent, non nul, unique et immuable, généré pour les combats existants et les nouvelles lignes.
+- Conservation de la clé primaire historique `(event_id, card_position, position)` pour compatibilité.
+- Création des tables privées append-only `private.event_projections` et `private.fight_projections`. La projection d'un combat référence `public.fights.fight_id`, jamais sa position de carte.
+- Les projections exigent une identité canonique du bon type et un lien de source au statut `verified`. Les clés étrangères `ON DELETE RESTRICT` protègent les lignes publiques projetées contre une suppression qui ferait perdre leur correspondance.
+- Ajout de contrats PostgreSQL couvrant notamment le backfill des combats existants, l'unicité, le réordonnancement, l'immuabilité, les types d'entité, les identités vérifiées, les suppressions et les permissions.
+- Ajustement du script de rejeu des migrations et du contrôle CI associé.
+
+### Vérifications et limites
+
+- **[Succès avant fusion]** Les contrôles GitHub Actions de la tête finale de PR ont réussi : vérification générale/navigateur [run 52412294748](https://github.com/Snip693Zz/mma-agenda/actions/runs/52412294748) et collecteur/Python [run 52412294765](https://github.com/Snip693Zz/mma-agenda/actions/runs/52412294765). Le workflow collecteur comprend le rejeu des migrations et les contrats PostgreSQL sur PostgreSQL 17 jetable.
+- Ces résultats valident les tests CI sur une base PostgreSQL jetable ; ils ne constituent pas une validation de la migration sur Supabase hébergé.
+- **[Non effectué]** Aucune migration n'a été appliquée à Supabase hébergé. Aucune donnée de production, identité, projection ou publication n'a été écrite. Aucun appel UFCalendar ni lancement manuel de workflow métier n'a été effectué.
+- La migration est désormais versionnée dans `main`, mais l'état du schéma de production n'a pas été modifié par cette fusion.
+
+### Risque de compatibilité et point de reprise
+
+- Les publieurs officiels UFC et PFL comportent des chemins qui suppriment puis recréent des lignes de combat. Une fois qu'une ligne est projetée, la contrainte `ON DELETE RESTRICT` empêchera sa suppression. Il faut donc adapter ces actualisations avant de créer des projections réelles.
+- **Étape suivante recommandée : PR2**, limitée à la préservation des `fight_id` par les publieurs officiels, à la séparation des périmètres officiels/secondaires et aux tests de régression correspondants.
+- La PR2 devra démontrer qu'une actualisation ou un réordonnancement conserve l'identité d'un combat, que les ajouts/retraits sont traités sans perte de projection et que les données officielles peuvent remplacer les valeurs secondaires sans réutiliser le publieur officiel pour des propositions secondaires.
+- La PR #193 ne raccorde pas UFCalendar, ne route aucune proposition et n'active aucune publication secondaire. La migration Supabase hébergée et toute activation de voie d'écriture restent des décisions séparées soumises à autorisation explicite.
+- La présente synchronisation documentaire est préparée séparément ; elle ne vaut pas autorisation de fusionner la PR documentaire ni d'appliquer la migration en production.
+
+---
+
 ## 79. Contrôle post-fusion et synchronisation documentaire de la PR #187 (28 décembre 2026)
 
 ### Fusion et référence de code
