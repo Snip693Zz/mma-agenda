@@ -3079,6 +3079,8 @@ Préparer une mission distincte, d'abord en lecture seule et sans appel fourniss
 
 ## 82. Vérifié — fusion de la préparation de persistance du rapport UFCalendar archivé (29 décembre 2026)
 
+> **Note de mise à jour du 30 décembre 2026 :** cette section décrit l'état au moment de la PR #198, avant la première persistance réelle. Ses constats « aucune persistance » et « registre vide » sont historiques et sont complétés par la section 83 ci-dessous.
+
 ### Fusion et référence GitHub
 
 - La PR [#198](https://github.com/Snip693Zz/mma-agenda/pull/198), « feat: préparer la persistance contrôlée du rapport UFCalendar archivé », a été fusionnée par squash le 29 décembre 2026.
@@ -3128,3 +3130,49 @@ Préparer une mission distincte, d'abord en lecture seule et sans appel fourniss
 **Prochaine étape proposée :** préparer un essai de persistance strictement borné à l'archive déjà validée, après autorisation explicite. Avant l'exécution, revérifier en lecture seule le commit `main`, le workflow, l'artifact et son empreinte, les permissions RPC, le projet Supabase ciblé et le quota UFCalendar (sans appel fournisseur). Exécuter uniquement le mode persistance de ce rapport archivé, jamais un collecteur UFCalendar ; contrôler le reçu et la relecture exacte ; arrêter et demander une intervention manuelle à la moindre incertitude. Cette étape ne doit pas inclure de résolution d'identité, de décision métier, de projection ou de publication sans autorisations et validations ultérieures distinctes.
 
 La documentation de référence `docs/AI_CONTEXT.md` a également été synchronisée : commit `main`, fusion PR #198, validation hors ligne, limites de persistance et point de reprise sont reflétés dans son état technique courant.
+
+---
+
+## 83. Vérifié — première persistance réelle et audit en lecture seule du registre UFCalendar (29–30 décembre 2026)
+
+### Références GitHub et Supabase
+
+- Au contrôle du 30 décembre, `main` était au commit `fe00822cb37461a26b4833ba1a85ce8681576262`, après fusion de la PR [#199](https://github.com/Snip693Zz/mma-agenda/pull/199). Son contrôle général [run 52629212026](https://github.com/Snip693Zz/mma-agenda/actions/runs/52629212026) a conclu `success`. Aucune PR n'était ouverte avant la création de la présente PR documentaire.
+- Le projet Supabase `mma-agenda` (`wxrxjwfktdviiasixupk`) était `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- La persistance a utilisé exclusivement l'artifact archivé du run UFCalendar `52402906746` / artifact `18094117725`, SHA-256 `4dcd1320ebe167d9bbf5635823dd3c683483084c6cbcdf2515e9b860a58ce4b7`. Aucun nouvel appel API UFCalendar n'a été effectué.
+
+### Première persistance réelle — run 52635545241
+
+- Workflow : [UFCalendar - persistance du rapport archive (manuel, isolé)](https://github.com/Snip693Zz/mma-agenda/actions/runs/52635545241), déclenché manuellement sur `main` après autorisation explicite du propriétaire.
+- Conclusion GitHub : `completed / success`. Le job `archived-persistence` a terminé avec succès.
+- Artifact résultat : `ufcalendar-registry-persistence-result`, ID `18193655619`, expiration le 12 janvier 2027.
+- Le rapport confirme : 135 observations brutes converties en 99 observations canoniques (98 champs + 1 relation), reçu RPC `recorded`, 99 observations relues et statut de vérification `verified`.
+- Effets déclarés par le rapport : 0 appel API externe pendant ce run ; lot de registre écrit ; aucun lien d'identité, aucune décision de résolution, aucune modification de table publique et aucune publication.
+
+### Contrôle indépendant Supabase — 30 décembre, lecture seule
+
+- La base hébergée contient exactement 1 ligne dans `private.source_collections` et 99 lignes dans `private.source_observations`.
+- Répartition des 99 observations :
+  - événements : 10 `event.title` et 10 `event.date` (10 événements, chacun avec exactement un titre et une date exploitables) ;
+  - combats : 13 observations pour chacun des six champs `fight.discipline`, `fight.opponents`, `fight.order`, `fight.rounds`, `fight.status` et `fight.weight_class` (13 combats, six champs par combat) ;
+  - combattants : une observation relationnelle `fighter.identity_redirect`.
+- Contrôles d'intégrité : 99 identifiants distincts, aucun doublon, aucune observation rattachée à une entité locale, aucune preuve vide, aucun écart de `source_id`, `source_kind` ou `collection_id`, aucun état de valeur inattendu.
+- L'appel SQL en lecture seule à `public.read_resolver_context_v1` a renvoyé la collecte attendue et les 99 observations en une page (`has_more=false`). Il a renvoyé zéro lien d'identité, zéro lignée, zéro décision de résolution et zéro lien décision-observation.
+- Les autres tables contrôlées restent vides : `canonical_entities`, `identity_link_decisions`, `source_lineages`, `resolution_decisions`, `resolution_decision_observations`, `event_projections`, `fight_projections` et `resolver_context_snapshots`. Aucun snapshot n'a donc été créé pendant cet audit.
+
+### Limites et interprétation
+
+- Les 25 diagnostics non mappés du rapport d'origine restent hors des 99 observations canoniques : 11 `EVENT_SPORT_ORIGIN_UNVERIFIED` sur `event.sport`, et 14 `NO_CANONICAL_FIELD_MAPPING` sur `fight.section`.
+- La discipline de combat est observée comme `mma`, mais l'origine effective est qualifiée `PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED`. Ne pas considérer cette valeur comme une preuve autonome de qualification de l'organisation.
+- La relation UFCalendar `fighter.identity_redirect` décrit l'identifiant source 314521 redirigé vers 33100, dans le contexte de l'événement 3541 et du combat 95694. Elle reste une observation de source ; elle n'autorise ni fusion de fiches ni création de lien d'identité local.
+- Le contrôle a utilisé `public.read_resolver_context_v1`, qui ne crée pas de snapshot. Le module `collector/registry_supabase_reader.py` crée au contraire un snapshot temporaire via `create_resolver_context_snapshot_v1` et nettoie les snapshots expirés : son exécution constitue une écriture technique et reste interdite sous une simple autorisation de lecture.
+- Aucun appel UFCalendar, résolveur, lien d'identité, décision, projection, proposition, publisher, workflow métier, publication, migration ou modification de configuration n'a été effectué pendant cette mission. Aucune donnée publique n'a été modifiée.
+
+### Conclusion et point de reprise
+
+**Validé :** persistance réelle et relecture exacte du lot UFCalendar archivé ; cohérence structurelle des 99 observations et absence d'effets métier en aval.
+
+**Non validé :** lecture par le lecteur à snapshots, résolution des identités, résolution champ par champ, génération de propositions, enrichissement d'événements déjà publiés et publication secondaire automatique.
+
+**Prochaine étape proposée :** examiner hors ligne le comportement du résolveur et des adaptateurs sur les 99 observations déjà contrôlées, en simulation seulement. Toute opération qui crée un snapshot, écrit un lien d'identité, une décision, une projection, une proposition ou une publication devra faire l'objet d'une autorisation distincte. Ne pas appeler UFCalendar à nouveau sans autorisation spécifique.
+
