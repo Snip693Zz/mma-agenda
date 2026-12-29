@@ -61,7 +61,8 @@ def evidence(status="verified"):
 def entry(event_id="pfl-event-1", plan_status="ready", valid=True, evidence_status="verified"):
     value = {
         "event_id": event_id,
-        "position_reconciliation": {"write_plan_valid": valid, "status": plan_status},
+        "position_reconciliation": {"write_plan_valid": valid, "stable_fight_identity_verified": True,
+                                    "status": plan_status},
     }
     if evidence_status is not None:
         value["source_evidence"] = evidence(evidence_status)
