@@ -54,6 +54,10 @@ def test_workflow_stops_later_pfl_publications_after_position_publisher_failure(
     assert "steps.pfl_position_publish.outcome == 'success'" in workflow
     assert "steps.pfl_position_publish.outcome == 'success' && steps.pfl_publisher.outcome == 'success'" in workflow
 
+def test_write_capable_refresh_is_not_triggered_by_ordinary_pushes():
+    workflow = (ROOT / ".github/workflows/daily-refresh.yml").read_text(encoding="utf-8")
+    assert "github.event_name != 'push' || contains(github.event.head_commit.message, '[run-daily-refresh]')" in workflow
+
 
 def test_fight_identity_guard_migration_patches_all_destructive_official_publishers():
     sql = IDENTITY_GUARD_MIGRATION.read_text(encoding="utf-8")
@@ -73,3 +77,8 @@ def test_full_migration_replay_count_includes_the_new_identity_guard_migration()
     replay = (ROOT / "tests/postgres/test_registry_migration_replay.sh").read_text(encoding="utf-8")
     assert 'if [ "$count" -ne 43 ]; then' in replay
     assert "attendu : 43" in replay
+
+def test_identity_guard_migration_fails_if_a_required_publisher_is_missing():
+    sql = IDENTITY_GUARD_MIGRATION.read_text(encoding="utf-8")
+    assert sql.count("IF v_oid IS NULL THEN") == 3
+    assert sql.count("Required publisher function missing:") == 3
