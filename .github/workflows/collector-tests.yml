@@ -64,7 +64,7 @@ jobs:
           trap 'rm -rf "$tmp_dir"' EXIT
           cd "$tmp_dir"
           supabase init
-          for source in "$REPO_ROOT"/supabase/migrations/202612281*.sql; do
+          for source in "$REPO_ROOT"/supabase/migrations/20261228120[1-5]00_*.sql; do
             base="$(basename "$source")"
             name="${base#*_}"
             name="${name%.sql}"

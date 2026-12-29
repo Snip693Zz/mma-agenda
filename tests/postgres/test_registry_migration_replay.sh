@@ -48,13 +48,42 @@ for migration in supabase/migrations/*.sql; do
       # historical migration; the fixture is test-only and never reaches Supabase.
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fixtures/registry_replay_ufc_update_event_precondition.sql
     fi
+    if [[ "$migration" == *20261228234912_add_permanent_fight_id.sql ]]; then
+      # Seed a legacy fight before the additive migration to verify backfill on pre-existing rows.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'BACKFILL_SEED'
+      INSERT INTO public.events(id, org, title, event_date)
+      VALUES ('pr1-backfill-fixture', 'UFC', 'PR1 backfill fixture', DATE '2027-01-01');
+      INSERT INTO public.event_cards(event_id, position, name)
+      VALUES ('pr1-backfill-fixture', 0, 'Main Card');
+      INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
+      VALUES ('pr1-backfill-fixture', 0, 0, 'Legacy Fighter A', 'Legacy Fighter B');
+BACKFILL_SEED
+    fi
     psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
+    if [[ "$migration" == *20261228234912_add_permanent_fight_id.sql ]]; then
+      # Verify the legacy row received a stable UUID, then remove only this disposable fixture.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'BACKFILL_CHECK'
+      DO $backfill_check$
+      BEGIN
+        IF (SELECT count(*) FROM public.fights
+            WHERE event_id = 'pr1-backfill-fixture' AND fight_id IS NOT NULL) <> 1 THEN
+          RAISE EXCEPTION 'legacy fight did not receive a non-null fight_id during migration';
+        END IF;
+        IF (SELECT count(DISTINCT fight_id) FROM public.fights
+            WHERE event_id = 'pr1-backfill-fixture') <> 1 THEN
+          RAISE EXCEPTION 'legacy fight backfill did not produce a unique fight_id';
+        END IF;
+      END
+      $backfill_check$;
+      DELETE FROM public.events WHERE id = 'pr1-backfill-fixture';
+BACKFILL_CHECK
+    fi
   fi
   count=$((count + 1))
 done
 
-if [ "$count" -ne 41 ]; then
-  echo "Nombre inattendu de migrations rejouées : $count (attendu : 41)." >&2
+if [ "$count" -ne 42 ]; then
+  echo "Nombre inattendu de migrations rejouées : $count (attendu : 42)." >&2
   exit 1
 fi
 
@@ -149,7 +178,7 @@ $registry_contract$;
 SELECT
   (SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'private') AS registry_tables,
   (SELECT count(*) FROM pg_catalog.pg_views WHERE schemaname = 'private') AS registry_views,
-  '36 historical migration DDL + 5 registry migrations replayed with explicit test-only compatibility fixtures' AS result;
+  '36 historical migration DDL + 6 registry/projection migrations replayed with explicit test-only compatibility fixtures' AS result;
 SQL
 
 # Verify that a multi-source resolution is excluded after only one selected identity is revoked.
@@ -160,3 +189,4 @@ psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d 
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/seed_registry_postgrest_migration_replay.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_rpc_contract_cases.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_migration_contracts.sql
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fight_projection_contracts.sql
