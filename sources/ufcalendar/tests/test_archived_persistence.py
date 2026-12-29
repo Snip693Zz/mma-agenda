@@ -278,6 +278,27 @@ class ArchivedUFCalendarWriterTests(unittest.TestCase):
             )
         self.assertEqual(states[-1]["status"], "verification_failed")
 
+    def test_interruption_after_write_attempt_is_marked_unknown_and_requires_manual_check(self):
+        client = FakePersistenceClient(self.batch)
+        states = []
+
+        def interrupt_after_attempt(state):
+            states.append(state)
+            if state["status"] == "write_attempted":
+                raise KeyboardInterrupt("simulated runner interruption")
+
+        with self.assertRaises(KeyboardInterrupt):
+            persist_and_verify(
+                self.batch, self.env, create_client=lambda *args: client,
+                on_progress=interrupt_after_attempt,
+            )
+
+        self.assertEqual(len(states), 1)
+        self.assertEqual(states[0]["status"], "write_attempted")
+        self.assertTrue(states[0]["write_attempted"])
+        self.assertTrue(states[0]["manual_check_required"])
+        self.assertEqual(client.calls, [])
+
     def test_exact_readback_and_receipt_are_accepted(self):
         client = FakePersistenceClient(self.batch)
         states = []
