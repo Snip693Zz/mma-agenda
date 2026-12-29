@@ -218,6 +218,15 @@ def run(client, report: dict, *, publish: bool, trace: dict | None = None, check
                                   "source_evidence_reason": evidence_reason})
             events.append(blocked_event)
             continue
+        if plan.get("stable_fight_identity_verified") is not True:
+            blocked_event = _event_result(event_id, "blocked",
+                                          reason="stable_fight_identity_unavailable",
+                                          classification="review_required", phase="not_launched",
+                                          agenda_writes=False, journal_writes=False)
+            blocked_event.update({"source_evidence_status": evidence_status,
+                                  "stable_fight_identity_verified": False})
+            events.append(blocked_event)
+            continue
         event_index = len(events)
         events.append(None)
         prepared.append((entry, event_id, event_index))
