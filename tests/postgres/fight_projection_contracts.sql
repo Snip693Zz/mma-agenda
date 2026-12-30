@@ -3,7 +3,8 @@
 \set ON_ERROR_STOP on
 
 BEGIN;
-SET ROLE service_role;
+-- This contract seeds privileged identity-history fixtures. The dedicated
+-- identity RPC tests separately verify the restricted service_role write path.
 
 DO $fight_projection_contract$
 DECLARE
@@ -180,7 +181,6 @@ END
 $fight_projection_contract$;
 
 ROLLBACK;
-RESET ROLE;
 
 DO $fight_projection_acl$
 DECLARE
