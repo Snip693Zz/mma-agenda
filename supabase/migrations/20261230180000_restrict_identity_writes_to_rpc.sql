@@ -13,26 +13,51 @@ GRANT SELECT, INSERT ON
   private.source_lineages,
   private.registry_write_requests
 TO mma_agenda_identity_writer;
--- The RPC validates and persists only the supplied identity batch. It does not
--- independently query source observations or collection metadata; those are
--- checked by the upstream resolver. Do not grant the writer unrelated read access.
+GRANT SELECT ON
+  private.source_collections,
+  private.source_observations,
+  private.current_identity_links
+TO mma_agenda_identity_writer;
 
--- This role is the only one (other than privileged database owners) that can
--- use the RLS-protected write path for these four tables.
+-- The pilot RPC from PR #210 reads only UFCalendar secondary observations,
+-- their collections, and current UFCalendar identity links when validating
+-- candidate evidence and checking canonical claims.
+CREATE POLICY mma_agenda_identity_writer_source_collections_select
+  ON private.source_collections
+  FOR SELECT TO mma_agenda_identity_writer
+  USING (source_id = 'ufcalendar_rest' AND source_kind = 'secondary');
+CREATE POLICY mma_agenda_identity_writer_source_observations_select
+  ON private.source_observations
+  FOR SELECT TO mma_agenda_identity_writer
+  USING (source_id = 'ufcalendar_rest' AND source_kind = 'secondary'
+         AND observation_kind = 'field_value'
+         AND pg_catalog.lower(pg_catalog.btrim(organization_scope)) IN ('ufc','pfl'));
+
+-- The identity writer is scoped to the UFCalendar UFC/PFL pilot.
 CREATE POLICY mma_agenda_identity_writer_select
   ON private.canonical_entities
-  FOR SELECT TO mma_agenda_identity_writer USING (true);
+  FOR SELECT TO mma_agenda_identity_writer
+  USING (entity_type IN ('organization','event','card','fight'));
 CREATE POLICY mma_agenda_identity_writer_insert
   ON private.canonical_entities
-  FOR INSERT TO mma_agenda_identity_writer WITH CHECK (true);
+  FOR INSERT TO mma_agenda_identity_writer
+  WITH CHECK (entity_type IN ('organization','event','card','fight'));
 
 CREATE POLICY mma_agenda_identity_writer_select
   ON private.identity_link_decisions
-  FOR SELECT TO mma_agenda_identity_writer USING (true);
+  FOR SELECT TO mma_agenda_identity_writer
+  USING (source_id = 'ufcalendar_rest'
+         AND pg_catalog.lower(pg_catalog.btrim(organization_scope)) IN ('ufc','pfl'));
 CREATE POLICY mma_agenda_identity_writer_insert
   ON private.identity_link_decisions
-  FOR INSERT TO mma_agenda_identity_writer WITH CHECK (true);
+  FOR INSERT TO mma_agenda_identity_writer
+  WITH CHECK (source_id = 'ufcalendar_rest'
+              AND entity_type IN ('organization','event','card','fight')
+              AND pg_catalog.lower(pg_catalog.btrim(organization_scope)) IN ('ufc','pfl'));
 
+-- Temporary compatibility with main before PR #210: its older RPC still writes
+-- lineage rows. Remove these two lineage grants/policies after #210 is merged;
+-- the pilot RPC then rejects non-empty source_lineages and needs no lineage access.
 CREATE POLICY mma_agenda_identity_writer_select
   ON private.source_lineages
   FOR SELECT TO mma_agenda_identity_writer USING (true);
