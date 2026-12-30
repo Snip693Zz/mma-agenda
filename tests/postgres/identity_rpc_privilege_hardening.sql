@@ -86,6 +86,7 @@ BEGIN
 END
 $identity_writer_contract$;
 
+BEGIN;
 SET ROLE service_role;
 DO $direct_insert_denied$
 DECLARE
@@ -121,6 +122,35 @@ BEGIN
   IF NOT v_denied THEN
     RAISE EXCEPTION 'service_role directly inserted a source lineage';
   END IF;
+
+  -- The shared journal remains writable for the resolution RPC, but a direct
+  -- identity-phase receipt must be rejected to prevent forged idempotent ACKs.
+  v_denied := false;
+  BEGIN
+    INSERT INTO private.registry_write_requests(request_id,phase,payload_hash,result)
+    VALUES (
+      '71000000-0000-0000-0000-000000000004',
+      'identity',
+      pg_catalog.repeat('0',64),
+      pg_catalog.jsonb_build_object('status','recorded','request_id','71000000-0000-0000-0000-000000000004')
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'service_role directly inserted an identity-phase request receipt';
+  END IF;
+
+  -- A resolution-phase journal entry is still allowed for the SECURITY INVOKER
+  -- resolution RPC. The enclosing transaction rolls this fixture back.
+  INSERT INTO private.registry_write_requests(request_id,phase,payload_hash,result)
+  VALUES (
+    '71000000-0000-0000-0000-000000000005',
+    'resolution',
+    pg_catalog.repeat('1',64),
+    pg_catalog.jsonb_build_object('status','recorded','request_id','71000000-0000-0000-0000-000000000005')
+  );
 END
 $direct_insert_denied$;
 RESET ROLE;
+ROLLBACK;
