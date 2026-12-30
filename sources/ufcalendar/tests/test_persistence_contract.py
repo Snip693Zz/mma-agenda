@@ -293,4 +293,105 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
                 request_id="50000000-0000-0000-0000-000000000108",
             )
 
+    def _identity_scope_batch(self, observations, number):
+        return build_identity_records(
+            observations, decided_at="2026-12-30T10:00:00Z",
+            request_id="50000000-0000-0000-0000-%012d" % number,
+        )
+
+    def test_identity_batch_accepts_ufc_and_pfl_uppercase(self):
+        batch = self._identity_scope_batch([
+            {**observation("scope-ufc-upper"), "external_id": "3554", "organization_scope": "UFC"},
+            {**observation("scope-pfl-upper"), "external_id": "4001", "organization_scope": "PFL"},
+        ], 201)
+        self.assertEqual(batch["skipped"], [])
+        self.assertEqual({row["organization_scope"] for row in batch["identity_links"]}, {"ufc", "pfl"})
+        self.assertEqual(len(batch["entities"]), 2)
+
+    def test_identity_batch_accepts_ufc_and_pfl_lowercase_after_normalization(self):
+        upper = self._identity_scope_batch([
+            {**observation("scope-a"), "external_id": "3554", "organization_scope": "UFC"},
+            {**observation("scope-b"), "external_id": "4001", "organization_scope": "PFL"},
+        ], 202)
+        lower = self._identity_scope_batch([
+            {**observation("scope-a"), "external_id": "3554", "organization_scope": "ufc"},
+            {**observation("scope-b"), "external_id": "4001", "organization_scope": " pfl "},
+        ], 202)
+        self.assertEqual(lower["skipped"], [])
+        self.assertEqual(lower["entities"], upper["entities"])
+        self.assertEqual(lower["identity_links"], upper["identity_links"])
+
+    def test_identity_batch_refuses_bkfc_and_rizin_with_explicit_reason(self):
+        batch = self._identity_scope_batch([
+            {**observation("scope-bkfc"), "organization_scope": "BKFC"},
+            {**observation("scope-rizin"), "organization_scope": "rizin"},
+        ], 203)
+        self.assertEqual(batch["entities"], [])
+        self.assertEqual(batch["identity_links"], [])
+        self.assertEqual(
+            sorted((item["observation_id"], item["organization_scope"], item["reason"]) for item in batch["skipped"]),
+            [("scope-bkfc", "bkfc", "ORGANIZATION_SCOPE_OUT_OF_PILOT"),
+             ("scope-rizin", "rizin", "ORGANIZATION_SCOPE_OUT_OF_PILOT")],
+        )
+
+    def test_identity_batch_refuses_unknown_organizations(self):
+        batch = self._identity_scope_batch([
+            {**observation("scope-oktagon"), "organization_scope": "OKTAGON"},
+            {**observation("scope-ksw"), "organization_scope": "ksw"},
+            {**observation("scope-other"), "organization_scope": "not-an-organization"},
+        ], 204)
+        self.assertEqual(batch["entities"], [])
+        self.assertEqual(batch["identity_links"], [])
+        self.assertEqual({item["reason"] for item in batch["skipped"]}, {"ORGANIZATION_SCOPE_UNKNOWN"})
+        self.assertEqual(len(batch["skipped"]), 3)
+
+    def test_identity_batch_refuses_missing_scope_for_every_entity_type(self):
+        for entity_type in ("organization", "event", "card", "fight", "fighter"):
+            for missing in (None, "", "   "):
+                with self.subTest(entity_type=entity_type, scope=missing):
+                    batch = self._identity_scope_batch([
+                        {**observation("scope-missing"), "entity_type": entity_type,
+                         "external_id": "9001", "organization_scope": missing},
+                    ], 205)
+                    self.assertEqual(batch["entities"], [])
+                    self.assertEqual(batch["identity_links"], [])
+                    self.assertEqual(batch["skipped"], [{
+                        "observation_id": "scope-missing",
+                        "entity_type": entity_type,
+                        "organization_scope": None,
+                        "reason": "ORGANIZATION_SCOPE_MISSING",
+                    }])
+        absent = observation("scope-absent")
+        del absent["organization_scope"]
+        batch = self._identity_scope_batch([absent], 206)
+        self.assertEqual(batch["identity_links"], [])
+        self.assertEqual(batch["skipped"][0]["reason"], "ORGANIZATION_SCOPE_MISSING")
+
+    def test_identity_batch_scope_refusal_is_isolated_to_the_refused_observation(self):
+        batch = self._identity_scope_batch([
+            {**observation("scope-valid"), "external_id": "3554", "organization_scope": "UFC"},
+            {**observation("scope-refused"), "external_id": "5001", "organization_scope": "BKFC"},
+            {**observation("scope-missing"), "external_id": "5002", "organization_scope": None},
+        ], 207)
+        self.assertEqual(len(batch["identity_links"]), 1)
+        self.assertEqual(batch["identity_links"][0]["external_id"], "3554")
+        self.assertEqual(
+            sorted(item["reason"] for item in batch["skipped"]),
+            ["ORGANIZATION_SCOPE_MISSING", "ORGANIZATION_SCOPE_OUT_OF_PILOT"],
+        )
+
+    def test_identity_batch_scope_validation_keeps_candidates_unverified(self):
+        batch = self._identity_scope_batch([
+            {**observation("scope-ufc"), "external_id": "3554", "organization_scope": "UFC",
+             "local_entity_id": CANONICAL_ID},
+            {**observation("scope-pfl"), "external_id": "4001", "organization_scope": "pfl"},
+        ], 208)
+        self.assertEqual(len(batch["identity_links"]), 2)
+        self.assertEqual({row["status"] for row in batch["identity_links"]}, {"candidate"})
+        self.assertNotIn("verified", {row["status"] for row in batch["identity_links"]})
+        self.assertEqual({row["evidence"]["kind"] for row in batch["identity_links"]}, {"source_record_observation"})
+        self.assertNotIn(CANONICAL_ID, {row["canonical_entity_id"] for row in batch["identity_links"]})
+        context = resolver_context_from_registry(batch["identity_links"], [])
+        self.assertEqual(context["identity_registry"], [])
+
 if __name__=="__main__": unittest.main()

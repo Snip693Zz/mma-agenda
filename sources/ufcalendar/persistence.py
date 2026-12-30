@@ -177,6 +177,20 @@ def build_resolution_records(resolution,*,decided_at,request_id=None,decision_id
 
 _UFCALENDAR_IDENTITY_NAMESPACE = uuid.UUID("5d4b8c2e-6b67-5b3e-9f2d-3e6e2dcb2f41")
 _IDENTITY_ENTITY_TYPES = {"organization", "event", "card", "fight", "fighter"}
+# Pilot perimeter, enforced here and not only by the upstream adapter filter.
+_IDENTITY_ALLOWED_SCOPES = frozenset(org.casefold() for org in ORGANIZATIONS)
+_IDENTITY_OUT_OF_PILOT_SCOPES = frozenset({"bkfc", "rizin"})
+
+
+def _identity_scope_rejection(scope):
+    """Return the skip reason for a normalized organization scope, or None."""
+    if scope is None:
+        return "ORGANIZATION_SCOPE_MISSING"
+    if scope in _IDENTITY_ALLOWED_SCOPES:
+        return None
+    if scope in _IDENTITY_OUT_OF_PILOT_SCOPES:
+        return "ORGANIZATION_SCOPE_OUT_OF_PILOT"
+    return "ORGANIZATION_SCOPE_UNKNOWN"
 
 
 def build_identity_records(
@@ -193,6 +207,10 @@ def build_identity_records(
     (source_id, entity_type, organization_scope, external_id). Candidate
     links deliberately use a non-verifying evidence kind and status, so the
     resolver cannot treat them as cross-source or local identity proof.
+
+    Only the pilot organizations (UFC, PFL; case-insensitive) are accepted.
+    A missing, out-of-pilot (BKFC, RIZIN) or unknown organization scope skips
+    that observation with an explicit reason; other observations are unaffected.
     """
     decided_at = _required_text(decided_at, "decided_at")
     namespace = uuid.UUID(_uuid_text(request_id, "request_id"))
@@ -247,6 +265,19 @@ def build_identity_records(
                 "reason": "ENTITY_TYPE_UNSUPPORTED",
             })
             continue
+        scope_value = item.get("organization_scope")
+        if scope_value is not None and not isinstance(scope_value, str):
+            raise ValueError("%s.organization_scope invalide" % label)
+        scope = scope_value.strip().casefold() if scope_value and scope_value.strip() else None
+        scope_reason = _identity_scope_rejection(scope)
+        if scope_reason:
+            skipped.append({
+                "observation_id": item.get("observation_id"),
+                "entity_type": entity_type,
+                "organization_scope": scope,
+                "reason": scope_reason,
+            })
+            continue
         external_value = item.get("external_id")
         if not isinstance(external_value, (str, int)) or not str(external_value).strip():
             skipped.append({
@@ -255,10 +286,6 @@ def build_identity_records(
             })
             continue
         external_id = str(external_value).strip()
-        scope_value = item.get("organization_scope")
-        if scope_value is not None and not isinstance(scope_value, str):
-            raise ValueError("%s.organization_scope invalide" % label)
-        scope = scope_value.strip().casefold() if scope_value and scope_value.strip() else None
         evidence = item.get("evidence")
         reference = evidence.get("reference") if isinstance(evidence, dict) else None
         if not isinstance(reference, str) or not reference.strip():
