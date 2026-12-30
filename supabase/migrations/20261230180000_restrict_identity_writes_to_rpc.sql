@@ -111,7 +111,8 @@ CREATE TRIGGER registry_write_requests_identity_writer_only
 -- CREATEROLE but not superuser. PostgreSQL automatically gives a CREATEROLE user
 -- an ADMIN membership in a role it creates, with SET FALSE. Add a separate,
 -- explicitly self-granted SET membership for the ownership transfer, then revoke
--- only that temporary grant. The automatic ADMIN membership remains SET FALSE.
+-- only the temporary SET-capable membership. The function remains owned by the
+-- dedicated NOLOGIN role and no application role may assume it.
 GRANT USAGE, CREATE ON SCHEMA public TO mma_agenda_identity_writer;
 GRANT mma_agenda_identity_writer TO postgres
   WITH SET TRUE, INHERIT FALSE GRANTED BY postgres;
