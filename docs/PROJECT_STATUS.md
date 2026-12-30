@@ -3286,3 +3286,47 @@ La documentation de référence `docs/AI_CONTEXT.md` a également été synchron
 
 **Prochaine étape proposée :** revue indépendante en lecture seule du contrat de la RPC, des préconditions de sécurité et du chemin d'appel du writer, puis préparation d'un essai borné sur le lot candidat déjà connu. Ne pas exécuter la RPC, ne pas déclencher de workflow d'écriture et ne pas appeler UFCalendar sans autorisation distincte. Les identités combattants restent exclues jusqu'à confirmation de la portée des IDs fournisseur. Ne pas commencer l'intégration d'autres sources secondaires avant validation complète du parcours UFCalendar, de la collecte à l'affichage public, y compris l'enrichissement d'événements déjà publiés.
 
+---
+
+## 85. Vérifié — fusion de la protection contre les lots d'identités vides UFCalendar (30 décembre 2026)
+
+### Références GitHub et fusion
+
+- La PR [#208](https://github.com/Snip693Zz/mma-agenda/pull/208), « fix(ufcalendar): refuser les lots d’identités vides », a été fusionnée par squash le 30 décembre 2026.
+- Commit de fusion et référence `main` vérifiée : `1e6953bbce29600ae515bafec49966d87c86c8d8`.
+- Tête de PR : `7d8ef35ee9b567ea00648d0f5e5ef17b1cae3677`. La PR est fermée et `merged=true`.
+- Deux fichiers modifiés, 14 insertions et aucune suppression :
+  - `sources/ufcalendar/registry_writer.py`
+  - `sources/ufcalendar/tests/test_registry_writer.py`
+
+### Correctif et portée
+
+- La validation `_validate_batch()` refuse désormais un lot si `entities` est vide OU si `identity_links` est vide. Le refus intervient avant tout appel à la RPC Supabase.
+- Le test `test_identity_writer_rejects_empty_candidate_batch_before_rpc` vérifie le cas où les deux listes sont vides : une `ValueError` est attendue et le faux client RPC doit confirmer qu'aucun appel n'a été effectué.
+- Le code protège séparément chacun des deux cas de liste vide, même si le test ajouté couvre explicitement le cas où les deux listes sont simultanément vides.
+- Ce correctif est une protection du writer ; il ne raccorde pas celui-ci à un workflow et ne déclenche aucune persistance.
+
+### Vérifications GitHub
+
+- Sur la tête de PR, les quatre check-runs observés sont terminés : tests UFCalendar hors ligne `success`, tests du collecteur `success`, validation navigateur/agenda `success`, et aperçu du rapport archivé `skipped` (non applicable à cette PR).
+  - Tests UFCalendar hors ligne : [run 52668743090](https://github.com/Snip693Zz/mma-agenda/actions/runs/52668743090).
+  - Tests du collecteur : [run 52668743050](https://github.com/Snip693Zz/mma-agenda/actions/runs/52668743050).
+  - Validation navigateur/agenda : [run 52668743051](https://github.com/Snip693Zz/mma-agenda/actions/runs/52668743051).
+- Après fusion, le déploiement GitHub Pages [run 52669832101](https://github.com/Snip693Zz/mma-agenda/actions/runs/52669832101) est terminé avec la conclusion `success`. Les jobs `build`, `report-build-status` et `deploy` ont réussi.
+- Après fusion, le contrôle du collecteur [run 52669833880](https://github.com/Snip693Zz/mma-agenda/actions/runs/52669833880) est terminé avec la conclusion `success` ; son job `tests` a réussi.
+
+### Limites et effets de bord
+
+- Aucun appel à `record_identity_batch_v1`, aucune écriture Supabase et aucune modification de données n'ont été effectués par cette PR.
+- Aucun appel à l'API UFCalendar, aucune consommation de quota, aucune migration, aucun lancement de workflow métier, aucune création d'identité réelle, aucune résolution, projection, proposition ou publication métier n'ont été effectués.
+- Le déploiement GitHub Pages après fusion est confirmé par GitHub. Aucun contrôle visuel du site public n'est revendiqué.
+- Le writer reste non raccordé à un workflow de production. Les contrôles hors ligne et le test avec faux client RPC ne valident pas une écriture contre Supabase hébergé.
+
+### Conclusion et point de reprise
+
+**Validé :** le writer rejette les lots dont la liste des entités ou celle des liens d'identité est vide, avant tout appel RPC ; les contrôles CI de la PR et les contrôles post-fusion documentés ci-dessus ont réussi.
+
+**Non validé :** appel réel de la RPC d'identité, persistance d'identités candidates, lecture par le writer à snapshots, résolution, projections, propositions, enrichissement d'événements déjà publiés et publication secondaire automatique.
+
+**Prochaine étape proposée :** poursuivre la revue indépendante en lecture seule du contrat de la RPC, du chemin d'appel et des préconditions de sécurité du writer, puis définir un essai strictement borné avant toute écriture. Toute invocation réelle de la RPC, tout appel UFCalendar, tout raccordement de workflow et toute opération métier en aval nécessitent des autorisations distinctes. Ne pas commencer l'intégration d'autres sources secondaires avant validation complète du parcours UFCalendar, de la collecte à l'affichage public, y compris l'enrichissement d'événements déjà publiés.
+
