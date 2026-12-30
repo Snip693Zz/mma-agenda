@@ -148,6 +148,17 @@ class UFCalendarRegistryWriterTests(unittest.TestCase):
             writer.record_identity_batch(batch)
         self.assertEqual(rpc.calls, [])
 
+
+    def test_identity_writer_rejects_unhashable_enum_values_before_rpc(self):
+        for field, value in (("entity_type", ["event"]), ("status", ["candidate"])):
+            with self.subTest(field=field):
+                batch = identity_batch()
+                batch["identity_links"][0][field] = value
+                rpc = FakeRpcClient({})
+                with self.assertRaises(ValueError):
+                    SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+                self.assertEqual(rpc.calls, [])
+
     def test_identity_writer_rejects_duplicate_entities_before_rpc(self):
         batch = identity_batch()
         batch["entities"].append(dict(batch["entities"][0]))
