@@ -3267,7 +3267,7 @@ La documentation de référence `docs/AI_CONTEXT.md` a également été synchron
 
 - Sur la tête finale de PR #206, les trois workflows ont conclu `success` : tests UFCalendar hors ligne [run 52664578831](https://github.com/Snip693Zz/mma-agenda/actions/runs/52664578831), vérification navigateur/agenda [run 52664578867](https://github.com/Snip693Zz/mma-agenda/actions/runs/52664578867) et tests collecteur/PostgreSQL [run 52664578859](https://github.com/Snip693Zz/mma-agenda/actions/runs/52664578859).
 - Après la fusion, le déploiement GitHub Pages [run 52665157457](https://github.com/Snip693Zz/mma-agenda/actions/runs/52665157457) a conclu `success`. Le site expose les fichiers `sources/` ; le code source modifié par la PR #206 a donc été inclus dans le déploiement public.
-- Le workflow post-fusion collecteur [run 52665158681](https://github.com/Snip693Zz/mma-agenda/actions/runs/52665158681) avait démarré au moment du relevé documentaire. Sa conclusion doit être vérifiée séparément avant toute affirmation sur son résultat final.
+- Le workflow post-fusion collecteur [run 52665158681](https://github.com/Snip693Zz/mma-agenda/actions/runs/52665158681) est terminé avec la conclusion `success` sur le commit de fusion #206.
 
 ### Contrôle Supabase et simulation hors ligne
 
