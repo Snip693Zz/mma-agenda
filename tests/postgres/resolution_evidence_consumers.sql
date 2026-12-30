@@ -33,6 +33,10 @@ INSERT INTO private.source_observations (
    'event.date','"2027-03-20"'::jsonb,'"2027-03-20"'::jsonb,'value',
    '2026-12-28T15:00:01Z');
 
+-- Identity rows are privileged fixtures in this resolver-consumer test.
+-- service_role is intentionally no longer allowed to insert them directly.
+RESET ROLE;
+
 INSERT INTO private.canonical_entities (id, entity_type)
 VALUES ('80000000-0000-0000-0000-000000000010','event');
 
@@ -81,6 +85,7 @@ INSERT INTO private.resolution_decision_observations (
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 
+SET ROLE service_role;
 DO $before_revocation$
 DECLARE
   v_read jsonb;
@@ -115,6 +120,8 @@ $before_revocation$;
 -- Revoke only source B. Source A remains verified, so the existing "any verified
 -- identity" scope condition still matches this decision; only evidence_is_current
 -- can prevent the stale resolution from being returned as usable.
+-- This is another privileged identity-history fixture, not a service_role write.
+RESET ROLE;
 INSERT INTO private.identity_link_decisions (
   decision_id, source_id, entity_type, external_id, organization_scope,
   canonical_entity_id, status, basis, evidence, rule_version,
@@ -129,6 +136,7 @@ INSERT INTO private.identity_link_decisions (
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 
+SET ROLE service_role;
 DO $after_revocation$
 DECLARE
   v_current boolean;
