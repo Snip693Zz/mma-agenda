@@ -2,7 +2,7 @@
 import uuid
 SOURCE_ID="ufcalendar_rest"; SOURCE_KIND="secondary"; CONTRACT_VERSION="1.0-draft"
 CONNECTOR_VERSION="ufcalendar-rest"; ORGANIZATIONS=("UFC","PFL")
-FIELD_PATHS=("event.title","event.date","event.sport","fight.sport","fight.fighter_a.name","fight.fighter_b.name","fight.weight_class","fight.scheduled_rounds","fight.order","fight.section","fight.status")
+FIELD_PATHS=("event.title","event.date","event.sport","fight.discipline","fight.opponents","fight.weight_class","fight.rounds","fight.order","fight.status")
 VALUE_STATES={"value","explicit_null","unreadable"}
 RESOLUTION_STATUSES={"RESOLVED","CONFLICT","AMBIGUOUS","UNKNOWN","NOT_ELIGIBLE"}
 RELIABILITY_TO_SQL={"OFFICIAL":"OFFICIAL","CONFIRMED":"CONFIRMED","NON-OFFICIAL — TO CONFIRM":"NON_OFFICIAL_TO_CONFIRM"}
