@@ -394,8 +394,24 @@ def build_identity_rpc_batch(candidate_records, *, request_id):
             raise ValueError("%s doit être une liste" % key)
         if any(not isinstance(row, dict) for row in candidate_records[key]):
             raise ValueError("%s doit contenir uniquement des objets" % key)
-    if any(row.get("status") != "candidate" for row in candidate_records["identity_links"]):
-        raise ValueError("Seuls les liens d'identité candidate peuvent être préparés par cet adaptateur")
+    namespace = uuid.UUID(request_id)
+    for index, row in enumerate(candidate_records["identity_links"]):
+        if row.get("status") != "candidate":
+            raise ValueError("Seuls les liens d'identité candidate peuvent être préparés par cet adaptateur")
+        key = (
+            row.get("entity_type"), row.get("source_id"),
+            row.get("organization_scope"), row.get("external_id"),
+        )
+        if any(not isinstance(value, str) or not value.strip() for value in (key[0], key[1], key[3])):
+            raise ValueError("identity_links[%d] ne contient pas une clé source valide" % index)
+        key_text = json.dumps(key, ensure_ascii=False, separators=(",", ":"))
+        expected_decision_id = str(uuid.uuid5(namespace, "candidate|" + key_text))
+        try:
+            actual_decision_id = str(uuid.UUID(str(row.get("decision_id"))))
+        except (TypeError, ValueError, AttributeError):
+            raise ValueError("identity_links[%d].decision_id doit être un UUID valide" % index) from None
+        if actual_decision_id != expected_decision_id:
+            raise ValueError("request_id ne correspond pas aux identifiants de décision des candidats")
     return {
         "request_id": request_id,
         "entities": [dict(row) for row in candidate_records["entities"]],
