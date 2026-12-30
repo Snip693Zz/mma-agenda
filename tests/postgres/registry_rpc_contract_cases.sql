@@ -1,4 +1,31 @@
 -- Shared RPC behavior cases. Run only against disposable PostgreSQL databases.
+-- The identity RPC under test is always the real hardening migration (loaded here), never a copy.
+\ir ../../supabase/migrations/20261230160000_harden_record_identity_batch_v1_pilot_guard.sql
+
+-- Resolver fixtures (owner level). The pilot RPC refuses verified identities and lineages, so the
+-- verified identity and unknown lineage used by the resolver assertions are inserted directly.
+-- registry_migration_contracts.sql relies on these exact ids.
+INSERT INTO private.canonical_entities(id, entity_type)
+VALUES ('60000000-0000-0000-0000-000000000010', 'event');
+INSERT INTO private.identity_link_decisions (
+  decision_id, source_id, entity_type, external_id, organization_scope,
+  canonical_entity_id, status, basis, evidence, rule_version, decided_at
+) VALUES (
+  '60000000-0000-0000-0000-000000000011', 'ufcalendar_rest', 'event', '3554', 'ufc',
+  '60000000-0000-0000-0000-000000000010', 'verified', 'stable_external_id_mapping',
+  pg_catalog.jsonb_build_object('kind', 'direct_source_comparison', 'reference', 'fixture:verified-event'),
+  'identity-rules-test', '2026-12-28T13:00:00Z'
+);
+INSERT INTO private.source_lineages (
+  lineage_decision_id, source_a_id, source_b_id, relationship, field_path,
+  basis, evidence, decided_at
+) VALUES (
+  '60000000-0000-0000-0000-000000000012', 'rpc_official', 'ufcalendar_rest', 'unknown', NULL,
+  'not_assessed',
+  pg_catalog.jsonb_build_object('kind', 'review_note', 'reference', 'fixture:unknown-lineage'),
+  '2026-12-28T13:00:00Z'
+);
+
 SET ROLE service_role;
 DO $$
 DECLARE
@@ -7,33 +34,67 @@ DECLARE
   v_resolution_batch jsonb;
   v_resolution_result jsonb;
   v_source_batch jsonb;
+  v_cand_source jsonb;
   v_read jsonb;
   v_bad jsonb;
   v_failed boolean := false;
   v_request_identity constant uuid := '60000000-0000-0000-0000-000000000001';
   v_request_resolution constant uuid := '60000000-0000-0000-0000-000000000002';
   v_entity constant uuid := '60000000-0000-0000-0000-000000000010';
-  v_identity_decision constant uuid := '60000000-0000-0000-0000-000000000011';
-  v_lineage_decision constant uuid := '60000000-0000-0000-0000-000000000012';
   v_collection constant uuid := '60000000-0000-0000-0000-000000000020';
   v_resolution_decision constant uuid := '60000000-0000-0000-0000-000000000030';
+  v_cand_entity constant uuid := '60000000-0000-0000-0000-000000000060';
+  v_cand_decision constant uuid := '60000000-0000-0000-0000-000000000061';
+  v_cand_collection constant uuid := '60000000-0000-0000-0000-000000000062';
 BEGIN
+  -- Candidate observations are recorded before the identity RPC is called.
+  v_cand_source := pg_catalog.jsonb_build_object(
+    'collection',pg_catalog.jsonb_build_object(
+      'collection_id',v_cand_collection,'source_id','ufcalendar_rest','source_kind','secondary',
+      'contract_version','1.0-draft','connector_version','test','started_at','2026-12-28T13:00:00Z',
+      'finished_at','2026-12-28T13:00:01Z','status','success','coverage','partial',
+      'scope','{}'::jsonb,'field_coverage','{}'::jsonb,'counters','{}'::jsonb,
+      'pagination','{}'::jsonb,'errors','[]'::jsonb,'warnings','[]'::jsonb
+    ),
+    'observations',pg_catalog.jsonb_build_array(
+      pg_catalog.jsonb_build_object(
+        'observation_id','fixture-rpc-cand-1','collection_id',v_cand_collection,
+        'observation_kind','field_value','contract_version','1.0-draft',
+        'source_id','ufcalendar_rest','source_kind','secondary','entity_type','event',
+        'external_id','3601','organization_scope','ufc','field_path','event.date',
+        'raw_value','"2027-01-15"'::jsonb,'normalized_value','"2027-01-15"'::jsonb,
+        'value_state','value','observed_at','2026-12-28T13:00:01Z',
+        'evidence',pg_catalog.jsonb_build_object('kind','fixture','reference','fixture:rpc-cand-date')
+      ),
+      pg_catalog.jsonb_build_object(
+        'observation_id','fixture-rpc-cand-2','collection_id',v_cand_collection,
+        'observation_kind','field_value','contract_version','1.0-draft',
+        'source_id','ufcalendar_rest','source_kind','secondary','entity_type','event',
+        'external_id','3601','organization_scope','ufc','field_path','event.title',
+        'raw_value','"Candidate fixture"'::jsonb,'normalized_value','"Candidate fixture"'::jsonb,
+        'value_state','value','observed_at','2026-12-28T13:00:01Z',
+        'evidence',pg_catalog.jsonb_build_object('kind','fixture','reference','fixture:rpc-cand-title')
+      )
+    )
+  );
+  PERFORM public.record_source_batch_v1(v_cand_source);
+
   v_identity_batch := pg_catalog.jsonb_build_object(
     'request_id',v_request_identity,
-    'entities',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id',v_entity,'entity_type','event')),
+    'entities',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id',v_cand_entity,'entity_type','event')),
     'identity_links',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
-      'decision_id',v_identity_decision,'source_id','ufcalendar_rest','entity_type','event',
-      'external_id','3554','organization_scope','UFC','canonical_entity_id',v_entity,
-      'status','verified','basis','stable_external_id_mapping',
-      'evidence',pg_catalog.jsonb_build_object('kind','direct_source_comparison','reference','fixture:verified-event'),
-      'rule_version','identity-rules-test','decided_at','2026-12-28T13:00:00Z'
+      'decision_id',v_cand_decision,'source_id','ufcalendar_rest','entity_type','event',
+      'external_id','3601','organization_scope','ufc','canonical_entity_id',v_cand_entity,
+      'status','candidate','basis','provider_stable_identifier_candidate',
+      'evidence',pg_catalog.jsonb_build_object(
+        'kind','source_record_observation','reference','fixture:rpc-cand-date',
+        'references',pg_catalog.jsonb_build_array('fixture:rpc-cand-date','fixture:rpc-cand-title'),
+        'observation_ids',pg_catalog.jsonb_build_array('fixture-rpc-cand-1','fixture-rpc-cand-2'),
+        'source_id','ufcalendar_rest','external_id','3601','organization_scope','ufc'),
+      'rule_version','identity-rules-test','decided_at','2026-12-28T13:00:00Z',
+      'supersedes_decision_id',NULL::text
     )),
-    'source_lineages',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
-      'lineage_decision_id',v_lineage_decision,'source_a_id','rpc_official',
-      'source_b_id','ufcalendar_rest','relationship','unknown','field_path',NULL,
-      'basis','not_assessed','evidence',pg_catalog.jsonb_build_object('kind','review_note','reference','fixture:unknown-lineage'),
-      'decided_at','2026-12-28T13:00:00Z'
-    ))
+    'source_lineages','[]'::jsonb
   );
   v_identity_result := public.record_identity_batch_v1(v_identity_batch);
   IF v_identity_result ->> 'status' <> 'recorded' THEN RAISE EXCEPTION 'identity batch was not recorded'; END IF;
@@ -52,15 +113,19 @@ BEGIN
   BEGIN PERFORM public.record_identity_batch_v1(v_bad); EXCEPTION WHEN OTHERS THEN v_failed := true; END;
   IF NOT v_failed THEN RAISE EXCEPTION 'changed payload reused an identity request_id'; END IF;
 
-  -- A failing Phase 2 batch must roll back earlier entity inserts and its request key.
+  -- A batch that fails late (unknown observation in its proof) must leave no entity, link or request key.
+  -- The former late failure on an invalid lineage is no longer reachable: the pilot RPC refuses lineages
+  -- (covered by identity_pilot_rpc_cases.sql); lineage constraints stay covered at table level.
   v_bad := pg_catalog.jsonb_set(v_identity_batch,'{request_id}',
     pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000003'::text));
   v_bad := pg_catalog.jsonb_set(v_bad,'{entities,0,id}',
     pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000040'::text));
-  v_bad := pg_catalog.jsonb_set(v_bad,'{source_lineages,0,lineage_decision_id}',
+  v_bad := pg_catalog.jsonb_set(v_bad,'{identity_links,0,canonical_entity_id}',
+    pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000040'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{identity_links,0,decision_id}',
     pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000041'::text));
-  v_bad := pg_catalog.jsonb_set(v_bad,'{source_lineages,0,upstream_source_id}',
-    pg_catalog.to_jsonb('unrelated_source'::text));
+  v_bad := pg_catalog.jsonb_set(v_bad,'{identity_links,0,evidence,observation_ids}',
+    pg_catalog.jsonb_build_array('fixture-missing-observation'));
   v_failed := false;
   BEGIN
     PERFORM public.record_identity_batch_v1(v_bad);
@@ -69,9 +134,11 @@ BEGIN
   IF NOT v_failed
      OR EXISTS (SELECT 1 FROM private.canonical_entities
                 WHERE id = '60000000-0000-0000-0000-000000000040')
+     OR EXISTS (SELECT 1 FROM private.identity_link_decisions
+                WHERE decision_id = '60000000-0000-0000-0000-000000000041')
      OR EXISTS (SELECT 1 FROM private.registry_write_requests
                 WHERE request_id = '60000000-0000-0000-0000-000000000003') THEN
-    RAISE EXCEPTION 'failed Phase 2 batch left partial registry writes';
+    RAISE EXCEPTION 'failed late identity batch left partial registry writes';
   END IF;
 
   v_source_batch := pg_catalog.jsonb_build_object(
@@ -146,7 +213,7 @@ BEGIN
      OR (v_read -> 'resolution_decisions' -> 0 ->> 'evidence_is_current')::boolean IS NOT TRUE
      OR NOT EXISTS (
        SELECT 1 FROM pg_catalog.jsonb_array_elements(v_read -> 'source_lineages') AS lineage(value)
-       WHERE lineage.value ->> 'lineage_decision_id' = v_lineage_decision::text
+       WHERE lineage.value ->> 'lineage_decision_id' = '60000000-0000-0000-0000-000000000012'
      )
      OR (v_read -> 'pagination' ->> 'has_more')::boolean THEN
     RAISE EXCEPTION 'resolver context read returned incomplete or unexpected data: %',v_read;
@@ -188,7 +255,7 @@ BEGIN
     RAISE EXCEPTION 'failed source batch left a partial collection write';
   END IF;
 
-  -- A second root for the same external identity is rejected atomically.
+  -- A second root for the same external identity is rejected atomically, after its entity insert started.
   v_bad := pg_catalog.jsonb_set(v_identity_batch,'{request_id}',
     pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000005'::text));
   v_bad := pg_catalog.jsonb_set(v_bad,'{entities,0,id}',
@@ -227,9 +294,7 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'resolver accepted an unsupported filter key'; END IF;
 
-
-
-  -- Identity and resolution supersession chains must reference an existing predecessor.
+  -- Identity supersession is refused by the pilot RPC and leaves no partial writes.
   v_bad := pg_catalog.jsonb_set(v_identity_batch,'{request_id}',
     pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000007'::text));
   v_bad := pg_catalog.jsonb_set(v_bad,'{identity_links,0,decision_id}',
@@ -241,9 +306,10 @@ BEGIN
   IF NOT v_failed
      OR EXISTS (SELECT 1 FROM private.identity_link_decisions WHERE decision_id='60000000-0000-0000-0000-000000000052')
      OR EXISTS (SELECT 1 FROM private.registry_write_requests WHERE request_id='60000000-0000-0000-0000-000000000007') THEN
-    RAISE EXCEPTION 'identity supersession accepted a missing predecessor or left partial writes';
+    RAISE EXCEPTION 'identity supersession was accepted or left partial writes';
   END IF;
 
+  -- Resolution supersession chains must reference an existing predecessor.
   v_bad := pg_catalog.jsonb_set(v_resolution_batch,'{request_id}',
     pg_catalog.to_jsonb('60000000-0000-0000-0000-000000000008'::text));
   v_bad := pg_catalog.jsonb_set(v_bad,'{decisions,0,decision_id}',
@@ -265,5 +331,6 @@ BEGIN
 END
 $$;
 
-
 RESET ROLE;
+
+\ir identity_pilot_rpc_cases.sql
