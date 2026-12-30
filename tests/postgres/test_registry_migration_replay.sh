@@ -82,8 +82,8 @@ BACKFILL_CHECK
   count=$((count + 1))
 done
 
-if [ "$count" -ne 43 ]; then
-  echo "Nombre inattendu de migrations rejouées : $count (attendu : 43)." >&2
+if [ "$count" -ne 44 ]; then
+  echo "Nombre inattendu de migrations rejouées : $count (attendu : 44)." >&2
   exit 1
 fi
 
@@ -178,7 +178,7 @@ $registry_contract$;
 SELECT
   (SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'private') AS registry_tables,
   (SELECT count(*) FROM pg_catalog.pg_views WHERE schemaname = 'private') AS registry_views,
-  '36 historical migration DDL + 7 registry/projection/guard migrations replayed with explicit test-only compatibility fixtures' AS result;
+  '36 historical migration DDL + 8 registry/projection/guard/pilot-guard migrations replayed with explicit test-only compatibility fixtures' AS result;
 SQL
 
 # Verify that a multi-source resolution is excluded after only one selected identity is revoked.
@@ -187,6 +187,24 @@ psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d 
 
 # Seed only this disposable database for PostgREST and direct migration-contract tests.
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/seed_registry_postgrest_migration_replay.sql
+# The contract cases load the real hardening migration and chain tests/postgres/identity_pilot_rpc_cases.sql.
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_rpc_contract_cases.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_migration_contracts.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fight_projection_contracts.sql
+
+# The function tested in the first harness database must be the exact function produced by the real
+# migrations. Compare md5 fingerprints of pg_get_functiondef; the harness database exists in CI only.
+HARNESS_DB="source_observation_registry_test"
+fingerprint_sql="SELECT pg_catalog.md5(pg_catalog.pg_get_functiondef('public.record_identity_batch_v1(jsonb)'::pg_catalog.regprocedure));"
+replay_fingerprint="$(psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
+if psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d postgres -Atqc "SELECT 1 FROM pg_catalog.pg_database WHERE datname = '$HARNESS_DB'" | grep -q 1; then
+  harness_fingerprint="$(psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$HARNESS_DB" -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
+  if [ "$replay_fingerprint" != "$harness_fingerprint" ]; then
+    echo "record_identity_batch_v1 differs between $HARNESS_DB ($harness_fingerprint) and $DB_NAME ($replay_fingerprint)." >&2
+    exit 1
+  fi
+  echo "record_identity_batch_v1 fingerprint identical in $HARNESS_DB and $DB_NAME: $replay_fingerprint"
+else
+  echo "Base $HARNESS_DB absente : comparaison d'empreinte ignorée (exécution locale hors CI)."
+  echo "record_identity_batch_v1 fingerprint in $DB_NAME: $replay_fingerprint"
+fi

@@ -1,7 +1,9 @@
 \set ON_ERROR_STOP on
 
--- Synthetic integration fixture for PostgREST against the five real registry migrations.
+-- Synthetic integration fixture for PostgREST against the real registry migrations.
 -- Run only against registry_migration_replay_test in the disposable PostgreSQL 17 CI job.
+-- The identity is a pilot candidate backed by the two recorded observations (the pilot RPC no longer
+-- accepts verified identities); resolver tests that need verified identities use direct fixtures.
 
 SET ROLE service_role;
 
@@ -82,9 +84,17 @@ SELECT public.record_identity_batch_v1(
         'external_id', '9001',
         'organization_scope', 'ufc',
         'canonical_entity_id', '70000000-0000-0000-0000-000000000010',
-        'status', 'verified',
-        'basis', 'stable_external_id_mapping',
-        'evidence', pg_catalog.jsonb_build_object('kind', 'direct_source_comparison', 'reference', 'fixture:migration-replay-identity'),
+        'status', 'candidate',
+        'basis', 'provider_stable_identifier_candidate',
+        'evidence', pg_catalog.jsonb_build_object(
+          'kind', 'source_record_observation',
+          'reference', 'fixture:migration-replay-date',
+          'references', pg_catalog.jsonb_build_array('fixture:migration-replay-date', 'fixture:migration-replay-title'),
+          'observation_ids', pg_catalog.jsonb_build_array('snapshot-test-observation-1', 'snapshot-test-observation-2'),
+          'source_id', 'ufcalendar_rest',
+          'external_id', '9001',
+          'organization_scope', 'ufc'
+        ),
         'rule_version', 'migration-replay-test-v1',
         'decided_at', '2026-12-28T11:00:02Z'
       )
