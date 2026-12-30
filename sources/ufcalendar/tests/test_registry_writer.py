@@ -142,6 +142,18 @@ class UFCalendarRegistryWriterTests(unittest.TestCase):
             writer.record_identity_batch(batch)
         self.assertEqual(rpc.calls, [])
 
+    def test_identity_writer_rejects_empty_candidate_batch_before_rpc(self):
+        batch = identity_batch()
+        batch["entities"] = []
+        batch["identity_links"] = []
+        rpc = FakeRpcClient({})
+        writer = SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc))
+
+        with self.assertRaisesRegex(ValueError, "au moins une entité et un lien"):
+            writer.record_identity_batch(batch)
+
+        self.assertEqual(rpc.calls, [])
+
 
 
     def test_identity_writer_blocks_fighter_ids_until_provider_scope_is_confirmed(self):

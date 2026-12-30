@@ -127,6 +127,8 @@ class SupabaseIdentityRegistryWriter:
                 raise ValueError("%s doit contenir uniquement des objets." % key)
         if batch["source_lineages"]:
             raise ValueError("Le writer candidat UFCalendar ne crée aucune lignée de source.")
+        if not batch["entities"] or not batch["identity_links"]:
+            raise ValueError("Le lot d'identités doit contenir au moins une entité et un lien d'identité.")
 
         entity_types_by_id = {}
         for index, row in enumerate(batch["entities"]):
