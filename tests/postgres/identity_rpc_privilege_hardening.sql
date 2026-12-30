@@ -79,10 +79,9 @@ BEGIN
     RAISE EXCEPTION 'shared idempotency journal privileges were not preserved';
   END IF;
 
-  IF NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_collections','SELECT')
-     OR NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_observations','SELECT')
-     OR NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.current_identity_links','SELECT')
-     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_observations','INSERT')
+  IF pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_collections','SELECT')
+     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_observations','SELECT')
+     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.current_identity_links','SELECT')
      OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.resolution_decisions','SELECT')
      OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.resolution_decisions','INSERT') THEN
     RAISE EXCEPTION 'identity writer role has privileges outside its required tables';
@@ -93,10 +92,10 @@ BEGIN
     JOIN pg_catalog.pg_class c ON c.oid=p.polrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='private'
-      AND c.relname IN ('canonical_entities','identity_link_decisions','source_lineages','registry_write_requests','source_collections','source_observations')
+      AND c.relname IN ('canonical_entities','identity_link_decisions','source_lineages','registry_write_requests')
       AND v_role = ANY(p.polroles)
-  ) <> 10 THEN
-    RAISE EXCEPTION 'expected the ten scoped SELECT/INSERT RLS policies for the identity RPC';
+  ) <> 8 THEN
+    RAISE EXCEPTION 'expected the eight scoped SELECT/INSERT RLS policies for the identity RPC';
   END IF;
 END
 $identity_writer_contract$;
