@@ -173,6 +173,7 @@ BEGIN
       ('resolution_decision_observations','resolution_decision_observations_no_truncate'),
       ('registry_write_requests','registry_write_requests_no_row_mutation'),
       ('registry_write_requests','registry_write_requests_no_truncate'),
+      ('registry_write_requests','registry_write_requests_identity_writer_only'),
       ('resolver_context_snapshots','resolver_context_snapshots_no_update')
     ) expected(table_name,trigger_name)
     WHERE NOT EXISTS (
