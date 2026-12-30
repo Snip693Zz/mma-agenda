@@ -43,9 +43,9 @@ CREATE POLICY mma_agenda_identity_writer_insert
 CREATE POLICY mma_agenda_identity_writer_select
   ON private.registry_write_requests
   FOR SELECT TO mma_agenda_identity_writer USING (true);
-CREATE POLICY mma_agenda_identity_writer_insert
+CREATE POLICY mma_agenda_identity_writer_identity_receipt_insert
   ON private.registry_write_requests
-  FOR INSERT TO mma_agenda_identity_writer WITH CHECK (true);
+  FOR INSERT TO mma_agenda_identity_writer WITH CHECK (phase = 'identity');
 
 -- service_role keeps SELECT, but direct INSERT into identity history is removed.
 -- registry_write_requests stays writable by service_role because the separate
