@@ -177,6 +177,8 @@ class SupabaseIdentityRegistryWriter:
                 raise ValueError("identity_links[%d].basis doit rester une candidature d'identifiant fournisseur." % index)
 
             entity_type = row.get("entity_type")
+            if entity_type == "fighter":
+                raise ValueError("Les identités de combattants restent bloquées tant que la portée des IDs UFCalendar n'est pas confirmée.")
             if not isinstance(entity_type, str) or entity_type not in _IDENTITY_ENTITY_TYPES:
                 raise ValueError("identity_links[%d].entity_type invalide ou hors du périmètre pilote." % index)
             if row.get("status") != "candidate":
