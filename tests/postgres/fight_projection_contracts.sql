@@ -123,17 +123,8 @@ BEGIN
     RAISE EXCEPTION 'projection accepted a canonical entity of the wrong type';
   END IF;
 
-  -- An unverified candidate identity is not sufficient to create a public projection.
-  INSERT INTO private.canonical_entities(id, entity_type)
-  VALUES ('71000000-0000-0000-0000-000000000003', 'fight');
-  INSERT INTO private.identity_link_decisions(
-    decision_id, source_id, entity_type, external_id, organization_scope,
-    canonical_entity_id, status, basis, evidence, rule_version
-  ) VALUES (
-    '72000000-0000-0000-0000-000000000003', 'ufcalendar', 'fight',
-    'pr1-fight-candidate', 'UFC', '71000000-0000-0000-0000-000000000003',
-    'candidate', 'name_pair_only', '{}', 'pr1-test-v1'
-  );
+  -- The candidate identity was seeded by the database owner before SET ROLE service_role.
+  -- It is not sufficient to create a public projection.
 
   v_failed := false;
   BEGIN
@@ -149,18 +140,8 @@ BEGIN
     RAISE EXCEPTION 'projection accepted a candidate-only source identity';
   END IF;
 
-  -- One public fight cannot be attached to two verified canonical fight identities.
-  INSERT INTO private.canonical_entities(id, entity_type)
-  VALUES ('71000000-0000-0000-0000-000000000004', 'fight');
-  INSERT INTO private.identity_link_decisions(
-    decision_id, source_id, entity_type, external_id, organization_scope,
-    canonical_entity_id, status, basis, evidence, rule_version
-  ) VALUES (
-    '72000000-0000-0000-0000-000000000004', 'ufcalendar', 'fight',
-    'pr1-fight-external-2', 'UFC', '71000000-0000-0000-0000-000000000004',
-    'verified', 'stable_external_id_mapping',
-    '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
-  );
+  -- The second verified identity was seeded by the database owner before SET ROLE service_role.
+  -- A public fight must not be attached to both verified canonical identities.
 
   v_failed := false;
   BEGIN
