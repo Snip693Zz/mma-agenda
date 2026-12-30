@@ -79,9 +79,11 @@ BEGIN
     RAISE EXCEPTION 'shared idempotency journal privileges were not preserved';
   END IF;
 
-  IF pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_collections','SELECT')
-     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_observations','SELECT')
-     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.current_identity_links','SELECT')
+  IF NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_collections','SELECT')
+     OR NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_observations','SELECT')
+     OR NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.current_identity_links','SELECT')
+     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_collections','INSERT')
+     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_observations','INSERT')
      OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.resolution_decisions','SELECT')
      OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.resolution_decisions','INSERT') THEN
     RAISE EXCEPTION 'identity writer role has privileges outside its required tables';
@@ -92,10 +94,10 @@ BEGIN
     JOIN pg_catalog.pg_class c ON c.oid=p.polrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='private'
-      AND c.relname IN ('canonical_entities','identity_link_decisions','source_lineages','registry_write_requests')
+      AND c.relname IN ('canonical_entities','identity_link_decisions','source_lineages','registry_write_requests','source_collections','source_observations')
       AND v_role = ANY(p.polroles)
-  ) <> 8 THEN
-    RAISE EXCEPTION 'expected the eight scoped SELECT/INSERT RLS policies for the identity RPC';
+  ) <> 10 THEN
+    RAISE EXCEPTION 'expected the ten scoped SELECT/INSERT RLS policies for the identity RPC';
   END IF;
 
   IF NOT EXISTS (
@@ -107,6 +109,22 @@ BEGIN
       AND pg_catalog.pg_get_expr(p.polwithcheck,p.polrelid) LIKE '%phase%identity%'
   ) THEN
     RAISE EXCEPTION 'identity writer journal policy must allow only identity-phase receipts';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policy p
+    WHERE p.polrelid = 'private.source_collections'::regclass
+      AND p.polname = 'mma_agenda_identity_writer_source_collections_select'
+      AND p.polcmd = 'r'
+      AND pg_catalog.pg_get_expr(p.polqual,p.polrelid) LIKE '%ufcalendar_rest%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policy p
+    WHERE p.polrelid = 'private.source_observations'::regclass
+      AND p.polname = 'mma_agenda_identity_writer_source_observations_select'
+      AND p.polcmd = 'r'
+      AND pg_catalog.pg_get_expr(p.polqual,p.polrelid) LIKE '%ufcalendar_rest%'
+  ) THEN
+    RAISE EXCEPTION 'identity writer source-read policies are not restricted to UFCalendar';
   END IF;
 END
 $identity_writer_contract$;
