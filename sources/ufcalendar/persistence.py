@@ -404,6 +404,20 @@ def build_identity_rpc_batch(candidate_records, *, request_id):
         )
         if any(not isinstance(value, str) or not value.strip() for value in key):
             raise ValueError("identity_links[%d] ne contient pas une clé source valide" % index)
+        if key[0] not in _IDENTITY_ENTITY_TYPES or key[1] != SOURCE_ID:
+            raise ValueError("identity_links[%d] est hors du contrat UFCalendar" % index)
+        if key[2] not in _IDENTITY_ALLOWED_SCOPES:
+            raise ValueError("identity_links[%d].organization_scope est hors du pilote" % index)
+        if row.get("basis") != "provider_stable_identifier_candidate":
+            raise ValueError("identity_links[%d].basis inattendu" % index)
+        evidence = row.get("evidence")
+        if (
+            not isinstance(evidence, dict)
+            or evidence.get("kind") != "source_record_observation"
+            or not isinstance(evidence.get("reference"), str)
+            or not evidence["reference"].strip()
+        ):
+            raise ValueError("identity_links[%d].evidence invalide" % index)
         key_text = json.dumps(key, ensure_ascii=False, separators=(",", ":"))
         expected_decision_id = str(uuid.uuid5(namespace, "candidate|" + key_text))
         try:
