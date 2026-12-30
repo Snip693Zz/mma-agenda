@@ -184,7 +184,6 @@ BEGIN
     RAISE EXCEPTION 'deleting a projected event was not restricted';
   END IF;
 END
-$fight_projection_contract$;END
 $fight_projection_contract$;
 
 ROLLBACK;
