@@ -96,7 +96,7 @@ CREATE TRIGGER registry_write_requests_identity_writer_only
 -- an ADMIN membership in a role it creates, with SET FALSE. Add a separate,
 -- explicitly self-granted SET membership for the ownership transfer, then revoke
 -- only that temporary grant. The automatic ADMIN membership remains SET FALSE.
-GRANT CREATE ON SCHEMA public TO mma_agenda_identity_writer;
+GRANT USAGE, CREATE ON SCHEMA public TO mma_agenda_identity_writer;
 GRANT mma_agenda_identity_writer TO postgres
   WITH SET TRUE, INHERIT FALSE GRANTED BY postgres;
 ALTER FUNCTION public.record_identity_batch_v1(jsonb)
