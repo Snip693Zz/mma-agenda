@@ -141,8 +141,14 @@ BEGIN
   END LOOP;
 
   FOREACH v_function IN ARRAY v_expected_functions LOOP
-    IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) THEN
-      RAISE EXCEPTION 'registry RPC must remain SECURITY INVOKER: %', v_function;
+    IF v_function = 'public.record_identity_batch_v1(jsonb)'::regprocedure THEN
+      IF NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function)
+         OR pg_catalog.pg_get_userbyid((SELECT proowner FROM pg_catalog.pg_proc WHERE oid = v_function))
+            <> 'mma_agenda_identity_writer' THEN
+        RAISE EXCEPTION 'identity RPC must use the dedicated SECURITY DEFINER owner';
+      END IF;
+    ELSIF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) THEN
+      RAISE EXCEPTION 'non-identity registry RPC must remain SECURITY INVOKER: %', v_function;
     END IF;
     IF NOT pg_catalog.has_function_privilege('service_role', v_function, 'EXECUTE')
        OR pg_catalog.has_function_privilege('anon', v_function, 'EXECUTE')
