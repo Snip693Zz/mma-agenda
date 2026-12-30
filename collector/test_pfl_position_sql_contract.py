@@ -75,8 +75,8 @@ def test_pfl_publisher_requires_an_explicit_stable_identity_proof_before_rpc():
 
 def test_full_migration_replay_count_includes_the_new_identity_guard_migration():
     replay = (ROOT / "tests/postgres/test_registry_migration_replay.sh").read_text(encoding="utf-8")
-    assert 'if [ "$count" -ne 43 ]; then' in replay
-    assert "attendu : 43" in replay
+    assert 'if [ "$count" -ne 44 ]; then' in replay
+    assert "attendu : 44" in replay
 
 def test_identity_guard_migration_fails_if_a_required_publisher_is_missing():
     sql = IDENTITY_GUARD_MIGRATION.read_text(encoding="utf-8")
