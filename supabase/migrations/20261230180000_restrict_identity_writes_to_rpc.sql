@@ -1,0 +1,73 @@
+-- Restrict direct identity writes to the validated RPC.
+-- The SECURITY DEFINER owner is a dedicated NOLOGIN role with RLS-scoped access,
+-- not postgres and not service_role.
+
+CREATE ROLE mma_agenda_identity_writer
+  NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS;
+
+GRANT USAGE ON SCHEMA private TO mma_agenda_identity_writer;
+GRANT SELECT, INSERT ON
+  private.canonical_entities,
+  private.identity_link_decisions,
+  private.source_lineages,
+  private.registry_write_requests
+TO mma_agenda_identity_writer;
+
+-- This role is the only one (other than privileged database owners) that can
+-- use the RLS-protected write path for these four tables.
+CREATE POLICY mma_agenda_identity_writer_select
+  ON private.canonical_entities
+  FOR SELECT TO mma_agenda_identity_writer USING (true);
+CREATE POLICY mma_agenda_identity_writer_insert
+  ON private.canonical_entities
+  FOR INSERT TO mma_agenda_identity_writer WITH CHECK (true);
+
+CREATE POLICY mma_agenda_identity_writer_select
+  ON private.identity_link_decisions
+  FOR SELECT TO mma_agenda_identity_writer USING (true);
+CREATE POLICY mma_agenda_identity_writer_insert
+  ON private.identity_link_decisions
+  FOR INSERT TO mma_agenda_identity_writer WITH CHECK (true);
+
+CREATE POLICY mma_agenda_identity_writer_select
+  ON private.source_lineages
+  FOR SELECT TO mma_agenda_identity_writer USING (true);
+CREATE POLICY mma_agenda_identity_writer_insert
+  ON private.source_lineages
+  FOR INSERT TO mma_agenda_identity_writer WITH CHECK (true);
+
+CREATE POLICY mma_agenda_identity_writer_select
+  ON private.registry_write_requests
+  FOR SELECT TO mma_agenda_identity_writer USING (true);
+CREATE POLICY mma_agenda_identity_writer_insert
+  ON private.registry_write_requests
+  FOR INSERT TO mma_agenda_identity_writer WITH CHECK (true);
+
+-- service_role keeps SELECT, but direct INSERT into identity history is removed.
+-- registry_write_requests stays writable by service_role because the separate
+-- SECURITY INVOKER resolution RPC also uses this shared idempotency journal.
+REVOKE INSERT ON
+  private.canonical_entities,
+  private.identity_link_decisions,
+  private.source_lineages
+FROM service_role;
+
+-- PostgreSQL requires the new function owner to be settable and to have CREATE
+-- on the function's schema at ownership-transfer time. postgres is a CREATEROLE
+-- administrator in Supabase; the temporary membership is removed immediately.
+GRANT CREATE ON SCHEMA public TO mma_agenda_identity_writer;
+GRANT mma_agenda_identity_writer TO postgres
+  WITH SET TRUE, INHERIT FALSE;
+ALTER FUNCTION public.record_identity_batch_v1(jsonb)
+  OWNER TO mma_agenda_identity_writer;
+REVOKE mma_agenda_identity_writer FROM postgres;
+REVOKE CREATE ON SCHEMA public FROM mma_agenda_identity_writer;
+
+-- The function runs with only the dedicated role's narrow table grants and
+-- RLS policies. Its existing empty search_path and input validation are kept.
+ALTER FUNCTION public.record_identity_batch_v1(jsonb) SECURITY DEFINER;
+REVOKE ALL ON FUNCTION public.record_identity_batch_v1(jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_identity_batch_v1(jsonb)
+  TO service_role;
