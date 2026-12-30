@@ -13,9 +13,21 @@ GRANT SELECT, INSERT ON
   private.source_lineages,
   private.registry_write_requests
 TO mma_agenda_identity_writer;
+GRANT SELECT ON
+  private.source_collections,
+  private.source_observations,
+  private.current_identity_links
+TO mma_agenda_identity_writer;
 
 -- This role is the only one (other than privileged database owners) that can
 -- use the RLS-protected write path for these four tables.
+CREATE POLICY mma_agenda_identity_writer_source_collections_select
+  ON private.source_collections
+  FOR SELECT TO mma_agenda_identity_writer USING (true);
+CREATE POLICY mma_agenda_identity_writer_source_observations_select
+  ON private.source_observations
+  FOR SELECT TO mma_agenda_identity_writer USING (true);
+
 CREATE POLICY mma_agenda_identity_writer_select
   ON private.canonical_entities
   FOR SELECT TO mma_agenda_identity_writer USING (true);
