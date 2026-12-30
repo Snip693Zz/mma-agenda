@@ -485,6 +485,21 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "skipped"):
             build_identity_rpc_batch(invalid, request_id="50000000-0000-0000-0000-000000000122")
 
+    def test_identity_rpc_batch_rejects_out_of_pilot_source_and_scope(self):
+        request_id = "50000000-0000-0000-0000-000000000125"
+        candidates = build_identity_records(
+            [observation()], decided_at="2026-12-30T10:00:00Z",
+            request_id=request_id,
+        )
+        invalid = {**candidates, "identity_links": [dict(candidates["identity_links"][0])]}
+        invalid["identity_links"][0]["organization_scope"] = "bkfc"
+        with self.assertRaisesRegex(ValueError, "hors du pilote"):
+            build_identity_rpc_batch(invalid, request_id=request_id)
+        invalid = {**candidates, "identity_links": [dict(candidates["identity_links"][0])]}
+        invalid["identity_links"][0]["source_id"] = "another_source"
+        with self.assertRaisesRegex(ValueError, "contrat UFCalendar"):
+            build_identity_rpc_batch(invalid, request_id=request_id)
+
     def test_identity_rpc_batch_rejects_non_candidate_links(self):
         candidates = build_identity_records(
             [observation()], decided_at="2026-12-30T10:00:00Z",
