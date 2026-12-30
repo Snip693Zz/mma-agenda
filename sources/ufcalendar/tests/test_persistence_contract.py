@@ -2,7 +2,7 @@
 import unittest
 import uuid
 from collector.multisource_resolver import resolve_observations
-from sources.ufcalendar.persistence import build_identity_records,build_resolution_records,build_source_batch,normalize_resolver_observations,resolver_context_from_registry,resolver_inputs_from_registry,resolver_policy
+from sources.ufcalendar.persistence import build_identity_records,build_identity_rpc_batch,build_resolution_records,build_source_batch,normalize_resolver_observations,resolver_context_from_registry,resolver_inputs_from_registry,resolver_policy
 COLLECTION_ID="40000000-0000-0000-0000-000000000001"
 CANONICAL_ID="40000000-0000-0000-0000-000000000002"
 def collection():
@@ -443,5 +443,80 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         self.assertNotIn(CANONICAL_ID, {row["canonical_entity_id"] for row in batch["identity_links"]})
         context = resolver_context_from_registry(batch["identity_links"], [])
         self.assertEqual(context["identity_registry"], [])
+
+
+    def test_identity_rpc_batch_maps_candidates_to_exact_sql_envelope(self):
+        request_id = "50000000-0000-0000-0000-000000000121"
+        candidates = build_identity_records(
+            [observation(), observation("obs-fighter-redirect", "entity_relation")],
+            decided_at="2026-12-30T10:00:00Z",
+            request_id=request_id,
+        )
+        self.assertEqual(len(candidates["skipped"]), 1)
+        batch = build_identity_rpc_batch(candidates, request_id=request_id)
+        self.assertEqual(
+            set(batch),
+            {"request_id", "entities", "identity_links", "source_lineages"},
+        )
+        self.assertEqual(batch["request_id"], request_id)
+        self.assertEqual(len(batch["entities"]), 1)
+        self.assertEqual(len(batch["identity_links"]), 1)
+        self.assertEqual(batch["identity_links"][0]["status"], "candidate")
+        self.assertEqual(batch["source_lineages"], [])
+        self.assertNotIn("skipped", batch)
+
+    def test_identity_rpc_batch_rejects_bad_request_and_candidate_shape(self):
+        candidates = build_identity_records(
+            [observation()], decided_at="2026-12-30T10:00:00Z",
+            request_id="50000000-0000-0000-0000-000000000122",
+        )
+        with self.assertRaisesRegex(ValueError, "UUID"):
+            build_identity_rpc_batch(candidates, request_id="not-a-uuid")
+        with self.assertRaisesRegex(ValueError, "request_id ne correspond"):
+            build_identity_rpc_batch(
+                candidates, request_id="50000000-0000-0000-0000-000000000124"
+            )
+        invalid = dict(candidates)
+        invalid["unexpected"] = []
+        with self.assertRaisesRegex(ValueError, "exactement"):
+            build_identity_rpc_batch(invalid, request_id="50000000-0000-0000-0000-000000000122")
+        invalid = dict(candidates)
+        invalid["skipped"] = None
+        with self.assertRaisesRegex(ValueError, "skipped"):
+            build_identity_rpc_batch(invalid, request_id="50000000-0000-0000-0000-000000000122")
+
+    def test_identity_rpc_batch_blocks_fighter_ids_until_provider_scope_is_confirmed(self):
+        request_id = "50000000-0000-0000-0000-000000000126"
+        fighter_observation = {**observation(), "entity_type": "fighter", "external_id": "314521"}
+        candidates = build_identity_records(
+            [fighter_observation], decided_at="2026-12-30T10:00:00Z",
+            request_id=request_id,
+        )
+        with self.assertRaisesRegex(ValueError, "combattants restent bloquées"):
+            build_identity_rpc_batch(candidates, request_id=request_id)
+
+    def test_identity_rpc_batch_rejects_out_of_pilot_source_and_scope(self):
+        request_id = "50000000-0000-0000-0000-000000000125"
+        candidates = build_identity_records(
+            [observation()], decided_at="2026-12-30T10:00:00Z",
+            request_id=request_id,
+        )
+        invalid = {**candidates, "identity_links": [dict(candidates["identity_links"][0])]}
+        invalid["identity_links"][0]["organization_scope"] = "bkfc"
+        with self.assertRaisesRegex(ValueError, "hors du pilote"):
+            build_identity_rpc_batch(invalid, request_id=request_id)
+        invalid = {**candidates, "identity_links": [dict(candidates["identity_links"][0])]}
+        invalid["identity_links"][0]["source_id"] = "another_source"
+        with self.assertRaisesRegex(ValueError, "contrat UFCalendar"):
+            build_identity_rpc_batch(invalid, request_id=request_id)
+
+    def test_identity_rpc_batch_rejects_non_candidate_links(self):
+        candidates = build_identity_records(
+            [observation()], decided_at="2026-12-30T10:00:00Z",
+            request_id="50000000-0000-0000-0000-000000000123",
+        )
+        candidates["identity_links"][0]["status"] = "verified"
+        with self.assertRaisesRegex(ValueError, "candidate"):
+            build_identity_rpc_batch(candidates, request_id="50000000-0000-0000-0000-000000000123")
 
 if __name__=="__main__": unittest.main()

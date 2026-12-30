@@ -6,7 +6,10 @@ from sources.ufcalendar.registry_writer import (
     RPC_NAME,
     RegistryWriteError,
     SupabaseSourceRegistryWriter,
+    SupabaseIdentityRegistryWriter,
+    IDENTITY_RPC_NAME,
 )
+from sources.ufcalendar.persistence import build_identity_records, build_identity_rpc_batch
 
 COLLECTION_ID = "40000000-0000-0000-0000-000000000031"
 
@@ -55,6 +58,26 @@ class FakeSupabaseClient:
         self.postgrest = rpc_client
 
 
+def identity_batch():
+    request_id = "40000000-0000-0000-0000-000000000041"
+    observation = {
+        "observation_id": "fixture-observation-1",
+        "observation_kind": "field_value",
+        "source_id": "ufcalendar_rest",
+        "source_kind": "secondary",
+        "entity_type": "event",
+        "external_id": "3554",
+        "organization_scope": "ufc",
+        "evidence": {"reference": "fixture:ufcalendar:event:3554"},
+    }
+    candidates = build_identity_records(
+        [observation],
+        decided_at="2026-12-30T10:00:00Z",
+        request_id=request_id,
+    )
+    return build_identity_rpc_batch(candidates, request_id=request_id)
+
+
 class UFCalendarRegistryWriterTests(unittest.TestCase):
     def test_initialization_is_inert_and_explicit_call_uses_phase_one_rpc(self):
         batch = source_batch()
@@ -79,6 +102,109 @@ class UFCalendarRegistryWriterTests(unittest.TestCase):
         })
         result = SupabaseSourceRegistryWriter(FakeSupabaseClient(rpc)).record_source_batch(source_batch())
         self.assertEqual(result["status"], "already_recorded")
+
+
+    def test_identity_writer_initialization_is_inert_and_explicit_call_uses_phase_two_rpc(self):
+        batch = identity_batch()
+        rpc = FakeRpcClient({
+            "status": "recorded",
+            "request_id": batch["request_id"],
+            "entities": 1,
+            "identity_links": 1,
+            "source_lineages": 0,
+        })
+        writer = SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc))
+        self.assertEqual(rpc.calls, [])
+
+        result = writer.record_identity_batch(batch)
+
+        self.assertEqual(result["status"], "recorded")
+        self.assertEqual(rpc.calls, [(IDENTITY_RPC_NAME, {"p_batch": batch})])
+
+    def test_identity_writer_accepts_idempotent_acknowledgement(self):
+        batch = identity_batch()
+        rpc = FakeRpcClient({
+            "status": "already_recorded",
+            "request_id": batch["request_id"],
+            "entities": 1,
+            "identity_links": 1,
+            "source_lineages": 0,
+        })
+        result = SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+        self.assertEqual(result["status"], "already_recorded")
+
+    def test_identity_writer_rejects_malformed_payload_before_rpc(self):
+        batch = identity_batch()
+        batch["skipped"] = []
+        rpc = FakeRpcClient({})
+        writer = SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc))
+        with self.assertRaisesRegex(ValueError, "exactement"):
+            writer.record_identity_batch(batch)
+        self.assertEqual(rpc.calls, [])
+
+
+
+    def test_identity_writer_blocks_fighter_ids_until_provider_scope_is_confirmed(self):
+        batch = identity_batch()
+        batch["identity_links"][0]["entity_type"] = "fighter"
+        rpc = FakeRpcClient({})
+        with self.assertRaisesRegex(ValueError, "combattants restent bloquées"):
+            SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+        self.assertEqual(rpc.calls, [])
+
+    def test_identity_writer_rejects_out_of_pilot_source_and_scope(self):
+        for field, value in (("source_id", "another_source"), ("organization_scope", "bkfc")):
+            with self.subTest(field=field):
+                batch = identity_batch()
+                batch["identity_links"][0][field] = value
+                rpc = FakeRpcClient({})
+                with self.assertRaises(ValueError):
+                    SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+                self.assertEqual(rpc.calls, [])
+
+    def test_identity_writer_never_accepts_verified_links(self):
+        batch = identity_batch()
+        batch["identity_links"][0]["status"] = "verified"
+        rpc = FakeRpcClient({})
+        with self.assertRaisesRegex(ValueError, "rester candidate"):
+            SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+        self.assertEqual(rpc.calls, [])
+
+    def test_identity_writer_rejects_unhashable_enum_values_before_rpc(self):
+        for field, value in (("entity_type", ["event"]), ("status", ["candidate"])):
+            with self.subTest(field=field):
+                batch = identity_batch()
+                batch["identity_links"][0][field] = value
+                rpc = FakeRpcClient({})
+                with self.assertRaises(ValueError):
+                    SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+                self.assertEqual(rpc.calls, [])
+
+    def test_identity_writer_rejects_duplicate_entities_before_rpc(self):
+        batch = identity_batch()
+        batch["entities"].append(dict(batch["entities"][0]))
+        rpc = FakeRpcClient({})
+        with self.assertRaisesRegex(ValueError, "dupliqué"):
+            SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+        self.assertEqual(rpc.calls, [])
+
+    def test_identity_writer_rejects_inconsistent_acknowledgement(self):
+        batch = identity_batch()
+        rpc = FakeRpcClient({
+            "status": "recorded",
+            "request_id": batch["request_id"],
+            "entities": 1,
+            "identity_links": True,
+            "source_lineages": 0,
+        })
+        with self.assertRaises(RegistryWriteError):
+            SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+
+    def test_identity_writer_sanitizes_sdk_errors(self):
+        rpc = FakeRpcClient(error=RuntimeError("sensitive request header"))
+        with self.assertRaisesRegex(RegistryWriteError, "Échec de l'écriture des identités") as raised:
+            SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(identity_batch())
+        self.assertNotIn("sensitive request header", str(raised.exception))
 
     def test_invalid_batch_is_rejected_before_rpc(self):
         rpc = FakeRpcClient({

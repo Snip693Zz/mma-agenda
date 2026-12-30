@@ -378,3 +378,69 @@ def build_identity_records(
         "source_lineages": [],
         "skipped": sorted(skipped, key=lambda item: json.dumps(item, sort_keys=True, ensure_ascii=False)),
     }
+
+def build_identity_rpc_batch(candidate_records, *, request_id):
+    """Map candidate diagnostics to the exact record_identity_batch_v1 payload.
+
+    The skipped rows are diagnostics only and must never be sent to the RPC.
+    The caller must retain this exact payload and request_id for safe retries.
+    """
+    request_id = _uuid_text(request_id, "request_id")
+    expected = {"entities", "identity_links", "source_lineages", "skipped"}
+    if not isinstance(candidate_records, dict) or set(candidate_records) != expected:
+        raise ValueError("candidate_records doit contenir exactement entities, identity_links, source_lineages et skipped")
+    for key in ("entities", "identity_links", "source_lineages", "skipped"):
+        if not isinstance(candidate_records.get(key), list):
+            raise ValueError("%s doit être une liste" % key)
+        if any(not isinstance(row, dict) for row in candidate_records[key]):
+            raise ValueError("%s doit contenir uniquement des objets" % key)
+    namespace = uuid.UUID(request_id)
+    for index, row in enumerate(candidate_records["identity_links"]):
+        if row.get("status") != "candidate":
+            raise ValueError("Seuls les liens d'identité candidate peuvent être préparés par cet adaptateur")
+        key = (
+            row.get("entity_type"), row.get("source_id"),
+            row.get("organization_scope"), row.get("external_id"),
+        )
+        if any(not isinstance(value, str) or not value.strip() for value in key):
+            raise ValueError("identity_links[%d] ne contient pas une clé source valide" % index)
+        if key[0] not in _IDENTITY_ENTITY_TYPES or key[1] != SOURCE_ID:
+            raise ValueError("identity_links[%d] est hors du contrat UFCalendar" % index)
+        if key[0] == "fighter":
+            raise ValueError("Les identités de combattants restent bloquées tant que la portée des IDs UFCalendar n'est pas confirmée")
+        if key[2] not in _IDENTITY_ALLOWED_SCOPES:
+            raise ValueError("identity_links[%d].organization_scope est hors du pilote" % index)
+        if row.get("basis") != "provider_stable_identifier_candidate":
+            raise ValueError("identity_links[%d].basis inattendu" % index)
+        evidence = row.get("evidence")
+        if (
+            not isinstance(evidence, dict)
+            or evidence.get("kind") != "source_record_observation"
+            or not isinstance(evidence.get("reference"), str)
+            or not evidence["reference"].strip()
+            or evidence.get("source_id") != key[1]
+            or evidence.get("external_id") != key[3]
+            or evidence.get("organization_scope") != key[2]
+            or not isinstance(evidence.get("observation_ids"), list)
+            or not evidence["observation_ids"]
+            or any(not isinstance(value, str) or not value.strip() for value in evidence["observation_ids"])
+            or not isinstance(evidence.get("references"), list)
+            or not evidence["references"]
+            or evidence["reference"] not in evidence["references"]
+            or any(not isinstance(value, str) or not value.strip() for value in evidence["references"])
+        ):
+            raise ValueError("identity_links[%d].evidence invalide" % index)
+        key_text = json.dumps(key, ensure_ascii=False, separators=(",", ":"))
+        expected_decision_id = str(uuid.uuid5(namespace, "candidate|" + key_text))
+        try:
+            actual_decision_id = str(uuid.UUID(str(row.get("decision_id"))))
+        except (TypeError, ValueError, AttributeError):
+            raise ValueError("identity_links[%d].decision_id doit être un UUID valide" % index) from None
+        if actual_decision_id != expected_decision_id:
+            raise ValueError("request_id ne correspond pas aux identifiants de décision des candidats")
+    return {
+        "request_id": request_id,
+        "entities": [dict(row) for row in candidate_records["entities"]],
+        "identity_links": [dict(row) for row in candidate_records["identity_links"]],
+        "source_lineages": [dict(row) for row in candidate_records["source_lineages"]],
+    }
