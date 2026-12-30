@@ -87,6 +87,7 @@ IDENTITY_RPC_NAME = "record_identity_batch_v1"
 _IDENTITY_ENTITY_TYPES = frozenset({"organization", "event", "card", "fight", "fighter"})
 _IDENTITY_STATUSES = frozenset({"candidate"})
 _LINEAGE_RELATIONSHIPS = frozenset({"independent", "same_origin", "unknown"})
+_UFCALENDAR_IDENTITY_SCOPES = frozenset({"ufc", "pfl"})
 _IDENTITY_LINK_KEYS = frozenset({
     "decision_id", "source_id", "entity_type", "external_id", "organization_scope",
     "canonical_entity_id", "status", "basis", "evidence", "rule_version",
@@ -168,6 +169,10 @@ class SupabaseIdentityRegistryWriter:
             for key in ("source_id", "external_id", "basis", "rule_version", "decided_at"):
                 if not isinstance(row.get(key), str) or not row[key].strip():
                     raise ValueError("identity_links[%d].%s doit être une chaîne non vide." % (index, key))
+            if row.get("source_id") != "ufcalendar_rest":
+                raise ValueError("identity_links[%d].source_id est hors du pilote UFCalendar." % index)
+            if row.get("basis") != "provider_stable_identifier_candidate":
+                raise ValueError("identity_links[%d].basis doit rester une candidature d'identifiant fournisseur." % index)
             entity_type = row.get("entity_type")
             status = row.get("status")
             if not isinstance(entity_type, str) or entity_type not in _IDENTITY_ENTITY_TYPES:
@@ -177,8 +182,15 @@ class SupabaseIdentityRegistryWriter:
             if not isinstance(row.get("evidence"), dict):
                 raise ValueError("identity_links[%d].evidence doit être un objet." % index)
             scope = row.get("organization_scope")
-            if scope is not None and (not isinstance(scope, str) or not scope.strip()):
-                raise ValueError("identity_links[%d].organization_scope invalide." % index)
+            if not isinstance(scope, str) or scope.strip().casefold() not in _UFCALENDAR_IDENTITY_SCOPES:
+                raise ValueError("identity_links[%d].organization_scope est hors du pilote UFC/PFL." % index)
+            evidence = row.get("evidence")
+            if (
+                evidence.get("kind") != "source_record_observation"
+                or not isinstance(evidence.get("reference"), str)
+                or not evidence["reference"].strip()
+            ):
+                raise ValueError("identity_links[%d].evidence doit rester une observation source non vérifiante." % index)
             predecessor = row.get("supersedes_decision_id")
             if predecessor is not None:
                 try:
