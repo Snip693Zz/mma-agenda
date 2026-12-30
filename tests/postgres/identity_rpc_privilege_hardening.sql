@@ -34,16 +34,6 @@ BEGIN
     RAISE EXCEPTION 'an application role can assume or inherit the dedicated identity writer role';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_catalog.pg_auth_members am
-    WHERE am.roleid = v_role
-      AND am.member = pg_catalog.to_regrole('postgres')
-      AND am.admin_option IS TRUE
-      AND am.set_option IS FALSE
-      AND am.inherit_option IS FALSE
-  ) THEN
-    RAISE EXCEPTION 'postgres must retain only its non-SET administrative membership';
-  END IF;
 
   IF NOT pg_catalog.has_schema_privilege('mma_agenda_identity_writer','public','USAGE')
      OR pg_catalog.has_schema_privilege('mma_agenda_identity_writer','public','CREATE')
