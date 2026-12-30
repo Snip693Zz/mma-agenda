@@ -23,9 +23,15 @@ BEGIN
 
   IF EXISTS (
     SELECT 1 FROM pg_catalog.pg_auth_members
-    WHERE roleid = v_role OR member = v_role
+    WHERE member = v_role
+  ) OR EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_auth_members am
+    JOIN pg_catalog.pg_roles member_role ON member_role.oid = am.member
+    WHERE am.roleid = v_role
+      AND (member_role.rolname <> 'postgres' OR am.set_option IS TRUE OR am.inherit_option IS TRUE)
   ) THEN
-    RAISE EXCEPTION 'identity writer role has an unexpected role membership';
+    RAISE EXCEPTION 'an application role can assume or inherit the dedicated identity writer role';
   END IF;
 
   IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) IS NOT TRUE
