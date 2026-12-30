@@ -96,6 +96,47 @@ END
 $identity_writer_contract$;
 
 BEGIN;
+-- Reproduce the Supabase CREATEROLE ownership-transfer pattern in this disposable DB.
+-- A non-superuser creator receives a non-SET ADMIN membership automatically. A
+-- second self-granted SET membership is used only for ALTER OWNER, then removed.
+CREATE ROLE identity_role_creator NOLOGIN CREATEROLE;
+GRANT CREATE ON SCHEMA public TO identity_role_creator;
+GRANT identity_role_creator TO postgres;
+SET ROLE identity_role_creator;
+CREATE ROLE identity_role_transfer_test
+  NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS;
+DO $creator_membership$
+DECLARE
+  v_role oid := pg_catalog.to_regrole('identity_role_transfer_test');
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_auth_members
+    WHERE roleid=v_role
+      AND member=pg_catalog.to_regrole('identity_role_creator')
+      AND admin_option IS TRUE
+      AND set_option IS FALSE
+      AND inherit_option IS FALSE
+  ) THEN
+    RAISE EXCEPTION 'CREATEROLE creator did not receive the expected non-SET admin membership';
+  END IF;
+END
+$creator_membership$;
+CREATE FUNCTION public.identity_owner_transfer_fixture()
+RETURNS integer LANGUAGE sql AS 'SELECT 1';
+GRANT identity_role_transfer_test TO identity_role_creator
+  WITH SET TRUE, INHERIT FALSE GRANTED BY identity_role_creator;
+ALTER FUNCTION public.identity_owner_transfer_fixture()
+  OWNER TO identity_role_transfer_test;
+REVOKE identity_role_transfer_test FROM identity_role_creator
+  GRANTED BY identity_role_creator;
+RESET ROLE;
+DROP FUNCTION public.identity_owner_transfer_fixture();
+REVOKE identity_role_transfer_test FROM identity_role_creator;
+DROP ROLE identity_role_transfer_test;
+REVOKE identity_role_creator FROM postgres;
+DROP ROLE identity_role_creator;
+
 SET ROLE service_role;
 DO $direct_insert_denied$
 DECLARE
