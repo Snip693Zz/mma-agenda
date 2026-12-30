@@ -86,6 +86,7 @@ class SupabaseSourceRegistryWriter:
 IDENTITY_RPC_NAME = "record_identity_batch_v1"
 _IDENTITY_ENTITY_TYPES = frozenset({"organization", "event", "card", "fight", "fighter"})
 _IDENTITY_STATUSES = frozenset({"candidate", "verified", "rejected", "redirected"})
+_LINEAGE_RELATIONSHIPS = frozenset({"independent", "same_origin", "unknown"})
 _IDENTITY_LINK_KEYS = frozenset({
     "decision_id", "source_id", "entity_type", "external_id", "organization_scope",
     "canonical_entity_id", "status", "basis", "evidence", "rule_version",
@@ -137,7 +138,8 @@ class SupabaseIdentityRegistryWriter:
                 entity_id = str(uuid.UUID(str(row.get("id"))))
             except (TypeError, ValueError, AttributeError):
                 raise ValueError("entities[%d].id doit être un UUID valide." % index) from None
-            if row.get("entity_type") not in _IDENTITY_ENTITY_TYPES:
+            entity_type = row.get("entity_type")
+            if not isinstance(entity_type, str) or entity_type not in _IDENTITY_ENTITY_TYPES:
                 raise ValueError("entities[%d].entity_type invalide." % index)
             if entity_id in entity_ids:
                 raise ValueError("Identifiant canonique dupliqué dans entities.")
@@ -166,9 +168,11 @@ class SupabaseIdentityRegistryWriter:
             for key in ("source_id", "external_id", "basis", "rule_version", "decided_at"):
                 if not isinstance(row.get(key), str) or not row[key].strip():
                     raise ValueError("identity_links[%d].%s doit être une chaîne non vide." % (index, key))
-            if row.get("entity_type") not in _IDENTITY_ENTITY_TYPES:
+            entity_type = row.get("entity_type")
+            status = row.get("status")
+            if not isinstance(entity_type, str) or entity_type not in _IDENTITY_ENTITY_TYPES:
                 raise ValueError("identity_links[%d].entity_type invalide." % index)
-            if row.get("status") not in _IDENTITY_STATUSES:
+            if not isinstance(status, str) or status not in _IDENTITY_STATUSES:
                 raise ValueError("identity_links[%d].status invalide." % index)
             if not isinstance(row.get("evidence"), dict):
                 raise ValueError("identity_links[%d].evidence doit être un objet." % index)
@@ -199,6 +203,9 @@ class SupabaseIdentityRegistryWriter:
             for key in ("source_a_id", "source_b_id", "relationship", "basis", "decided_at"):
                 if not isinstance(row.get(key), str) or not row[key].strip():
                     raise ValueError("source_lineages[%d].%s doit être une chaîne non vide." % (index, key))
+            relationship = row.get("relationship")
+            if not isinstance(relationship, str) or relationship not in _LINEAGE_RELATIONSHIPS:
+                raise ValueError("source_lineages[%d].relationship invalide." % index)
             if not isinstance(row.get("evidence"), dict):
                 raise ValueError("source_lineages[%d].evidence doit être un objet." % index)
 
