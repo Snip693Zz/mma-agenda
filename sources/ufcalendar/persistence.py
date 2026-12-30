@@ -406,6 +406,8 @@ def build_identity_rpc_batch(candidate_records, *, request_id):
             raise ValueError("identity_links[%d] ne contient pas une clé source valide" % index)
         if key[0] not in _IDENTITY_ENTITY_TYPES or key[1] != SOURCE_ID:
             raise ValueError("identity_links[%d] est hors du contrat UFCalendar" % index)
+        if key[0] == "fighter":
+            raise ValueError("Les identités de combattants restent bloquées tant que la portée des IDs UFCalendar n'est pas confirmée")
         if key[2] not in _IDENTITY_ALLOWED_SCOPES:
             raise ValueError("identity_links[%d].organization_scope est hors du pilote" % index)
         if row.get("basis") != "provider_stable_identifier_candidate":
