@@ -1,6 +1,8 @@
 """Pure adapters for the UFCalendar persistence/resolver boundary."""
 import json
+import re
 import uuid
+from datetime import datetime
 SOURCE_ID="ufcalendar_rest"; SOURCE_KIND="secondary"; CONTRACT_VERSION="1.0-draft"
 CONNECTOR_VERSION="ufcalendar-rest"; ORGANIZATIONS=("UFC","PFL")
 FIELD_PATHS=("event.title","event.date","event.sport","fight.sport","fight.fighter_a.name","fight.fighter_b.name","fight.discipline","fight.opponents","fight.weight_class","fight.scheduled_rounds","fight.rounds","fight.order","fight.section","fight.status")
@@ -17,6 +19,24 @@ def _uuid_text(value,label):
 def _required_text(value,label):
     if not isinstance(value,str) or not value.strip(): raise ValueError("%s doit être une chaîne non vide"%label)
     return value.strip()
+
+_RFC3339_TIMESTAMP_PATTERN = re.compile(
+    r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})"
+)
+
+
+def _required_rfc3339_timestamp(value, label):
+    """Require an ISO-8601/RFC-3339 timestamp with an explicit UTC offset."""
+    value = _required_text(value, label)
+    if not _RFC3339_TIMESTAMP_PATTERN.fullmatch(value):
+        raise ValueError("%s doit être un horodatage RFC 3339 avec fuseau horaire" % label)
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise ValueError("%s doit être un horodatage RFC 3339 valide" % label) from error
+    if parsed.utcoffset() is None:
+        raise ValueError("%s doit inclure un fuseau horaire" % label)
+    return value
 
 def normalize_resolver_observations(observations):
     """Normalise la casse de la portée organisationnelle pour les clés d'identité."""
@@ -212,7 +232,7 @@ def build_identity_records(
     A missing, out-of-pilot (BKFC, RIZIN) or unknown organization scope skips
     that observation with an explicit reason; other observations are unaffected.
     """
-    decided_at = _required_text(decided_at, "decided_at")
+    decided_at = _required_rfc3339_timestamp(decided_at, "decided_at")
     namespace = uuid.UUID(_uuid_text(request_id, "request_id"))
     if not isinstance(observations, (list, tuple)):
         raise ValueError("observations doit être une liste")
@@ -279,7 +299,7 @@ def build_identity_records(
             })
             continue
         external_value = item.get("external_id")
-        if not isinstance(external_value, (str, int)) or not str(external_value).strip():
+        if isinstance(external_value, bool) or not isinstance(external_value, (str, int)) or not str(external_value).strip():
             skipped.append({
                 "observation_id": item.get("observation_id"),
                 "reason": "STABLE_EXTERNAL_ID_MISSING",
