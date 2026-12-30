@@ -53,6 +53,31 @@ REVOKE INSERT ON
   private.source_lineages
 FROM service_role;
 
+-- The journal is shared with the resolution RPC, so service_role keeps its
+-- INSERT privilege there. Prevent it from forging an identity-phase receipt:
+-- only the dedicated SECURITY DEFINER owner may append phase='identity'.
+CREATE FUNCTION private.guard_identity_registry_request_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $
+BEGIN
+  IF NEW.phase = 'identity'
+     AND current_user <> 'mma_agenda_identity_writer' THEN
+    RAISE EXCEPTION 'identity registry requests must be recorded through the identity RPC'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON FUNCTION private.guard_identity_registry_request_insert()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER registry_write_requests_identity_writer_only
+  BEFORE INSERT ON private.registry_write_requests
+  FOR EACH ROW EXECUTE FUNCTION private.guard_identity_registry_request_insert();
+
 -- PostgreSQL requires the new function owner to be settable and to have CREATE
 -- on the function's schema at ownership-transfer time. postgres is a CREATEROLE
 -- administrator in Supabase; the temporary membership is removed immediately.
