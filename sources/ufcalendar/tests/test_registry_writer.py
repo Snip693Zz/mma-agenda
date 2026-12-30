@@ -75,6 +75,11 @@ def identity_batch():
             "evidence": {
                 "kind": "source_record_observation",
                 "reference": "fixture:ufcalendar:event:3554",
+                "references": ["fixture:ufcalendar:event:3554"],
+                "observation_ids": ["fixture-observation-1"],
+                "source_id": "ufcalendar_rest",
+                "external_id": "3554",
+                "organization_scope": "ufc",
             },
             "rule_version": "ufcalendar-source-identity-candidates-v1",
             "decided_at": "2026-12-30T10:00:00Z",
