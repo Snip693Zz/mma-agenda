@@ -14,7 +14,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 6. **Tous les autres champs sont facultatifs pour l'affichage initial de l'événement.** L'absence du lieu, de la salle, d'un horaire, d'une carte, d'un combat, d'un combattant, d'un palmarès ou d'une statistique ne bloque pas à elle seule l'affichage, dès lors que le titre et la date sont exploitables.
 7. **Les contrôles d'identité, de cohérence et d'intégrité restent obligatoires.** Ne jamais inventer une donnée, une année, un horaire, un combat ou un palmarès. Une incertitude de contenu ne bloque pas à elle seule les informations publiables, mais elle ne permet jamais de contourner le prérequis titre + date pour un événement du calendrier.
 8. Cette condition titre + date concerne l'affichage des événements dans le calendrier ; elle ne définit pas les critères de visibilité propres aux fiches de combattants ou aux autres entités. Cette règle décrit le comportement cible et ne prouve pas qu'il est déjà entièrement implémenté dans le code ou Supabase.
-9. Cette règle ne rend pas admissible une source qui ne l'est pas, ne modifie pas les limites propres à une source (notamment le pilote UFCalendar en mode rapport uniquement) et ne constitue aucune autorisation de modifier le code, les workflows ou Supabase.
+9. Cette règle ne rend pas admissible une source qui ne l'est pas, ne modifie pas les limites propres à une source (notamment les limites de collecte, de quota et de persistance propres au pilote UFCalendar) et ne constitue aucune autorisation de modifier le code, les workflows ou Supabase.
 
 ---
 
@@ -143,7 +143,7 @@ Les fiches opérationnelles sont [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOUR
 
 **Limites de mise en œuvre**
 
-- Le pilote UFCalendar REST de la PR #139 a été fusionné sur `main` le 26 décembre 2026 (commit `d39f094`). Il reste limité au mode rapport pour UFC/PFL : observations, divergences et candidats calculés sans écriture Supabase, proposition persistée ni publication. Le workflow de rapport réel reste manuel et plafonné à quatre appels API ; aucune planification ni alimentation automatique de la base n'est activée par ce pilote. Voir PROJECT_STATUS.md pour les validations et limites.
+- Le pilote de collecte UFCalendar REST de la PR #139 a été fusionné sur `main` le 26 décembre 2026 (commit `d39f094`). Le collecteur de rapport reste manuel et borné. Un workflow distinct de persistance d'un rapport archivé a ensuite été lancé manuellement avec autorisation et a enregistré 99 observations dans le registre Supabase. Cette étape ne crée pas de décisions, de liens d'identité, de projections, de propositions ni de publications. Voir PROJECT_STATUS.md, sections 81 et 82.
 - Cette limite de pilote ne modifie pas la politique générale de publication progressive des sources secondaires déjà définie en section 4. Elle ne constitue pas une interdiction globale de publication des données secondaires.
 - Aucune méthode candidate ne remplace un collecteur existant avant comparaison de couverture, tests de non-régression et autorisation explicite.
 - Aucun service payant, abonnement, API payante ou crédit supplémentaire ne doit être introduit sans décision expresse du propriétaire.
