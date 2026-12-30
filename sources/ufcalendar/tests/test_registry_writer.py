@@ -9,6 +9,7 @@ from sources.ufcalendar.registry_writer import (
     SupabaseIdentityRegistryWriter,
     IDENTITY_RPC_NAME,
 )
+from sources.ufcalendar.persistence import build_identity_records, build_identity_rpc_batch
 
 COLLECTION_ID = "40000000-0000-0000-0000-000000000031"
 
@@ -59,34 +60,22 @@ class FakeSupabaseClient:
 
 def identity_batch():
     request_id = "40000000-0000-0000-0000-000000000041"
-    canonical_id = "40000000-0000-0000-0000-000000000042"
-    return {
-        "request_id": request_id,
-        "entities": [{"id": canonical_id, "entity_type": "event"}],
-        "identity_links": [{
-            "decision_id": "40000000-0000-0000-0000-000000000043",
-            "source_id": "ufcalendar_rest",
-            "entity_type": "event",
-            "external_id": "3554",
-            "organization_scope": "ufc",
-            "canonical_entity_id": canonical_id,
-            "status": "candidate",
-            "basis": "provider_stable_identifier_candidate",
-            "evidence": {
-                "kind": "source_record_observation",
-                "reference": "fixture:ufcalendar:event:3554",
-                "references": ["fixture:ufcalendar:event:3554"],
-                "observation_ids": ["fixture-observation-1"],
-                "source_id": "ufcalendar_rest",
-                "external_id": "3554",
-                "organization_scope": "ufc",
-            },
-            "rule_version": "ufcalendar-source-identity-candidates-v1",
-            "decided_at": "2026-12-30T10:00:00Z",
-            "supersedes_decision_id": None,
-        }],
-        "source_lineages": [],
+    observation = {
+        "observation_id": "fixture-observation-1",
+        "observation_kind": "field_value",
+        "source_id": "ufcalendar_rest",
+        "source_kind": "secondary",
+        "entity_type": "event",
+        "external_id": "3554",
+        "organization_scope": "ufc",
+        "evidence": {"reference": "fixture:ufcalendar:event:3554"},
     }
+    candidates = build_identity_records(
+        [observation],
+        decided_at="2026-12-30T10:00:00Z",
+        request_id=request_id,
+    )
+    return build_identity_rpc_batch(candidates, request_id=request_id)
 
 
 class UFCalendarRegistryWriterTests(unittest.TestCase):
