@@ -1,3 +1,35 @@
+## 82. Correction de la politique du résolveur UFCalendar — PR #201 (30 décembre 2026)
+
+### Fusion et référence de code
+
+- **[Fait vérifié]** La PR [#201](https://github.com/Snip693Zz/mma-agenda/pull/201), « fix(ufcalendar): align resolver policy with canonical registry fields », a été fusionnée par squash le 30 décembre 2026.
+- Commit de fusion et tête actuelle de `main au contrôle : `78d5561db5c4159fd16b6961432d94ae0d51ea77`. La PR est fermée avec `merged=true).
+- Le diff final de la PR contient exactement deux fichiers : `sources/ufcalendar/persistence.py` et `sources/ufcalendar/tests/test_persistence_contract.py` (+91/-1).
+- La politique du résolveur accepte désormais les chemins canoniques réellement persistés `fight.discipline`, `fight.opponents` et `fight.rounds`, tout en conservant les chemins historiques nécessaires au rapport UFCalendar avant canonicalisation.
+- La correction ne modifie ni migration SQL, ni workflow, secret, variable, configuration, publieur ou règle de publication.
+
+### Vérifications avant fusion
+
+- Sur la tête finale de PR `bef2a63995173b80deb44ce6fd63073749bb87f6), les trois contrôles automatiques ont terminé avec succès : tests UFCalendar [run 52649406138](https://github.com/Snip693Zz/mma-agenda/actions/runs/52649406138), vérification agenda/navigateur [run 52649406169](https://github.com/Snip693Zz/mma-agenda/actions/runs/52649406169) et modules du collecteur [run 52649406142](https://github.com/Snip693Zz/mma-agenda/actions/runs/52649406142). Les tests UFCalendar ont exécuté 115 tests.
+- **Validation sur données réelles persistées, en CI isolée :** un export en lecture seule des 99 observations du lot `d3587564-4bb5-4c00-a2b5-537c39b0d7dd` a été utilisé temporairement comme fixture. Le véritable résolveur a traité 99 observations (98 champs et une relation), résolu les 98 champs, reconnu les 10 événements selon le contrôle interne titre/date et conservé les 13 qualifications de discipline avec origine indéterminée. Aucun candidat de lien d'identité, aucun `local_entity_id` et aucun effet de bord n'ont été produits. Cette exécution a été validée par les tests UFCalendar [run 52648716122](https://github.com/Snip693Zz/mma-agenda/actions/runs/52648716122).
+- La fixture et le test spécifiques à ces données réelles ont été retirés de la branche avant fusion, avec l'accord du propriétaire. Ils ne font donc pas partie du diff final ni de l'arbre actuel de `main`. Leur contenu demeure accessible dans l'historique Git de la branche fusionnée ; aucune réécriture d'historique n'a été faite.
+
+### Contrôles post-fusion et limites
+
+- **[Succès post-fusion]** Le workflow collecteur/Python [run 52651560266](https://github.com/Snip693Zz/mma-agenda/actions/runs/52651560266) a terminé avec la conclusion GitHub `success` sur le commit de fusion. Le déploiement Pages [run 52651557775](https://github.com/Snip693Zz/mma-agenda/actions/runs/52651557775) a également terminé avec succès.
+- Aucun workflow UFCalendar de test n'a été déclenché sur le push de fusion : son déclencheur de test est limité aux PR et aux lancements manuels. Les tests UFCalendar réussis cités plus haut sont ceux de la tête finale de PR.
+- Aucun appel API UFCalendar, aucune migration, aucune écriture Supabase, aucun lien d'identité, aucune décision de résolution, projection, proposition ou publication n'a été exécuté par la fusion ou ses contrôles post-fusion.
+- Le test sur les 99 observations prouve que le résolveur hors ligne sait traiter ce lot avec la correction. Il ne prouve pas encore une résolution persistée, un rapprochement d'identité local, l'enrichissement des événements déjà publiés ni une publication secondaire en production.
+
+### Point de reprise
+
+- La correction des chemins canoniques est intégrée dans `main`.
+- Le registre Supabase conserve l'état décrit en section 81 : 99 observations, sans identités canoniques, décisions, lignées ou projections. La validation du résolveur reste une validation hors ligne sur export de données réelles.
+- Continuer le chantier UFCalendar de bout en bout avec une étape distincte et explicitement autorisée pour chaque nouvelle opération pouvant écrire : identité, décision, projection, proposition et publication. Ne pas commencer l'intégration d'une autre source secondaire avant la validation complète d'UFCalendar.
+- La politique UFC `card_update_v1` reste désactivée ; ne pas la réactiver sans autorisation explicite.
+
+---
+
 ## 81. Déploiement en production des sept migrations du registre commun et des protections UFC/PFL — 29 décembre 2026
 
 ### Autorisation et périmètre
