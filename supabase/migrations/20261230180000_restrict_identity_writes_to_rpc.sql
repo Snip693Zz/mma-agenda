@@ -72,7 +72,7 @@ CREATE FUNCTION private.guard_identity_registry_request_insert()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $
+AS $identity_request_guard$
 BEGIN
   IF NEW.phase = 'identity'
      AND current_user <> 'mma_agenda_identity_writer' THEN
@@ -81,7 +81,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$identity_request_guard$;
 
 REVOKE ALL ON FUNCTION private.guard_identity_registry_request_insert()
   FROM PUBLIC, anon, authenticated, service_role;
