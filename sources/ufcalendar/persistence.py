@@ -28,6 +28,8 @@ _RFC3339_TIMESTAMP_PATTERN = re.compile(
 def _required_rfc3339_timestamp(value, label):
     """Require an ISO-8601/RFC-3339 timestamp with an explicit UTC offset."""
     value = _required_text(value, label)
+    if value != value.strip():
+        raise ValueError("%s ne doit pas contenir d’espaces superflus" % label)
     if not _RFC3339_TIMESTAMP_PATTERN.fullmatch(value):
         raise ValueError("%s doit être un horodatage RFC 3339 avec fuseau horaire" % label)
     try:
