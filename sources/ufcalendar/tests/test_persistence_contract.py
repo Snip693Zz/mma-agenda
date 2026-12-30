@@ -448,9 +448,11 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
     def test_identity_rpc_batch_maps_candidates_to_exact_sql_envelope(self):
         request_id = "50000000-0000-0000-0000-000000000121"
         candidates = build_identity_records(
-            [observation()], decided_at="2026-12-30T10:00:00Z",
+            [observation(), observation("obs-fighter-redirect", "entity_relation")],
+            decided_at="2026-12-30T10:00:00Z",
             request_id=request_id,
         )
+        self.assertEqual(len(candidates["skipped"]), 1)
         batch = build_identity_rpc_batch(candidates, request_id=request_id)
         self.assertEqual(
             set(batch),
@@ -470,6 +472,10 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "UUID"):
             build_identity_rpc_batch(candidates, request_id="not-a-uuid")
+        with self.assertRaisesRegex(ValueError, "request_id ne correspond"):
+            build_identity_rpc_batch(
+                candidates, request_id="50000000-0000-0000-0000-000000000124"
+            )
         invalid = dict(candidates)
         invalid["unexpected"] = []
         with self.assertRaisesRegex(ValueError, "exactement"):
