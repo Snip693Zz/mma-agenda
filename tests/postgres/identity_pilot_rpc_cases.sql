@@ -90,12 +90,12 @@ RETURNS jsonb LANGUAGE sql AS $f$
     'request_id', p_req,
     'entities', (SELECT pg_catalog.jsonb_agg(
         pg_catalog.jsonb_build_object('id', pg_temp.u(2000000 + t.n), 'entity_type', t.ty) ORDER BY t.n)
-      FROM pg_catalog.unnest(p_ns, p_types) AS t(n, ty)),
+      FROM unnest(p_ns, p_types) AS t(n, ty)),
     'identity_links', (SELECT pg_catalog.jsonb_agg(
         pg_temp.link(pg_temp.u(3000000 + t.n), pg_temp.u(2000000 + t.n), t.ty, t.n::text, p_scope,
           ARRAY['pilot-' || t.n || '-a', 'pilot-' || t.n || '-b'],
           ARRAY['pilot:' || t.n || ':a', 'pilot:' || t.n || ':b']) ORDER BY t.n)
-      FROM pg_catalog.unnest(p_ns, p_types) AS t(n, ty)),
+      FROM unnest(p_ns, p_types) AS t(n, ty)),
     'source_lineages', '[]'::jsonb)
 $f$;
 
