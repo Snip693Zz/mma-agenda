@@ -154,6 +154,7 @@ SELECT pg_temp.seed(g.n::text, 'event', 'ufc') FROM pg_catalog.generate_series(5
 SELECT pg_temp.seed(g.n::text, 'event', 'ufc') FROM pg_catalog.generate_series(7001, 7010) AS g(n);
 SELECT pg_temp.seed(g.n::text, 'fight', 'ufc') FROM pg_catalog.unnest(ARRAY[6001]) AS g(n);
 SELECT pg_temp.seed(g.n::text, 'fight', 'ufc') FROM pg_catalog.generate_series(8001, 8013) AS g(n);
+SELECT pg_temp.seed(g.n::text, 'event', 'ufc') FROM pg_catalog.unnest(ARRAY[4998, 4999]) AS g(n);
 SELECT pg_temp.seed('5002', 'event', 'pfl');
 
 -- 5103: other source. 5104: other scope. 5105: entity_relation. 5106: two collections.
@@ -383,7 +384,8 @@ BEGIN
     'does not match its source observations');
 
   -- Failure after inserts started: the third link reuses an existing root key (5001) with a fresh uuid.
-  m := pg_temp.multi(pg_temp.u(1041), ARRAY[5344, 5345, 5001], ARRAY['event', 'event', 'event'], 'ufc');
+  -- pg_temp.multi orders by external id; keep the existing root key 5001 third for a late unique-index failure.
+m := pg_temp.multi(pg_temp.u(1041), ARRAY[4998, 4999, 5001], ARRAY['event', 'event', 'event'], 'ufc');
   m := pg_catalog.jsonb_set(m, '{entities,2,id}', pg_catalog.to_jsonb(pg_temp.u(2999)::text));
   m := pg_catalog.jsonb_set(m, '{identity_links,2,canonical_entity_id}', pg_catalog.to_jsonb(pg_temp.u(2999)::text));
   m := pg_catalog.jsonb_set(m, '{identity_links,2,decision_id}', pg_catalog.to_jsonb(pg_temp.u(3999)::text));
