@@ -31,8 +31,14 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 - **[Durcissements encore recommandés]** Avant tout raccordement de persistance, traiter séparément deux validations locales du constructeur : valider strictement le format de `decided_at` (actuellement seule une chaîne non vide est exigée) et rejeter explicitement les booléens pour `external_id` (Python les considère comme des entiers). Vérifier aussi la portée réelle des identifiants UFCalendar, notamment pour les combattants, avant de figer leur clé d'identité persistée.
 - **[État de validation global]** La collecte et la persistance du lot archivé sont validées ; le résolveur a été exercé hors ligne sur les 99 observations réelles ; la préparation des candidats d'identité est désormais intégrée et testée hors ligne. Le raccordement Supabase, la résolution d'identités vérifiées, les décisions champ par champ, les projections, les propositions, l'enrichissement d'événements déjà publiés et la publication secondaire automatique restent à démontrer.
 
- 
+
+
+Dernière révision : 30 décembre 2026 (fusion PR #203 et préparation hors ligne des candidats d'identité ; point de reprise dans PROJECT_STATUS.md, section 84).
+
+Ce fichier est la référence des règles durables de fonctionnement du projet. [PROJECT_STATUS.md](PROJECT_STATUS.md) conserve l’état courant et le point de reprise. [SOURCE_MANAGEMENT.md](SOURCE_MANAGEMENT.md) documente l’inventaire et la réconciliation des sources. Les méthodes de collecte sont détaillées dans [CHANTIER_SOURCES_OFFICIELLES.md](CHANTIER_SOURCES_OFFICIELLES.md) et [CHANTIER_SOURCES_SECONDAIRES.md](CHANTIER_SOURCES_SECONDAIRES.md). Le [README](../README.md) et les autres guides techniques décrivent le projet ; ce fichier ne les remplace pas.
+
 ---
+
 ## Repères historiques — état du 28 décembre 2026 (avant le déploiement Supabase du 29 décembre)
 
 > **Contexte historique uniquement.** Les constats de cette section décrivent l'état observé le 28 décembre 2026 et ne représentent plus l'état courant. Pour l'état actuel de GitHub et de Supabase, se reporter à la section « État technique courant — 30 décembre 2026, après fusion de la PR #203 » située plus haut. En particulier, les phrases indiquant que le registre n'était pas déployé ou que le schéma `private` était absent sont des constats historiques antérieurs aux migrations du 29 décembre.
