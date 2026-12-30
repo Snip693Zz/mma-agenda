@@ -378,3 +378,27 @@ def build_identity_records(
         "source_lineages": [],
         "skipped": sorted(skipped, key=lambda item: json.dumps(item, sort_keys=True, ensure_ascii=False)),
     }
+
+def build_identity_rpc_batch(candidate_records, *, request_id):
+    """Map candidate diagnostics to the exact record_identity_batch_v1 payload.
+
+    The skipped rows are diagnostics only and must never be sent to the RPC.
+    The caller must retain this exact payload and request_id for safe retries.
+    """
+    request_id = _uuid_text(request_id, "request_id")
+    expected = {"entities", "identity_links", "source_lineages", "skipped"}
+    if not isinstance(candidate_records, dict) or set(candidate_records) != expected:
+        raise ValueError("candidate_records doit contenir exactement entities, identity_links, source_lineages et skipped")
+    for key in ("entities", "identity_links", "source_lineages", "skipped"):
+        if not isinstance(candidate_records.get(key), list):
+            raise ValueError("%s doit être une liste" % key)
+        if any(not isinstance(row, dict) for row in candidate_records[key]):
+            raise ValueError("%s doit contenir uniquement des objets" % key)
+    if any(row.get("status") != "candidate" for row in candidate_records["identity_links"]):
+        raise ValueError("Seuls les liens d'identité candidate peuvent être préparés par cet adaptateur")
+    return {
+        "request_id": request_id,
+        "entities": [dict(row) for row in candidate_records["entities"]],
+        "identity_links": [dict(row) for row in candidate_records["identity_links"]],
+        "source_lineages": [dict(row) for row in candidate_records["source_lineages"]],
+    }
