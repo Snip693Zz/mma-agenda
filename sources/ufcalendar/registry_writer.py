@@ -177,6 +177,8 @@ class SupabaseIdentityRegistryWriter:
             status = row.get("status")
             if not isinstance(entity_type, str) or entity_type not in _IDENTITY_ENTITY_TYPES:
                 raise ValueError("identity_links[%d].entity_type invalide." % index)
+            if entity_type == "fighter":
+                raise ValueError("Les identités de combattants restent bloquées tant que la portée des IDs UFCalendar n'est pas confirmée.")
             if not isinstance(status, str) or status not in _IDENTITY_STATUSES:
                 raise ValueError("identity_links[%d].status doit rester candidate dans le pilote UFCalendar." % index)
             if not isinstance(row.get("evidence"), dict):
