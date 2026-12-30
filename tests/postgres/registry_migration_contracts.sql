@@ -60,9 +60,16 @@ BEGIN
         RAISE EXCEPTION 'PUBLIC has % on private.%',v_privilege,v_table;
       END IF;
     END LOOP;
-    IF NOT pg_catalog.has_table_privilege('service_role',v_relation,'SELECT')
-       OR NOT pg_catalog.has_table_privilege('service_role',v_relation,'INSERT') THEN
-      RAISE EXCEPTION 'service_role is missing SELECT/INSERT on private.%',v_table;
+    IF NOT pg_catalog.has_table_privilege('service_role',v_relation,'SELECT') THEN
+      RAISE EXCEPTION 'service_role is missing SELECT on private.%',v_table;
+    END IF;
+    IF v_table IN ('canonical_entities','identity_link_decisions','source_lineages') THEN
+      IF pg_catalog.has_table_privilege('service_role',v_relation,'INSERT')
+         OR NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer',v_relation,'INSERT') THEN
+        RAISE EXCEPTION 'identity table INSERT must be reserved to the dedicated writer role: private.%',v_table;
+      END IF;
+    ELSIF NOT pg_catalog.has_table_privilege('service_role',v_relation,'INSERT') THEN
+      RAISE EXCEPTION 'service_role is missing INSERT on private.%',v_table;
     END IF;
     IF pg_catalog.has_table_privilege('service_role',v_relation,'UPDATE')
        OR pg_catalog.has_table_privilege('service_role',v_relation,'TRUNCATE')
@@ -111,8 +118,14 @@ BEGIN
   END LOOP;
 
   FOREACH v_function IN ARRAY v_expected_functions LOOP
-    IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid=v_function) THEN
-      RAISE EXCEPTION 'registry RPC must remain SECURITY INVOKER: %',v_function;
+    IF v_function = 'public.record_identity_batch_v1(jsonb)'::regprocedure THEN
+      IF NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid=v_function)
+         OR pg_catalog.pg_get_userbyid((SELECT proowner FROM pg_catalog.pg_proc WHERE oid=v_function))
+            <> 'mma_agenda_identity_writer' THEN
+        RAISE EXCEPTION 'identity RPC must use the dedicated SECURITY DEFINER owner';
+      END IF;
+    ELSIF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid=v_function) THEN
+      RAISE EXCEPTION 'non-identity registry RPC must remain SECURITY INVOKER: %',v_function;
     END IF;
     IF NOT (SELECT proconfig @> ARRAY['search_path=""']
             FROM pg_catalog.pg_proc WHERE oid=v_function) THEN
