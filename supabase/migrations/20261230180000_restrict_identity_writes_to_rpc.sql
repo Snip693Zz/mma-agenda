@@ -56,8 +56,8 @@ CREATE POLICY mma_agenda_identity_writer_insert
               AND pg_catalog.lower(pg_catalog.btrim(organization_scope)) IN ('ufc','pfl'));
 
 -- Temporary compatibility with main before PR #210: its older RPC still writes
--- lineage rows. Remove these two lineage grants/policies after #210 is merged;
--- the pilot RPC then rejects non-empty source_lineages and needs no lineage access.
+-- lineage rows. After #210 is merged, remove source_lineages from the grant list
+-- above and remove these two lineage policies; the pilot RPC rejects lineages.
 CREATE POLICY mma_agenda_identity_writer_select
   ON private.source_lineages
   FOR SELECT TO mma_agenda_identity_writer USING (true);
