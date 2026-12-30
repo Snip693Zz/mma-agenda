@@ -82,8 +82,8 @@ BACKFILL_CHECK
   count=$((count + 1))
 done
 
-if [ "$count" -ne 44 ]; then
-  echo "Nombre inattendu de migrations rejouées : $count (attendu : 44)." >&2
+if [ "$count" -ne 45 ]; then
+  echo "Nombre inattendu de migrations rejouées : $count (attendu : 45)." >&2
   exit 1
 fi
 
@@ -141,8 +141,14 @@ BEGIN
   END LOOP;
 
   FOREACH v_function IN ARRAY v_expected_functions LOOP
-    IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) THEN
-      RAISE EXCEPTION 'registry RPC must remain SECURITY INVOKER: %', v_function;
+    IF v_function = 'public.record_identity_batch_v1(jsonb)'::regprocedure THEN
+      IF NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function)
+         OR pg_catalog.pg_get_userbyid((SELECT proowner FROM pg_catalog.pg_proc WHERE oid = v_function))
+            <> 'mma_agenda_identity_writer' THEN
+        RAISE EXCEPTION 'identity RPC must use the dedicated SECURITY DEFINER owner';
+      END IF;
+    ELSIF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) THEN
+      RAISE EXCEPTION 'non-identity registry RPC must remain SECURITY INVOKER: %', v_function;
     END IF;
     IF NOT pg_catalog.has_function_privilege('service_role', v_function, 'EXECUTE')
        OR pg_catalog.has_function_privilege('anon', v_function, 'EXECUTE')
@@ -190,6 +196,7 @@ psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d 
 # The contract cases load the real hardening migration and chain tests/postgres/identity_pilot_rpc_cases.sql.
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_rpc_contract_cases.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_migration_contracts.sql
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/identity_rpc_privilege_hardening.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fight_projection_contracts.sql
 
 # The function tested in the first harness database must be the exact function produced by the real
