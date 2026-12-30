@@ -27,7 +27,7 @@
 - Le dernier audit Supabase indépendant connu recensait 1 collecte et 99 observations, sans identité canonique, lien d'identité, lignée, décision, projection ou snapshot. Cet état n'a pas été réaudité pendant la PR #203 ; il doit être revérifié en lecture seule avant une opération ultérieure.
 - Deux durcissements locaux sont recommandés avant raccordement : validation stricte du format de `decided_at` (la fonction vérifie actuellement seulement une chaîne non vide) et rejet explicite des booléens dans `external_id` (car `bool` est un sous-type de `int` en Python).
 - La portée des identifiants externes UFCalendar doit être clarifiée avant persistance, particulièrement pour les combattants : le constructeur inclut actuellement la portée organisationnelle dans la clé. Cette précaution évite une fusion inter-organisation non prouvée, mais peut créer des candidats distincts si l'identifiant fournisseur est global.
-- **Prochaine étape proposée :** synchroniser ces constats dans `AI_CONTEXT.md` et traiter les deux validations locales dans une PR technique étroite, hors ligne uniquement. Ne pas raccorder la RPC, appeler UFCalendar, modifier Supabase, exécuter un workflow métier ou publier sans autorisation distincte.
+- **Prochaine étape proposée :** préparer une PR technique étroite pour traiter les deux validations locales, hors ligne uniquement, puis clarifier la portée des identifiants fournisseur avant tout raccordement de persistance. Ne pas raccorder la RPC, appeler UFCalendar, modifier Supabase, exécuter un workflow métier ou publier sans autorisation distincte.
 
 ---
 
