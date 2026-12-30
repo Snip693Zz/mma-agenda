@@ -106,7 +106,7 @@ BEGIN;
 -- A non-superuser creator receives a non-SET ADMIN membership automatically. A
 -- second self-granted SET membership is used only for ALTER OWNER, then removed.
 CREATE ROLE identity_role_creator NOLOGIN CREATEROLE;
-GRANT USAGE, CREATE ON SCHEMA public TO identity_role_creator;
+GRANT USAGE, CREATE ON SCHEMA public TO identity_role_creator WITH GRANT OPTION;
 GRANT identity_role_creator TO postgres;
 SET ROLE identity_role_creator;
 CREATE ROLE identity_role_transfer_test
