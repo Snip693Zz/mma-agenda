@@ -485,6 +485,16 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "skipped"):
             build_identity_rpc_batch(invalid, request_id="50000000-0000-0000-0000-000000000122")
 
+    def test_identity_rpc_batch_blocks_fighter_ids_until_provider_scope_is_confirmed(self):
+        request_id = "50000000-0000-0000-0000-000000000126"
+        fighter_observation = {**observation(), "entity_type": "fighter", "external_id": "314521"}
+        candidates = build_identity_records(
+            [fighter_observation], decided_at="2026-12-30T10:00:00Z",
+            request_id=request_id,
+        )
+        with self.assertRaisesRegex(ValueError, "combattants restent bloquées"):
+            build_identity_rpc_batch(candidates, request_id=request_id)
+
     def test_identity_rpc_batch_rejects_out_of_pilot_source_and_scope(self):
         request_id = "50000000-0000-0000-0000-000000000125"
         candidates = build_identity_records(
