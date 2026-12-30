@@ -1,3 +1,36 @@
+## 84. Préparation hors ligne des candidats d'identité UFCalendar — PR #203 (30 décembre 2026)
+
+### Fusion et référence de code
+
+- **[Fait vérifié — GitHub]** La PR [#203](https://github.com/Snip693Zz/mma-agenda/pull/203), « feat(ufcalendar): préparer les identités candidates par identifiant source », a été fusionnée par squash le 30 décembre 2026.
+- Commit de fusion et tête de `main` vérifiée après fusion : `20fb6cde6f46b62f62e6d0c48f464b90da64121b`. La PR est fermée avec `merged=true`.
+- Tête finale de la PR avant fusion : `0db11bb7028a19c6102699b622ae88b459640f6c`.
+- Le diff final contient exactement deux fichiers : `sources/ufcalendar/persistence.py` et `sources/ufcalendar/tests/test_persistence_contract.py`.
+
+### Fonctionnement intégré
+
+- Ajout de la fonction pure `build_identity_records()`, qui prépare des entités canoniques candidates et leurs liens de source à partir des identifiants stables UFCalendar.
+- La clé préparée comprend le type d'entité, la source, la portée organisationnelle et l'identifiant externe. Les UUID canoniques sont déterministes ; les identifiants de décision dépendent du `request_id`.
+- Les liens produits ont exclusivement le statut `candidate`, la base `provider_stable_identifier_candidate` et une preuve de type `source_record_observation`. Cette preuve n'est pas une validation d'identité locale.
+- Le constructeur accepte uniquement la source `ufcalendar_rest`, de type `secondary`, et les portées UFC/PFL (sans distinction de casse). Les portées manquantes, inconnues, BKFC et RIZIN sont écartées avec un motif explicite.
+- Les observations relationnelles, notamment les redirections de combattants, restent séparées de l'identité. Le constructeur ne se fie pas à `local_entity_id`, n'invente pas de correspondance locale, ne crée pas de lignée et ignore les clés déjà présentes dans les identités existantes.
+
+### Vérifications avant fusion
+
+- Les trois workflows de la tête finale de PR ont réussi : UFCalendar hors ligne [run 52658314765](https://github.com/Snip693Zz/mma-agenda/actions/runs/52658314765), agenda/navigateur [run 52658314648](https://github.com/Snip693Zz/mma-agenda/actions/runs/52658314648) et collecteur/PostgreSQL [run 52658314628](https://github.com/Snip693Zz/mma-agenda/actions/runs/52658314628).
+- Le contrôle d'aperçu d'archive a été ignoré (skipped), et non déclaré en échec.
+- La revue du diff a confirmé que cette étape prépare des candidats uniquement. Elle ne fournit pas encore l'enveloppe exacte d'appel RPC et n'intègre aucun appel à `record_identity_batch_v1`.
+
+### Limites, risques et point de reprise
+
+- **Aucune persistance Supabase :** aucun appel RPC, aucune écriture d'identité, décision, lignée ou projection n'a été effectué. Aucun appel API UFCalendar, aucune migration, aucun workflow métier manuel, aucune proposition ou publication n'a été déclenché par cette PR ou sa fusion.
+- Le dernier audit Supabase indépendant connu recensait 1 collecte et 99 observations, sans identité canonique, lien d'identité, lignée, décision, projection ou snapshot. Cet état n'a pas été réaudité pendant la PR #203 ; il doit être revérifié en lecture seule avant une opération ultérieure.
+- Deux durcissements locaux sont recommandés avant raccordement : validation stricte du format de `decided_at` (la fonction vérifie actuellement seulement une chaîne non vide) et rejet explicite des booléens dans `external_id` (car `bool` est un sous-type de `int` en Python).
+- La portée des identifiants externes UFCalendar doit être clarifiée avant persistance, particulièrement pour les combattants : le constructeur inclut actuellement la portée organisationnelle dans la clé. Cette précaution évite une fusion inter-organisation non prouvée, mais peut créer des candidats distincts si l'identifiant fournisseur est global.
+- **Prochaine étape proposée :** synchroniser ces constats dans `AI_CONTEXT.md` et traiter les deux validations locales dans une PR technique étroite, hors ligne uniquement. Ne pas raccorder la RPC, appeler UFCalendar, modifier Supabase, exécuter un workflow métier ou publier sans autorisation distincte.
+
+---
+
 ## 82. Correction de la politique du résolveur UFCalendar — PR #201 (30 décembre 2026)
 
 ### Fusion et référence de code
