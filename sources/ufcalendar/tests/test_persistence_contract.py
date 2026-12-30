@@ -200,6 +200,8 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         self.assertEqual(event_link["evidence"]["observation_ids"],
                          ["identity-event-date", "identity-event-title"])
         self.assertEqual(event_link["evidence"]["kind"], "source_record_observation")
+        resolver_context = resolver_context_from_registry([event_link], [])
+        self.assertEqual(resolver_context["identity_registry"], [])
         self.assertNotIn("local_entity_id", event_link)
         self.assertNotIn("local_entity_id", event_link["evidence"])
         self.assertTrue(all(row["canonical_entity_id"] for row in batch["identity_links"]))
