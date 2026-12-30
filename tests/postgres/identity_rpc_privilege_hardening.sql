@@ -1,6 +1,6 @@
 -- Direct identity INSERTs must fail for service_role while the RPC path remains usable.
 -- Run only against the disposable PostgreSQL 17 migration-replay database.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 DO $identity_writer_contract$
 DECLARE
