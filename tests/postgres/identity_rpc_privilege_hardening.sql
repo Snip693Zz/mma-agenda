@@ -1,0 +1,126 @@
+-- Direct identity INSERTs must fail for service_role while the RPC path remains usable.
+-- Run only against the disposable PostgreSQL 17 migration-replay database.
+\\set ON_ERROR_STOP on
+
+DO $identity_writer_contract$
+DECLARE
+  v_role oid := pg_catalog.to_regrole('mma_agenda_identity_writer');
+  v_function regprocedure := 'public.record_identity_batch_v1(jsonb)'::regprocedure;
+  v_table text;
+BEGIN
+  IF v_role IS NULL THEN
+    RAISE EXCEPTION 'dedicated identity writer role is missing';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_roles
+    WHERE oid = v_role
+      AND (rolcanlogin OR rolsuper OR rolbypassrls OR rolinherit
+           OR rolcreatedb OR rolcreaterole OR rolreplication)
+  ) THEN
+    RAISE EXCEPTION 'identity writer role has an unsafe role attribute';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_auth_members
+    WHERE roleid = v_role OR member = v_role
+  ) THEN
+    RAISE EXCEPTION 'identity writer role has an unexpected role membership';
+  END IF;
+
+  IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) IS NOT TRUE
+     OR pg_catalog.pg_get_userbyid((SELECT proowner FROM pg_catalog.pg_proc WHERE oid = v_function))
+        <> 'mma_agenda_identity_writer'
+     OR NOT (
+       SELECT proconfig @> ARRAY['search_path=""']
+       FROM pg_catalog.pg_proc WHERE oid = v_function
+     ) THEN
+    RAISE EXCEPTION 'identity RPC must be SECURITY DEFINER, owned by the dedicated role, with empty search_path';
+  END IF;
+
+  IF NOT pg_catalog.has_function_privilege('service_role',v_function,'EXECUTE')
+     OR pg_catalog.has_function_privilege('anon',v_function,'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated',v_function,'EXECUTE')
+     OR EXISTS (
+       SELECT 1 FROM pg_catalog.pg_proc p
+       CROSS JOIN LATERAL pg_catalog.aclexplode(
+         COALESCE(p.proacl,pg_catalog.acldefault('f',p.proowner))
+       ) acl
+       WHERE p.oid=v_function AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'identity RPC execute privilege is not restricted to service_role';
+  END IF;
+
+  FOREACH v_table IN ARRAY ARRAY[
+    'canonical_entities','identity_link_decisions','source_lineages'
+  ] LOOP
+    IF pg_catalog.has_table_privilege('service_role','private.'||v_table,'INSERT')
+       OR NOT pg_catalog.has_table_privilege('service_role','private.'||v_table,'SELECT')
+       OR NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.'||v_table,'INSERT')
+       OR NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.'||v_table,'SELECT') THEN
+      RAISE EXCEPTION 'unexpected direct or dedicated-role privileges on private.%',v_table;
+    END IF;
+  END LOOP;
+
+  IF NOT pg_catalog.has_table_privilege('service_role','private.registry_write_requests','INSERT')
+     OR NOT pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.registry_write_requests','INSERT') THEN
+    RAISE EXCEPTION 'shared idempotency journal privileges were not preserved';
+  END IF;
+
+  IF pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.resolution_decisions','SELECT')
+     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.resolution_decisions','INSERT')
+     OR pg_catalog.has_table_privilege('mma_agenda_identity_writer','private.source_observations','INSERT') THEN
+    RAISE EXCEPTION 'identity writer role has privileges outside its required tables';
+  END IF;
+
+  IF (
+    SELECT count(*) FROM pg_catalog.pg_policy p
+    JOIN pg_catalog.pg_class c ON c.oid=p.polrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='private'
+      AND c.relname IN ('canonical_entities','identity_link_decisions','source_lineages','registry_write_requests')
+      AND v_role = ANY(p.polroles)
+  ) <> 8 THEN
+    RAISE EXCEPTION 'expected exactly SELECT and INSERT RLS policies on the four required tables';
+  END IF;
+END
+$identity_writer_contract$;
+
+SET ROLE service_role;
+DO $direct_insert_denied$
+DECLARE
+  v_denied boolean;
+BEGIN
+  v_denied := false;
+  BEGIN
+    INSERT INTO private.canonical_entities(id,entity_type)
+    VALUES ('71000000-0000-0000-0000-000000000001','event');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'service_role directly inserted a canonical entity';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    INSERT INTO private.identity_link_decisions DEFAULT VALUES;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'service_role directly inserted an identity decision';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    INSERT INTO private.source_lineages DEFAULT VALUES;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'service_role directly inserted a source lineage';
+  END IF;
+END
+$direct_insert_denied$;
+RESET ROLE;
