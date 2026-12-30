@@ -114,7 +114,7 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         self.assertEqual(
             set(inputs["source_registry"]["ufcalendar_rest"]["fields"]),
             {
-                "event.title", "event.date", "event.sport",
+                "event.title", "event.date",
                 "fight.discipline", "fight.opponents", "fight.weight_class",
                 "fight.rounds", "fight.order", "fight.status",
             },
