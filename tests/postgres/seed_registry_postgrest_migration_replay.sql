@@ -103,6 +103,28 @@ SELECT public.record_identity_batch_v1(
   )
 );
 
+-- The pilot RPC intentionally creates a candidate only. This synthetic owner-level
+-- successor supplies the verified identity required by the resolver-observation guard.
+RESET ROLE;
+INSERT INTO private.identity_link_decisions (
+  decision_id, source_id, entity_type, external_id, organization_scope,
+  canonical_entity_id, status, basis, evidence, rule_version,
+  decided_at, supersedes_decision_id
+) VALUES (
+  '70000000-0000-0000-0000-000000000012',
+  'ufcalendar_rest', 'event', '9001', 'ufc',
+  '70000000-0000-0000-0000-000000000010',
+  'verified', 'stable_external_id_mapping',
+  pg_catalog.jsonb_build_object(
+    'kind', 'direct_source_comparison',
+    'reference', 'fixture:migration-replay-verified'
+  ),
+  'migration-replay-test-v1',
+  '2026-12-28T11:00:03Z',
+  '70000000-0000-0000-0000-000000000011'
+);
+SET ROLE service_role;
+
 SELECT public.record_resolution_batch_v1(
   pg_catalog.jsonb_build_object(
     'request_id', '70000000-0000-0000-0000-000000000031',
