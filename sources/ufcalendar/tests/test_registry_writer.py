@@ -150,6 +150,16 @@ class UFCalendarRegistryWriterTests(unittest.TestCase):
 
 
 
+    def test_identity_writer_rejects_out_of_pilot_source_and_scope(self):
+        for field, value in (("source_id", "another_source"), ("organization_scope", "bkfc")):
+            with self.subTest(field=field):
+                batch = identity_batch()
+                batch["identity_links"][0][field] = value
+                rpc = FakeRpcClient({})
+                with self.assertRaises(ValueError):
+                    SupabaseIdentityRegistryWriter(FakeSupabaseClient(rpc)).record_identity_batch(batch)
+                self.assertEqual(rpc.calls, [])
+
     def test_identity_writer_never_accepts_verified_links(self):
         batch = identity_batch()
         batch["identity_links"][0]["status"] = "verified"
