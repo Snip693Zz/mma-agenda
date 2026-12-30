@@ -191,6 +191,12 @@ class SupabaseIdentityRegistryWriter:
                 evidence.get("kind") != "source_record_observation"
                 or not isinstance(evidence.get("reference"), str)
                 or not evidence["reference"].strip()
+                or evidence.get("source_id") != row.get("source_id")
+                or evidence.get("external_id") != row.get("external_id")
+                or evidence.get("organization_scope") != scope.strip().casefold()
+                or not isinstance(evidence.get("observation_ids"), list)
+                or not evidence["observation_ids"]
+                or any(not isinstance(value, str) or not value.strip() for value in evidence["observation_ids"])
             ):
                 raise ValueError("identity_links[%d].evidence doit rester une observation source non vérifiante." % index)
             predecessor = row.get("supersedes_decision_id")
