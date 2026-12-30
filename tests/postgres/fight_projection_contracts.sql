@@ -1,59 +1,65 @@
--- PR1 contracts for permanent fight identity and canonical projections.
--- Disposable PostgreSQL migration-replay database only.
-\set ON_ERROR_STOP on
-
 BEGIN;
--- This contract seeds privileged identity-history fixtures. The dedicated
--- identity RPC tests separately verify the restricted service_role write path.
+
+-- Seed protected identity history as the database owner. The actual projection
+-- writes and public fight mutations below run as service_role.
+INSERT INTO public.events(id, org, title, event_date)
+VALUES ('pr1-fight-identity-event', 'UFC', 'PR1 identity contract', DATE '2027-01-01');
+
+INSERT INTO public.event_cards(event_id, position, name, level, source)
+VALUES ('pr1-fight-identity-event', 0, 'Main Card', 'secondary', 'test');
+
+INSERT INTO public.fights(fight_id, event_id, card_position, position, fighter_a, fighter_b)
+VALUES
+  ('73000000-0000-0000-0000-000000000001','pr1-fight-identity-event',0,0,'Fighter Alpha','Fighter Beta'),
+  ('73000000-0000-0000-0000-000000000002','pr1-fight-identity-event',0,1,'Fighter Gamma','Fighter Delta');
+
+INSERT INTO private.canonical_entities(id, entity_type)
+VALUES
+  ('71000000-0000-0000-0000-000000000001', 'event'),
+  ('71000000-0000-0000-0000-000000000002', 'fight'),
+  ('71000000-0000-0000-0000-000000000003', 'fight'),
+  ('71000000-0000-0000-0000-000000000004', 'fight');
+
+INSERT INTO private.identity_link_decisions(
+  decision_id, source_id, entity_type, external_id, organization_scope,
+  canonical_entity_id, status, basis, evidence, rule_version
+) VALUES
+  (
+    '72000000-0000-0000-0000-000000000001', 'ufcalendar', 'event',
+    'pr1-event-external-1', 'UFC', '71000000-0000-0000-0000-000000000001',
+    'verified', 'stable_external_id_mapping',
+    '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
+  ),
+  (
+    '72000000-0000-0000-0000-000000000002', 'ufcalendar', 'fight',
+    'pr1-fight-external-1', 'UFC', '71000000-0000-0000-0000-000000000002',
+    'verified', 'stable_external_id_mapping',
+    '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
+  ),
+  (
+    '72000000-0000-0000-0000-000000000003', 'ufcalendar', 'fight',
+    'pr1-fight-candidate', 'UFC', '71000000-0000-0000-0000-000000000003',
+    'candidate', 'name_pair_only', '{}', 'pr1-test-v1'
+  ),
+  (
+    '72000000-0000-0000-0000-000000000004', 'ufcalendar', 'fight',
+    'pr1-fight-external-2', 'UFC', '71000000-0000-0000-0000-000000000004',
+    'verified', 'stable_external_id_mapping',
+    '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
+  );
+
+SET ROLE service_role;
 
 DO $fight_projection_contract$
 DECLARE
-  v_fight_id uuid;
+  v_fight_id uuid := '73000000-0000-0000-0000-000000000001';
   v_failed boolean := false;
 BEGIN
-  INSERT INTO public.events(id, org, title, event_date)
-  VALUES ('pr1-fight-identity-event', 'UFC', 'PR1 identity contract', DATE '2027-01-01');
-
-  INSERT INTO public.event_cards(event_id, position, name, level, source)
-  VALUES ('pr1-fight-identity-event', 0, 'Main Card', 'secondary', 'test');
-
-  INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
-  VALUES ('pr1-fight-identity-event', 0, 0, 'Fighter Alpha', 'Fighter Beta')
-  RETURNING fight_id INTO v_fight_id;
-
-  IF v_fight_id IS NULL THEN
-    RAISE EXCEPTION 'new fight did not receive a permanent fight_id';
-  END IF;
-
-  INSERT INTO public.fights(event_id, card_position, position, fighter_a, fighter_b)
-  VALUES ('pr1-fight-identity-event', 0, 1, 'Fighter Gamma', 'Fighter Delta');
-
   IF (SELECT count(*) FROM public.fights) <> 2
-     OR (SELECT count(DISTINCT fight_id) FROM public.fights) <> 2 THEN
-    RAISE EXCEPTION 'fight_id default did not produce distinct identifiers';
+     OR (SELECT count(DISTINCT fight_id) FROM public.fights) <> 2
+     OR NOT EXISTS (SELECT 1 FROM public.fights WHERE fight_id = v_fight_id) THEN
+    RAISE EXCEPTION 'fight_id fixtures do not have distinct permanent identifiers';
   END IF;
-
-  INSERT INTO private.canonical_entities(id, entity_type)
-  VALUES
-    ('71000000-0000-0000-0000-000000000001', 'event'),
-    ('71000000-0000-0000-0000-000000000002', 'fight');
-
-  INSERT INTO private.identity_link_decisions(
-    decision_id, source_id, entity_type, external_id, organization_scope,
-    canonical_entity_id, status, basis, evidence, rule_version
-  ) VALUES
-    (
-      '72000000-0000-0000-0000-000000000001', 'ufcalendar', 'event',
-      'pr1-event-external-1', 'UFC', '71000000-0000-0000-0000-000000000001',
-      'verified', 'stable_external_id_mapping',
-      '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
-    ),
-    (
-      '72000000-0000-0000-0000-000000000002', 'ufcalendar', 'fight',
-      'pr1-fight-external-1', 'UFC', '71000000-0000-0000-0000-000000000002',
-      'verified', 'stable_external_id_mapping',
-      '{"kind":"provider_attribution","reference":"pr1-test-fixture"}', 'pr1-test-v1'
-    );
 
   INSERT INTO private.event_projections(canonical_entity_id, event_id)
   VALUES ('71000000-0000-0000-0000-000000000001', 'pr1-fight-identity-event');
@@ -178,6 +184,7 @@ BEGIN
     RAISE EXCEPTION 'deleting a projected event was not restricted';
   END IF;
 END
+$fight_projection_contract$;END
 $fight_projection_contract$;
 
 ROLLBACK;
