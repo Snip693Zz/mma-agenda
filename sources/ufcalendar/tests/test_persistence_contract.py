@@ -176,6 +176,7 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         observations = [
             {**observation("identity-event-title"), "entity_type": "event",
              "external_id": "3554", "field_path": "event.title",
+             "local_entity_id": "unverified-local-claim",
              "evidence": {"reference": "https://api.ufcalendar.com/v1/events/3554"}},
             {**observation("identity-event-date"), "entity_type": "event",
              "external_id": "3554", "field_path": "event.date",
