@@ -82,8 +82,8 @@ BACKFILL_CHECK
   count=$((count + 1))
 done
 
-if [ "$count" -ne 43 ]; then
-  echo "Nombre inattendu de migrations rejouées : $count (attendu : 43)." >&2
+if [ "$count" -ne 44 ]; then
+  echo "Nombre inattendu de migrations rejouées : $count (attendu : 44)." >&2
   exit 1
 fi
 
@@ -178,7 +178,7 @@ $registry_contract$;
 SELECT
   (SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'private') AS registry_tables,
   (SELECT count(*) FROM pg_catalog.pg_views WHERE schemaname = 'private') AS registry_views,
-  '36 historical migration DDL + 7 registry/projection/guard migrations replayed with explicit test-only compatibility fixtures' AS result;
+  '36 historical migration DDL + 8 registry/projection/guard migrations replayed with explicit test-only compatibility fixtures' AS result;
 SQL
 
 # Verify that a multi-source resolution is excluded after only one selected identity is revoked.
@@ -189,4 +189,5 @@ psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d 
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/seed_registry_postgrest_migration_replay.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_rpc_contract_cases.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_migration_contracts.sql
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/identity_rpc_privilege_hardening.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fight_projection_contracts.sql
