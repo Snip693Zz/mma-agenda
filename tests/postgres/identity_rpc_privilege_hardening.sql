@@ -87,7 +87,7 @@ BEGIN
     JOIN pg_catalog.pg_class c ON c.oid=p.polrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='private'
-      AND c.relname IN ('canonical_entities','identity_link_decisions','source_lineages','registry_write_requests')
+      AND c.relname IN ('canonical_entities','identity_link_decisions','source_lineages','registry_write_requests','source_collections','source_observations')
       AND v_role = ANY(p.polroles)
   ) <> 10 THEN
     RAISE EXCEPTION 'expected the ten scoped SELECT/INSERT RLS policies for the identity RPC';
