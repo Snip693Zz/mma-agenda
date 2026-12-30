@@ -265,8 +265,8 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
     def test_identity_batch_does_not_create_a_second_root_for_existing_identity(self):
         item = observation("identity-existing")
         existing = [{
-            "source_id": "ufcalendar_rest", "entity_type": "fighter",
-            "external_id": "314521", "organization_scope": "ufc",
+            "source_id": "ufcalendar_rest", "entity_type": "event",
+            "external_id": "3554", "organization_scope": "ufc",
             "canonical_entity_id": CANONICAL_ID, "status": "candidate",
         }]
         batch = build_identity_records(
