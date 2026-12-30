@@ -418,6 +418,12 @@ def build_identity_rpc_batch(candidate_records, *, request_id):
             or evidence.get("kind") != "source_record_observation"
             or not isinstance(evidence.get("reference"), str)
             or not evidence["reference"].strip()
+            or evidence.get("source_id") != key[1]
+            or evidence.get("external_id") != key[3]
+            or evidence.get("organization_scope") != key[2]
+            or not isinstance(evidence.get("observation_ids"), list)
+            or not evidence["observation_ids"]
+            or any(not isinstance(value, str) or not value.strip() for value in evidence["observation_ids"])
         ):
             raise ValueError("identity_links[%d].evidence invalide" % index)
         key_text = json.dumps(key, ensure_ascii=False, separators=(",", ":"))
