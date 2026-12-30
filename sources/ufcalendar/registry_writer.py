@@ -85,7 +85,7 @@ class SupabaseSourceRegistryWriter:
 
 IDENTITY_RPC_NAME = "record_identity_batch_v1"
 _IDENTITY_ENTITY_TYPES = frozenset({"organization", "event", "card", "fight", "fighter"})
-_IDENTITY_STATUSES = frozenset({"candidate", "verified", "rejected", "redirected"})
+_IDENTITY_STATUSES = frozenset({"candidate"})
 _LINEAGE_RELATIONSHIPS = frozenset({"independent", "same_origin", "unknown"})
 _IDENTITY_LINK_KEYS = frozenset({
     "decision_id", "source_id", "entity_type", "external_id", "organization_scope",
@@ -173,7 +173,7 @@ class SupabaseIdentityRegistryWriter:
             if not isinstance(entity_type, str) or entity_type not in _IDENTITY_ENTITY_TYPES:
                 raise ValueError("identity_links[%d].entity_type invalide." % index)
             if not isinstance(status, str) or status not in _IDENTITY_STATUSES:
-                raise ValueError("identity_links[%d].status invalide." % index)
+                raise ValueError("identity_links[%d].status doit rester candidate dans le pilote UFCalendar." % index)
             if not isinstance(row.get("evidence"), dict):
                 raise ValueError("identity_links[%d].evidence doit être un objet." % index)
             scope = row.get("organization_scope")
