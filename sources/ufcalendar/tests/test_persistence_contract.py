@@ -301,6 +301,8 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
             "2026-02-30T10:00:00Z",
             "2026-12-30 10:00:00Z",
             "2026-12-30T10:00:00+25:00",
+            " 2026-12-30T10:00:00Z",
+            "2026-12-30T10:00:00Z ",
         )
         for value in invalid_values:
             with self.subTest(decided_at=value):
