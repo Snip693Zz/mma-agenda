@@ -3241,3 +3241,48 @@ La documentation de référence `docs/AI_CONTEXT.md` a également été synchron
 
 **Prochaine étape proposée :** examiner hors ligne le comportement du résolveur et des adaptateurs sur les 99 observations déjà contrôlées, en simulation seulement. Toute opération qui crée un snapshot, écrit un lien d'identité, une décision, une projection, une proposition ou une publication devra faire l'objet d'une autorisation distincte. Ne pas appeler UFCalendar à nouveau sans autorisation spécifique.
 
+
+
+---
+
+## 84. Vérifié — préparation du writer d'identités candidates UFCalendar (30 décembre 2026)
+
+### Références GitHub et fusion
+
+- La PR [#205](https://github.com/Snip693Zz/mma-agenda/pull/205), « fix(ufcalendar): valider les horodatages et identifiants externes candidats », a été fusionnée avant la PR #206. Elle ajoute la validation stricte des horodatages RFC3339 et le rejet explicite des booléens utilisés comme identifiants externes.
+- La PR [#206](https://github.com/Snip693Zz/mma-agenda/pull/206), « feat(ufcalendar): préparer l'adaptateur RPC des identités candidates », a été fusionnée par squash le 30 décembre 2026.
+- Commit de fusion et nouveau `main` vérifié : `5ce1bfb70c2c0beec3acd8383fa01f1bbbc0fc43`.
+- La PR #206 a modifié exactement quatre fichiers : `sources/ufcalendar/persistence.py`, `sources/ufcalendar/registry_writer.py`, `sources/ufcalendar/tests/test_persistence_contract.py` et `sources/ufcalendar/tests/test_registry_writer.py`.
+
+### Fonctionnalités et garde-fous livrés
+
+- `build_identity_rpc_batch()` convertit la sortie de `build_identity_records()` vers le format strict attendu par la RPC Supabase `record_identity_batch_v1`. Le lot contient uniquement `request_id`, `entities`, `identity_links` et `source_lineages` ; le diagnostic `skipped` reste local et n'est pas envoyé.
+- `SupabaseIdentityRegistryWriter` fournit un adaptateur explicite. Il ne construit pas de client, ne lit pas de secret et ne déclenche aucune action lors de l'import ou de l'initialisation. La RPC n'est appelée que par invocation explicite de `record_identity_batch()`.
+- Le writer refuse les lots hors du pilote secondaire UFCalendar UFC/PFL, les types d'entités non autorisés, les preuves incomplètes ou incohérentes, les lignées, les redirections et les décisions de remplacement. Il n'accepte que des candidats non vérifiés fondés sur des identifiants source déterministes.
+- Les identités de combattants restent bloquées tant que la portée globale et la stabilité des identifiants UFCalendar ne sont pas explicitement garanties. Les documents fournisseur montrent des profils multi-organisations et des événements de fusion d'IDs, sans établir à eux seuls cette garantie.
+- Les accusés de réception, compteurs, identifiants de requête et réponses idempotentes `already_recorded` sont contrôlés. Une reprise doit conserver exactement le payload et le `request_id` de la tentative initiale.
+- Aucun workflow n'appelle le writer. Aucun candidat n'a été transmis à la RPC et aucune identité n'a été persistée par la PR #206.
+
+### Vérifications
+
+- Sur la tête finale de PR #206, les trois workflows ont conclu `success` : tests UFCalendar hors ligne [run 52664578831](https://github.com/Snip693Zz/mma-agenda/actions/runs/52664578831), vérification navigateur/agenda [run 52664578867](https://github.com/Snip693Zz/mma-agenda/actions/runs/52664578867) et tests collecteur/PostgreSQL [run 52664578859](https://github.com/Snip693Zz/mma-agenda/actions/runs/52664578859).
+- Après la fusion, le déploiement GitHub Pages [run 52665157457](https://github.com/Snip693Zz/mma-agenda/actions/runs/52665157457) a conclu `success`. Le site expose les fichiers `sources/` ; le code source modifié par la PR #206 a donc été inclus dans le déploiement public.
+- Le workflow post-fusion collecteur [run 52665158681](https://github.com/Snip693Zz/mma-agenda/actions/runs/52665158681) avait démarré au moment du relevé documentaire. Sa conclusion doit être vérifiée séparément avant toute affirmation sur son résultat final.
+
+### Contrôle Supabase et simulation hors ligne
+
+- Le dernier audit indépendant Supabase, réalisé avant la fusion #206, avait relevé une collecte et 99 observations UFCalendar ; aucune entité canonique, aucun lien d'identité, aucune décision, lignée, projection ou snapshot n'était présent dans les tables contrôlées. Cet audit n'a pas été répété après la fusion.
+- Une simulation hors ligne de la logique actuelle sur le rapport archivé a produit 23 candidats : 10 événements et 13 combats. Une observation relationnelle a été écartée avec le diagnostic `RELATION_REMAINS_SEPARATE_FROM_IDENTITY`.
+- Cette simulation ne constitue ni une exécution directe du module en production, ni un appel RPC, ni une écriture ou une relecture Supabase. Elle ne prouve pas que le writer fonctionne contre la base hébergée.
+
+### Limites et risques
+
+- Le writer n'est pas raccordé à un workflow et aucune persistance d'identité réelle n'a été exécutée.
+- La collecte UFCalendar, la résolution d'identités vérifiées, la résolution champ par champ, les projections, les propositions, l'enrichissement d'événements déjà publiés et la publication secondaire automatique restent à valider.
+- La fusion d'une PR sur `main` peut déclencher GitHub Pages et publier les fichiers `sources/`. Les futures PR touchant ces chemins doivent mentionner explicitement cet effet avant fusion.
+- Aucune migration, modification de droits ou de politique Supabase, activation de publication, exécution de workflow métier ou consommation de quota UFCalendar n'a été effectuée dans cette étape.
+
+### Point de reprise
+
+**Prochaine étape proposée :** revue indépendante en lecture seule du contrat de la RPC, des préconditions de sécurité et du chemin d'appel du writer, puis préparation d'un essai borné sur le lot candidat déjà connu. Ne pas exécuter la RPC, ne pas déclencher de workflow d'écriture et ne pas appeler UFCalendar sans autorisation distincte. Les identités combattants restent exclues jusqu'à confirmation de la portée des IDs fournisseur. Ne pas commencer l'intégration d'autres sources secondaires avant validation complète du parcours UFCalendar, de la collecte à l'affichage public, y compris l'enrichissement d'événements déjà publiés.
+
