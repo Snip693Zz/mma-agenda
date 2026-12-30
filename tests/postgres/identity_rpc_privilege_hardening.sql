@@ -167,11 +167,8 @@ REVOKE CREATE ON SCHEMA public FROM identity_role_transfer_test;
 REVOKE identity_role_transfer_test FROM identity_role_creator
   GRANTED BY identity_role_creator;
 RESET ROLE;
-DROP FUNCTION public.identity_owner_transfer_fixture();
-REVOKE identity_role_transfer_test FROM identity_role_creator;
-DROP ROLE identity_role_transfer_test;
-REVOKE identity_role_creator FROM postgres;
-DROP ROLE identity_role_creator;
+-- The enclosing transaction rolls back the temporary roles, membership grants,
+-- and function fixture after the direct-write assertions below.
 
 SET ROLE service_role;
 DO $direct_insert_denied$
