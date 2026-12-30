@@ -91,14 +91,17 @@ CREATE TRIGGER registry_write_requests_identity_writer_only
   FOR EACH ROW EXECUTE FUNCTION private.guard_identity_registry_request_insert();
 
 -- PostgreSQL requires the new function owner to be settable and to have CREATE
--- on the function's schema at ownership-transfer time. postgres is a CREATEROLE
--- administrator in Supabase; the temporary membership is removed immediately.
+-- on the function's schema at ownership-transfer time. In Supabase, postgres is
+-- CREATEROLE but not superuser. PostgreSQL automatically gives a CREATEROLE user
+-- an ADMIN membership in a role it creates, with SET FALSE. Add a separate,
+-- explicitly self-granted SET membership for the ownership transfer, then revoke
+-- only that temporary grant. The automatic ADMIN membership remains SET FALSE.
 GRANT CREATE ON SCHEMA public TO mma_agenda_identity_writer;
 GRANT mma_agenda_identity_writer TO postgres
-  WITH SET TRUE, INHERIT FALSE;
+  WITH SET TRUE, INHERIT FALSE GRANTED BY postgres;
 ALTER FUNCTION public.record_identity_batch_v1(jsonb)
   OWNER TO mma_agenda_identity_writer;
-REVOKE mma_agenda_identity_writer FROM postgres;
+REVOKE mma_agenda_identity_writer FROM postgres GRANTED BY postgres;
 REVOKE CREATE ON SCHEMA public FROM mma_agenda_identity_writer;
 
 -- The function runs with only the dedicated role's narrow table grants and
