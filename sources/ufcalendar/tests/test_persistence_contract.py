@@ -293,6 +293,54 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
                 request_id="50000000-0000-0000-0000-000000000108",
             )
 
+
+    def test_identity_batch_requires_rfc3339_timestamp_with_timezone(self):
+        invalid_values = (
+            "not-a-date",
+            "2026-12-30T10:00:00",
+            "2026-02-30T10:00:00Z",
+            "2026-12-30 10:00:00Z",
+            "2026-12-30T10:00:00+25:00",
+        )
+        for value in invalid_values:
+            with self.subTest(decided_at=value):
+                with self.assertRaisesRegex(ValueError, "decided_at"):
+                    build_identity_records(
+                        [observation()], decided_at=value,
+                        request_id="50000000-0000-0000-0000-000000000109",
+                    )
+
+    def test_identity_batch_accepts_rfc3339_utc_and_offset_timestamps(self):
+        for value in ("2026-12-30T10:00:00Z", "2026-12-30T11:00:00.123456+01:00"):
+            with self.subTest(decided_at=value):
+                batch = build_identity_records(
+                    [observation()], decided_at=value,
+                    request_id="50000000-0000-0000-0000-000000000110",
+                )
+                self.assertEqual(batch["identity_links"][0]["decided_at"], value)
+
+    def test_identity_batch_rejects_boolean_external_ids_but_accepts_integer_ids(self):
+        observations = [
+            {**observation("identity-bool-true"), "external_id": True},
+            {**observation("identity-bool-false"), "external_id": False},
+            {**observation("identity-int-id"), "external_id": 3554},
+        ]
+        batch = build_identity_records(
+            observations, decided_at="2026-12-30T10:00:00Z",
+            request_id="50000000-0000-0000-0000-000000000111",
+        )
+        self.assertEqual(len(batch["entities"]), 1)
+        self.assertEqual(len(batch["identity_links"]), 1)
+        self.assertEqual(batch["identity_links"][0]["external_id"], "3554")
+        self.assertEqual(
+            {item["observation_id"] for item in batch["skipped"]},
+            {"identity-bool-true", "identity-bool-false"},
+        )
+        self.assertEqual(
+            {item["reason"] for item in batch["skipped"]},
+            {"STABLE_EXTERNAL_ID_MISSING"},
+        )
+
     def _identity_scope_batch(self, observations, number):
         return build_identity_records(
             observations, decided_at="2026-12-30T10:00:00Z",
