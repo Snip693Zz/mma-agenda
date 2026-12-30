@@ -149,6 +149,23 @@ SELECT pg_temp.put_collection(pg_temp.u(9004), 'ufcalendar_rest', 'official', '1
 SELECT pg_temp.put_collection(pg_temp.u(9005), 'other_source', 'secondary', '1.0-draft');
 SELECT pg_temp.put_collection(pg_temp.u(9006), 'ufcalendar_rest', 'secondary', '2.0-draft');
 
+-- A failed collection may still contain individually valid positive observations.
+-- Its failure/partial coverage is not evidence that every retained observation is false.
+INSERT INTO private.source_collections (
+  collection_id, source_id, source_kind, contract_version, connector_version,
+  started_at, finished_at, status, coverage, scope, field_coverage,
+  counters, pagination, errors, warnings
+) VALUES (
+  pg_temp.u(9007), 'ufcalendar_rest', 'secondary', '1.0-draft', 'pilot-test',
+  '2026-12-30T10:00:00Z', '2026-12-30T10:00:02Z', 'failed', 'partial',
+  '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb,
+  '[{"code":"fixture_timeout"}]'::jsonb, '[]'::jsonb
+);
+SELECT pg_temp.put_obs('pilot-5003-a', pg_temp.u(9007), 'field_value', 'ufcalendar_rest', 'secondary',
+  'event', '5003', 'ufc', pg_catalog.jsonb_build_object('kind', 'fixture', 'reference', 'pilot:5003:a'), '1.0-draft');
+SELECT pg_temp.put_obs('pilot-5003-b', pg_temp.u(9007), 'field_value', 'ufcalendar_rest', 'secondary',
+  'event', '5003', 'ufc', pg_catalog.jsonb_build_object('kind', 'fixture', 'reference', 'pilot:5003:b'), '1.0-draft');
+
 SELECT pg_temp.seed(g.n::text, 'event', 'ufc') FROM pg_catalog.unnest(ARRAY[5001, 5101, 5201]) AS g(n);
 SELECT pg_temp.seed(g.n::text, 'event', 'ufc') FROM pg_catalog.generate_series(5301, 5360) AS g(n);
 SELECT pg_temp.seed(g.n::text, 'event', 'ufc') FROM pg_catalog.generate_series(7001, 7010) AS g(n);
@@ -232,6 +249,18 @@ BEGIN
   PERFORM pg_temp.expect_reject('same request_id with other evidence',
     pg_catalog.jsonb_set(b, '{identity_links,0,evidence,reference}', pg_temp.j('pilot:5001:b')),
     'different phase or payload');
+
+  -- A failed collection does not invalidate positive observations whose own evidence is valid.
+  r := public.record_identity_batch_v1(pg_temp.s(1005, 5003));
+  IF r ->> 'status' <> 'recorded' OR NOT EXISTS (
+    SELECT 1 FROM private.identity_link_decisions
+    WHERE decision_id = pg_temp.u(3005003) AND status = 'candidate'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM private.source_collections
+    WHERE collection_id = pg_temp.u(9007) AND status = 'failed'
+  ) THEN
+    RAISE EXCEPTION 'valid positive observations from a failed collection were not accepted';
+  END IF;
 
   -- Valid PFL event and valid fight.
   r := public.record_identity_batch_v1(pg_temp.multi(pg_temp.u(1002), ARRAY[5002], ARRAY['event'], 'pfl'));
