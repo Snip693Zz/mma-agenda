@@ -97,6 +97,17 @@ BEGIN
   ) <> 8 THEN
     RAISE EXCEPTION 'expected the eight scoped SELECT/INSERT RLS policies for the identity RPC';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_policy p
+    WHERE p.polrelid = 'private.registry_write_requests'::regclass
+      AND p.polname = 'mma_agenda_identity_writer_identity_receipt_insert'
+      AND p.polcmd = 'a'
+      AND pg_catalog.pg_get_expr(p.polwithcheck,p.polrelid) LIKE '%phase%identity%'
+  ) THEN
+    RAISE EXCEPTION 'identity writer journal policy must allow only identity-phase receipts';
+  END IF;
 END
 $identity_writer_contract$;
 
