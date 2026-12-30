@@ -1,4 +1,5 @@
 """Pure adapters for the UFCalendar persistence/resolver boundary."""
+import json
 import uuid
 SOURCE_ID="ufcalendar_rest"; SOURCE_KIND="secondary"; CONTRACT_VERSION="1.0-draft"
 CONNECTOR_VERSION="ufcalendar-rest"; ORGANIZATIONS=("UFC","PFL")
@@ -172,3 +173,180 @@ def build_resolution_records(resolution,*,decided_at,request_id=None,decision_id
                 if observation_id in seen_observations: raise ValueError("observation liée plusieurs fois à la même décision")
                 seen_observations.add(observation_id); links.append({"decision_id":decision_id,"observation_id":observation_id,"relation":relation,"position":position})
     return {"decisions":decisions,"decision_observations":links,"skipped":skipped}
+
+
+_UFCALENDAR_IDENTITY_NAMESPACE = uuid.UUID("5d4b8c2e-6b67-5b3e-9f2d-3e6e2dcb2f41")
+_IDENTITY_ENTITY_TYPES = {"organization", "event", "card", "fight", "fighter"}
+# Pilot perimeter, enforced here and not only by the upstream adapter filter.
+_IDENTITY_ALLOWED_SCOPES = frozenset(org.casefold() for org in ORGANIZATIONS)
+_IDENTITY_OUT_OF_PILOT_SCOPES = frozenset({"bkfc", "rizin"})
+
+
+def _identity_scope_rejection(scope):
+    """Return the skip reason for a normalized organization scope, or None."""
+    if scope is None:
+        return "ORGANIZATION_SCOPE_MISSING"
+    if scope in _IDENTITY_ALLOWED_SCOPES:
+        return None
+    if scope in _IDENTITY_OUT_OF_PILOT_SCOPES:
+        return "ORGANIZATION_SCOPE_OUT_OF_PILOT"
+    return "ORGANIZATION_SCOPE_UNKNOWN"
+
+
+def build_identity_records(
+    observations,
+    *,
+    decided_at,
+    request_id,
+    existing_identity_rows=(),
+    rule_version="ufcalendar-source-identity-candidates-v1",
+):
+    """Prepare source-scoped identity candidates; never verify local matches.
+
+    A canonical UUID represents one UFCalendar entity key only:
+    (source_id, entity_type, organization_scope, external_id). Candidate
+    links deliberately use a non-verifying evidence kind and status, so the
+    resolver cannot treat them as cross-source or local identity proof.
+
+    Only the pilot organizations (UFC, PFL; case-insensitive) are accepted.
+    A missing, out-of-pilot (BKFC, RIZIN) or unknown organization scope skips
+    that observation with an explicit reason; other observations are unaffected.
+    """
+    decided_at = _required_text(decided_at, "decided_at")
+    namespace = uuid.UUID(_uuid_text(request_id, "request_id"))
+    if not isinstance(observations, (list, tuple)):
+        raise ValueError("observations doit être une liste")
+    if not isinstance(rule_version, str) or not rule_version.strip():
+        raise ValueError("rule_version doit être une chaîne non vide")
+
+    existing_keys = set()
+    for index, row in enumerate(existing_identity_rows or ()):
+        if not isinstance(row, dict):
+            raise ValueError("existing_identity_rows[%d] doit être un objet" % index)
+        source = row.get("source_id")
+        entity_type = row.get("entity_type")
+        external_id = row.get("external_id")
+        scope = row.get("organization_scope")
+        if not all(isinstance(value, str) and value.strip()
+                   for value in (source, entity_type, external_id)):
+            continue
+        if scope is not None and not isinstance(scope, str):
+            raise ValueError("existing_identity_rows[%d].organization_scope invalide" % index)
+        existing_keys.add((
+            entity_type.strip(), source.strip().casefold(),
+            scope.strip().casefold() if scope and scope.strip() else None,
+            external_id.strip(),
+        ))
+
+    grouped = {}
+    skipped = []
+    for index, item in enumerate(observations):
+        label = "observations[%d]" % index
+        if not isinstance(item, dict):
+            raise ValueError("%s doit être un objet" % label)
+        if item.get("observation_kind", "field_value") != "field_value":
+            skipped.append({
+                "observation_id": item.get("observation_id"),
+                "reason": "RELATION_REMAINS_SEPARATE_FROM_IDENTITY",
+            })
+            continue
+        source_id = item.get("source_id")
+        source_kind = item.get("source_kind")
+        if source_id != SOURCE_ID or source_kind != SOURCE_KIND:
+            skipped.append({
+                "observation_id": item.get("observation_id"),
+                "reason": "SOURCE_NOT_UFCALENDAR_SECONDARY",
+            })
+            continue
+        entity_type = item.get("entity_type")
+        if entity_type not in _IDENTITY_ENTITY_TYPES:
+            skipped.append({
+                "observation_id": item.get("observation_id"),
+                "reason": "ENTITY_TYPE_UNSUPPORTED",
+            })
+            continue
+        scope_value = item.get("organization_scope")
+        if scope_value is not None and not isinstance(scope_value, str):
+            raise ValueError("%s.organization_scope invalide" % label)
+        scope = scope_value.strip().casefold() if scope_value and scope_value.strip() else None
+        scope_reason = _identity_scope_rejection(scope)
+        if scope_reason:
+            skipped.append({
+                "observation_id": item.get("observation_id"),
+                "entity_type": entity_type,
+                "organization_scope": scope,
+                "reason": scope_reason,
+            })
+            continue
+        external_value = item.get("external_id")
+        if not isinstance(external_value, (str, int)) or not str(external_value).strip():
+            skipped.append({
+                "observation_id": item.get("observation_id"),
+                "reason": "STABLE_EXTERNAL_ID_MISSING",
+            })
+            continue
+        external_id = str(external_value).strip()
+        evidence = item.get("evidence")
+        reference = evidence.get("reference") if isinstance(evidence, dict) else None
+        if not isinstance(reference, str) or not reference.strip():
+            skipped.append({
+                "observation_id": item.get("observation_id"),
+                "reason": "SOURCE_EVIDENCE_REFERENCE_MISSING",
+            })
+            continue
+        observation_id = _required_text(item.get("observation_id"), label + ".observation_id")
+        key = (entity_type, SOURCE_ID, scope, external_id)
+        grouped.setdefault(key, []).append({
+            "observation_id": observation_id,
+            "reference": reference.strip(),
+        })
+
+    entities = []
+    identity_links = []
+    for key in sorted(grouped, key=lambda value: json.dumps(value, ensure_ascii=False)):
+        entity_type, source_id, scope, external_id = key
+        if key in existing_keys:
+            skipped.append({
+                "source_id": source_id,
+                "entity_type": entity_type,
+                "external_id": external_id,
+                "organization_scope": scope,
+                "reason": "IDENTITY_KEY_ALREADY_RECORDED",
+            })
+            continue
+        records = sorted(grouped[key], key=lambda value: value["observation_id"])
+        key_text = json.dumps(key, ensure_ascii=False, separators=(",", ":"))
+        canonical_id = str(uuid.uuid5(_UFCALENDAR_IDENTITY_NAMESPACE, key_text))
+        decision_id = str(uuid.uuid5(namespace, "candidate|" + key_text))
+        references = sorted({item["reference"] for item in records})
+        evidence = {
+            "kind": "source_record_observation",
+            "reference": references[0],
+            "references": references,
+            "observation_ids": sorted({item["observation_id"] for item in records}),
+            "source_id": source_id,
+            "external_id": external_id,
+            "organization_scope": scope,
+        }
+        entities.append({"id": canonical_id, "entity_type": entity_type})
+        identity_links.append({
+            "decision_id": decision_id,
+            "source_id": source_id,
+            "entity_type": entity_type,
+            "external_id": external_id,
+            "organization_scope": scope,
+            "canonical_entity_id": canonical_id,
+            "status": "candidate",
+            "basis": "provider_stable_identifier_candidate",
+            "evidence": evidence,
+            "rule_version": rule_version.strip(),
+            "decided_at": decided_at,
+            "supersedes_decision_id": None,
+        })
+
+    return {
+        "entities": entities,
+        "identity_links": identity_links,
+        "source_lineages": [],
+        "skipped": sorted(skipped, key=lambda item: json.dumps(item, sort_keys=True, ensure_ascii=False)),
+    }
