@@ -21,7 +21,7 @@ def _required_text(value,label):
     return value.strip()
 
 _RFC3339_TIMESTAMP_PATTERN = re.compile(
-    r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})"
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})"
 )
 
 
@@ -299,7 +299,11 @@ def build_identity_records(
             })
             continue
         external_value = item.get("external_id")
-        if isinstance(external_value, bool) or not isinstance(external_value, (str, int)) or not str(external_value).strip():
+        if (
+            isinstance(external_value, bool)
+            or not isinstance(external_value, (str, int))
+            or not str(external_value).strip()
+        ):
             skipped.append({
                 "observation_id": item.get("observation_id"),
                 "reason": "STABLE_EXTERNAL_ID_MISSING",
