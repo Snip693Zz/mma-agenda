@@ -130,10 +130,12 @@ END
 $creator_membership$;
 CREATE FUNCTION public.identity_owner_transfer_fixture()
 RETURNS integer LANGUAGE sql AS 'SELECT 1';
+GRANT USAGE, CREATE ON SCHEMA public TO identity_role_transfer_test;
 GRANT identity_role_transfer_test TO identity_role_creator
   WITH SET TRUE, INHERIT FALSE GRANTED BY identity_role_creator;
 ALTER FUNCTION public.identity_owner_transfer_fixture()
   OWNER TO identity_role_transfer_test;
+REVOKE CREATE ON SCHEMA public FROM identity_role_transfer_test;
 REVOKE identity_role_transfer_test FROM identity_role_creator
   GRANTED BY identity_role_creator;
 RESET ROLE;
