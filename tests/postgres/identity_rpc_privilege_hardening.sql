@@ -34,6 +34,12 @@ BEGIN
     RAISE EXCEPTION 'an application role can assume or inherit the dedicated identity writer role';
   END IF;
 
+  IF NOT pg_catalog.has_schema_privilege('mma_agenda_identity_writer','public','USAGE')
+     OR pg_catalog.has_schema_privilege('mma_agenda_identity_writer','public','CREATE')
+     OR NOT pg_catalog.has_schema_privilege('mma_agenda_identity_writer','private','USAGE') THEN
+    RAISE EXCEPTION 'identity writer schema privileges are not minimal';
+  END IF;
+
   IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) IS NOT TRUE
      OR pg_catalog.pg_get_userbyid((SELECT proowner FROM pg_catalog.pg_proc WHERE oid = v_function))
         <> 'mma_agenda_identity_writer'
@@ -100,7 +106,7 @@ BEGIN;
 -- A non-superuser creator receives a non-SET ADMIN membership automatically. A
 -- second self-granted SET membership is used only for ALTER OWNER, then removed.
 CREATE ROLE identity_role_creator NOLOGIN CREATEROLE;
-GRANT CREATE ON SCHEMA public TO identity_role_creator;
+GRANT USAGE, CREATE ON SCHEMA public TO identity_role_creator;
 GRANT identity_role_creator TO postgres;
 SET ROLE identity_role_creator;
 CREATE ROLE identity_role_transfer_test
