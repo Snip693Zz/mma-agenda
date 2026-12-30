@@ -402,7 +402,7 @@ def build_identity_rpc_batch(candidate_records, *, request_id):
             row.get("entity_type"), row.get("source_id"),
             row.get("organization_scope"), row.get("external_id"),
         )
-        if any(not isinstance(value, str) or not value.strip() for value in (key[0], key[1], key[3])):
+        if any(not isinstance(value, str) or not value.strip() for value in key):
             raise ValueError("identity_links[%d] ne contient pas une clé source valide" % index)
         key_text = json.dumps(key, ensure_ascii=False, separators=(",", ":"))
         expected_decision_id = str(uuid.uuid5(namespace, "candidate|" + key_text))
