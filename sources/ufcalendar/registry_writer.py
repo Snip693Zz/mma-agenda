@@ -4,7 +4,10 @@ The caller must inject an already configured Supabase/PostgREST client and
 explicitly call record_source_batch(). This module performs no environment
 lookup, client construction, network request, or write during import/init.
 """
+import json
 import uuid
+
+from .persistence import _UFCALENDAR_IDENTITY_NAMESPACE
 
 
 RPC_NAME = "record_source_batch_v1"
@@ -84,9 +87,7 @@ class SupabaseSourceRegistryWriter:
 
 
 IDENTITY_RPC_NAME = "record_identity_batch_v1"
-_IDENTITY_ENTITY_TYPES = frozenset({"organization", "event", "card", "fight", "fighter"})
-_IDENTITY_STATUSES = frozenset({"candidate"})
-_LINEAGE_RELATIONSHIPS = frozenset({"independent", "same_origin", "unknown"})
+_IDENTITY_ENTITY_TYPES = frozenset({"organization", "event", "card", "fight"})
 _UFCALENDAR_IDENTITY_SCOPES = frozenset({"ufc", "pfl"})
 _IDENTITY_LINK_KEYS = frozenset({
     "decision_id", "source_id", "entity_type", "external_id", "organization_scope",
@@ -94,15 +95,10 @@ _IDENTITY_LINK_KEYS = frozenset({
     "redirect_target_source_id", "redirect_target_external_id",
     "redirect_target_organization_scope", "decided_at", "supersedes_decision_id",
 })
-_SOURCE_LINEAGE_KEYS = frozenset({
-    "lineage_decision_id", "source_a_id", "source_b_id", "relationship",
-    "field_path", "upstream_source_id", "basis", "evidence", "decided_at",
-    "supersedes_decision_id",
-})
 
 
 class SupabaseIdentityRegistryWriter:
-    """Explicit adapter for record_identity_batch_v1; no write occurs on init."""
+    """Explicit, candidate-only adapter for record_identity_batch_v1."""
 
     def __init__(self, client, *, rpc_client=None):
         if client is None:
@@ -124,14 +120,15 @@ class SupabaseIdentityRegistryWriter:
         except (TypeError, ValueError, AttributeError):
             raise ValueError("request_id doit être un UUID valide.") from None
 
-        arrays = ("entities", "identity_links", "source_lineages")
-        for key in arrays:
+        for key in ("entities", "identity_links", "source_lineages"):
             if not isinstance(batch.get(key), list):
                 raise ValueError("%s doit être une liste." % key)
             if any(not isinstance(row, dict) for row in batch[key]):
                 raise ValueError("%s doit contenir uniquement des objets." % key)
+        if batch["source_lineages"]:
+            raise ValueError("Le writer candidat UFCalendar ne crée aucune lignée de source.")
 
-        entity_ids = set()
+        entity_types_by_id = {}
         for index, row in enumerate(batch["entities"]):
             if set(row) != {"id", "entity_type"}:
                 raise ValueError("entities[%d] contient des clés inattendues." % index)
@@ -141,12 +138,15 @@ class SupabaseIdentityRegistryWriter:
                 raise ValueError("entities[%d].id doit être un UUID valide." % index) from None
             entity_type = row.get("entity_type")
             if not isinstance(entity_type, str) or entity_type not in _IDENTITY_ENTITY_TYPES:
-                raise ValueError("entities[%d].entity_type invalide." % index)
-            if entity_id in entity_ids:
+                raise ValueError("entities[%d].entity_type invalide ou hors du périmètre pilote." % index)
+            if entity_id in entity_types_by_id:
                 raise ValueError("Identifiant canonique dupliqué dans entities.")
-            entity_ids.add(entity_id)
+            entity_types_by_id[entity_id] = entity_type
 
         decision_ids = set()
+        identity_keys = set()
+        linked_entity_ids = set()
+        request_namespace = uuid.UUID(request_id)
         for index, row in enumerate(batch["identity_links"]):
             if set(row) - _IDENTITY_LINK_KEYS:
                 raise ValueError("identity_links[%d] contient des clés inattendues." % index)
@@ -157,42 +157,52 @@ class SupabaseIdentityRegistryWriter:
             }
             if not required.issubset(row):
                 raise ValueError("identity_links[%d] est incomplet." % index)
+
+            parsed_ids = {}
             for key in ("decision_id", "canonical_entity_id"):
                 try:
-                    row_uuid = str(uuid.UUID(str(row.get(key))))
+                    parsed_ids[key] = str(uuid.UUID(str(row.get(key))))
                 except (TypeError, ValueError, AttributeError):
                     raise ValueError("identity_links[%d].%s doit être un UUID valide." % (index, key)) from None
-                if key == "decision_id":
-                    if row_uuid in decision_ids:
-                        raise ValueError("Identifiant de décision dupliqué.")
-                    decision_ids.add(row_uuid)
+            if parsed_ids["decision_id"] in decision_ids:
+                raise ValueError("Identifiant de décision dupliqué.")
+            decision_ids.add(parsed_ids["decision_id"])
+
             for key in ("source_id", "external_id", "basis", "rule_version", "decided_at"):
                 if not isinstance(row.get(key), str) or not row[key].strip():
                     raise ValueError("identity_links[%d].%s doit être une chaîne non vide." % (index, key))
-            if row.get("source_id") != "ufcalendar_rest":
+            if row["source_id"] != "ufcalendar_rest":
                 raise ValueError("identity_links[%d].source_id est hors du pilote UFCalendar." % index)
-            if row.get("basis") != "provider_stable_identifier_candidate":
+            if row["basis"] != "provider_stable_identifier_candidate":
                 raise ValueError("identity_links[%d].basis doit rester une candidature d'identifiant fournisseur." % index)
+
             entity_type = row.get("entity_type")
-            status = row.get("status")
             if not isinstance(entity_type, str) or entity_type not in _IDENTITY_ENTITY_TYPES:
-                raise ValueError("identity_links[%d].entity_type invalide." % index)
-            if entity_type == "fighter":
-                raise ValueError("Les identités de combattants restent bloquées tant que la portée des IDs UFCalendar n'est pas confirmée.")
-            if not isinstance(status, str) or status not in _IDENTITY_STATUSES:
+                raise ValueError("identity_links[%d].entity_type invalide ou hors du périmètre pilote." % index)
+            if row.get("status") != "candidate":
                 raise ValueError("identity_links[%d].status doit rester candidate dans le pilote UFCalendar." % index)
-            if not isinstance(row.get("evidence"), dict):
-                raise ValueError("identity_links[%d].evidence doit être un objet." % index)
             scope = row.get("organization_scope")
             if not isinstance(scope, str) or scope.strip().casefold() not in _UFCALENDAR_IDENTITY_SCOPES:
                 raise ValueError("identity_links[%d].organization_scope est hors du pilote UFC/PFL." % index)
+            if parsed_ids["canonical_entity_id"] not in entity_types_by_id or entity_types_by_id[parsed_ids["canonical_entity_id"]] != entity_type:
+                raise ValueError("identity_links[%d] ne référence pas une entité candidate du même type dans le lot." % index)
+            linked_entity_ids.add(parsed_ids["canonical_entity_id"])
+
+            if any(row.get(key) is not None for key in (
+                "supersedes_decision_id", "redirect_target_source_id",
+                "redirect_target_external_id", "redirect_target_organization_scope",
+            )):
+                raise ValueError("Un candidat UFCalendar ne peut ni rediriger ni remplacer une décision antérieure.")
+
             evidence = row.get("evidence")
+            if not isinstance(evidence, dict):
+                raise ValueError("identity_links[%d].evidence doit être un objet." % index)
             if (
                 evidence.get("kind") != "source_record_observation"
                 or not isinstance(evidence.get("reference"), str)
                 or not evidence["reference"].strip()
-                or evidence.get("source_id") != row.get("source_id")
-                or evidence.get("external_id") != row.get("external_id")
+                or evidence.get("source_id") != row["source_id"]
+                or evidence.get("external_id") != row["external_id"]
                 or evidence.get("organization_scope") != scope.strip().casefold()
                 or not isinstance(evidence.get("observation_ids"), list)
                 or not evidence["observation_ids"]
@@ -202,41 +212,27 @@ class SupabaseIdentityRegistryWriter:
                 or evidence["reference"] not in evidence["references"]
                 or any(not isinstance(value, str) or not value.strip() for value in evidence["references"])
             ):
-                raise ValueError("identity_links[%d].evidence doit rester une observation source non vérifiante." % index)
-            predecessor = row.get("supersedes_decision_id")
-            if predecessor is not None:
-                try:
-                    uuid.UUID(str(predecessor))
-                except (TypeError, ValueError, AttributeError):
-                    raise ValueError("identity_links[%d].supersedes_decision_id doit être un UUID valide." % index) from None
+                raise ValueError("identity_links[%d].evidence doit rester une observation source cohérente et non vérifiante." % index)
 
-        lineage_ids = set()
-        for index, row in enumerate(batch["source_lineages"]):
-            if set(row) - _SOURCE_LINEAGE_KEYS:
-                raise ValueError("source_lineages[%d] contient des clés inattendues." % index)
-            required = {"lineage_decision_id", "source_a_id", "source_b_id", "relationship", "basis", "evidence", "decided_at"}
-            if not required.issubset(row):
-                raise ValueError("source_lineages[%d] est incomplet." % index)
-            try:
-                lineage_id = str(uuid.UUID(str(row.get("lineage_decision_id"))))
-            except (TypeError, ValueError, AttributeError):
-                raise ValueError("source_lineages[%d].lineage_decision_id doit être un UUID valide." % index) from None
-            if lineage_id in lineage_ids:
-                raise ValueError("Identifiant de lignée dupliqué.")
-            lineage_ids.add(lineage_id)
-            for key in ("source_a_id", "source_b_id", "relationship", "basis", "decided_at"):
-                if not isinstance(row.get(key), str) or not row[key].strip():
-                    raise ValueError("source_lineages[%d].%s doit être une chaîne non vide." % (index, key))
-            relationship = row.get("relationship")
-            if not isinstance(relationship, str) or relationship not in _LINEAGE_RELATIONSHIPS:
-                raise ValueError("source_lineages[%d].relationship invalide." % index)
-            if not isinstance(row.get("evidence"), dict):
-                raise ValueError("source_lineages[%d].evidence doit être un objet." % index)
+            key = (entity_type, row["source_id"], scope.strip().casefold(), row["external_id"])
+            if key in identity_keys:
+                raise ValueError("Clé d'identité source dupliquée dans le lot.")
+            identity_keys.add(key)
+            key_text = json.dumps(key, ensure_ascii=False, separators=(",", ":"))
+            expected_entity_id = str(uuid.uuid5(_UFCALENDAR_IDENTITY_NAMESPACE, key_text))
+            expected_decision_id = str(uuid.uuid5(request_namespace, "candidate|" + key_text))
+            if parsed_ids["canonical_entity_id"] != expected_entity_id:
+                raise ValueError("canonical_entity_id ne correspond pas à la clé source déterministe.")
+            if parsed_ids["decision_id"] != expected_decision_id:
+                raise ValueError("decision_id ne correspond pas au request_id et à la clé source.")
+
+        if set(entity_types_by_id) != linked_entity_ids:
+            raise ValueError("Chaque entité candidate doit être reliée à un unique candidat du lot.")
 
         return request_id, {
             "entities": len(batch["entities"]),
             "identity_links": len(batch["identity_links"]),
-            "source_lineages": len(batch["source_lineages"]),
+            "source_lineages": 0,
         }
 
     def record_identity_batch(self, batch):
@@ -263,4 +259,3 @@ class SupabaseIdentityRegistryWriter:
         ):
             raise RegistryWriteError("Accusé de réception des identités incohérent.")
         return dict(payload)
-
