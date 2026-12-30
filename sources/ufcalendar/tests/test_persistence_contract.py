@@ -52,6 +52,94 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
         self.assertEqual(result["observations"][0]["value"],{"raw":"2027-01-16T03:00:00Z","normalized":"2027-01-15","state":"value"})
         self.assertEqual(result["observations"][0]["organization_code"],"UFC"); self.assertEqual(result["eligible_sources"]["event.date"]["ufc"],["ufcalendar_rest"])
         self.assertEqual(result["source_registry"]["ufcalendar_rest"]["kind"],"secondary")
+    def test_canonical_registry_rows_flow_through_full_resolver_without_identity_inference(self):
+        collection_row = collection()
+        collection_row["scope"] = {"organizations": ["UFC"], "entity_types": ["event", "fight"]}
+        values = [
+            ("event", "3554", "event:3554", "event.title", "UFC Fight Night", "UFC Fight Night"),
+            ("event", "3554", "event:3554", "event.date", "2027-01-15", "2027-01-15"),
+            ("fight", "93823", "fight:93823", "fight.discipline",
+             {"discipline": "mma", "origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"},
+             {"discipline": "mma", "origin": "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED"}),
+            ("fight", "93823", "fight:93823", "fight.opponents",
+             ["Yair Rodriguez", "Steve Garcia"], ["Yair Rodriguez", "Steve Garcia"]),
+            ("fight", "93823", "fight:93823", "fight.weight_class", "Featherweight", "Featherweight"),
+            ("fight", "93823", "fight:93823", "fight.rounds", 3, 3),
+            ("fight", "93823", "fight:93823", "fight.order", 1, 1),
+            ("fight", "93823", "fight:93823", "fight.status", "scheduled", "scheduled"),
+        ]
+        sql_rows = []
+        for index, (entity_type, external_id, record_id, field_path, raw, normalized) in enumerate(values):
+            sql_rows.append({
+                "observation_id": "canonical-observation-%02d" % index,
+                "collection_id": COLLECTION_ID,
+                "observation_kind": "field_value",
+                "source_record_id": record_id,
+                "contract_version": "1.0-draft",
+                "source_id": "ufcalendar_rest",
+                "source_kind": "secondary",
+                "entity_type": entity_type,
+                "external_id": external_id,
+                "organization_scope": "UFC",
+                "parent_external_ids": {},
+                "local_entity_id": None,
+                "field_path": field_path,
+                "source_field_path": "fixture:" + field_path,
+                "raw_value": raw,
+                "normalized_value": normalized,
+                "value_state": "value",
+                "observed_at": "2026-12-29T23:19:50Z",
+                "source_updated_at": None,
+                "evidence": {"reference": "fixture:" + field_path, "locator": field_path},
+                "extra": {"organization_code": "UFC"},
+            })
+
+        inputs = resolver_inputs_from_registry([collection_row], sql_rows)
+        result = resolve_observations(
+            inputs["collections"],
+            inputs["observations"],
+            source_relationships=inputs["source_relationships"],
+            identity_registry=inputs["identity_registry"],
+            eligible_sources=inputs["eligible_sources"],
+            source_registry=inputs["source_registry"],
+        )
+
+        self.assertEqual(result["input_issues"], [])
+        self.assertEqual(result["summary"]["observation_count"], 8)
+        self.assertEqual(result["summary"]["field_count"], 8)
+        self.assertEqual(result["summary"]["resolved_count"], 8)
+        self.assertEqual(result["identity_candidates"], [])
+        self.assertEqual(inputs["identity_registry"], [])
+        self.assertFalse(result["side_effects"])
+        self.assertEqual(
+            set(inputs["source_registry"]["ufcalendar_rest"]["fields"]),
+            {
+                "event.title", "event.date", "event.sport",
+                "fight.discipline", "fight.opponents", "fight.weight_class",
+                "fight.rounds", "fight.order", "fight.status",
+            },
+        )
+
+        by_path = {field["field_path"]: field for field in result["fields"]}
+        self.assertEqual(set(by_path), {item[3] for item in values})
+        self.assertTrue(all(field["status"] == "RESOLVED" for field in by_path.values()))
+        self.assertTrue(all(field["local_entity_id"] is None for field in by_path.values()))
+        self.assertEqual(
+            by_path["fight.opponents"]["value"],
+            ["Yair Rodriguez", "Steve Garcia"],
+        )
+        self.assertEqual(by_path["fight.rounds"]["value"], 3)
+        qualification = by_path["fight.discipline"]["discipline_qualification"]
+        self.assertEqual(qualification["discipline"], "MMA")
+        self.assertEqual(
+            qualification["origin"],
+            "PROVIDER_EFFECTIVE_ORIGIN_UNDETERMINED",
+        )
+        self.assertEqual(
+            qualification["reason"],
+            "DISCIPLINE_ORIGIN_UNDETERMINED",
+        )
+
     def test_resolution_records_map_reliability_and_keep_provenance(self):
         ids=iter(["40000000-0000-0000-0000-000000000010","40000000-0000-0000-0000-000000000011"])
         result=build_resolution_records({"rule_version":"resolver-rules-test","fields":[
