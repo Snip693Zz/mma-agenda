@@ -1,3 +1,44 @@
+## 87. Réparation vérifiée de l'historique des migrations Supabase — 31 décembre 2026
+
+### Préparation et PR documentaires/techniques
+
+- **[Fait vérifié — GitHub]** Les PR [#217](https://github.com/Snip693Zz/mma-agenda/pull/217), [#218](https://github.com/Snip693Zz/mma-agenda/pull/218), [#219](https://github.com/Snip693Zz/mma-agenda/pull/219), [#220](https://github.com/Snip693Zz/mma-agenda/pull/220) et [#221](https://github.com/Snip693Zz/mma-agenda/pull/221) sont fermées et fusionnées dans `main`.
+- La PR #217 a ajouté le workflow manuel de réparation ciblée de l'historique ; commit de fusion : `a8b0d112c5d4cd31d77b3404854086a2151300a6`.
+- La PR #218 a ajouté le diagnostic initial en lecture seule de `supabase migration list` ; commit : `d81dc674250055d57f19d140ee168c462906e0ee`.
+- La PR #219 a amélioré l'extraction des erreurs de la CLI et leur restitution sans divulguer de secrets ; commit : `9014a5483daa159e0acee1c79d7a0fcf67d5b313`.
+- La PR #220 a permis la connexion via le pooler de session IPv4, au moyen du secret GitHub `SUPABASE_DB_URL` ; commit : `bd6d83515a1e2d03ebfa84fb79f4a57ba4f1ad69`. Le secret a été configuré par le propriétaire ; sa valeur ne doit jamais être affichée ou copiée dans la documentation.
+- La PR #221 a détaillé le diagnostic des trois versions ciblées et ajouté les classifications bloquantes ; commit : `6b72fd03b15ec4602216bc076c22a52fe2632c7b`.
+- La tête de `main` vérifiée pour cette séquence et pour le run de réparation est `6b72fd03b15ec4602216bc076c22a52fe2632c7b`.
+
+### Diagnostic préalable en lecture seule
+
+- Le diagnostic de connexion et de liste des migrations [run 52916703265](https://github.com/Snip693Zz/mma-agenda/actions/runs/52916703265) a réussi. Il a validé la connexion avec `SUPABASE_DB_URL` et obtenu une liste distante de 46 migrations.
+- Le diagnostic détaillé [run 52917508556](https://github.com/Snip693Zz/mma-agenda/actions/runs/52917508556) a réussi et a établi l'état initial `incorrect_only` :
+  - `20261230160000` : fichier local présent, entrée distante absente ;
+  - `20261231025543` : fichier local absent, entrée distante présente ;
+  - `20261230180000` : fichier local présent, entrée distante absente.
+- Ces diagnostics étaient en lecture seule ; ils n'ont pas modifié l'historique ni les données Supabase.
+
+### Réparation exécutée et résultat vérifié
+
+- **[Fait vérifié — GitHub Actions]** Le workflow manuel « Réparer l’historique des migrations Supabase », run [52917985382](https://github.com/Snip693Zz/mma-agenda/actions/runs/52917985382), a été lancé par le propriétaire sur `main`, commit `6b72fd03b15ec4602216bc076c22a52fe2632c7b`. Il est terminé avec la conclusion `success`.
+- Le précontrôle a retrouvé l'état attendu `incorrect_only`. Le workflow a ensuite retiré de l'historique l'entrée erronée `20261231025543`, vérifié l'état intermédiaire `neither`, puis enregistré `20261230160000` comme appliquée.
+- La classification finale est `correct_only`. L'état distant vérifié est :
+  - `20261230160000` : enregistrée comme appliquée ;
+  - `20261231025543` : absente de l'historique ;
+  - `20261230180000` : toujours absente de l'historique et non appliquée.
+- Cette intervention a corrigé les métadonnées de l'historique. Elle n'a pas réexécuté le SQL de `20261230160000`, déjà installé, et n'a pas appliqué le SQL de `20261230180000`. Aucun changement des données métier n'a été effectué par cette réparation.
+- Ne pas utiliser `apply_migration`, `db push`, `migration up` ou une modification SQL directe de `supabase_migrations.schema_migrations` pour contourner ce processus.
+
+### PR #214 indépendante et point de reprise
+
+- La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214), tête `aabc322e8f5a7e022890bda9f4e4f3dc0b50279b`, reste **ouverte, en brouillon et non fusionnée**.
+- Elle porte la migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` et ses tests de privilèges. Cette migration n'a pas été appliquée sur Supabase hébergé.
+- Au contrôle du 31 décembre, la comparaison de sa branche avec `main` indiquait une divergence de 5 commits en avance et 5 en retard. Une réconciliation/rebase et une nouvelle revue des checks seront nécessaires avant toute décision de fusion.
+- **Point de reprise :** conserver l'historique Supabase dans l'état `correct_only`. Reprendre séparément la revue de #214 sur une branche réconciliée. Toute fusion de #214 et toute application de sa migration restent deux décisions distinctes, chacune soumise à autorisation explicite.
+
+---
+
 ## 86. Vérifié — PR #210 fusionnée et PR #211 réconciliée avec les protections d'écriture d'identité (31 décembre 2026)
 
 ### Références GitHub et état des PR
