@@ -80,7 +80,7 @@ ALTER ROLE postgres NOSUPERUSER CREATEROLE;
 BOOTSTRAP
       PGUSER="$bootstrap_role" PGPASSWORD="$bootstrap_password" \
         psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'NON_SUPERUSER_MIGRATION'
-SET SESSION AUTHORIZATION postgres;
+SET ROLE postgres;
 DO $non_superuser_preflight$
 BEGIN
   IF current_user <> 'postgres'
@@ -92,7 +92,7 @@ BEGIN
 END
 $non_superuser_preflight$;
 \i supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql
-RESET SESSION AUTHORIZATION;
+RESET ROLE;
 NON_SUPERUSER_MIGRATION
       PGUSER="$bootstrap_role" PGPASSWORD="$bootstrap_password" \
         psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'RESTORE_BOOTSTRAP'
