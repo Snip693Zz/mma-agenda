@@ -65,12 +65,23 @@ for migration in supabase/migrations/*.sql; do
 BACKFILL_SEED
     fi
     if [[ "$migration" == *20261230180000_restrict_identity_writes_to_rpc.sql ]]; then
-      # Transfer the disposable replay objects to a non-superuser role named postgres,
-      # then execute the exact production migration under that role. The cluster bootstrap
-      # superuser has a different name because PostgreSQL does not permit demoting its
-      # bootstrap superuser. This reproduces the relevant hosted Supabase privilege boundary.
+      # Transfer only the schema and objects touched by the production migration to a
+      # non-superuser role named postgres. REASSIGN OWNED is intentionally avoided because
+      # it also targets system-required objects owned by the cluster bootstrap superuser.
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" \
-        -v ON_ERROR_STOP=1 -c "GRANT CREATE ON DATABASE \"$DB_NAME\" TO postgres; REASSIGN OWNED BY mma_agenda_migration_bootstrap TO postgres;"
+        -v ON_ERROR_STOP=1 <<'TRANSFER_IDENTITY_OBJECTS'
+GRANT CREATE ON DATABASE registry_migration_replay_test TO postgres;
+ALTER SCHEMA public OWNER TO postgres;
+ALTER SCHEMA private OWNER TO postgres;
+ALTER TABLE private.canonical_entities OWNER TO postgres;
+ALTER TABLE private.identity_link_decisions OWNER TO postgres;
+ALTER TABLE private.registry_write_requests OWNER TO postgres;
+ALTER TABLE private.source_lineages OWNER TO postgres;
+ALTER TABLE private.source_collections OWNER TO postgres;
+ALTER TABLE private.source_observations OWNER TO postgres;
+ALTER VIEW private.current_identity_links OWNER TO postgres;
+ALTER FUNCTION public.record_identity_batch_v1(jsonb) OWNER TO postgres;
+TRANSFER_IDENTITY_OBJECTS
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'NON_SUPERUSER_MIGRATION'
 SET ROLE postgres;
 DO $non_superuser_preflight$
