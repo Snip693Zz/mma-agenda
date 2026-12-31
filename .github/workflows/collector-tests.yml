@@ -165,7 +165,7 @@ jobs:
         run: |
           set -euo pipefail
           fingerprint_sql="SELECT pg_catalog.md5(pg_catalog.pg_get_functiondef('public.record_identity_batch_v1(jsonb)'::pg_catalog.regprocedure));"
-          harness_fingerprint="$(psql -h "$PGHOST" -p 5432 -U "$PGUSER" -d source_observation_registry_test -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
+          harness_fingerprint="$(psql -h "$PGHOST" -p 5432 -U postgres -d source_observation_registry_test -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
           replay_fingerprint="$(psql -h "$PGHOST" -p 5433 -U "$PGUSER" -d registry_migration_replay_test -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
           if [ "$harness_fingerprint" != "$replay_fingerprint" ]; then
             echo "record_identity_batch_v1 diffère entre source_observation_registry_test ($harness_fingerprint) et registry_migration_replay_test ($replay_fingerprint)." >&2
