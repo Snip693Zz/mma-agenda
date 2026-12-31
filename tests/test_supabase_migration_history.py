@@ -148,6 +148,13 @@ class SupabaseMigrationDiagnosticJsonErrorTests(unittest.TestCase):
         self.assertNotIn("secret-value", summary)
         self.assertIn("[REDACTED]", summary)
 
+    def test_redacts_api_key_assignments_and_supabase_key_formats(self):
+        value = "access_token=topsecret sb_secret_abcdefghijklmnopqrstuvwxyz"
+        cleaned = redact(value, "")
+        self.assertNotIn("topsecret", cleaned)
+        self.assertNotIn("sb_secret_abcdefghijklmnopqrstuvwxyz", cleaned)
+        self.assertEqual(cleaned.count("[REDACTED]"), 2)
+
     def test_reports_unknown_json_keys_without_values(self):
         value = json.dumps({
             "unexpected": {"private_value": "do-not-print"},
