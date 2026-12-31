@@ -202,6 +202,22 @@ BEGIN
     RAISE EXCEPTION 'unexpected ADMIN OPTION on service_role for: %', v_unexpected;
   END IF;
 
+  -- The executor's ADMIN OPTION can also be exercised by any role that can SET ROLE to the
+  -- executor, directly or through a chain of memberships each granted with SET TRUE (the
+  -- semantics of pg_has_role(..., 'SET'), documented for PostgreSQL 17). Such roles are
+  -- refused unless they are superusers or the executor itself. This is about assuming the
+  -- executor only: roles that can merely SET ROLE to service_role are not affected.
+  -- Roles that only inherit the executor's privileges, without SET, are not examined.
+  SELECT pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname)
+    INTO v_unexpected
+    FROM pg_catalog.pg_roles r
+   WHERE NOT r.rolsuper
+     AND r.rolname <> current_user
+     AND pg_catalog.pg_has_role(r.oid, current_user, 'SET');
+  IF v_unexpected IS NOT NULL THEN
+    RAISE EXCEPTION 'unexpected roles can SET ROLE to the migration executor %: %', current_user, v_unexpected;
+  END IF;
+
   FOREACH v_role IN ARRAY ARRAY['service_role', 'anon', 'authenticated'] LOOP
     IF pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'MEMBER')
        OR pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'USAGE')

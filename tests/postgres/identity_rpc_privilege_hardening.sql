@@ -421,11 +421,27 @@ RETURNS text LANGUAGE sql AS $f$
      AND member_role.rolname <> p_executor
 $f$;
 
+-- Executor assumption. A role that can SET ROLE to the executor, directly or through a
+-- chain of memberships each granted with SET TRUE, can exercise the executor's ADMIN
+-- OPTION. The helper mirrors the migration's check with the executor as a parameter.
+CREATE FUNCTION pg_temp.unexpected_executor_assumers(p_executor name)
+RETURNS text LANGUAGE sql AS $f$
+  SELECT pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname)
+    FROM pg_catalog.pg_roles r
+   WHERE NOT r.rolsuper
+     AND r.rolname <> p_executor
+     AND pg_catalog.pg_has_role(r.oid, p_executor, 'SET')
+$f$;
+
 DO $service_admin_baseline$
 BEGIN
   IF pg_temp.unexpected_service_admins(current_user) IS NOT NULL THEN
     RAISE EXCEPTION 'unexpected ADMIN OPTION on service_role before the probes: %',
       pg_temp.unexpected_service_admins(current_user);
+  END IF;
+  IF pg_temp.unexpected_executor_assumers(current_user) IS NOT NULL THEN
+    RAISE EXCEPTION 'unexpected roles can SET ROLE to the executor before the probes: %',
+      pg_temp.unexpected_executor_assumers(current_user);
   END IF;
 END
 $service_admin_baseline$;
@@ -438,6 +454,19 @@ GRANT service_role TO identity_probe_admin WITH ADMIN TRUE, INHERIT FALSE, SET F
 GRANT service_role TO identity_probe_executor WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
 GRANT service_role TO identity_probe_super WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
 GRANT identity_probe_admin TO identity_probe_chain_member WITH ADMIN FALSE, INHERIT TRUE, SET TRUE;
+
+-- Executor-assumption probes. Every membership below states its options explicitly.
+CREATE ROLE identity_probe_assume_direct NOLOGIN;
+CREATE ROLE identity_probe_assume_chain_mid NOLOGIN;
+CREATE ROLE identity_probe_assume_chain_leaf NOLOGIN;
+CREATE ROLE identity_probe_inherit_only_mid NOLOGIN;
+CREATE ROLE identity_probe_inherit_only_leaf NOLOGIN;
+GRANT identity_probe_executor TO identity_probe_assume_direct WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
+GRANT identity_probe_executor TO identity_probe_assume_chain_mid WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
+GRANT identity_probe_assume_chain_mid TO identity_probe_assume_chain_leaf WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
+GRANT identity_probe_executor TO identity_probe_inherit_only_mid WITH ADMIN FALSE, INHERIT TRUE, SET FALSE;
+GRANT identity_probe_inherit_only_mid TO identity_probe_inherit_only_leaf WITH ADMIN FALSE, INHERIT TRUE, SET TRUE;
+GRANT identity_probe_executor TO identity_probe_super WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
 
 DO $service_admin_probes$
 DECLARE
@@ -470,6 +499,40 @@ BEGIN
   END IF;
 END
 $service_admin_probes$;
+
+DO $executor_assumption_probes$
+BEGIN
+  -- With identity_probe_executor as the executor: a direct SET TRUE member and a two-step
+  -- chain of SET TRUE memberships are detected. The superuser that also holds SET is
+  -- excluded, and so is the executor itself. A role that can only SET ROLE to service_role
+  -- (identity_probe_set_service_only) and the chain member of the ADMIN holder are not
+  -- reported, because neither can assume this executor. A chain whose middle membership
+  -- has SET FALSE (identity_probe_inherit_only_*) is not reported either: those roles only
+  -- inherit the executor's privileges, which this check does not examine (documented limit).
+  IF pg_temp.unexpected_executor_assumers('identity_probe_executor') IS DISTINCT FROM
+     'identity_probe_assume_chain_leaf, identity_probe_assume_chain_mid, identity_probe_assume_direct' THEN
+    RAISE EXCEPTION 'unexpected roles able to assume the probe executor: %',
+      COALESCE(pg_temp.unexpected_executor_assumers('identity_probe_executor'), '<none>');
+  END IF;
+  IF NOT pg_catalog.pg_has_role('identity_probe_assume_chain_leaf', 'identity_probe_executor', 'SET')
+     OR pg_catalog.pg_has_role('identity_probe_inherit_only_leaf', 'identity_probe_executor', 'SET')
+     OR NOT pg_catalog.pg_has_role('identity_probe_inherit_only_leaf', 'identity_probe_executor', 'USAGE')
+     OR pg_catalog.pg_has_role('identity_probe_set_service_only', 'identity_probe_executor', 'MEMBER') THEN
+    RAISE EXCEPTION 'the executor-assumption probe memberships do not behave as documented';
+  END IF;
+  -- Same helper with the ADMIN holder as the assumed role: its chain member is detected,
+  -- which is the indirect-delegation scenario that the direct ADMIN check cannot see.
+  IF pg_temp.unexpected_executor_assumers('identity_probe_admin') IS DISTINCT FROM 'identity_probe_chain_member' THEN
+    RAISE EXCEPTION 'unexpected roles able to assume the ADMIN probe role: %',
+      COALESCE(pg_temp.unexpected_executor_assumers('identity_probe_admin'), '<none>');
+  END IF;
+  -- Roles that may only SET ROLE to service_role never appear when the executor is another role.
+  IF pg_temp.unexpected_executor_assumers('identity_probe_executor') LIKE '%identity_probe_set_service_only%'
+     OR pg_temp.unexpected_executor_assumers('identity_probe_executor') LIKE '%identity_probe_inherits_service%' THEN
+    RAISE EXCEPTION 'a role limited to service_role was reported as able to assume the executor';
+  END IF;
+END
+$executor_assumption_probes$;
 
 SET ROLE service_role;
 DO $direct_insert_denied$
