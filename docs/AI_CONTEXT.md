@@ -19,7 +19,22 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-## État technique courant — 30 décembre 2026, après fusion de la PR #208
+## État technique courant — 31 décembre 2026, après réconciliation de la PR #211
+
+- **[Fait vérifié — GitHub]** `main` pointe sur `e6964ec68cc8fdb6be5807ba9e0f368c1be99851`, commit de fusion de la PR [#210](https://github.com/Snip693Zz/mma-agenda/pull/210).
+- **[PR #211 — en cours]** La PR [#211](https://github.com/Snip693Zz/mma-agenda/pull/211) reste ouverte, en brouillon et non fusionnée. Sa branche a été réconciliée avec #210 et pointe sur `5271366eb2745bd01eacb33dd857f0c01b8975ef`, sans retard sur `main`.
+- **[Cloisonnement des écritures — migration candidate]** La PR #211 propose de retirer à `service_role` l'INSERT direct sur `canonical_entities` et `identity_link_decisions`, et de réserver l'exécution privilégiée de `record_identity_batch_v1(jsonb)` au rôle `mma_agenda_identity_writer`. Cette migration n'est pas fusionnée ni appliquée sur Supabase hébergé : ne pas décrire ce cloisonnement comme déjà déployé.
+- **[source_lineages]** La branche réconciliée ne donne plus de droits ni de politiques dédiés sur cette table au rôle d'identité, puisque le contrat pilote intégré par #210 refuse les lignées non vides.
+- **[Rejeu PostgreSQL]** Les scripts et contrats de la branche #211 attendent 45 migrations. Cela correspond au rejeu de test candidat, pas à une preuve du nombre actuellement enregistré sur Supabase hébergé.
+- **[CI sur la tête de #211]** Les workflows push « Découverte MMA – test sans écriture » [run 52861873162](https://github.com/Snip693Zz/mma-agenda/actions/runs/52861873162) et « Vérifier l'agenda » [run 52861873204](https://github.com/Snip693Zz/mma-agenda/actions/runs/52861873204) ont terminé avec succès. Ce ne sont pas des checks `pull_request` ; ils ne prouvent aucune migration hébergée, écriture réelle ou publication.
+- **[Aucun effet de bord de production]** Aucun déploiement de migration #211, appel UFCalendar, écriture Supabase hébergée ou publication métier n'a été effectué pendant cette séquence.
+- **[Point de reprise]** Maintenir #211 en brouillon jusqu'à revue finale du diff et des checks applicables. Ne fusionner la PR et ne déployer sa migration qu'après autorisations distinctes et explicites. Le détail chronologique figure dans PROJECT_STATUS.md, section 86.
+
+Dernière révision : 31 décembre 2026 (PR #210 fusionnée ; PR #211 réconciliée, toujours en brouillon).
+
+---
+
+## Repère historique — 30 décembre 2026, après fusion de la PR #208 (avant #210 et #211)
 
 - **[Fait vérifié — GitHub]** `main` pointe sur le commit `1e6953bbce29600ae515bafec49966d87c86c8d8`, issu de la fusion par squash de la PR [#208](https://github.com/Snip693Zz/mma-agenda/pull/208). La PR est fermée et fusionnée.
 - **[PR #203]** Le constructeur pur `build_identity_records()` prépare des entités et liens d'identité au statut `candidate`, à partir d'identifiants source stables et de preuves rattachées aux observations. Il reste limité à `ufcalendar_rest`, `secondary` et UFC/PFL. Il n'établit aucune identité vérifiée et ne crée aucune lignée.
@@ -34,7 +49,7 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 - **[Limite d'identité combattant]** Les documents UFCalendar décrivent des profils multi-organisations et des événements `fighter-merged`, mais ne garantissent pas explicitement que les IDs numériques soient globalement uniques et durablement stables. Ne pas lever le blocage des identités combattants sans confirmation de la portée de ces identifiants.
 - **[Point de reprise]** Continuer par une revue indépendante en lecture seule du contrat RPC, des préconditions de sécurité et du chemin d'appel du writer, puis définir un essai borné. Toute invocation réelle de la RPC, tout appel UFCalendar consommant le quota, toute migration ou tout raccordement à un workflow nécessite une autorisation spécifique. Ne pas commencer une autre source secondaire avant validation complète du parcours UFCalendar, de la collecte à l'affichage public, y compris l'enrichissement d'événements déjà publiés.
 
-Dernière révision : 30 décembre 2026 (PR #208 fusionnée ; voir PROJECT_STATUS.md, section 85).
+Dernière révision de ce relevé historique : 30 décembre 2026 (PR #208 fusionnée ; voir PROJECT_STATUS.md, section 85).
 
 ## Repères historiques — état du 28 décembre 2026 (avant le déploiement Supabase du 29 décembre)
 
