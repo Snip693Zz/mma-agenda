@@ -128,17 +128,54 @@ jobs:
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_persistence_rpcs.sql
           PGDATABASE=source_observation_registry_test psql -v ON_ERROR_STOP=1 -f tests/postgres/resolver_context_snapshots.sql
           PGDATABASE=source_observation_registry_test bash tests/postgres/test_registry_rpc_concurrency.sh
-      - name: Rejouer les migrations historiques et du registre sur PostgreSQL 17 jetable
+      - name: Démarrer un PostgreSQL 17 isolé pour le rejeu complet des migrations
+        run: |
+          set -euo pipefail
+          docker run --detach --name mma-agenda-registry-replay-postgres \
+            --publish 5433:5432 \
+            --env POSTGRES_USER=postgres \
+            --env POSTGRES_PASSWORD=postgres \
+            --env POSTGRES_DB=postgres \
+            postgres:17
+          ready=0
+          for attempt in $(seq 1 30); do
+            if docker exec mma-agenda-registry-replay-postgres pg_isready -U postgres -d postgres >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            docker logs mma-agenda-registry-replay-postgres
+            echo "Le PostgreSQL isolé pour le rejeu n'est pas devenu disponible."
+            exit 1
+          fi
+      - name: Rejouer les migrations historiques et du registre sur PostgreSQL 17 isolé
         env:
           PGHOST: localhost
-          PGPORT: 5432
+          PGPORT: 5433
           PGUSER: postgres
           PGPASSWORD: postgres
         run: bash tests/postgres/test_registry_migration_replay.sh
+      - name: Comparer la définition de la RPC d'identité entre les deux serveurs PostgreSQL
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          fingerprint_sql="SELECT pg_catalog.md5(pg_catalog.pg_get_functiondef('public.record_identity_batch_v1(jsonb)'::pg_catalog.regprocedure));"
+          harness_fingerprint="$(psql -h "$PGHOST" -p 5432 -U "$PGUSER" -d source_observation_registry_test -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
+          replay_fingerprint="$(psql -h "$PGHOST" -p 5433 -U "$PGUSER" -d registry_migration_replay_test -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
+          if [ "$harness_fingerprint" != "$replay_fingerprint" ]; then
+            echo "record_identity_batch_v1 diffère entre source_observation_registry_test ($harness_fingerprint) et registry_migration_replay_test ($replay_fingerprint)." >&2
+            exit 1
+          fi
+          echo "Empreinte record_identity_batch_v1 identique sur les deux serveurs PostgreSQL : $replay_fingerprint"
       - name: Vérifier la concurrence des trois RPC sur les migrations réelles
         env:
           PGHOST: localhost
-          PGPORT: 5432
+          PGPORT: 5433
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: registry_migration_replay_test
@@ -146,7 +183,7 @@ jobs:
       - name: Vérifier le lecteur du registre via PostgREST local isolé
         env:
           PGHOST: localhost
-          PGPORT: 5432
+          PGPORT: 5433
           PGUSER: postgres
           PGPASSWORD: postgres
           SUPABASE_URL: http://127.0.0.1:3000
@@ -163,7 +200,7 @@ jobs:
           SQL
 
           docker run --detach --name mma-agenda-postgrest-registry-test --network host \
-            -e PGRST_DB_URI="postgres://authenticator:postgrest-ci-password@127.0.0.1:5432/registry_migration_replay_test" \
+            -e PGRST_DB_URI="postgres://authenticator:postgrest-ci-password@127.0.0.1:5433/registry_migration_replay_test" \
             -e PGRST_DB_SCHEMAS=public \
             -e PGRST_DB_ANON_ROLE=anon \
             -e PGRST_JWT_SECRET="mma-agenda-postgrest-ci-only-secret-2026" \
@@ -191,10 +228,13 @@ jobs:
         if: always()
         env:
           PGHOST: localhost
-          PGPORT: 5432
+          PGPORT: 5433
           PGUSER: postgres
           PGPASSWORD: postgres
         run: dropdb --if-exists -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" registry_migration_replay_test
+      - name: Arrêter le serveur PostgreSQL isolé du rejeu
+        if: always()
+        run: docker rm --force mma-agenda-registry-replay-postgres >/dev/null 2>&1 || true
       - name: Tester la contention des verrous et la prévisualisation non bloquante
         env:
           PGHOST: localhost
