@@ -1,3 +1,41 @@
+## 88. Revue finale et tests renforcés de la PR #214 — 31 décembre 2026
+
+### État GitHub et périmètre exact
+
+- **[Fait vérifié — GitHub]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214) est ouverte, en brouillon et non fusionnée. Sa branche est `fix/identity-rpc-execute-scope-20261231`, tête `82475a62f4c9bf10e7df61e4430dc96e6ef63c9d`.
+- La comparaison directe entre cette branche et `main` (`05f57f2bbdaad6c2eea1d1ff90f40ec7c6904f42`) indique 15 commits en avance, 0 en retard et exactement quatre fichiers modifiés :
+  1. `.github/workflows/collector-tests.yml` ;
+  2. `supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql` ;
+  3. `tests/postgres/identity_rpc_privilege_hardening.sql` ;
+  4. `tests/postgres/test_registry_migration_replay.sh`.
+- Les métadonnées de la PR renvoyées séparément par GitHub conservent une ancienne base SHA (`19eedec1...`) et indiquent 12 fichiers modifiés. La comparaison explicite avec le `main` courant identifie le diff effectif de quatre fichiers ; cette divergence d'affichage doit rester signalée et ne doit pas être interprétée comme quatre fichiers supplémentaires.
+- La branche contient l'historique de la correction liée à la PR #213. Les deux propositions se recouvrent ; ne pas fusionner #213 indépendamment sans réexaminer leur relation.
+
+### Portée technique et test PostgreSQL non-superutilisateur
+
+- La migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` réserve l'écriture privilégiée à la RPC `record_identity_batch_v1(jsonb)`, en mode `SECURITY DEFINER`, détenue par le rôle dédié `mma_agenda_identity_writer`. Elle configure la fonction et ses ACL avant le transfert final de propriété, puis vérifie l'état final.
+- Les contrôles portent notamment sur EXECUTE, PUBLIC, les rôles applicatifs, ADMIN OPTION sur `service_role`, les chaînes d'appartenance, `SET ROLE`, le rôle propriétaire dédié et les droits directs/RLS.
+- Le test `tests/postgres/identity_rpc_privilege_hardening.sql` effectue de véritables tentatives `GRANT` et `SET ROLE` avec des rôles sondes non-superutilisateurs. Les tentatives sont annulées dans des sous-transactions.
+- Le rejeu PostgreSQL 17 exécute désormais le fichier complet de migration 1800 avec `current_user = postgres` sous un rôle non-superutilisateur disposant de `CREATEROLE`. Le cluster est amorcé par un compte superutilisateur distinct ; le script passe par `SET ROLE postgres` et vérifie que `current_user` n'est pas superutilisateur et diffère de `session_user`.
+- **Limite de preuve à conserver :** la migration complète est exécutée avec les privilèges effectifs du rôle non-superutilisateur, mais la connexion de session reste authentifiée par le superutilisateur d'amorçage. Une connexion directement authentifiée comme `postgres` non-superutilisateur n'a pas été testée. Ce rejeu ne reproduit pas intégralement Supabase hébergé.
+
+### Résultats CI observés sur la tête de PR
+
+- Tests collecteur/PostgreSQL [run 52975764453](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975764453) : `success`.
+- Vérification navigateur de l'événement PR [run 52975764443](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975764443) : `success`.
+- Vérification navigateur de l'événement push [run 52975757770](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975757770) : `failure` sur les avertissements actionlint concernant les runtimes Node 20 de `actions/download-artifact` dans `ufcalendar-archived-registry-persistence.yml` et `ufcalendar-tests.yml`, fichiers déjà présents sur `main`. Les checks navigateur de l'événement PR et les tests collecteur sont verts ; l'échec push est distinct des quatre fichiers du diff de #214.
+- La suite collecteur réussie comprend notamment le rejeu complet des migrations PostgreSQL 17, les tests de privilèges RPC, les tests de concurrence, PostgREST et les tests du collecteur. Cela ne constitue pas une validation sur Supabase hébergé.
+
+### Supabase hébergé, risques et point de reprise
+
+- L'historique Supabase reste dans l'état vérifié `correct_only` décrit en section 87 : `20261230160000` est enregistrée comme appliquée, `20261231025543` est absente et `20261230180000` reste absente et non appliquée.
+- Aucune migration de #214 n'a été appliquée sur Supabase hébergé. Aucun test de cette PR n'a écrit dans les données de production.
+- La description de la PR #214 a été actualisée pour refléter les quatre fichiers, les preuves CI et la limite exacte du test sous `SET ROLE`.
+- **Décision à venir :** la PR reste en brouillon et non fusionnée. Toute fusion de #214 et toute application ultérieure de sa migration restent deux opérations distinctes nécessitant chacune une autorisation explicite.
+- **Point de reprise :** avant une décision de fusion, recontrôler le diff affiché par GitHub, les checks les plus récents et l'état de la PR #213. Ne pas appliquer la migration sur Supabase dans le cadre de cette revue.
+
+---
+
 ## 87. Réparation vérifiée de l'historique des migrations Supabase — 31 décembre 2026
 
 ### Préparation et PR documentaires/techniques
@@ -32,10 +70,9 @@
 
 ### PR #214 indépendante et point de reprise
 
-- La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214), tête `aabc322e8f5a7e022890bda9f4e4f3dc0b50279b`, reste **ouverte, en brouillon et non fusionnée**.
-- Elle porte la migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` et ses tests de privilèges. Cette migration n'a pas été appliquée sur Supabase hébergé.
-- Au contrôle du 31 décembre, la comparaison de sa branche avec `main` indiquait une divergence de 5 commits en avance et 5 en retard. Une réconciliation/rebase et une nouvelle revue des checks seront nécessaires avant toute décision de fusion.
-- **Point de reprise :** conserver l'historique Supabase dans l'état `correct_only`. Reprendre séparément la revue de #214 sur une branche réconciliée. Toute fusion de #214 et toute application de sa migration restent deux décisions distinctes, chacune soumise à autorisation explicite.
+- Cette section résume l'état de la réparation de l'historique Supabase au moment de la mission précédente. Les informations plus récentes sur la PR #214 (branche réconciliée, quatre fichiers effectifs, tests PostgreSQL renforcés et checks) sont consignées en section 88.
+- L'état distant de l'historique reste `correct_only` : `20261230160000` enregistrée, `20261231025543` absente et `20261230180000` non appliquée.
+- **Point de reprise :** maintenir séparées la décision de fusion de #214 et celle d'application de sa migration sur Supabase.
 
 ---
 
