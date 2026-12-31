@@ -19,18 +19,18 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-## État technique courant — 31 décembre 2026, après réconciliation de la PR #211
+## État technique courant — 31 décembre 2026, après réparation de l'historique Supabase
 
-- **[Fait vérifié — GitHub]** `main` pointe sur `e6964ec68cc8fdb6be5807ba9e0f368c1be99851`, commit de fusion de la PR [#210](https://github.com/Snip693Zz/mma-agenda/pull/210).
-- **[PR #211 — en cours]** La PR [#211](https://github.com/Snip693Zz/mma-agenda/pull/211) reste ouverte, en brouillon et non fusionnée. Sa branche a été réconciliée avec #210 et pointe sur `5271366eb2745bd01eacb33dd857f0c01b8975ef`, sans retard sur `main`.
-- **[Cloisonnement des écritures — migration candidate]** La PR #211 propose de retirer à `service_role` l'INSERT direct sur `canonical_entities` et `identity_link_decisions`, et de réserver l'exécution privilégiée de `record_identity_batch_v1(jsonb)` au rôle `mma_agenda_identity_writer`. Cette migration n'est pas fusionnée ni appliquée sur Supabase hébergé : ne pas décrire ce cloisonnement comme déjà déployé.
-- **[source_lineages]** La branche réconciliée ne donne plus de droits ni de politiques dédiés sur cette table au rôle d'identité, puisque le contrat pilote intégré par #210 refuse les lignées non vides.
-- **[Rejeu PostgreSQL]** Les scripts et contrats de la branche #211 attendent 45 migrations. Cela correspond au rejeu de test candidat, pas à une preuve du nombre actuellement enregistré sur Supabase hébergé.
-- **[CI sur la tête de #211]** Les workflows push « Découverte MMA – test sans écriture » [run 52861873162](https://github.com/Snip693Zz/mma-agenda/actions/runs/52861873162) et « Vérifier l'agenda » [run 52861873204](https://github.com/Snip693Zz/mma-agenda/actions/runs/52861873204) ont terminé avec succès. Ce ne sont pas des checks `pull_request` ; ils ne prouvent aucune migration hébergée, écriture réelle ou publication.
-- **[Aucun effet de bord de production]** Aucun déploiement de migration #211, appel UFCalendar, écriture Supabase hébergée ou publication métier n'a été effectué pendant cette séquence.
-- **[Point de reprise]** Maintenir #211 en brouillon jusqu'à revue finale du diff et des checks applicables. Ne fusionner la PR et ne déployer sa migration qu'après autorisations distinctes et explicites. Le détail chronologique figure dans PROJECT_STATUS.md, section 86.
+- **[Fait vérifié — GitHub]** `main` pointe sur `6b72fd03b15ec4602216bc076c22a52fe2632c7b`, commit de fusion de la PR [#221](https://github.com/Snip693Zz/mma-agenda/pull/221).
+- **[Historique Supabase — vérifié par le workflow]** Le run [52917985382](https://github.com/Snip693Zz/mma-agenda/actions/runs/52917985382) a terminé avec `success` et la classification finale `correct_only`. La version `20261230160000` est enregistrée comme appliquée ; la fausse entrée `20261231025543` est absente ; `20261230180000` reste non appliquée et absente de l'historique distant.
+- **[Nature de la réparation]** Le SQL de `20261230160000` était déjà installé : l'opération a uniquement corrigé les métadonnées de l'historique, sans réexécuter cette migration ni modifier les données métier. La migration `20261230180000` n'a pas été exécutée.
+- **[Diagnostic préalable]** Le run en lecture seule [52917508556](https://github.com/Snip693Zz/mma-agenda/actions/runs/52917508556) a confirmé l'état initial `incorrect_only`. Le diagnostic de connexion [52916703265](https://github.com/Snip693Zz/mma-agenda/actions/runs/52916703265) a validé l'accès par le secret `SUPABASE_DB_URL`. Ne jamais afficher la valeur de ce secret.
+- **[Workflow de réparation]** Les PR #217 à #221 ont préparé le workflow manuel, la connexion pooler, le diagnostic détaillé et ses contrôles. Elles sont toutes fusionnées ; leur chronologie et leurs commits sont consignés dans PROJECT_STATUS.md, section 87.
+- **[PR #214 — en cours]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214) reste ouverte, en brouillon et non fusionnée. Sa migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` n'est pas appliquée sur Supabase hébergé.
+- **[Réconciliation de #214 nécessaire]** La comparaison de la branche #214 avec `main` indique 5 commits en avance et 5 en retard. Avant une revue finale, réconcilier la branche avec `main`, puis réexaminer le diff et les checks. Ne pas fusionner ni appliquer la migration sans autorisations distinctes.
+- **[Garde-fous de réparation]** Pour toute correction future d'historique, diagnostiquer d'abord en lecture seule, utiliser uniquement le workflow ciblé et contrôlé, vérifier les états avant/après, et ne jamais modifier directement `supabase_migrations.schema_migrations` ni contourner la procédure avec `apply_migration`, `db push` ou `migration up`.
 
-Dernière révision : 31 décembre 2026 (PR #210 fusionnée ; PR #211 réconciliée, toujours en brouillon).
+Dernière révision : 31 décembre 2026 (PR #217–#221 fusionnées ; réparation de l'historique Supabase vérifiée ; PR #214 toujours en brouillon).
 
 ---
 
