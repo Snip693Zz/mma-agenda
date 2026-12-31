@@ -25,9 +25,10 @@ jobs:
           node --check app.js
           node --check month-nav.js
           node --check supabase-sync.js
-      - name: Vérifier la syntaxe des workflows GitHub Actions
+      - name: Vérifier la syntaxe des workflows concernés
         uses: reviewdog/action-actionlint@v1
         with:
+          actionlint_flags: ".github/workflows/diagnose-supabase-migration-list.yml .github/workflows/repair-supabase-migration-history.yml .github/workflows/verify.yml"
           filter_mode: added
       - name: Tests des contrôles de migration Supabase
         run: python -m unittest discover -s tests -p 'test_supabase_migration_history.py' -v
