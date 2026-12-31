@@ -162,7 +162,7 @@ def summarize_target_versions(stdout: str) -> tuple[str, bool]:
         state = classify_history(stdout)
     except ValueError as exc:
         lines.append(f"État global : INCOHÉRENT — {exc}")
-        return "\\n".join(lines), False
+        return "\n".join(lines), False
 
     labels = {
         "incorrect_only": "ancienne version incorrecte seule enregistrée",
@@ -170,7 +170,7 @@ def summarize_target_versions(stdout: str) -> tuple[str, bool]:
         "neither": "aucune des deux versions historiques enregistrée",
     }
     lines.append(f"État global : {labels[state]}.")
-    return "\\n".join(lines), True
+    return "\n".join(lines), True
 
 
 def main() -> int:
