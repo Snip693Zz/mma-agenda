@@ -1,6 +1,5 @@
 -- Shared RPC behavior cases. Run only against disposable PostgreSQL databases.
--- The identity RPC under test is always the real hardening migration (loaded here), never a copy.
-\ir ../../supabase/migrations/20261230160000_harden_record_identity_batch_v1_pilot_guard.sql
+-- The caller must load the intended identity RPC migration before including this file.
 
 -- Resolver fixtures (owner level). The pilot RPC refuses verified identities and lineages, so the
 -- verified identity and unknown lineage used by the resolver assertions are inserted directly.
