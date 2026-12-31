@@ -92,7 +92,7 @@ def classify_history(text: str) -> str:
         return "correct_only"
     if not has_incorrect and not has_expected:
         return "neither"
-    return "conflict"
+    raise ValueError("Both historical versions are recorded remotely; stop for manual review.")
 
 
 def main() -> int:
