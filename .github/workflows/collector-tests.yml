@@ -133,13 +133,13 @@ jobs:
           set -euo pipefail
           docker run --detach --name mma-agenda-registry-replay-postgres \
             --publish 5433:5432 \
-            --env POSTGRES_USER=postgres \
+            --env POSTGRES_USER=mma_agenda_migration_bootstrap \
             --env POSTGRES_PASSWORD=postgres \
             --env POSTGRES_DB=postgres \
             postgres:17
           ready=0
           for attempt in $(seq 1 30); do
-            if docker exec mma-agenda-registry-replay-postgres pg_isready -U postgres -d postgres >/dev/null 2>&1; then
+            if docker exec mma-agenda-registry-replay-postgres pg_isready -U mma_agenda_migration_bootstrap -d postgres >/dev/null 2>&1; then
               ready=1
               break
             fi
@@ -154,13 +154,13 @@ jobs:
         env:
           PGHOST: localhost
           PGPORT: 5433
-          PGUSER: postgres
+          PGUSER: mma_agenda_migration_bootstrap
           PGPASSWORD: postgres
         run: bash tests/postgres/test_registry_migration_replay.sh
       - name: Comparer la définition de la RPC d'identité entre les deux serveurs PostgreSQL
         env:
           PGHOST: localhost
-          PGUSER: postgres
+          PGUSER: mma_agenda_migration_bootstrap
           PGPASSWORD: postgres
         run: |
           set -euo pipefail
@@ -176,7 +176,7 @@ jobs:
         env:
           PGHOST: localhost
           PGPORT: 5433
-          PGUSER: postgres
+          PGUSER: mma_agenda_migration_bootstrap
           PGPASSWORD: postgres
           PGDATABASE: registry_migration_replay_test
         run: bash tests/postgres/test_registry_rpc_concurrency.sh
@@ -184,7 +184,7 @@ jobs:
         env:
           PGHOST: localhost
           PGPORT: 5433
-          PGUSER: postgres
+          PGUSER: mma_agenda_migration_bootstrap
           PGPASSWORD: postgres
           SUPABASE_URL: http://127.0.0.1:3000
           SUPABASE_REST_URL: http://127.0.0.1:3000
@@ -229,7 +229,7 @@ jobs:
         env:
           PGHOST: localhost
           PGPORT: 5433
-          PGUSER: postgres
+          PGUSER: mma_agenda_migration_bootstrap
           PGPASSWORD: postgres
         run: dropdb --if-exists -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" registry_migration_replay_test
       - name: Arrêter le serveur PostgreSQL isolé du rejeu
