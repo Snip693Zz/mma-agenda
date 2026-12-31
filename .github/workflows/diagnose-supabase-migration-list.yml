@@ -1,0 +1,54 @@
+name: Diagnostic Supabase — liste des migrations (lecture seule)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migration-list-diagnostic
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: wxrxjwfktdviiasixupk
+
+jobs:
+  diagnostic:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Snip693Zz'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout du commit main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Installer Supabase CLI (version stable épinglée)
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+
+      - name: Afficher la version de Supabase CLI
+        run: supabase --version
+
+      - name: Vérifier la présence du secret sans afficher sa valeur
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          python -c "import os,sys; sys.exit(0 if os.environ.get('SUPABASE_DB_PASSWORD') else 'SUPABASE_DB_PASSWORD est absent ou vide')"
+
+      - name: Exécuter uniquement migration list et capturer le diagnostic
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PROJECT_REF: ${{ env.PROJECT_REF }}
+        run: python scripts/supabase_migration_diagnostic.py
+
+# Diagnostic strictement en lecture seule.
+# Aucune commande migration repair, db push, migration up ou requête SQL n'est exécutée.
