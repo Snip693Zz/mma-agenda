@@ -342,7 +342,7 @@ END
 $$;
 
 -- Verify the security contract of every RPC wrapper, not just its grants.
-DO $
+DO $identity_security_contract$
 DECLARE
   v_identity_oid regprocedure := 'public.record_identity_batch_v1(jsonb)'::regprocedure;
   v_oid regprocedure;
@@ -385,6 +385,5 @@ BEGIN
     RAISE EXCEPTION 'service_role is missing registry RPC execution';
   END IF;
 END
-$;
-
+$identity_security_contract$;
 \ir registry_rpc_contract_cases.sql
