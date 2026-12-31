@@ -38,17 +38,16 @@ jobs:
       - name: Afficher la version de Supabase CLI
         run: supabase --version
 
-      - name: Vérifier la présence du secret sans afficher sa valeur
+      - name: Vérifier l’URL du pooler sans afficher sa valeur
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: |
-          python -c "import os,sys; sys.exit(0 if os.environ.get('SUPABASE_DB_PASSWORD') else 'SUPABASE_DB_PASSWORD est absent ou vide')"
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python scripts/supabase_migration_history.py validate-database-url
 
       - name: Exécuter uniquement migration list et capturer le diagnostic
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          PROJECT_REF: ${{ env.PROJECT_REF }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python scripts/supabase_migration_diagnostic.py
 
 # Diagnostic strictement en lecture seule.
+# Utilise le pooler partagé Supabase en mode session IPv4 (port 5432).
 # Aucune commande migration repair, db push, migration up ou requête SQL n'est exécutée.
