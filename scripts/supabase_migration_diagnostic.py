@@ -11,9 +11,23 @@ import sys
 from typing import Any
 
 try:
-    from .supabase_migration_history import validate_database_url
+    from .supabase_migration_history import (
+        EXPECTED,
+        INCORRECT,
+        MUST_REMAIN_UNAPPLIED,
+        classify_history,
+        parse_migration_json,
+        validate_database_url,
+    )
 except ImportError:  # Running this file directly from the scripts directory.
-    from supabase_migration_history import validate_database_url
+    from supabase_migration_history import (
+        EXPECTED,
+        INCORRECT,
+        MUST_REMAIN_UNAPPLIED,
+        classify_history,
+        parse_migration_json,
+        validate_database_url,
+    )
 
 PROJECT_REF = "wxrxjwfktdviiasixupk"
 TIMEOUT_SECONDS = 120
@@ -127,6 +141,38 @@ def summarize_stdout(stdout: str, secret: str) -> str:
     return f"JSON reçu sous une forme inattendue ({type(payload).__name__})."
 
 
+def summarize_target_versions(stdout: str) -> tuple[str, bool]:
+    """Report only the three migration versions relevant to the guarded repair."""
+    local, remote = parse_migration_json(stdout)
+    targets = (
+        ("Version canonique déjà appliquée", EXPECTED),
+        ("Ancienne version incorrecte", INCORRECT),
+        ("Migration qui doit rester non appliquée", MUST_REMAIN_UNAPPLIED),
+    )
+    lines = []
+    for label, version in targets:
+        local_state = "présente" if version in local else "absente"
+        remote_state = "enregistrée" if version in remote else "absente"
+        lines.append(
+            f"{label} ({version}) : dépôt local={local_state} ; "
+            f"historique Supabase={remote_state}."
+        )
+
+    try:
+        state = classify_history(stdout)
+    except ValueError as exc:
+        lines.append(f"État global : INCOHÉRENT — {exc}")
+        return "\\n".join(lines), False
+
+    labels = {
+        "incorrect_only": "ancienne version incorrecte seule enregistrée",
+        "correct_only": "version canonique seule enregistrée",
+        "neither": "aucune des deux versions historiques enregistrée",
+    }
+    lines.append(f"État global : {labels[state]}.")
+    return "\\n".join(lines), True
+
+
 def main() -> int:
     secret = os.environ.get("SUPABASE_DB_URL", "")
     try:
@@ -172,6 +218,21 @@ def main() -> int:
     print(f"Code de sortie Supabase CLI : {result.returncode}")
     print("Résumé de la sortie standard :")
     print(summarize_stdout(result.stdout or "", secret))
+    if result.returncode == 0:
+        try:
+            target_summary, history_is_consistent = summarize_target_versions(
+                result.stdout or ""
+            )
+        except ValueError as exc:
+            print(
+                f"Contrôle des versions ciblées impossible : {exc}",
+                file=sys.stderr,
+            )
+            return 4
+        print("Contrôle ciblé de l’historique :")
+        print(target_summary)
+        if not history_is_consistent:
+            return 4
     print("Erreur standard Supabase CLI :")
     stderr = redact(result.stderr or "", secret).strip()
     print(stderr[:8000] if stderr else "(aucune erreur standard)")
