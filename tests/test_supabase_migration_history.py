@@ -78,7 +78,7 @@ class MigrationHistoryTests(unittest.TestCase):
             classify_history(json.dumps(value))
 
     def test_duplicate_remote_version_fails_closed(self):
-        value = json.loads(payload([INCORRECT, INCORRECT]))
+        value = payload([INCORRECT, INCORRECT])
         with self.assertRaisesRegex(ValueError, "duplicate remote"):
             classify_history(value)
 
