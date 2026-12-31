@@ -6,7 +6,8 @@ set -euo pipefail
 DB_NAME="registry_migration_replay_test"
 
 createdb -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" "$DB_NAME"
-psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" \
+  -v ON_ERROR_STOP=1 -v bootstrap_password="${PGPASSWORD:-postgres}" <<'SQL'
 DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'anon') THEN
@@ -21,8 +22,12 @@ BEGIN
     -- Supabase service_role parity, confined to this disposable CI cluster.
     ALTER ROLE service_role BYPASSRLS;
   END IF;
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'postgres') THEN
+    RAISE EXCEPTION 'the disposable cluster must not use postgres as its bootstrap superuser';
+  END IF;
 END
 $roles$;
+CREATE ROLE postgres LOGIN CREATEROLE PASSWORD :'bootstrap_password';
 
 -- Supabase supplies this helper in its managed database environment.
 -- A no-op stub is sufficient because the historical migration only revokes its EXECUTE grant.
@@ -60,31 +65,19 @@ for migration in supabase/migrations/*.sql; do
 BACKFILL_SEED
     fi
     if [[ "$migration" == *20261230180000_restrict_identity_writes_to_rpc.sql ]]; then
-      # Re-run this exact production migration as a non-superuser named postgres.
-      # A separate disposable superuser is retained only to restore the CI role after
-      # the test. The migration itself sees current_user=postgres with CREATEROLE,
-      # matching the relevant hosted Supabase privilege boundary.
-      bootstrap_role="mma_agenda_migration_bootstrap"
-      bootstrap_password="${PGPASSWORD:-postgres}"
-      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" \
-        -v ON_ERROR_STOP=1 -v bootstrap_password="$bootstrap_password" <<'BOOTSTRAP'
-DO $bootstrap_role_check$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mma_agenda_migration_bootstrap') THEN
-    RAISE EXCEPTION 'temporary migration bootstrap role already exists';
-  END IF;
-END
-$bootstrap_role_check$;
-CREATE ROLE mma_agenda_migration_bootstrap LOGIN SUPERUSER PASSWORD :'bootstrap_password';
-ALTER ROLE postgres NOSUPERUSER CREATEROLE;
-BOOTSTRAP
-      PGUSER="$bootstrap_role" PGPASSWORD="$bootstrap_password" \
-        psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'NON_SUPERUSER_MIGRATION'
+      # Transfer the disposable replay objects to a non-superuser role named postgres,
+      # then execute the exact production migration under that role. The cluster bootstrap
+      # superuser has a different name because PostgreSQL does not permit demoting its
+      # bootstrap superuser. This reproduces the relevant hosted Supabase privilege boundary.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" \
+        -v ON_ERROR_STOP=1 -c "REASSIGN OWNED BY mma_agenda_migration_bootstrap TO postgres;"
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'NON_SUPERUSER_MIGRATION'
 SET ROLE postgres;
 DO $non_superuser_preflight$
 BEGIN
   IF current_user <> 'postgres'
-     OR session_user <> 'mma_agenda_migration_bootstrap'
+     OR session_user = current_user
+     OR NOT (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = session_user)
      OR (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user)
      OR NOT (SELECT rolcreaterole FROM pg_catalog.pg_roles WHERE rolname = current_user) THEN
     RAISE EXCEPTION 'identity migration is not running as non-superuser postgres with CREATEROLE';
@@ -94,13 +87,6 @@ $non_superuser_preflight$;
 \i supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql
 RESET ROLE;
 NON_SUPERUSER_MIGRATION
-      PGUSER="$bootstrap_role" PGPASSWORD="$bootstrap_password" \
-        psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'RESTORE_BOOTSTRAP'
-ALTER ROLE postgres SUPERUSER;
-RESTORE_BOOTSTRAP
-      # Drop the temporary superuser only after its own psql session has closed.
-      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" \
-        -v ON_ERROR_STOP=1 -c "DROP ROLE mma_agenda_migration_bootstrap;"
     else
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
     fi
