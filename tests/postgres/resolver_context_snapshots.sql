@@ -434,6 +434,9 @@ BEGIN
 
   -- The identity is superseded only after the new decision's selected link
   -- has passed the current-identity trigger.
+  -- This fixture mutation runs as the migration-test owner, not service_role:
+  -- the candidate migration intentionally removes direct identity writes.
+  RESET ROLE;
   INSERT INTO private.identity_link_decisions (
     decision_id, source_id, entity_type, external_id, organization_scope,
     canonical_entity_id, status, basis, evidence, rule_version,
@@ -445,6 +448,7 @@ BEGIN
     'snapshot-test-v1','2026-12-28T10:00:08Z',
     '70000000-0000-0000-0000-000000000011'
   );
+  SET ROLE service_role;
 
   IF NOT EXISTS (
     SELECT 1 FROM private.current_resolution_decisions
