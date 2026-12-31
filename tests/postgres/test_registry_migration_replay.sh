@@ -91,7 +91,7 @@ BEGIN
   END IF;
 END
 $non_superuser_preflight$;
-\\i supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql
+\i supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql
 RESET SESSION AUTHORIZATION;
 NON_SUPERUSER_MIGRATION
       PGUSER="$bootstrap_role" PGPASSWORD="$bootstrap_password" \
