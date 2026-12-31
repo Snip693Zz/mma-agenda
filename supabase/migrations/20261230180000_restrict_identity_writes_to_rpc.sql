@@ -95,13 +95,29 @@ CREATE TRIGGER registry_write_requests_identity_writer_only
   BEFORE INSERT ON private.registry_write_requests
   FOR EACH ROW EXECUTE FUNCTION private.guard_identity_registry_request_insert();
 
+-- Configure the function while postgres still owns it. PostgreSQL restricts
+-- ALTER FUNCTION (including SECURITY DEFINER) and GRANT/REVOKE on a function to
+-- its owner, a member of the owning role, or a superuser. Supabase's postgres
+-- role is none of these once ownership moves to the dedicated role, because the
+-- temporary membership below is revoked right after the transfer. The first
+-- production attempt failed with "must be owner of function" after the transfer,
+-- when this SECURITY DEFINER change and the EXECUTE grants still followed it.
+-- The empty search_path set by the pilot migration is kept.
+ALTER FUNCTION public.record_identity_batch_v1(jsonb)
+  SECURITY DEFINER;
+REVOKE ALL ON FUNCTION public.record_identity_batch_v1(jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_identity_batch_v1(jsonb)
+  TO service_role;
+
 -- PostgreSQL requires the new function owner to be settable and to have CREATE
 -- on the function's schema at ownership-transfer time. In Supabase, postgres is
 -- CREATEROLE but not superuser. PostgreSQL automatically gives a CREATEROLE user
 -- an ADMIN membership in a role it creates, with SET FALSE. Add a separate,
 -- explicitly self-granted SET membership for the ownership transfer, then revoke
 -- only the temporary SET-capable membership. The function remains owned by the
--- dedicated NOLOGIN role and no application role may assume it.
+-- dedicated NOLOGIN role and no application role may assume it. This is the last
+-- statement that needs ownership: no ALTER or ACL change may follow the transfer.
 GRANT USAGE, CREATE ON SCHEMA public TO mma_agenda_identity_writer;
 GRANT mma_agenda_identity_writer TO postgres
   WITH SET TRUE, INHERIT FALSE GRANTED BY postgres;
@@ -110,10 +126,47 @@ ALTER FUNCTION public.record_identity_batch_v1(jsonb)
 REVOKE mma_agenda_identity_writer FROM postgres GRANTED BY postgres;
 REVOKE CREATE ON SCHEMA public FROM mma_agenda_identity_writer;
 
--- The function runs with only the dedicated role's narrow table grants and
--- RLS policies. Its existing empty search_path and input validation are kept.
-ALTER FUNCTION public.record_identity_batch_v1(jsonb) SECURITY DEFINER;
-REVOKE ALL ON FUNCTION public.record_identity_batch_v1(jsonb)
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_identity_batch_v1(jsonb)
-  TO service_role;
+-- Fail the whole migration, and therefore roll it back, if the final state is
+-- not exactly the intended one. This only reads catalogs and needs no ownership.
+DO $identity_writer_final_state$
+DECLARE
+  v_function regprocedure := 'public.record_identity_batch_v1(jsonb)'::regprocedure;
+  v_role text;
+BEGIN
+  IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) IS NOT TRUE
+     OR pg_catalog.pg_get_userbyid((SELECT proowner FROM pg_catalog.pg_proc WHERE oid = v_function))
+        <> 'mma_agenda_identity_writer'
+     OR NOT (SELECT proconfig @> ARRAY['search_path=""']
+             FROM pg_catalog.pg_proc WHERE oid = v_function) THEN
+    RAISE EXCEPTION 'identity RPC must end SECURITY DEFINER, owned by the dedicated role, with an empty search_path';
+  END IF;
+  IF NOT pg_catalog.has_function_privilege('service_role', v_function, 'EXECUTE')
+     OR pg_catalog.has_function_privilege('anon', v_function, 'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated', v_function, 'EXECUTE')
+     OR EXISTS (
+       SELECT 1 FROM pg_catalog.pg_proc p
+       CROSS JOIN LATERAL pg_catalog.aclexplode(
+         COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+       ) acl
+       WHERE p.oid = v_function AND acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'identity RPC execute privilege must be restricted to service_role';
+  END IF;
+  FOREACH v_role IN ARRAY ARRAY['service_role', 'anon', 'authenticated'] LOOP
+    IF pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'MEMBER')
+       OR pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'USAGE')
+       OR pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'SET') THEN
+      RAISE EXCEPTION 'role % can assume the dedicated identity writer role', v_role;
+    END IF;
+  END LOOP;
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_auth_members am
+    JOIN pg_catalog.pg_roles member_role ON member_role.oid = am.member
+    WHERE am.roleid = pg_catalog.to_regrole('mma_agenda_identity_writer')
+      AND (member_role.rolname <> 'postgres' OR am.set_option)
+  ) THEN
+    RAISE EXCEPTION 'an unexpected or SET-capable membership remains on the dedicated identity writer role';
+  END IF;
+END
+$identity_writer_final_state$;

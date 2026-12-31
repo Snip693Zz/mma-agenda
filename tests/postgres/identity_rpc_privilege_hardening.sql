@@ -2,11 +2,27 @@
 -- Run only against the disposable PostgreSQL 17 migration-replay database.
 \set ON_ERROR_STOP on
 
+-- Regression guard for the first production failure ("must be owner of function"):
+-- the migration must configure the function (SECURITY DEFINER, EXECUTE grants) while
+-- postgres still owns it, and transfer ownership afterwards. This file is read from the
+-- repository root, as the replay script does. The effective PostgreSQL behavior is
+-- exercised separately below with a non-superuser creator.
+\set identity_migration `cat supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql`
+SELECT CASE
+  WHEN pg_catalog.strpos(:'identity_migration', 'SECURITY DEFINER;') > 0
+   AND pg_catalog.strpos(:'identity_migration', 'OWNER TO mma_agenda_identity_writer;') > 0
+   AND pg_catalog.strpos(:'identity_migration', 'SECURITY DEFINER;')
+       < pg_catalog.strpos(:'identity_migration', 'OWNER TO mma_agenda_identity_writer;')
+  THEN 1
+  ELSE 1 / 0
+END AS migration_orders_function_changes_before_ownership_transfer;
+
 DO $identity_writer_contract$
 DECLARE
   v_role oid := pg_catalog.to_regrole('mma_agenda_identity_writer');
   v_function regprocedure := 'public.record_identity_batch_v1(jsonb)'::regprocedure;
   v_table text;
+  v_app_role text;
 BEGIN
   IF v_role IS NULL THEN
     RAISE EXCEPTION 'dedicated identity writer role is missing';
@@ -33,6 +49,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'an application role can assume or inherit the dedicated identity writer role';
   END IF;
+
+  FOREACH v_app_role IN ARRAY ARRAY['service_role','anon','authenticated'] LOOP
+    IF pg_catalog.pg_has_role(v_app_role,'mma_agenda_identity_writer','MEMBER')
+       OR pg_catalog.pg_has_role(v_app_role,'mma_agenda_identity_writer','USAGE')
+       OR pg_catalog.pg_has_role(v_app_role,'mma_agenda_identity_writer','SET') THEN
+      RAISE EXCEPTION 'role % can assume the dedicated identity writer role',v_app_role;
+    END IF;
+  END LOOP;
 
 
   IF NOT pg_catalog.has_schema_privilege('mma_agenda_identity_writer','public','USAGE')
@@ -182,6 +206,91 @@ REVOKE identity_role_transfer_test FROM identity_role_creator
 RESET ROLE;
 -- The enclosing transaction rolls back the temporary roles, membership grants,
 -- and function fixture after the direct-write assertions below.
+
+-- Production regression: with a non-superuser creator that follows the same ownership
+-- pattern, the old order (transfer, then SECURITY DEFINER and ACL changes) must fail with
+-- "must be owner of function", and the corrected order (configure, then transfer) must
+-- succeed and end with the intended owner, SECURITY DEFINER and ACL.
+SET ROLE identity_role_creator;
+CREATE ROLE identity_role_order_old
+  NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS;
+CREATE ROLE identity_role_order_new
+  NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS;
+CREATE FUNCTION public.identity_owner_order_old() RETURNS integer LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION public.identity_owner_order_new() RETURNS integer LANGUAGE sql AS 'SELECT 1';
+
+-- Old order: transfer first.
+GRANT USAGE, CREATE ON SCHEMA public TO identity_role_order_old;
+GRANT identity_role_order_old TO identity_role_creator
+  WITH SET TRUE, INHERIT FALSE GRANTED BY identity_role_creator;
+ALTER FUNCTION public.identity_owner_order_old() OWNER TO identity_role_order_old;
+REVOKE CREATE ON SCHEMA public FROM identity_role_order_old;
+REVOKE identity_role_order_old FROM identity_role_creator GRANTED BY identity_role_creator;
+DO $old_order_fails$
+DECLARE
+  v_message text;
+BEGIN
+  BEGIN
+    ALTER FUNCTION public.identity_owner_order_old() SECURITY DEFINER;
+    RAISE EXCEPTION 'a non-owner changed SECURITY DEFINER after the ownership transfer';
+  EXCEPTION WHEN insufficient_privilege THEN
+    GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT;
+    IF v_message NOT LIKE 'must be owner of function%' THEN
+      RAISE EXCEPTION 'unexpected error after the ownership transfer: %', v_message;
+    END IF;
+  END;
+END
+$old_order_fails$;
+
+-- Corrected order: configure while the creator still owns the function, then transfer.
+ALTER FUNCTION public.identity_owner_order_new() SECURITY DEFINER;
+ALTER FUNCTION public.identity_owner_order_new() SET search_path = '';
+REVOKE ALL ON FUNCTION public.identity_owner_order_new() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.identity_owner_order_new() TO service_role;
+GRANT USAGE, CREATE ON SCHEMA public TO identity_role_order_new;
+GRANT identity_role_order_new TO identity_role_creator
+  WITH SET TRUE, INHERIT FALSE GRANTED BY identity_role_creator;
+ALTER FUNCTION public.identity_owner_order_new() OWNER TO identity_role_order_new;
+REVOKE identity_role_order_new FROM identity_role_creator GRANTED BY identity_role_creator;
+REVOKE CREATE ON SCHEMA public FROM identity_role_order_new;
+RESET ROLE;
+
+DO $new_order_state$
+DECLARE
+  v_function regprocedure := 'public.identity_owner_order_new()'::regprocedure;
+  v_app_role text;
+BEGIN
+  IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) IS NOT TRUE
+     OR pg_catalog.pg_get_userbyid((SELECT proowner FROM pg_catalog.pg_proc WHERE oid = v_function))
+        <> 'identity_role_order_new'
+     OR NOT (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_catalog.pg_proc WHERE oid = v_function) THEN
+    RAISE EXCEPTION 'corrected order did not end SECURITY DEFINER, owned by the new role, with an empty search_path';
+  END IF;
+  IF NOT pg_catalog.has_function_privilege('service_role',v_function,'EXECUTE')
+     OR pg_catalog.has_function_privilege('anon',v_function,'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated',v_function,'EXECUTE')
+     OR EXISTS (
+       SELECT 1 FROM pg_catalog.pg_proc p
+       CROSS JOIN LATERAL pg_catalog.aclexplode(
+         COALESCE(p.proacl,pg_catalog.acldefault('f',p.proowner))
+       ) acl
+       WHERE p.oid=v_function AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'corrected order did not keep EXECUTE restricted to service_role';
+  END IF;
+  IF pg_catalog.has_schema_privilege('identity_role_order_new','public','CREATE') THEN
+    RAISE EXCEPTION 'the temporary CREATE privilege on schema public was not revoked';
+  END IF;
+  FOREACH v_app_role IN ARRAY ARRAY['service_role','anon','authenticated','identity_role_creator'] LOOP
+    IF pg_catalog.pg_has_role(v_app_role,'identity_role_order_new','USAGE')
+       OR pg_catalog.pg_has_role(v_app_role,'identity_role_order_new','SET') THEN
+      RAISE EXCEPTION 'role % can still assume the new function owner',v_app_role;
+    END IF;
+  END LOOP;
+END
+$new_order_state$;
 
 SET ROLE service_role;
 DO $direct_insert_denied$
