@@ -59,7 +59,49 @@ for migration in supabase/migrations/*.sql; do
       VALUES ('pr1-backfill-fixture', 0, 0, 'Legacy Fighter A', 'Legacy Fighter B');
 BACKFILL_SEED
     fi
-    psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
+    if [[ "$migration" == *20261230180000_restrict_identity_writes_to_rpc.sql ]]; then
+      # Re-run this exact production migration as a non-superuser named postgres.
+      # A separate disposable superuser is retained only to restore the CI role after
+      # the test. The migration itself sees current_user=postgres with CREATEROLE,
+      # matching the relevant hosted Supabase privilege boundary.
+      bootstrap_role="mma_agenda_migration_bootstrap"
+      bootstrap_password="${PGPASSWORD:-postgres}"
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" \
+        -v ON_ERROR_STOP=1 -v bootstrap_password="$bootstrap_password" <<'BOOTSTRAP'
+DO $bootstrap_role_check$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mma_agenda_migration_bootstrap') THEN
+    RAISE EXCEPTION 'temporary migration bootstrap role already exists';
+  END IF;
+END
+$bootstrap_role_check$;
+CREATE ROLE mma_agenda_migration_bootstrap LOGIN SUPERUSER PASSWORD :'bootstrap_password';
+ALTER ROLE postgres NOSUPERUSER CREATEROLE;
+BOOTSTRAP
+      PGUSER="$bootstrap_role" PGPASSWORD="$bootstrap_password" \
+        psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'NON_SUPERUSER_MIGRATION'
+SET SESSION AUTHORIZATION postgres;
+DO $non_superuser_preflight$
+BEGIN
+  IF current_user <> 'postgres'
+     OR session_user <> 'mma_agenda_migration_bootstrap'
+     OR (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user)
+     OR NOT (SELECT rolcreaterole FROM pg_catalog.pg_roles WHERE rolname = current_user) THEN
+    RAISE EXCEPTION 'identity migration is not running as non-superuser postgres with CREATEROLE';
+  END IF;
+END
+$non_superuser_preflight$;
+\\i supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql
+RESET SESSION AUTHORIZATION;
+NON_SUPERUSER_MIGRATION
+      PGUSER="$bootstrap_role" PGPASSWORD="$bootstrap_password" \
+        psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'RESTORE_BOOTSTRAP'
+ALTER ROLE postgres SUPERUSER;
+DROP ROLE mma_agenda_migration_bootstrap;
+RESTORE_BOOTSTRAP
+    else
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
+    fi
     if [[ "$migration" == *20261228234912_add_permanent_fight_id.sql ]]; then
       # Verify the legacy row received a stable UUID, then remove only this disposable fixture.
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'BACKFILL_CHECK'
