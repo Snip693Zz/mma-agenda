@@ -10,6 +10,11 @@ import subprocess
 import sys
 from typing import Any
 
+try:
+    from .supabase_migration_history import validate_database_url
+except ImportError:  # Running this file directly from the scripts directory.
+    from supabase_migration_history import validate_database_url
+
 PROJECT_REF = "wxrxjwfktdviiasixupk"
 TIMEOUT_SECONDS = 120
 SAFE_ERROR_FIELDS = {
@@ -26,7 +31,7 @@ SAFE_ERROR_FIELDS = {
 
 
 def redact(text: str, secret: str) -> str:
-    """Mask the configured password and common credential-bearing strings."""
+    """Mask the full connection URL and common credential-bearing strings."""
     if secret:
         text = text.replace(secret, "[REDACTED]")
     text = re.sub(
@@ -123,28 +128,24 @@ def summarize_stdout(stdout: str, secret: str) -> str:
 
 
 def main() -> int:
-    secret = os.environ.get("SUPABASE_DB_PASSWORD", "")
-    project_ref = os.environ.get("PROJECT_REF", PROJECT_REF)
-
-    if not secret:
-        print("ERREUR : le secret SUPABASE_DB_PASSWORD est absent ou vide.", file=sys.stderr)
-        return 2
-    if project_ref != PROJECT_REF:
-        print("ERREUR : la référence de projet ne correspond pas au projet attendu.", file=sys.stderr)
+    secret = os.environ.get("SUPABASE_DB_URL", "")
+    try:
+        database_url = validate_database_url(secret)
+    except ValueError as exc:
+        print(f"ERREUR : {exc}", file=sys.stderr)
         return 2
 
     command = [
         "supabase",
         "migration",
         "list",
-        f"--remote={project_ref}",
-        f"--password={secret}",
+        f"--remote={database_url}",
         "--output-format",
         "json",
     ]
 
-    print(f"Diagnostic en lecture seule pour le projet {project_ref}.")
-    print("Commande : supabase migration list (mot de passe masqué).")
+    print(f"Diagnostic en lecture seule pour le projet {PROJECT_REF}.")
+    print("Connexion : pooler partagé Supabase, mode session IPv4 (URL masquée).")
     print(f"Timeout maximal : {TIMEOUT_SECONDS} secondes.")
 
     try:
