@@ -7,6 +7,7 @@ from scripts.supabase_migration_history import (
     INCORRECT,
     MUST_REMAIN_UNAPPLIED,
     classify_history,
+    validate_database_url,
 )
 
 
@@ -165,6 +166,64 @@ class SupabaseMigrationDiagnosticJsonErrorTests(unittest.TestCase):
         self.assertIn("request_id", summary)
         self.assertNotIn("do-not-print", summary)
         self.assertNotIn("request-123", summary)
+
+
+class SupabaseDatabaseUrlValidationTests(unittest.TestCase):
+    VALID_URL = (
+        "postgresql://postgres.wxrxjwfktdviiasixupk:encoded-password"
+        "@aws-0-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    )
+
+    def test_accepts_expected_project_session_pooler_url(self):
+        self.assertEqual(validate_database_url(self.VALID_URL), self.VALID_URL)
+
+    def test_rejects_direct_database_host(self):
+        value = self.VALID_URL.replace(
+            "aws-0-eu-west-1.pooler.supabase.com",
+            "db.wxrxjwfktdviiasixupk.supabase.co",
+        )
+        with self.assertRaisesRegex(ValueError, "shared pooler"):
+            validate_database_url(value)
+
+    def test_rejects_transaction_pooler_port(self):
+        value = self.VALID_URL.replace(":5432/", ":6543/")
+        with self.assertRaisesRegex(ValueError, "port 5432"):
+            validate_database_url(value)
+
+    def test_rejects_other_project_username(self):
+        value = self.VALID_URL.replace(
+            "postgres.wxrxjwfktdviiasixupk",
+            "postgres.otherprojectref000000",
+        )
+        with self.assertRaisesRegex(ValueError, "expected Supabase project"):
+            validate_database_url(value)
+
+    def test_rejects_non_postgres_database(self):
+        value = self.VALID_URL.replace("/postgres?", "/otherdb?")
+        with self.assertRaisesRegex(ValueError, "postgres database"):
+            validate_database_url(value)
+
+    def test_requires_tls_mode(self):
+        value = self.VALID_URL.replace("?sslmode=require", "")
+        with self.assertRaisesRegex(ValueError, "sslmode=require"):
+            validate_database_url(value)
+
+    def test_rejects_missing_password(self):
+        value = self.VALID_URL.replace(":encoded-password@", "@")
+        with self.assertRaisesRegex(ValueError, "include the database password"):
+            validate_database_url(value)
+
+    def test_rejects_empty_url(self):
+        with self.assertRaisesRegex(ValueError, "missing or empty"):
+            validate_database_url("")
+
+    def test_redacts_full_connection_url(self):
+        from scripts.supabase_migration_diagnostic import redact
+
+        cleaned = redact(f"connection={self.VALID_URL}", self.VALID_URL)
+        self.assertNotIn("encoded-password", cleaned)
+        self.assertNotIn(self.VALID_URL, cleaned)
+        self.assertIn("[REDACTED]", cleaned)
 
 
 if __name__ == "__main__":
