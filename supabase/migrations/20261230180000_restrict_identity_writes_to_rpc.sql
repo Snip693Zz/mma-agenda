@@ -131,27 +131,59 @@ REVOKE CREATE ON SCHEMA public FROM mma_agenda_identity_writer;
 DO $identity_writer_final_state$
 DECLARE
   v_function regprocedure := 'public.record_identity_batch_v1(jsonb)'::regprocedure;
+  v_owner oid;
+  v_service oid := pg_catalog.to_regrole('service_role')::oid;
   v_role text;
+  v_unexpected text;
 BEGIN
+  SELECT proowner INTO v_owner FROM pg_catalog.pg_proc WHERE oid = v_function;
   IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_function) IS NOT TRUE
-     OR pg_catalog.pg_get_userbyid((SELECT proowner FROM pg_catalog.pg_proc WHERE oid = v_function))
-        <> 'mma_agenda_identity_writer'
+     OR pg_catalog.pg_get_userbyid(v_owner) <> 'mma_agenda_identity_writer'
      OR NOT (SELECT proconfig @> ARRAY['search_path=""']
              FROM pg_catalog.pg_proc WHERE oid = v_function) THEN
     RAISE EXCEPTION 'identity RPC must end SECURITY DEFINER, owned by the dedicated role, with an empty search_path';
   END IF;
   IF NOT pg_catalog.has_function_privilege('service_role', v_function, 'EXECUTE')
      OR pg_catalog.has_function_privilege('anon', v_function, 'EXECUTE')
-     OR pg_catalog.has_function_privilege('authenticated', v_function, 'EXECUTE')
-     OR EXISTS (
-       SELECT 1 FROM pg_catalog.pg_proc p
-       CROSS JOIN LATERAL pg_catalog.aclexplode(
-         COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
-       ) acl
-       WHERE p.oid = v_function AND acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
-     ) THEN
+     OR pg_catalog.has_function_privilege('authenticated', v_function, 'EXECUTE') THEN
     RAISE EXCEPTION 'identity RPC execute privilege must be restricted to service_role';
   END IF;
+
+  -- Explicit ACL: only the dedicated owner and service_role may appear. PUBLIC (grantee 0),
+  -- any other role, and any grant option held by service_role are refused. A NULL ACL is
+  -- expanded to the owner default, which includes PUBLIC and is refused as well.
+  SELECT pg_catalog.string_agg(DISTINCT
+           CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE pg_catalog.pg_get_userbyid(acl.grantee) END, ', ')
+    INTO v_unexpected
+    FROM pg_catalog.pg_proc p
+    CROSS JOIN LATERAL pg_catalog.aclexplode(
+      COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+    ) acl
+   WHERE p.oid = v_function
+     AND (acl.privilege_type <> 'EXECUTE'
+          OR acl.grantee NOT IN (p.proowner, v_service)
+          OR (acl.grantee <> p.proowner AND acl.is_grantable));
+  IF v_unexpected IS NOT NULL THEN
+    RAISE EXCEPTION 'unexpected explicit privileges on the identity RPC for: %', v_unexpected;
+  END IF;
+
+  -- Effective EXECUTE: has_function_privilege accounts for the ACL, PUBLIC, privileges
+  -- inherited through role membership, and the implicit owner privilege. Allowed holders
+  -- are the dedicated owner, service_role, roles that inherit service_role, and
+  -- superusers, whose access PostgreSQL cannot restrict. Any other holder is refused.
+  -- A role that may only SET ROLE to service_role (no INHERIT) has no EXECUTE of its own
+  -- and is not listed; that is how PostgREST's authenticator reaches service_role.
+  SELECT pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname)
+    INTO v_unexpected
+    FROM pg_catalog.pg_roles r
+   WHERE NOT r.rolsuper
+     AND r.oid NOT IN (v_owner, v_service)
+     AND pg_catalog.has_function_privilege(r.oid, v_function, 'EXECUTE')
+     AND NOT pg_catalog.pg_has_role(r.oid, v_service, 'USAGE');
+  IF v_unexpected IS NOT NULL THEN
+    RAISE EXCEPTION 'unexpected effective EXECUTE on the identity RPC for: %', v_unexpected;
+  END IF;
+
   FOREACH v_role IN ARRAY ARRAY['service_role', 'anon', 'authenticated'] LOOP
     IF pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'MEMBER')
        OR pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'USAGE')

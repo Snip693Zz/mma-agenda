@@ -292,6 +292,120 @@ BEGIN
 END
 $new_order_state$;
 
+-- Effective EXECUTE scope. The two helpers below mirror the final-state block of the
+-- migration (explicit ACL entries, then effective EXECUTE through has_function_privilege)
+-- so that their semantics are exercised against real roles and memberships. They are
+-- run on the fixture function that went through the non-superuser ownership transfer
+-- above, and on the real identity RPC.
+CREATE FUNCTION pg_temp.unexpected_acl_entries(p_function regprocedure)
+RETURNS text LANGUAGE sql AS $f$
+  SELECT pg_catalog.string_agg(DISTINCT
+           CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE pg_catalog.pg_get_userbyid(acl.grantee) END, ', ')
+    FROM pg_catalog.pg_proc p
+    CROSS JOIN LATERAL pg_catalog.aclexplode(
+      COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+    ) acl
+   WHERE p.oid = p_function
+     AND (acl.privilege_type <> 'EXECUTE'
+          OR acl.grantee NOT IN (p.proowner, pg_catalog.to_regrole('service_role')::oid)
+          OR (acl.grantee <> p.proowner AND acl.is_grantable))
+$f$;
+
+CREATE FUNCTION pg_temp.unexpected_executors(p_function regprocedure)
+RETURNS text LANGUAGE sql AS $f$
+  SELECT pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname)
+    FROM pg_catalog.pg_roles r
+   WHERE NOT r.rolsuper
+     AND r.oid NOT IN (
+       (SELECT proowner FROM pg_catalog.pg_proc WHERE oid = p_function),
+       pg_catalog.to_regrole('service_role')::oid)
+     AND pg_catalog.has_function_privilege(r.oid, p_function, 'EXECUTE')
+     AND NOT pg_catalog.pg_has_role(r.oid, pg_catalog.to_regrole('service_role')::oid, 'USAGE')
+$f$;
+
+DO $execute_scope_baseline$
+DECLARE
+  v_fixture regprocedure := 'public.identity_owner_order_new()'::regprocedure;
+  v_real regprocedure := 'public.record_identity_batch_v1(jsonb)'::regprocedure;
+  v_fn regprocedure;
+BEGIN
+  FOREACH v_fn IN ARRAY ARRAY[v_fixture, v_real] LOOP
+    IF pg_temp.unexpected_acl_entries(v_fn) IS NOT NULL THEN
+      RAISE EXCEPTION 'unexpected explicit privileges on %: %', v_fn, pg_temp.unexpected_acl_entries(v_fn);
+    END IF;
+    IF pg_temp.unexpected_executors(v_fn) IS NOT NULL THEN
+      RAISE EXCEPTION 'unexpected effective EXECUTE on %: %', v_fn, pg_temp.unexpected_executors(v_fn);
+    END IF;
+    -- The ACL must be exactly the new owner and service_role: no entry may survive for the
+    -- creator that owned the function before the transfer.
+    IF (
+      SELECT pg_catalog.count(DISTINCT acl.grantee)
+        FROM pg_catalog.pg_proc p
+        CROSS JOIN LATERAL pg_catalog.aclexplode(
+          COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+        ) acl
+       WHERE p.oid = v_fn
+    ) <> 2 THEN
+      RAISE EXCEPTION 'the ACL of % must contain exactly its owner and service_role', v_fn;
+    END IF;
+  END LOOP;
+END
+$execute_scope_baseline$;
+
+-- Probe roles: each represents one way a role could reach the function.
+CREATE ROLE identity_probe_direct NOLOGIN;
+CREATE ROLE identity_probe_inherits_service NOLOGIN;
+CREATE ROLE identity_probe_set_service_only NOLOGIN;
+CREATE ROLE identity_probe_inherits_owner NOLOGIN;
+GRANT service_role TO identity_probe_inherits_service WITH INHERIT TRUE, SET FALSE;
+GRANT service_role TO identity_probe_set_service_only WITH INHERIT FALSE, SET TRUE;
+GRANT identity_role_order_new TO identity_probe_inherits_owner WITH INHERIT TRUE, SET FALSE;
+
+DO $execute_scope_probes$
+DECLARE
+  v_fn regprocedure := 'public.identity_owner_order_new()'::regprocedure;
+BEGIN
+  -- Inheriting the owner's role gives the owner's implicit EXECUTE: refused. Inheriting
+  -- service_role is the intended path and is allowed. A SET-only membership has no
+  -- EXECUTE of its own: it is not reported, which is the documented limit of the check.
+  IF pg_temp.unexpected_executors(v_fn) IS DISTINCT FROM 'identity_probe_inherits_owner' THEN
+    RAISE EXCEPTION 'unexpected executors for inherited owner or service_role roles: %',
+      COALESCE(pg_temp.unexpected_executors(v_fn), '<none>');
+  END IF;
+  IF NOT pg_catalog.pg_has_role('identity_probe_set_service_only', 'service_role', 'SET')
+     OR pg_catalog.has_function_privilege('identity_probe_set_service_only', v_fn, 'EXECUTE') THEN
+    RAISE EXCEPTION 'the SET-only membership probe does not behave as documented';
+  END IF;
+
+  -- An individual EXECUTE grant to any other role is refused by both checks.
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.identity_owner_order_new() TO identity_probe_direct';
+  IF pg_temp.unexpected_acl_entries(v_fn) IS DISTINCT FROM 'identity_probe_direct'
+     OR pg_temp.unexpected_executors(v_fn)
+        IS DISTINCT FROM 'identity_probe_direct, identity_probe_inherits_owner' THEN
+    RAISE EXCEPTION 'an individual EXECUTE grant was not detected';
+  END IF;
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.identity_owner_order_new() FROM identity_probe_direct';
+
+  -- A grant option held by service_role is refused.
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.identity_owner_order_new() TO service_role WITH GRANT OPTION';
+  IF pg_temp.unexpected_acl_entries(v_fn) IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'a grant option held by service_role was not detected';
+  END IF;
+  EXECUTE 'REVOKE GRANT OPTION FOR EXECUTE ON FUNCTION public.identity_owner_order_new() FROM service_role';
+
+  -- PUBLIC is refused.
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.identity_owner_order_new() TO PUBLIC';
+  IF pg_temp.unexpected_acl_entries(v_fn) IS DISTINCT FROM 'PUBLIC' THEN
+    RAISE EXCEPTION 'a PUBLIC EXECUTE grant was not detected';
+  END IF;
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.identity_owner_order_new() FROM PUBLIC';
+
+  IF pg_temp.unexpected_acl_entries(v_fn) IS NOT NULL THEN
+    RAISE EXCEPTION 'the fixture ACL was not restored after the probes';
+  END IF;
+END
+$execute_scope_probes$;
+
 SET ROLE service_role;
 DO $direct_insert_denied$
 DECLARE
