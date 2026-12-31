@@ -406,19 +406,20 @@ BEGIN
 END
 $execute_scope_probes$;
 
--- Delegation scope. A role holding ADMIN OPTION on service_role can grant it to itself
--- without having EXECUTE, so the effective-EXECUTE check cannot see it. The helper mirrors
--- the migration's check; the executor is a parameter so that the "executing role is
--- tolerated" rule can be exercised without switching the session role.
-CREATE FUNCTION pg_temp.unexpected_service_admins(p_executor name)
+-- Administration scope. A role that can administer service_role (a direct ADMIN OPTION, or
+-- membership, direct or not, of a role holding it) can grant service_role to any role without
+-- having EXECUTE, so the effective-EXECUTE check cannot see it. The helper below is a COPY of
+-- the migration's query, with the executor as a parameter and an optional name filter. It only
+-- demonstrates the selection and the exclusions (superusers, executor). What PostgreSQL really
+-- allows is demonstrated further down with real GRANT and SET ROLE attempts.
+CREATE FUNCTION pg_temp.unexpected_service_admins(p_executor name, p_like text DEFAULT '%')
 RETURNS text LANGUAGE sql AS $f$
-  SELECT pg_catalog.string_agg(member_role.rolname, ', ' ORDER BY member_role.rolname)
-    FROM pg_catalog.pg_auth_members am
-    JOIN pg_catalog.pg_roles member_role ON member_role.oid = am.member
-   WHERE am.roleid = pg_catalog.to_regrole('service_role')::oid
-     AND am.admin_option
-     AND NOT member_role.rolsuper
-     AND member_role.rolname <> p_executor
+  SELECT pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname)
+    FROM pg_catalog.pg_roles r
+   WHERE NOT r.rolsuper
+     AND r.rolname <> p_executor
+     AND r.rolname LIKE p_like
+     AND pg_catalog.pg_has_role(r.oid, pg_catalog.to_regrole('service_role')::oid, 'MEMBER WITH ADMIN OPTION')
 $f$;
 
 -- Executor assumption. A role that can SET ROLE to the executor, directly or through a
@@ -468,22 +469,44 @@ GRANT identity_probe_executor TO identity_probe_inherit_only_mid WITH ADMIN FALS
 GRANT identity_probe_inherit_only_mid TO identity_probe_inherit_only_leaf WITH ADMIN FALSE, INHERIT TRUE, SET TRUE;
 GRANT identity_probe_executor TO identity_probe_super WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
 
+-- Administration probes. Every membership states its options explicitly. All of these roles are
+-- members of identity_probe_executor, which holds ADMIN OPTION on service_role.
+CREATE ROLE identity_probe_heir_plain NOLOGIN NOCREATEROLE;
+CREATE ROLE identity_probe_heir_createrole NOLOGIN CREATEROLE;
+CREATE ROLE identity_probe_heir_chain_mid NOLOGIN NOCREATEROLE;
+CREATE ROLE identity_probe_heir_chain_leaf NOLOGIN CREATEROLE;
+CREATE ROLE identity_probe_bare_member NOLOGIN NOCREATEROLE;
+CREATE ROLE identity_probe_grantee NOLOGIN;
+GRANT identity_probe_executor TO identity_probe_heir_plain WITH ADMIN FALSE, INHERIT TRUE, SET FALSE;
+GRANT identity_probe_executor TO identity_probe_heir_createrole WITH ADMIN FALSE, INHERIT TRUE, SET FALSE;
+GRANT identity_probe_executor TO identity_probe_heir_chain_mid WITH ADMIN FALSE, INHERIT TRUE, SET FALSE;
+GRANT identity_probe_heir_chain_mid TO identity_probe_heir_chain_leaf WITH ADMIN FALSE, INHERIT TRUE, SET FALSE;
+GRANT identity_probe_executor TO identity_probe_bare_member WITH ADMIN FALSE, INHERIT FALSE, SET FALSE;
+
 DO $service_admin_probes$
 DECLARE
   v_fn regprocedure := 'public.identity_owner_order_new()'::regprocedure;
 BEGIN
-  -- An unexpected ADMIN holder is refused. The executing role is tolerated, a superuser
-  -- is excluded, and a member of the ADMIN holder is not reported: the check only looks at
-  -- direct members (documented limit).
-  IF pg_temp.unexpected_service_admins('identity_probe_executor') IS DISTINCT FROM 'identity_probe_admin' THEN
-    RAISE EXCEPTION 'unexpected ADMIN holders with the probe executor tolerated: %',
-      COALESCE(pg_temp.unexpected_service_admins('identity_probe_executor'), '<none>');
+  -- Roles able to administer service_role, restricted to the probe roles. The executor is
+  -- tolerated, the superuser probe is excluded, and members of the ADMIN holders are reported
+  -- whatever their INHERIT and SET options (this is the conservative behaviour of is_admin_of_role).
+  -- Roles limited to plain membership of service_role are not reported.
+  IF pg_temp.unexpected_service_admins('identity_probe_executor', 'identity\_probe\_%') IS DISTINCT FROM
+     'identity_probe_admin, identity_probe_assume_chain_leaf, identity_probe_assume_chain_mid, identity_probe_assume_direct, identity_probe_bare_member, identity_probe_chain_member, identity_probe_heir_chain_leaf, identity_probe_heir_chain_mid, identity_probe_heir_createrole, identity_probe_heir_plain, identity_probe_inherit_only_leaf, identity_probe_inherit_only_mid' THEN
+    RAISE EXCEPTION 'unexpected administration holders with the probe executor tolerated: %',
+      COALESCE(pg_temp.unexpected_service_admins('identity_probe_executor', 'identity\_probe\_%'), '<none>');
   END IF;
-  -- When the executor is somebody else, its ADMIN option is refused as well.
-  IF pg_temp.unexpected_service_admins(current_user)
-     IS DISTINCT FROM 'identity_probe_admin, identity_probe_executor' THEN
-    RAISE EXCEPTION 'unexpected ADMIN holders when the executor holds no option: %',
-      COALESCE(pg_temp.unexpected_service_admins(current_user), '<none>');
+  IF pg_temp.unexpected_service_admins(current_user, 'identity\_probe\_%') IS DISTINCT FROM
+     'identity_probe_admin, identity_probe_assume_chain_leaf, identity_probe_assume_chain_mid, identity_probe_assume_direct, identity_probe_bare_member, identity_probe_chain_member, identity_probe_executor, identity_probe_heir_chain_leaf, identity_probe_heir_chain_mid, identity_probe_heir_createrole, identity_probe_heir_plain, identity_probe_inherit_only_leaf, identity_probe_inherit_only_mid' THEN
+    RAISE EXCEPTION 'unexpected administration holders when the executor is somebody else: %',
+      COALESCE(pg_temp.unexpected_service_admins(current_user, 'identity\_probe\_%'), '<none>');
+  END IF;
+  IF pg_catalog.pg_has_role('identity_probe_set_service_only', 'service_role', 'MEMBER WITH ADMIN OPTION')
+     OR pg_catalog.pg_has_role('identity_probe_inherits_service', 'service_role', 'MEMBER WITH ADMIN OPTION')
+     OR pg_catalog.pg_has_role('identity_probe_direct', 'service_role', 'MEMBER WITH ADMIN OPTION')
+     OR NOT pg_catalog.pg_has_role('identity_probe_bare_member', 'service_role', 'MEMBER WITH ADMIN OPTION')
+     OR NOT pg_catalog.pg_has_role('identity_probe_heir_chain_leaf', 'service_role', 'MEMBER WITH ADMIN OPTION') THEN
+    RAISE EXCEPTION 'MEMBER WITH ADMIN OPTION does not behave as documented on the probe roles';
   END IF;
 
   -- These ADMIN-only members have no EXECUTE of their own: the effective-EXECUTE check
@@ -533,6 +556,114 @@ BEGIN
   END IF;
 END
 $executor_assumption_probes$;
+
+-- Real PostgreSQL operations. The session user is switched with SET SESSION AUTHORIZATION so
+-- that PostgreSQL itself decides, as it would for a login session of that role. Each probe calls
+-- public.identity_probe_attempt, a SECURITY INVOKER function that attempts a real GRANT or SET ROLE
+-- inside a sub-transaction that is always rolled back (success raises a private SQLSTATE ZZ001 to
+-- undo it) and compares the outcome with the expectation. It does not reimplement any check: it
+-- only reports whether PostgreSQL allowed the operation. The file still runs as the replay
+-- container's superuser before and after these switches, and the migration itself is not run
+-- under a non-superuser.
+GRANT USAGE ON SCHEMA public TO PUBLIC;
+CREATE FUNCTION public.identity_probe_attempt(p_action text, p_target text, p_expected boolean)
+RETURNS void LANGUAGE plpgsql AS $f$
+DECLARE
+  v_ok boolean;
+  v_state text := '';
+BEGIN
+  BEGIN
+    IF p_action IN ('set_role', 'set_role_grant') THEN
+      EXECUTE pg_catalog.format('SET ROLE %I', p_target);
+    END IF;
+    IF p_action IN ('grant', 'set_role_grant') THEN
+      GRANT service_role TO identity_probe_grantee;
+    END IF;
+    RAISE EXCEPTION 'attempt succeeded' USING ERRCODE = 'ZZ001';
+  EXCEPTION
+    WHEN SQLSTATE 'ZZ001' THEN v_ok := true;
+    WHEN OTHERS THEN v_ok := false; v_state := SQLSTATE;
+  END;
+  IF v_ok IS DISTINCT FROM p_expected THEN
+    RAISE EXCEPTION '% by % (target %): expected %, got % (state %)',
+      p_action, session_user, p_target, p_expected, v_ok, v_state;
+  END IF;
+  IF NOT v_ok AND v_state NOT IN ('42501', 'XX000') THEN
+    RAISE EXCEPTION '% by % (target %): unexpected error state %', p_action, session_user, p_target, v_state;
+  END IF;
+END
+$f$;
+GRANT EXECUTE ON FUNCTION public.identity_probe_attempt(text, text, boolean) TO PUBLIC;
+
+-- Direct ADMIN OPTION holder and the executor can grant, whatever INHERIT and SET say.
+SET SESSION AUTHORIZATION identity_probe_admin;
+SELECT public.identity_probe_attempt('grant', '', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_executor;
+SELECT public.identity_probe_attempt('grant', '', True);
+RESET SESSION AUTHORIZATION;
+
+-- Members that inherit the executor can grant, without CREATEROLE, with CREATEROLE, and
+-- through a chain of inheritable memberships. All of them are flagged by the migration.
+SET SESSION AUTHORIZATION identity_probe_heir_plain;
+SELECT public.identity_probe_attempt('grant', '', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_heir_createrole;
+SELECT public.identity_probe_attempt('grant', '', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_heir_chain_leaf;
+SELECT public.identity_probe_attempt('grant', '', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_inherit_only_leaf;
+SELECT public.identity_probe_attempt('grant', '', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_chain_member;
+SELECT public.identity_probe_attempt('grant', '', True);
+RESET SESSION AUTHORIZATION;
+
+-- Roles that reach the executor only by SET ROLE cannot grant directly through inheritance,
+-- but can SET ROLE to it, directly or through a chain of SET TRUE memberships, and then grant.
+SET SESSION AUTHORIZATION identity_probe_assume_direct;
+SELECT public.identity_probe_attempt('set_role', 'identity_probe_executor', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_assume_chain_leaf;
+SELECT public.identity_probe_attempt('set_role', 'identity_probe_executor', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_assume_direct;
+SELECT public.identity_probe_attempt('set_role_grant', 'identity_probe_executor', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_assume_chain_leaf;
+SELECT public.identity_probe_attempt('set_role_grant', 'identity_probe_executor', True);
+RESET SESSION AUTHORIZATION;
+
+-- A chain with a SET FALSE link cannot SET ROLE to the executor, and neither can a plain member.
+SET SESSION AUTHORIZATION identity_probe_inherit_only_leaf;
+SELECT public.identity_probe_attempt('set_role', 'identity_probe_executor', False);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_bare_member;
+SELECT public.identity_probe_attempt('set_role', 'identity_probe_executor', False);
+RESET SESSION AUTHORIZATION;
+
+-- Documented false positive: a member without INHERIT and without SET is flagged by
+-- MEMBER WITH ADMIN OPTION (asserted above) but cannot complete a GRANT.
+SET SESSION AUTHORIZATION identity_probe_bare_member;
+SELECT public.identity_probe_attempt('grant', '', False);
+RESET SESSION AUTHORIZATION;
+
+-- PostgREST-style access: SET ROLE service_role works, no GRANT is possible, and these
+-- roles are not flagged (asserted above).
+SET SESSION AUTHORIZATION identity_probe_set_service_only;
+SELECT public.identity_probe_attempt('set_role', 'service_role', True);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_set_service_only;
+SELECT public.identity_probe_attempt('grant', '', False);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_inherits_service;
+SELECT public.identity_probe_attempt('grant', '', False);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION identity_probe_direct;
+SELECT public.identity_probe_attempt('grant', '', False);
+RESET SESSION AUTHORIZATION;
 
 SET ROLE service_role;
 DO $direct_insert_denied$

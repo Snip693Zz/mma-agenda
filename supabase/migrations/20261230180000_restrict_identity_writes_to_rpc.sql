@@ -184,30 +184,35 @@ BEGIN
     RAISE EXCEPTION 'unexpected effective EXECUTE on the identity RPC for: %', v_unexpected;
   END IF;
 
-  -- Delegation: a role holding ADMIN OPTION on service_role can grant it to any role,
-  -- including itself, without having EXECUTE of its own, so the checks above cannot see it.
-  -- Direct members holding that option are refused unless they are superusers (whose access
-  -- PostgreSQL cannot restrict) or the role running this migration. Nothing is revoked here:
-  -- the migration fails and the operator decides. SET ROLE access of platform roles to
-  -- service_role is intentionally not restricted.
-  SELECT pg_catalog.string_agg(member_role.rolname, ', ' ORDER BY member_role.rolname)
+  -- Administration of service_role. pg_has_role(..., 'MEMBER WITH ADMIN OPTION') tests the
+  -- ADMIN privilege on service_role (all spellings of WITH ADMIN/GRANT OPTION test the same
+  -- thing, per the PostgreSQL 17 documentation). PostgreSQL evaluates it with
+  -- is_admin_of_role(), which follows every membership chain regardless of the INHERIT and
+  -- SET options. It therefore covers a direct ADMIN OPTION and any role that is, directly or
+  -- indirectly, a member of a role holding it, the migration executor included. Such a role
+  -- can grant service_role to any role (and alter it, if it also has CREATEROLE), without
+  -- having EXECUTE of its own, so the checks above cannot see it. Roles that only hold plain
+  -- membership of service_role, such as PostgREST's authenticator, are not concerned.
+  -- Superusers (whose access PostgreSQL cannot restrict) and the executor itself are excluded.
+  -- This check is deliberately conservative: a role whose membership chain is not inheritable
+  -- and has no SET (and so probably cannot complete a GRANT) is refused as well. Nothing is
+  -- revoked here: the migration fails, naming the roles, and the operator decides.
+  SELECT pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname)
     INTO v_unexpected
-    FROM pg_catalog.pg_auth_members am
-    JOIN pg_catalog.pg_roles member_role ON member_role.oid = am.member
-   WHERE am.roleid = v_service
-     AND am.admin_option
-     AND NOT member_role.rolsuper
-     AND member_role.rolname <> current_user;
+    FROM pg_catalog.pg_roles r
+   WHERE NOT r.rolsuper
+     AND r.rolname <> current_user
+     AND pg_catalog.pg_has_role(r.oid, v_service, 'MEMBER WITH ADMIN OPTION');
   IF v_unexpected IS NOT NULL THEN
-    RAISE EXCEPTION 'unexpected ADMIN OPTION on service_role for: %', v_unexpected;
+    RAISE EXCEPTION 'unexpected roles can administer service_role: %', v_unexpected;
   END IF;
 
-  -- The executor's ADMIN OPTION can also be exercised by any role that can SET ROLE to the
-  -- executor, directly or through a chain of memberships each granted with SET TRUE (the
-  -- semantics of pg_has_role(..., 'SET'), documented for PostgreSQL 17). Such roles are
-  -- refused unless they are superusers or the executor itself. This is about assuming the
-  -- executor only: roles that can merely SET ROLE to service_role are not affected.
-  -- Roles that only inherit the executor's privileges, without SET, are not examined.
+  -- Distinct route, kept in addition: the executor's ADMIN OPTION can also be exercised by any
+  -- role that can SET ROLE to the executor, directly or through a chain of memberships each
+  -- granted with SET TRUE (the semantics of pg_has_role(..., 'SET'), documented for PostgreSQL
+  -- 17). Such roles are refused unless they are superusers or the executor itself. This is
+  -- about assuming the executor only: roles that can merely SET ROLE to service_role are not
+  -- affected. It also covers an executor that holds no ADMIN OPTION itself, such as a superuser.
   SELECT pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname)
     INTO v_unexpected
     FROM pg_catalog.pg_roles r
