@@ -1,3 +1,36 @@
+## 86. Vérifié — PR #210 fusionnée et PR #211 réconciliée avec les protections d'écriture d'identité (31 décembre 2026)
+
+### Références GitHub et état des PR
+
+- **[Fait vérifié — GitHub]** La PR [#210](https://github.com/Snip693Zz/mma-agenda/pull/210), « fix(ufcalendar): durcir le RPC de persistance des identités candidates », est fermée et fusionnée par squash.
+- Commit de fusion de #210 et tête de `main` vérifiée au contrôle : `e6964ec68cc8fdb6be5807ba9e0f368c1be99851`.
+- La PR [#211](https://github.com/Snip693Zz/mma-agenda/pull/211), « fix(supabase): isoler les écritures du RPC d’identités », reste **ouverte, en brouillon et non fusionnée**.
+- La branche de #211, `fix/registry-identity-writer-role-20261230`, a été réconciliée avec le commit de #210. Sa tête actuelle au contrôle est `5271366eb2745bd01eacb33dd857f0c01b8975ef`. La comparaison GitHub indique `ahead`, 38 commits en avance et 0 en retard sur `main` ; le commit de #210 est le point de base commun.
+- La description de #211 a été actualisée pour retirer les droits temporaires sur `source_lineages`, documenter la réconciliation et distinguer les tests de branche d'une validation en production.
+
+### Réconciliation technique de #211
+
+- Les changements de #210 et les tests de #211 ont été réunis dans un commit de réconciliation à deux parents : le commit de #210 et l'ancienne tête de #211.
+- La migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` ne donne plus de droits ni de politiques dédiés sur `source_lineages`, car le RPC pilote de #210 refuse les lignées non vides.
+- Le modèle proposé retire à `service_role` l'INSERT direct sur `canonical_entities` et `identity_link_decisions`, et réserve l'exécution privilégiée de `record_identity_batch_v1(jsonb)` au rôle technique dédié `mma_agenda_identity_writer`.
+- Les contrats et scripts de rejeu attendent désormais **45 migrations**. Les tests ajoutés contrôlent notamment le rôle dédié, le propriétaire et le mode de sécurité du RPC, les refus d'INSERT directs et les droits sur `source_lineages`.
+- Ces éléments décrivent la branche candidate de #211. Tant que la PR n'est pas fusionnée et que sa migration n'est pas appliquée séparément avec autorisation, ils ne doivent pas être présentés comme des protections déployées sur Supabase hébergé.
+
+### Vérifications GitHub sur la tête réconciliée
+
+- Le workflow [Découverte MMA – test sans écriture, run 52861873162](https://github.com/Snip693Zz/mma-agenda/actions/runs/52861873162) a terminé avec `success`.
+- Le workflow [Vérifier l'agenda, run 52861873204](https://github.com/Snip693Zz/mma-agenda/actions/runs/52861873204) a terminé avec `success`, y compris les contrôles de migration et les tests navigateur.
+- Ces deux exécutions ont été déclenchées par un push sur la branche. Elles ne sont pas des checks déclenchés par l'événement `pull_request`. Elles ne prouvent ni l'application de la migration sur Supabase hébergé, ni une écriture réelle d'identité, ni une publication métier.
+
+### Sécurité, limites et point de reprise
+
+- Aucune migration de #211 n'a été appliquée sur Supabase hébergé.
+- Aucun appel UFCalendar, aucune consommation de quota, aucune écriture de données de production, aucun raccordement à un workflow de production et aucune publication n'ont été effectués dans cette séquence.
+- Ne pas fusionner #211 ni appliquer sa migration sans autorisation explicite distincte. La PR reste en brouillon.
+- **Point de reprise :** poursuivre la revue indépendante de la PR #211 et de ses tests sur la tête `5271366`. Avant toute demande de fusion, vérifier les checks applicables, le diff final et les éventuels commentaires de revue. Toute application de migration sur Supabase reste une opération séparée, soumise à autorisation explicite.
+
+---
+
 ## 84. Préparation hors ligne des candidats d'identité UFCalendar — PR #203 (30 décembre 2026)
 
 ### Fusion et référence de code
