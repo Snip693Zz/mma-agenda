@@ -25,6 +25,9 @@ CREATE TRIGGER registry_write_requests_no_truncate
 
 -- Keep the harness on the exact same identity RPC definition as the versioned pilot migration.
 \ir ../../supabase/migrations/20261230160000_harden_record_identity_batch_v1_pilot_guard.sql
+-- Apply the candidate privilege boundary after the pilot RPC definition, matching
+-- the migration replay order. This remains confined to the disposable test database.
+\ir ../../supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql
 
 CREATE FUNCTION public.record_resolution_batch_v1(p_batch jsonb)
 RETURNS jsonb
@@ -339,12 +342,24 @@ END
 $$;
 
 -- Verify the security contract of every RPC wrapper, not just its grants.
-DO $$
+DO $
 DECLARE
+  v_identity_oid regprocedure := 'public.record_identity_batch_v1(jsonb)'::regprocedure;
   v_oid regprocedure;
 BEGIN
+  -- Only the identity writer uses SECURITY DEFINER; its owner is the dedicated
+  -- NOLOGIN role created by the candidate migration, and its search_path is empty.
+  IF NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_identity_oid)
+     OR (SELECT proconfig FROM pg_catalog.pg_proc WHERE oid = v_identity_oid)
+          IS DISTINCT FROM ARRAY['search_path=""']
+     OR pg_catalog.pg_get_userbyid(
+          (SELECT proowner FROM pg_catalog.pg_proc WHERE oid = v_identity_oid)
+        ) <> 'mma_agenda_identity_writer' THEN
+    RAISE EXCEPTION 'identity RPC must be SECURITY DEFINER, owned by mma_agenda_identity_writer, with an empty search_path';
+  END IF;
+
+  -- Resolution and read RPCs must remain SECURITY INVOKER with an empty search_path.
   FOREACH v_oid IN ARRAY ARRAY[
-    'public.record_identity_batch_v1(jsonb)'::regprocedure,
     'public.record_resolution_batch_v1(jsonb)'::regprocedure,
     'public.read_resolver_context_v1(jsonb)'::regprocedure
   ]
@@ -352,23 +367,24 @@ BEGIN
     IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = v_oid)
        OR NOT (SELECT proconfig @> ARRAY['search_path=""']
                  FROM pg_catalog.pg_proc WHERE oid = v_oid) THEN
-      RAISE EXCEPTION 'registry RPC must be SECURITY INVOKER with an empty search_path: %',v_oid;
+      RAISE EXCEPTION 'non-identity registry RPC must be SECURITY INVOKER with an empty search_path: %',v_oid;
     END IF;
   END LOOP;
-  IF has_function_privilege('anon','public.record_identity_batch_v1(jsonb)','EXECUTE')
-     OR has_function_privilege('authenticated','public.record_identity_batch_v1(jsonb)','EXECUTE')
+
+  IF has_function_privilege('anon',v_identity_oid,'EXECUTE')
+     OR has_function_privilege('authenticated',v_identity_oid,'EXECUTE')
      OR has_function_privilege('anon','public.record_resolution_batch_v1(jsonb)','EXECUTE')
      OR has_function_privilege('authenticated','public.record_resolution_batch_v1(jsonb)','EXECUTE')
      OR has_function_privilege('anon','public.read_resolver_context_v1(jsonb)','EXECUTE')
      OR has_function_privilege('authenticated','public.read_resolver_context_v1(jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'public roles unexpectedly have registry RPC execution';
   END IF;
-  IF NOT has_function_privilege('service_role','public.record_identity_batch_v1(jsonb)','EXECUTE')
+  IF NOT has_function_privilege('service_role',v_identity_oid,'EXECUTE')
      OR NOT has_function_privilege('service_role','public.record_resolution_batch_v1(jsonb)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.read_resolver_context_v1(jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'service_role is missing registry RPC execution';
   END IF;
 END
-$$;
+$;
 
 \ir registry_rpc_contract_cases.sql
