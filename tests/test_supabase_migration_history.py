@@ -1,7 +1,11 @@
 import json
 import unittest
 
-from scripts.supabase_migration_diagnostic import (\n    redact,\n    summarize_stdout,\n    summarize_target_versions,\n)
+from scripts.supabase_migration_diagnostic import (
+    redact,
+    summarize_stdout,
+    summarize_target_versions,
+)
 from scripts.supabase_migration_history import (
     EXPECTED,
     INCORRECT,
