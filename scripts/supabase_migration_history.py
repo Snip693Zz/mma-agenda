@@ -9,6 +9,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
 
 EXPECTED = "20261230160000"
 INCORRECT = "20261231025543"
@@ -17,10 +18,44 @@ PROJECT_REF = "wxrxjwfktdviiasixupk"
 VERSION_RE = re.compile(r"^[0-9]{1,20}$")
 
 
-def validate_password() -> None:
-    if not os.environ.get("SUPABASE_DB_PASSWORD"):
-        raise ValueError("GitHub secret SUPABASE_DB_PASSWORD is missing or empty.")
-    print(f"Verified database-password secret for project {PROJECT_REF}.")
+def validate_database_url(value: str) -> str:
+    """Accept only this project's IPv4 shared-pooler session connection URL."""
+    if not value:
+        raise ValueError("GitHub secret SUPABASE_DB_URL is missing or empty.")
+
+    try:
+        parsed = urlsplit(value)
+        hostname = (parsed.hostname or "").lower()
+        port = parsed.port
+        username = unquote(parsed.username or "")
+        query = parse_qs(parsed.query, keep_blank_values=True)
+    except ValueError as exc:
+        raise ValueError("SUPABASE_DB_URL is not a valid PostgreSQL connection URL.") from exc
+
+    if parsed.scheme != "postgresql":
+        raise ValueError("SUPABASE_DB_URL must use the postgresql:// scheme.")
+    if not hostname.endswith(".pooler.supabase.com") or hostname == "pooler.supabase.com":
+        raise ValueError("SUPABASE_DB_URL must target the Supabase shared pooler.")
+    if port != 5432:
+        raise ValueError("SUPABASE_DB_URL must use session mode on port 5432.")
+    if username != f"postgres.{PROJECT_REF}":
+        raise ValueError("SUPABASE_DB_URL does not identify the expected Supabase project.")
+    if not parsed.password:
+        raise ValueError("SUPABASE_DB_URL must include the database password.")
+    if parsed.path != "/postgres":
+        raise ValueError("SUPABASE_DB_URL must target the postgres database.")
+    if query != {"sslmode": ["require"]}:
+        raise ValueError("SUPABASE_DB_URL must include only sslmode=require.")
+    if parsed.fragment:
+        raise ValueError("SUPABASE_DB_URL must not contain a fragment.")
+
+    return value
+
+
+def validate_database_url_env() -> None:
+    value = os.environ.get("SUPABASE_DB_URL", "")
+    validate_database_url(value)
+    print(f"Verified IPv4 session-pooler URL for project {PROJECT_REF}.")
 
 
 def parse_migration_json(text: str) -> tuple[set[str], set[str]]:
@@ -97,12 +132,12 @@ def classify_history(text: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("validate-password", "classify"))
+    parser.add_argument("command", choices=("validate-database-url", "classify"))
     parser.add_argument("value", nargs="?")
     args = parser.parse_args()
     try:
-        if args.command == "validate-password":
-            validate_password()
+        if args.command == "validate-database-url":
+            validate_database_url_env()
             return 0
         if not args.value:
             raise ValueError("Migration-list JSON file path is required.")
