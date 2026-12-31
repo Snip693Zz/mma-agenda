@@ -193,7 +193,9 @@ psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d 
 
 # Seed only this disposable database for PostgREST and direct migration-contract tests.
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/seed_registry_postgrest_migration_replay.sql
-# The contract cases load the real hardening migration and chain tests/postgres/identity_pilot_rpc_cases.sql.
+# The migration replay above already loaded the current identity writer migration.
+# Shared contract cases must not reload the older pilot-guard definition; the standalone
+# resolver_persistence_rpcs.sql harness loads its intended migration before including them.
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_rpc_contract_cases.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_migration_contracts.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/identity_rpc_privilege_hardening.sql
