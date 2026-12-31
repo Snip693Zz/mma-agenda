@@ -30,9 +30,8 @@ class MigrationHistoryTests(unittest.TestCase):
         self.assertEqual(classify_history(payload()), "neither")
 
     def test_both_versions_fail_closed(self):
-        self.assertEqual(
-            classify_history(payload([EXPECTED, INCORRECT])), "conflict"
-        )
+        with self.assertRaisesRegex(ValueError, "Both historical versions"):
+            classify_history(payload([EXPECTED, INCORRECT]))
 
     def test_1800_must_remain_unapplied(self):
         with self.assertRaisesRegex(ValueError, "already recorded remotely"):
