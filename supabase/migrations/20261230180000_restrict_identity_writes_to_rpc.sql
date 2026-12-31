@@ -184,6 +184,24 @@ BEGIN
     RAISE EXCEPTION 'unexpected effective EXECUTE on the identity RPC for: %', v_unexpected;
   END IF;
 
+  -- Delegation: a role holding ADMIN OPTION on service_role can grant it to any role,
+  -- including itself, without having EXECUTE of its own, so the checks above cannot see it.
+  -- Direct members holding that option are refused unless they are superusers (whose access
+  -- PostgreSQL cannot restrict) or the role running this migration. Nothing is revoked here:
+  -- the migration fails and the operator decides. SET ROLE access of platform roles to
+  -- service_role is intentionally not restricted.
+  SELECT pg_catalog.string_agg(member_role.rolname, ', ' ORDER BY member_role.rolname)
+    INTO v_unexpected
+    FROM pg_catalog.pg_auth_members am
+    JOIN pg_catalog.pg_roles member_role ON member_role.oid = am.member
+   WHERE am.roleid = v_service
+     AND am.admin_option
+     AND NOT member_role.rolsuper
+     AND member_role.rolname <> current_user;
+  IF v_unexpected IS NOT NULL THEN
+    RAISE EXCEPTION 'unexpected ADMIN OPTION on service_role for: %', v_unexpected;
+  END IF;
+
   FOREACH v_role IN ARRAY ARRAY['service_role', 'anon', 'authenticated'] LOOP
     IF pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'MEMBER')
        OR pg_catalog.pg_has_role(v_role, 'mma_agenda_identity_writer', 'USAGE')

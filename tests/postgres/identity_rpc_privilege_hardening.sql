@@ -406,6 +406,71 @@ BEGIN
 END
 $execute_scope_probes$;
 
+-- Delegation scope. A role holding ADMIN OPTION on service_role can grant it to itself
+-- without having EXECUTE, so the effective-EXECUTE check cannot see it. The helper mirrors
+-- the migration's check; the executor is a parameter so that the "executing role is
+-- tolerated" rule can be exercised without switching the session role.
+CREATE FUNCTION pg_temp.unexpected_service_admins(p_executor name)
+RETURNS text LANGUAGE sql AS $f$
+  SELECT pg_catalog.string_agg(member_role.rolname, ', ' ORDER BY member_role.rolname)
+    FROM pg_catalog.pg_auth_members am
+    JOIN pg_catalog.pg_roles member_role ON member_role.oid = am.member
+   WHERE am.roleid = pg_catalog.to_regrole('service_role')::oid
+     AND am.admin_option
+     AND NOT member_role.rolsuper
+     AND member_role.rolname <> p_executor
+$f$;
+
+DO $service_admin_baseline$
+BEGIN
+  IF pg_temp.unexpected_service_admins(current_user) IS NOT NULL THEN
+    RAISE EXCEPTION 'unexpected ADMIN OPTION on service_role before the probes: %',
+      pg_temp.unexpected_service_admins(current_user);
+  END IF;
+END
+$service_admin_baseline$;
+
+CREATE ROLE identity_probe_admin NOLOGIN;
+CREATE ROLE identity_probe_executor NOLOGIN;
+CREATE ROLE identity_probe_super NOLOGIN SUPERUSER;
+CREATE ROLE identity_probe_chain_member NOLOGIN;
+GRANT service_role TO identity_probe_admin WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
+GRANT service_role TO identity_probe_executor WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
+GRANT service_role TO identity_probe_super WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
+GRANT identity_probe_admin TO identity_probe_chain_member WITH ADMIN FALSE, INHERIT TRUE, SET TRUE;
+
+DO $service_admin_probes$
+DECLARE
+  v_fn regprocedure := 'public.identity_owner_order_new()'::regprocedure;
+BEGIN
+  -- An unexpected ADMIN holder is refused. The executing role is tolerated, a superuser
+  -- is excluded, and a member of the ADMIN holder is not reported: the check only looks at
+  -- direct members (documented limit).
+  IF pg_temp.unexpected_service_admins('identity_probe_executor') IS DISTINCT FROM 'identity_probe_admin' THEN
+    RAISE EXCEPTION 'unexpected ADMIN holders with the probe executor tolerated: %',
+      COALESCE(pg_temp.unexpected_service_admins('identity_probe_executor'), '<none>');
+  END IF;
+  -- When the executor is somebody else, its ADMIN option is refused as well.
+  IF pg_temp.unexpected_service_admins(current_user)
+     IS DISTINCT FROM 'identity_probe_admin, identity_probe_executor' THEN
+    RAISE EXCEPTION 'unexpected ADMIN holders when the executor holds no option: %',
+      COALESCE(pg_temp.unexpected_service_admins(current_user), '<none>');
+  END IF;
+
+  -- These ADMIN-only members have no EXECUTE of their own: the effective-EXECUTE check
+  -- is unchanged by them, which is why the delegation check is needed in addition.
+  IF pg_temp.unexpected_executors(v_fn) IS DISTINCT FROM 'identity_probe_inherits_owner'
+     OR pg_temp.unexpected_acl_entries(v_fn) IS NOT NULL THEN
+    RAISE EXCEPTION 'ADMIN-only probe roles changed the EXECUTE scope of the fixture function';
+  END IF;
+  IF pg_catalog.has_function_privilege('identity_probe_admin', v_fn, 'EXECUTE')
+     OR pg_catalog.pg_has_role('identity_probe_admin', 'service_role', 'USAGE')
+     OR pg_catalog.pg_has_role('identity_probe_admin', 'service_role', 'SET') THEN
+    RAISE EXCEPTION 'the ADMIN-only probe role unexpectedly has EXECUTE, USAGE or SET on service_role';
+  END IF;
+END
+$service_admin_probes$;
+
 SET ROLE service_role;
 DO $direct_insert_denied$
 DECLARE
