@@ -203,9 +203,10 @@ class SupabaseDatabaseUrlValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "postgres database"):
             validate_database_url(value)
 
-    def test_accepts_documented_url_without_query_options(self):
+    def test_rejects_missing_ssl_mode(self):
         value = self.VALID_URL.replace("?sslmode=require", "")
-        self.assertEqual(validate_database_url(value), value)
+        with self.assertRaisesRegex(ValueError, "sslmode=require"):
+            validate_database_url(value)
 
     def test_rejects_unsupported_ssl_mode(self):
         value = self.VALID_URL.replace("sslmode=require", "sslmode=disable")
