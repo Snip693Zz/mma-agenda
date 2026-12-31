@@ -45,6 +45,16 @@ def redact(text: str, secret: str) -> str:
         text,
     )
     text = re.sub(
+        r"(?i)((?:api[_-]?key|access[_-]?token|refresh[_-]?token|service[_-]?role|anon[_-]?key)\s*[=:]\s*)[^\s,;]+",
+        r"\1[REDACTED]",
+        text,
+    )
+    text = re.sub(
+        r"(?i)\bsb_(?:secret|publishable)_[A-Za-z0-9_-]+",
+        "[REDACTED]",
+        text,
+    )
+    text = re.sub(
         r"(?i)([?&](?:apikey|api_key|access_token)=)[^&\s]+",
         r"\1[REDACTED]",
         text,
