@@ -1,7 +1,11 @@
 import json
 import unittest
 
-from scripts.supabase_migration_diagnostic import redact, summarize_stdout
+from scripts.supabase_migration_diagnostic import (
+    redact,
+    summarize_stdout,
+    summarize_target_versions,
+)
 from scripts.supabase_migration_history import (
     EXPECTED,
     INCORRECT,
@@ -91,6 +95,42 @@ class MigrationHistoryTests(unittest.TestCase):
 
 
 class SupabaseMigrationDiagnosticTests(unittest.TestCase):
+    def test_reports_incorrect_version_and_required_unapplied_version(self):
+        summary, consistent = summarize_target_versions(payload([INCORRECT]))
+        self.assertTrue(consistent)
+        self.assertIn(f"{EXPECTED}", summary)
+        self.assertIn("historique Supabase=absente", summary.splitlines()[0])
+        self.assertIn(f"{INCORRECT}", summary)
+        self.assertIn("historique Supabase=enregistrée", summary.splitlines()[1])
+        self.assertIn(f"{MUST_REMAIN_UNAPPLIED}", summary)
+        self.assertIn("historique Supabase=absente", summary.splitlines()[2])
+        self.assertIn("ancienne version incorrecte seule enregistrée", summary)
+
+    def test_reports_canonical_version_only(self):
+        summary, consistent = summarize_target_versions(payload([EXPECTED]))
+        self.assertTrue(consistent)
+        self.assertIn("version canonique seule enregistrée", summary)
+
+    def test_reports_interrupted_state_without_writing(self):
+        summary, consistent = summarize_target_versions(payload())
+        self.assertTrue(consistent)
+        self.assertIn("aucune des deux versions historiques enregistrée", summary)
+
+    def test_reports_and_rejects_both_historical_versions(self):
+        summary, consistent = summarize_target_versions(payload([EXPECTED, INCORRECT]))
+        self.assertFalse(consistent)
+        self.assertIn("INCOHÉRENT", summary)
+        self.assertIn("historique Supabase=enregistrée", summary.splitlines()[0])
+        self.assertIn("historique Supabase=enregistrée", summary.splitlines()[1])
+
+    def test_reports_and_rejects_1800_recorded_remotely(self):
+        summary, consistent = summarize_target_versions(payload([MUST_REMAIN_UNAPPLIED]))
+        self.assertFalse(consistent)
+        self.assertIn("1800", summary)
+        self.assertIn("historique Supabase=enregistrée", summary.splitlines()[2])
+        self.assertIn("INCOHÉRENT", summary)
+
+
     def test_redacts_exact_database_password(self):
         self.assertNotIn("secret-value", redact("failed secret-value", "secret-value"))
 
