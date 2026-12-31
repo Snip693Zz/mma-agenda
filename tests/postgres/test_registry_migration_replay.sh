@@ -97,8 +97,10 @@ NON_SUPERUSER_MIGRATION
       PGUSER="$bootstrap_role" PGPASSWORD="$bootstrap_password" \
         psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'RESTORE_BOOTSTRAP'
 ALTER ROLE postgres SUPERUSER;
-DROP ROLE mma_agenda_migration_bootstrap;
 RESTORE_BOOTSTRAP
+      # Drop the temporary superuser only after its own psql session has closed.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" \
+        -v ON_ERROR_STOP=1 -c "DROP ROLE mma_agenda_migration_bootstrap;"
     else
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
     fi
