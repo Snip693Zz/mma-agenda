@@ -115,9 +115,6 @@ class SupabaseMigrationDiagnosticTests(unittest.TestCase):
         self.assertNotIn('"local"', summary)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class SupabaseMigrationDiagnosticJsonErrorTests(unittest.TestCase):
     def test_extracts_allowlisted_error_fields_from_json(self):
@@ -161,3 +158,7 @@ class SupabaseMigrationDiagnosticJsonErrorTests(unittest.TestCase):
         self.assertIn("request_id", summary)
         self.assertNotIn("do-not-print", summary)
         self.assertNotIn("request-123", summary)
+
+
+if __name__ == "__main__":
+    unittest.main()
