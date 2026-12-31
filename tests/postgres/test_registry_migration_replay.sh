@@ -70,7 +70,7 @@ BACKFILL_SEED
       # superuser has a different name because PostgreSQL does not permit demoting its
       # bootstrap superuser. This reproduces the relevant hosted Supabase privilege boundary.
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" \
-        -v ON_ERROR_STOP=1 -c "REASSIGN OWNED BY mma_agenda_migration_bootstrap TO postgres;"
+        -v ON_ERROR_STOP=1 -c "GRANT CREATE ON DATABASE \"$DB_NAME\" TO postgres; REASSIGN OWNED BY mma_agenda_migration_bootstrap TO postgres;"
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'NON_SUPERUSER_MIGRATION'
 SET ROLE postgres;
 DO $non_superuser_preflight$
