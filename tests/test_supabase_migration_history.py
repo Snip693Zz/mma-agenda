@@ -117,3 +117,47 @@ class SupabaseMigrationDiagnosticTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SupabaseMigrationDiagnosticJsonErrorTests(unittest.TestCase):
+    def test_extracts_allowlisted_error_fields_from_json(self):
+        value = json.dumps({
+            "error": "Authentication failed",
+            "code": "AUTH_ERROR",
+            "message": "Database login rejected",
+            "metadata": {"access_token": "must-not-appear"},
+        })
+        summary = summarize_stdout(value, "")
+        self.assertIn("error='Authentication failed'", summary)
+        self.assertIn("code='AUTH_ERROR'", summary)
+        self.assertIn("message='Database login rejected'", summary)
+        self.assertNotIn("must-not-appear", summary)
+        self.assertNotIn("metadata", summary)
+
+    def test_extracts_nested_error_message_and_hint(self):
+        value = json.dumps({
+            "error": {
+                "message": "Connection refused",
+                "hint": "Check network access",
+            }
+        })
+        summary = summarize_stdout(value, "")
+        self.assertIn("error.message='Connection refused'", summary)
+        self.assertIn("error.hint='Check network access'", summary)
+
+    def test_redacts_secret_inside_json_error_fields(self):
+        value = json.dumps({"message": "Login failed for secret-value"})
+        summary = summarize_stdout(value, "secret-value")
+        self.assertNotIn("secret-value", summary)
+        self.assertIn("[REDACTED]", summary)
+
+    def test_reports_unknown_json_keys_without_values(self):
+        value = json.dumps({
+            "unexpected": {"private_value": "do-not-print"},
+            "request_id": "request-123",
+        })
+        summary = summarize_stdout(value, "")
+        self.assertIn("clés de premier niveau", summary)
+        self.assertIn("request_id", summary)
+        self.assertNotIn("do-not-print", summary)
+        self.assertNotIn("request-123", summary)
