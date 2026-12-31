@@ -12,6 +12,17 @@ from typing import Any
 
 PROJECT_REF = "wxrxjwfktdviiasixupk"
 TIMEOUT_SECONDS = 120
+SAFE_ERROR_FIELDS = {
+    "code",
+    "details",
+    "error",
+    "hint",
+    "message",
+    "name",
+    "reason",
+    "status",
+    "statuscode",
+}
 
 
 def redact(text: str, secret: str) -> str:
@@ -41,24 +52,64 @@ def redact(text: str, secret: str) -> str:
     return text
 
 
+def _safe_error_fields(payload: Any, secret: str) -> list[str]:
+    """Extract only allow-listed diagnostic fields; never print arbitrary JSON."""
+    found: list[str] = []
+
+    def visit(value: Any, prefix: str = "", depth: int = 0) -> None:
+        if depth > 3 or len(found) >= 12:
+            return
+        if isinstance(value, dict):
+            for key, child in value.items():
+                normalized = str(key).casefold().replace("_", "")
+                path = f"{prefix}.{key}" if prefix else str(key)
+                if normalized in SAFE_ERROR_FIELDS:
+                    if isinstance(child, (str, int, float, bool)):
+                        rendered = redact(str(child), secret).strip()
+                        if rendered:
+                            found.append(f"{path}={rendered[:1000]!r}")
+                    elif isinstance(child, (dict, list)):
+                        visit(child, path, depth + 1)
+                elif isinstance(child, dict) and str(key).casefold() in {
+                    "error",
+                    "cause",
+                    "details",
+                }:
+                    visit(child, path, depth + 1)
+        elif isinstance(value, list):
+            for index, child in enumerate(value[:5]):
+                visit(child, f"{prefix}[{index}]", depth + 1)
+
+    visit(payload)
+    return found
+
+
 def summarize_stdout(stdout: str, secret: str) -> str:
-    """Summarize valid migration JSON without dumping the migration inventory."""
+    """Summarize migration JSON or expose only safe error fields."""
     try:
         payload: Any = json.loads(stdout)
     except json.JSONDecodeError:
         cleaned = redact(stdout, secret).strip()
         return cleaned[:4000] if cleaned else "(sortie standard vide)"
 
-    if not isinstance(payload, dict):
-        return "JSON reçu, mais enveloppe inattendue."
+    if isinstance(payload, dict):
+        migrations = payload.get("migrations")
+        if isinstance(migrations, list):
+            return (
+                f"JSON valide ; message={redact(str(payload.get('message', '(absent)')), secret)!r} ; "
+                f"nombre de lignes de migrations={len(migrations)}."
+            )
 
-    migrations = payload.get("migrations")
-    if isinstance(migrations, list):
-        return (
-            f"JSON valide ; message={payload.get('message', '(absent)')!r} ; "
-            f"nombre de lignes de migrations={len(migrations)}."
-        )
-    return "JSON reçu, mais tableau migrations absent ou invalide."
+        fields = _safe_error_fields(payload, secret)
+        if fields:
+            return "JSON d'erreur reconnu ; " + " ; ".join(fields)
+
+        keys = ", ".join(sorted(str(key)[:80] for key in payload.keys())[:20])
+        return f"JSON reçu, mais tableau migrations absent ; clés de premier niveau : {keys or '(aucune)'}."
+
+    if isinstance(payload, list):
+        return f"JSON reçu sous forme de liste inattendue (éléments={len(payload)})."
+    return f"JSON reçu sous une forme inattendue ({type(payload).__name__})."
 
 
 def main() -> int:
