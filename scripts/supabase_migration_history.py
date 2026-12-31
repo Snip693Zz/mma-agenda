@@ -44,8 +44,8 @@ def validate_database_url(value: str) -> str:
         raise ValueError("SUPABASE_DB_URL must include the database password.")
     if parsed.path != "/postgres":
         raise ValueError("SUPABASE_DB_URL must target the postgres database.")
-    if query not in ({}, {"sslmode": ["require"]}):
-        raise ValueError("SUPABASE_DB_URL may include only sslmode=require as a query option.")
+    if query != {"sslmode": ["require"]}:
+        raise ValueError("SUPABASE_DB_URL must include only sslmode=require as a query option.")
     if parsed.fragment:
         raise ValueError("SUPABASE_DB_URL must not contain a fragment.")
 
