@@ -15,7 +15,7 @@ from collector.ufcalendar_archived_registry_persist import persist_and_verify
 
 MAX_REPORT_BYTES = 2_000_000
 MAX_BATCH_OBSERVATIONS = 500
-ALLOWED_COLLECTION_STATUSES = {"complete", "partial", "empty"}
+ALLOWED_COLLECTION_STATUSES = {"complete", "partial"}
 
 
 class DynamicReportError(ValueError):
