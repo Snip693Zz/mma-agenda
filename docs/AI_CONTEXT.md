@@ -19,18 +19,17 @@ La publication progressive et l'enrichissement indépendant s'appliquent à **to
 ---
 
 
-## État technique courant — 31 décembre 2026, après revue renforcée de la PR #214
+## État technique courant — 1er janvier 2027, après fusion de la PR #214
 
-- **[Fait vérifié — GitHub]** `main` pointe sur `05f57f2bbdaad6c2eea1d1ff90f40ec7c6904f42`, commit de fusion de la synchronisation documentaire de la réparation de l'historique Supabase.
-- **[Historique Supabase — vérifié par workflow]** Le run [52917985382](https://github.com/Snip693Zz/mma-agenda/actions/runs/52917985382) a terminé avec `success` et la classification finale `correct_only` : `20261230160000` est enregistrée comme appliquée ; `20261231025543` est absente ; `20261230180000` reste absente et non appliquée. La réparation n'a pas modifié les données métier.
-- **[PR #214 — état vérifié]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214) reste ouverte, en brouillon et non fusionnée. Sa branche `fix/identity-rpc-execute-scope-20261231` pointe sur `82475a62f4c9bf10e7df61e4430dc96e6ef63c9d`. La comparaison avec le `main` courant indique 15 commits en avance, 0 en retard et quatre fichiers modifiés : la migration 1800, son test de privilèges, le script de rejeu PostgreSQL et le workflow collecteur.
-- **[Tests PostgreSQL — preuve et limite]** Le rejeu PostgreSQL 17 exécute le fichier complet de migration 1800 avec `current_user = postgres` sous un rôle non-superutilisateur `CREATEROLE`, via `SET ROLE` depuis une session authentifiée par un superutilisateur d'amorçage. Ce n'est pas un test de connexion directement authentifiée comme `postgres` non-superutilisateur et ce n'est pas une validation sur Supabase hébergé.
-- **[CI PR #214]** Les runs [52975764453](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975764453) (tests collecteur/PostgreSQL) et [52975764443](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975764443) (navigateur événement PR) ont réussi. Le run push [52975757770](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975757770) a échoué sur des avertissements actionlint Node 20 dans deux workflows UFCalendar déjà présents sur `main`, indépendants du diff de quatre fichiers.
-- **[Description de #214]** Elle a été actualisée pour décrire le périmètre réel, les quatre fichiers, les résultats CI et la limite du test sous `SET ROLE`.
-- **[Prudence]** La migration 1800 n'est pas appliquée sur Supabase hébergé. La fusion de #214 et l'application de la migration restent deux décisions distinctes, soumises à autorisation explicite. La PR #213 contient une proposition qui se recoupe avec l'historique de #214 ; ne pas fusionner séparément sans réexamen.
-- **[Réparation d'historique]** Pour toute correction future, diagnostiquer d'abord en lecture seule et utiliser uniquement le workflow ciblé et contrôlé. Ne pas modifier directement `supabase_migrations.schema_migrations`, ni contourner la procédure avec `apply_migration`, `db push` ou `migration up`.
+- **[Fait vérifié — GitHub]** `main` pointe sur `d861ed13bf13b1ad6a3b5ef9ea31be4047749618`, commit de squash de la PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214). La PR est fermée et fusionnée.
+- **[CI #214]** Les workflows sur la tête exacte de PR `b33e6820d5d84fc7405798bd7a9a58907adebf88` ont réussi : [run #1363 / 53210460921](https://github.com/Snip693Zz/mma-agenda/actions/runs/53210460921) (agenda) et [run #735 / 53210460904](https://github.com/Snip693Zz/mma-agenda/actions/runs/53210460904) (collecteur/PostgreSQL). Ces tests ne valent pas validation sur Supabase hébergé ni preuve de publication métier.
+- **[PR #213 — état vérifié]** La PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste ouverte, en brouillon et non fusionnée. Sa tête vérifiée est `d6d3dc8c3278d53e42420d85e7dc21492b5117ff`. Son contenu recoupe partiellement l'historique et le périmètre de #214 ; examiner son diff actuel par rapport à `main` avant toute décision. Ne pas la fusionner indépendamment sans cette revue.
+- **[Historique Supabase — vérification en lecture seule]** L'état reste `correct_only` : `20261230160000` enregistrée comme appliquée ; `20261231025543` absente ; `20261230180000` absente et non appliquée.
+- **[Supabase — limites]** Le contrôle post-fusion a constaté que le rôle dédié `mma_agenda_identity_writer` et le trigger de garde `registry_write_requests_identity_writer_only` sont absents. Aucune migration de #214 n'a été appliquée et aucune donnée métier n'a été modifiée. La migration 1800 reste une décision distincte soumise à autorisation explicite.
+- **[Migration 1800 — preuve PostgreSQL]** Le rejeu PostgreSQL 17 exécute le fichier complet avec `current_user = postgres` sous un rôle non-superutilisateur `CREATEROLE`, via `SET ROLE` depuis une session authentifiée par un superutilisateur d'amorçage. Une connexion directement authentifiée comme `postgres` non-superutilisateur n'a pas été testée ; le rejeu ne reproduit pas intégralement Supabase hébergé.
+- **[Point de reprise]** Ne pas appliquer la migration 1800. Réexaminer d'abord la PR #213 et ses recouvrements avec #214. La priorité produit demeure le moteur commun des sources secondaires, UFCalendar en premier, jusqu'à la publication automatique réelle ; ne pas recentrer le travail sur PFL.
 
-Dernière révision : 31 décembre 2026 (PR #214 documentée après revue ; migration 1800 toujours non appliquée ; PR #214 toujours en brouillon).
+Dernière révision : 1er janvier 2027 (PR #214 fusionnée ; PR #213 ouverte en brouillon ; migration 1800 non appliquée).
 
 ---
 
