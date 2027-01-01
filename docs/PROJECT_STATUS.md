@@ -39,8 +39,6 @@ La suite collecteur comprend notamment le rejeu complet des migrations PostgreSQ
 
 ---
 
----
-
 ## 87. Réparation vérifiée de l'historique des migrations Supabase — 31 décembre 2026
 
 ### Préparation et PR documentaires/techniques
