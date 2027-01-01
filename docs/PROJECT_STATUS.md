@@ -2,14 +2,16 @@
 
 ### État GitHub vérifié
 
-- **[Fait vérifié — GitHub]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214) est ouverte, en brouillon et non fusionnée. GitHub indique `mergeable: true`.
+- **[Fait vérifié — GitHub]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214) est ouverte, en brouillon et non fusionnée.
 - Sa branche `fix/identity-rpc-execute-scope-20261231` pointe sur `ca4b945c72461c22a881a7d89ed994456459a54c`.
-- Le commit de synchronisation/correction conserve les changements de la PR après intégration de `main`. La comparaison directe utilise comme base `main` `8d3f41a611ef3dc9431441af4995409f52d93b44` et confirme **18 commits en avance, 0 en retard et exactement quatre fichiers modifiés** :
+- Au contrôle des workflows CI, la base `main` était `8d3f41a611ef3dc9431441af4995409f52d93b44`. La comparaison directe à ce point de contrôle confirmait **18 commits en avance, 0 en retard et exactement quatre fichiers modifiés** :
   1. `.github/workflows/collector-tests.yml` (+8/-8) ;
   2. `supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql` (+132/-8) ;
   3. `tests/postgres/identity_rpc_privilege_hardening.sql` (+482) ;
   4. `tests/postgres/test_registry_migration_replay.sh` (+43/-2).
-- La PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste elle aussi ouverte, en brouillon et non fusionnée. Son contenu recoupe l'historique de #214 ; ne pas fusionner #213 indépendamment sans réexaminer précisément ce recouvrement.
+- Les mises à jour documentaires de cette mission ont ensuite ajouté trois commits de documentation uniquement sur `main`. Au contrôle final après ces commits, la comparaison directe de la tête actuelle de `main` à la tête #214 donne **18 commits en avance et 3 en retard**. Les quatre fichiers de code de la PR restent les seuls fichiers du diff direct ; les commits supplémentaires sur `main` sont documentaires.
+- GitHub indiquait alors `mergeable: false`. La branche #214 n'a pas été resynchronisée dans cette mission : cette opération n'était pas comprise dans la correction de la description et de la documentation. Une nouvelle synchronisation devra être autorisée et contrôlée séparément avant fusion.
+- La PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste ouverte et en brouillon. Son contenu recoupe l'historique de #214 ; ne pas fusionner #213 indépendamment sans réexaminer précisément ce recouvrement.
 
 ### Portée technique et limite de preuve PostgreSQL
 
@@ -33,9 +35,11 @@ La suite collecteur comprend notamment le rejeu complet des migrations PostgreSQ
 - **Dernier état distant vérifié en lecture seule :** `correct_only` — `20261230160000` enregistrée comme appliquée, `20261231025543` absente et `20261230180000` absente/non appliquée.
 - Aucune migration de #214 n'a été appliquée sur Supabase hébergé. Les tests CI de cette PR n'ont pas écrit dans la base de production ; aucune donnée métier n'a été modifiée.
 - La revue indépendante du diff final n'a pas identifié de défaut bloquant dans les quatre fichiers. Cette conclusion est limitée au code et aux tests examinés ; elle ne vaut pas validation en production.
-- La description GitHub de la PR #214 a été actualisée avec la tête actuelle, la base `main`, la comparaison directe, les deux runs CI réussis et les limites de preuve.
-- Cette section documentaire est synchronisée avec ces résultats. `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle règle durable n'a été introduite par cette mission.
-- **Décision à venir :** conserver #214 en brouillon tant que le propriétaire n'a pas décidé explicitement de la fusion. Toute fusion de #214 et toute application ultérieure de sa migration restent deux opérations distinctes, chacune soumise à autorisation explicite. Ne pas appliquer la migration dans le cadre de la revue documentaire.
+- La description GitHub de la PR #214 a été actualisée avec les résultats CI et la comparaison actuelle, en distinguant le point de contrôle des workflows de l'état courant de la branche.
+- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle règle durable n'a été introduite par cette mission.
+- **Décision à venir :** la PR reste en brouillon. La resynchronisation de sa branche, sa fusion et l'application ultérieure de la migration sont trois opérations distinctes ; chacune doit respecter son périmètre d'autorisation. Ne pas appliquer la migration dans le cadre de la revue documentaire.
+
+---
 
 ---
 
