@@ -6,7 +6,8 @@ set -euo pipefail
 DB_NAME="registry_migration_replay_test"
 
 createdb -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" "$DB_NAME"
-psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" \
+  -v ON_ERROR_STOP=1 -v bootstrap_password="${PGPASSWORD:-postgres}" <<'SQL'
 DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'anon') THEN
@@ -21,8 +22,12 @@ BEGIN
     -- Supabase service_role parity, confined to this disposable CI cluster.
     ALTER ROLE service_role BYPASSRLS;
   END IF;
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'postgres') THEN
+    RAISE EXCEPTION 'the disposable cluster must not use postgres as its bootstrap superuser';
+  END IF;
 END
 $roles$;
+CREATE ROLE postgres LOGIN CREATEROLE PASSWORD :'bootstrap_password';
 
 -- Supabase supplies this helper in its managed database environment.
 -- A no-op stub is sufficient because the historical migration only revokes its EXECUTE grant.
@@ -59,7 +64,43 @@ for migration in supabase/migrations/*.sql; do
       VALUES ('pr1-backfill-fixture', 0, 0, 'Legacy Fighter A', 'Legacy Fighter B');
 BACKFILL_SEED
     fi
-    psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
+    if [[ "$migration" == *20261230180000_restrict_identity_writes_to_rpc.sql ]]; then
+      # Transfer only the schema and objects touched by the production migration to a
+      # non-superuser role named postgres. REASSIGN OWNED is intentionally avoided because
+      # it also targets system-required objects owned by the cluster bootstrap superuser.
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" \
+        -v ON_ERROR_STOP=1 <<'TRANSFER_IDENTITY_OBJECTS'
+GRANT CREATE ON DATABASE registry_migration_replay_test TO postgres;
+ALTER SCHEMA public OWNER TO postgres;
+ALTER SCHEMA private OWNER TO postgres;
+ALTER TABLE private.canonical_entities OWNER TO postgres;
+ALTER TABLE private.identity_link_decisions OWNER TO postgres;
+ALTER TABLE private.registry_write_requests OWNER TO postgres;
+ALTER TABLE private.source_lineages OWNER TO postgres;
+ALTER TABLE private.source_collections OWNER TO postgres;
+ALTER TABLE private.source_observations OWNER TO postgres;
+ALTER VIEW private.current_identity_links OWNER TO postgres;
+ALTER FUNCTION public.record_identity_batch_v1(jsonb) OWNER TO postgres;
+TRANSFER_IDENTITY_OBJECTS
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-mma_agenda_migration_bootstrap}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'NON_SUPERUSER_MIGRATION'
+SET ROLE postgres;
+DO $non_superuser_preflight$
+BEGIN
+  IF current_user <> 'postgres'
+     OR session_user = current_user
+     OR NOT (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = session_user)
+     OR (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user)
+     OR NOT (SELECT rolcreaterole FROM pg_catalog.pg_roles WHERE rolname = current_user) THEN
+    RAISE EXCEPTION 'identity migration is not running as non-superuser postgres with CREATEROLE';
+  END IF;
+END
+$non_superuser_preflight$;
+\i supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql
+RESET ROLE;
+NON_SUPERUSER_MIGRATION
+    else
+      psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration"
+    fi
     if [[ "$migration" == *20261228234912_add_permanent_fight_id.sql ]]; then
       # Verify the legacy row received a stable UUID, then remove only this disposable fixture.
       psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'BACKFILL_CHECK'
