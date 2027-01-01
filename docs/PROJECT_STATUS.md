@@ -1,38 +1,42 @@
-## 88. Revue finale et tests renforcés de la PR #214 — 31 décembre 2026
+## 88. Revue finale après synchronisation et CI de la PR #214 — 1er janvier 2027
 
-### État GitHub et périmètre exact
+### État GitHub vérifié
 
-- **[Fait vérifié — GitHub]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214) est ouverte, en brouillon et non fusionnée. Sa branche est `fix/identity-rpc-execute-scope-20261231`, tête `82475a62f4c9bf10e7df61e4430dc96e6ef63c9d`.
-- La comparaison directe entre cette branche et `main` (`05f57f2bbdaad6c2eea1d1ff90f40ec7c6904f42`) indique 15 commits en avance, 0 en retard et exactement quatre fichiers modifiés :
+- **[Fait vérifié — GitHub]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214) est ouverte, en brouillon et non fusionnée. GitHub indique `mergeable: true`.
+- Sa branche `fix/identity-rpc-execute-scope-20261231` pointe sur `439469d36446d7bf77c119a99c78a5c182f320c5`.
+- Le commit de synchronisation a deux parents : l'ancienne tête de la PR `82475a62f4c9bf10e7df61e4430dc96e6ef63c9d` et le `main` alors courant `0aea283e1dfbafb403f2a9a72c669a0ce8f20125`.
+- La comparaison directe avec `main` (`0aea283e1dfbafb403f2a9a72c669a0ce8f20125`) confirme **16 commits en avance, 0 en retard et exactement quatre fichiers modifiés** :
   1. `.github/workflows/collector-tests.yml` ;
   2. `supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql` ;
   3. `tests/postgres/identity_rpc_privilege_hardening.sql` ;
   4. `tests/postgres/test_registry_migration_replay.sh`.
-- Les métadonnées de la PR renvoyées séparément par GitHub conservent une ancienne base SHA (`19eedec1...`) et indiquent 12 fichiers modifiés. La comparaison explicite avec le `main` courant identifie le diff effectif de quatre fichiers ; cette divergence d'affichage doit rester signalée et ne doit pas être interprétée comme quatre fichiers supplémentaires.
-- La branche contient l'historique de la correction liée à la PR #213. Les deux propositions se recouvrent ; ne pas fusionner #213 indépendamment sans réexaminer leur relation.
+- La PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste elle aussi ouverte, en brouillon et non fusionnée. Son contenu recoupe l'historique de #214 ; ne pas fusionner #213 indépendamment sans réexaminer précisément ce recouvrement.
 
-### Portée technique et test PostgreSQL non-superutilisateur
+### Portée technique et limite de preuve PostgreSQL
 
-- La migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` réserve l'écriture privilégiée à la RPC `record_identity_batch_v1(jsonb)`, en mode `SECURITY DEFINER`, détenue par le rôle dédié `mma_agenda_identity_writer`. Elle configure la fonction et ses ACL avant le transfert final de propriété, puis vérifie l'état final.
+- La migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` réserve l'écriture privilégiée à `public.record_identity_batch_v1(jsonb)`, en mode `SECURITY DEFINER`, détenue par le rôle dédié `mma_agenda_identity_writer`. La fonction et ses ACL sont configurées avant le transfert final de propriété, puis l'état final est contrôlé.
 - Les contrôles portent notamment sur EXECUTE, PUBLIC, les rôles applicatifs, ADMIN OPTION sur `service_role`, les chaînes d'appartenance, `SET ROLE`, le rôle propriétaire dédié et les droits directs/RLS.
-- Le test `tests/postgres/identity_rpc_privilege_hardening.sql` effectue de véritables tentatives `GRANT` et `SET ROLE` avec des rôles sondes non-superutilisateurs. Les tentatives sont annulées dans des sous-transactions.
-- Le rejeu PostgreSQL 17 exécute désormais le fichier complet de migration 1800 avec `current_user = postgres` sous un rôle non-superutilisateur disposant de `CREATEROLE`. Le cluster est amorcé par un compte superutilisateur distinct ; le script passe par `SET ROLE postgres` et vérifie que `current_user` n'est pas superutilisateur et diffère de `session_user`.
+- Le test de privilèges effectue de véritables tentatives `GRANT` et `SET ROLE` avec des rôles sondes non-superutilisateurs ; les tentatives sont contenues dans des sous-transactions annulées.
+- Le rejeu PostgreSQL 17 exécute le fichier complet de migration 1800 avec `current_user = postgres` sous un rôle non-superutilisateur disposant de `CREATEROLE`. Le cluster est amorcé par un compte superutilisateur distinct ; le script passe par `SET ROLE postgres` et vérifie que `current_user` n'est pas superutilisateur et diffère de `session_user`.
 - **Limite de preuve à conserver :** la migration complète est exécutée avec les privilèges effectifs du rôle non-superutilisateur, mais la connexion de session reste authentifiée par le superutilisateur d'amorçage. Une connexion directement authentifiée comme `postgres` non-superutilisateur n'a pas été testée. Ce rejeu ne reproduit pas intégralement Supabase hébergé.
 
-### Résultats CI observés sur la tête de PR
+### Résultats CI sur la tête actuelle
 
-- Tests collecteur/PostgreSQL [run 52975764453](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975764453) : `success`.
-- Vérification navigateur de l'événement PR [run 52975764443](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975764443) : `success`.
-- Vérification navigateur de l'événement push [run 52975757770](https://github.com/Snip693Zz/mma-agenda/actions/runs/52975757770) : `failure` sur les avertissements actionlint concernant les runtimes Node 20 de `actions/download-artifact` dans `ufcalendar-archived-registry-persistence.yml` et `ufcalendar-tests.yml`, fichiers déjà présents sur `main`. Les checks navigateur de l'événement PR et les tests collecteur sont verts ; l'échec push est distinct des quatre fichiers du diff de #214.
-- La suite collecteur réussie comprend notamment le rejeu complet des migrations PostgreSQL 17, les tests de privilèges RPC, les tests de concurrence, PostgREST et les tests du collecteur. Cela ne constitue pas une validation sur Supabase hébergé.
+Les deux workflows ont été vérifiés sur la tête exacte `439469d36446d7bf77c119a99c78a5c182f320c5`, pour l'événement `pull_request` de la PR #214 :
 
-### Supabase hébergé, risques et point de reprise
+- [Vérifier l'agenda — run 53205941244](https://github.com/Snip693Zz/mma-agenda/actions/runs/53205941244), run #1357 : `success`.
+- [Vérifier les modules Python du collecteur — run 53205941246](https://github.com/Snip693Zz/mma-agenda/actions/runs/53205941246), run #733 : `success`.
 
-- L'historique Supabase reste dans l'état vérifié `correct_only` décrit en section 87 : `20261230160000` est enregistrée comme appliquée, `20261231025543` est absente et `20261230180000` reste absente et non appliquée.
-- Aucune migration de #214 n'a été appliquée sur Supabase hébergé. Aucun test de cette PR n'a écrit dans les données de production.
-- La description de la PR #214 a été actualisée pour refléter les quatre fichiers, les preuves CI et la limite exacte du test sous `SET ROLE`.
-- **Décision à venir :** la PR reste en brouillon et non fusionnée. Toute fusion de #214 et toute application ultérieure de sa migration restent deux opérations distinctes nécessitant chacune une autorisation explicite.
-- **Point de reprise :** avant une décision de fusion, recontrôler le diff affiché par GitHub, les checks les plus récents et l'état de la PR #213. Ne pas appliquer la migration sur Supabase dans le cadre de cette revue.
+La suite collecteur comprend notamment le rejeu complet des migrations PostgreSQL 17, les tests de privilèges RPC, de concurrence, PostgREST et du collecteur. Ces résultats ne constituent pas une validation sur Supabase hébergé ni une preuve de publication métier.
+
+### Supabase hébergé, risques et décision à venir
+
+- **Dernier état distant vérifié en lecture seule :** `correct_only` — `20261230160000` enregistrée comme appliquée, `20261231025543` absente et `20261230180000` absente/non appliquée.
+- Aucune migration de #214 n'a été appliquée sur Supabase hébergé. Les tests CI de cette PR n'ont pas écrit dans la base de production ; aucune donnée métier n'a été modifiée.
+- La revue indépendante du diff final n'a pas identifié de défaut bloquant dans les quatre fichiers. Cette conclusion est limitée au code et aux tests examinés ; elle ne vaut pas validation en production.
+- La description GitHub de la PR #214 a été actualisée avec la tête actuelle, les deux runs CI réussis, la comparaison directe et les limites de preuve.
+- Une synchronisation documentaire distincte actualise ce statut. `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle règle durable n'a été introduite par cette mission.
+- **Décision à venir :** conserver #214 en brouillon tant que le propriétaire n'a pas décidé explicitement de la fusion. Toute fusion de #214 et toute application ultérieure de sa migration restent deux opérations distinctes, chacune soumise à autorisation explicite. Ne pas appliquer la migration dans le cadre de la revue documentaire.
 
 ---
 

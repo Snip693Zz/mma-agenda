@@ -133,13 +133,13 @@ jobs:
           set -euo pipefail
           docker run --detach --name mma-agenda-registry-replay-postgres \
             --publish 5433:5432 \
-            --env POSTGRES_USER=mma_agenda_migration_bootstrap \
+            --env POSTGRES_USER=postgres \
             --env POSTGRES_PASSWORD=postgres \
             --env POSTGRES_DB=postgres \
             postgres:17
           ready=0
           for attempt in $(seq 1 30); do
-            if docker exec mma-agenda-registry-replay-postgres pg_isready -U mma_agenda_migration_bootstrap -d postgres >/dev/null 2>&1; then
+            if docker exec mma-agenda-registry-replay-postgres pg_isready -U postgres -d postgres >/dev/null 2>&1; then
               ready=1
               break
             fi
@@ -154,18 +154,18 @@ jobs:
         env:
           PGHOST: localhost
           PGPORT: 5433
-          PGUSER: mma_agenda_migration_bootstrap
+          PGUSER: postgres
           PGPASSWORD: postgres
         run: bash tests/postgres/test_registry_migration_replay.sh
       - name: Comparer la définition de la RPC d'identité entre les deux serveurs PostgreSQL
         env:
           PGHOST: localhost
-          PGUSER: mma_agenda_migration_bootstrap
+          PGUSER: postgres
           PGPASSWORD: postgres
         run: |
           set -euo pipefail
           fingerprint_sql="SELECT pg_catalog.md5(pg_catalog.pg_get_functiondef('public.record_identity_batch_v1(jsonb)'::pg_catalog.regprocedure));"
-          harness_fingerprint="$(psql -h "$PGHOST" -p 5432 -U postgres -d source_observation_registry_test -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
+          harness_fingerprint="$(psql -h "$PGHOST" -p 5432 -U "$PGUSER" -d source_observation_registry_test -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
           replay_fingerprint="$(psql -h "$PGHOST" -p 5433 -U "$PGUSER" -d registry_migration_replay_test -v ON_ERROR_STOP=1 -Atqc "$fingerprint_sql")"
           if [ "$harness_fingerprint" != "$replay_fingerprint" ]; then
             echo "record_identity_batch_v1 diffère entre source_observation_registry_test ($harness_fingerprint) et registry_migration_replay_test ($replay_fingerprint)." >&2
@@ -176,7 +176,7 @@ jobs:
         env:
           PGHOST: localhost
           PGPORT: 5433
-          PGUSER: mma_agenda_migration_bootstrap
+          PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: registry_migration_replay_test
         run: bash tests/postgres/test_registry_rpc_concurrency.sh
@@ -184,7 +184,7 @@ jobs:
         env:
           PGHOST: localhost
           PGPORT: 5433
-          PGUSER: mma_agenda_migration_bootstrap
+          PGUSER: postgres
           PGPASSWORD: postgres
           SUPABASE_URL: http://127.0.0.1:3000
           SUPABASE_REST_URL: http://127.0.0.1:3000
@@ -229,7 +229,7 @@ jobs:
         env:
           PGHOST: localhost
           PGPORT: 5433
-          PGUSER: mma_agenda_migration_bootstrap
+          PGUSER: postgres
           PGPASSWORD: postgres
         run: dropdb --if-exists -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" registry_migration_replay_test
       - name: Arrêter le serveur PostgreSQL isolé du rejeu
