@@ -99,7 +99,7 @@ def main(argv=None, env=None, out=print):
 
     def save(summary):
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        destination.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     try:
         report = load_report(args.report)
@@ -146,7 +146,7 @@ def main(argv=None, env=None, out=print):
         return 0
     except Exception as error:
         message = str(error) if isinstance(error, (DynamicReportError, RuntimeError)) else "Erreur interne contrôlée."
-        out("::error::" + message.replace("\\n", " "))
+        out("::error::" + message.replace("\n", " "))
         return 1
 
 
