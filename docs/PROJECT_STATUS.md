@@ -1,45 +1,42 @@
-## 88. Revue finale après synchronisation et CI de la PR #214 — 1er janvier 2027 (mise à jour)
+## 88. Fusion de la PR #214 et état de reprise — 1er janvier 2027
 
-### État GitHub vérifié
+### État GitHub vérifié après fusion
 
-- **[Fait vérifié — GitHub]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214) est ouverte, en brouillon et non fusionnée.
-- Sa branche `fix/identity-rpc-execute-scope-20261231` pointe sur `ca4b945c72461c22a881a7d89ed994456459a54c`.
-- Au contrôle des workflows CI, la base `main` était `8d3f41a611ef3dc9431441af4995409f52d93b44`. La comparaison directe à ce point de contrôle confirmait **18 commits en avance, 0 en retard et exactement quatre fichiers modifiés** :
-  1. `.github/workflows/collector-tests.yml` (+8/-8) ;
-  2. `supabase/migrations/20261230180000_restrict_identity_writes_to_rpc.sql` (+132/-8) ;
-  3. `tests/postgres/identity_rpc_privilege_hardening.sql` (+482) ;
-  4. `tests/postgres/test_registry_migration_replay.sh` (+43/-2).
-- Les mises à jour documentaires de cette mission ont ensuite ajouté trois commits de documentation uniquement sur `main`. Au contrôle final après ces commits, la comparaison directe de la tête actuelle de `main` à la tête #214 donne **18 commits en avance et 3 en retard**. Les quatre fichiers de code de la PR restent les seuls fichiers du diff direct ; les commits supplémentaires sur `main` sont documentaires.
-- GitHub indiquait alors `mergeable: false`. La branche #214 n'a pas été resynchronisée dans cette mission : cette opération n'était pas comprise dans la correction de la description et de la documentation. Une nouvelle synchronisation devra être autorisée et contrôlée séparément avant fusion.
-- La PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste ouverte et en brouillon. Son contenu recoupe l'historique de #214 ; ne pas fusionner #213 indépendamment sans réexaminer précisément ce recouvrement.
+- **[Fait vérifié — GitHub]** La PR [#214](https://github.com/Snip693Zz/mma-agenda/pull/214), « test(supabase): refuser tout accès EXECUTE non prévu à la RPC d'identités (complète #213) », est fermée et fusionnée.
+- Commit de squash et tête de `main` vérifiée : `d861ed13bf13b1ad6a3b5ef9ea31be4047749618`.
+- La tête de la branche #214 avant fusion était `b33e6820d5d84fc7405798bd7a9a58907adebf88`. Elle avait été resynchronisée avec `main` avant les contrôles finaux ; le diff direct ne contenait que les quatre fichiers prévus.
+- Les contrôles CI sur cette tête exacte ont réussi :
+  - [Vérifier l'agenda — run #1363 / 53210460921](https://github.com/Snip693Zz/mma-agenda/actions/runs/53210460921) : `success`.
+  - [Vérifier les modules Python du collecteur — run #735 / 53210460904](https://github.com/Snip693Zz/mma-agenda/actions/runs/53210460904) : `success`.
+- La revue indépendante du diff final n'a pas identifié de défaut bloquant dans les quatre fichiers examinés. Cette conclusion est limitée au code et aux tests revus ; elle ne constitue ni une validation de production ni une preuve de publication métier.
+- La PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste ouverte, en brouillon et non fusionnée. Sa tête vérifiée est `d6d3dc8c3278d53e42420d85e7dc21492b5117ff`. Son historique et son périmètre recoupent partiellement les travaux de #214 : ne pas la fusionner indépendamment sans réexaminer son diff actuel, sa base et les éventuels changements déjà intégrés par #214.
 
 ### Portée technique et limite de preuve PostgreSQL
 
-- La migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` réserve l'écriture privilégiée à `public.record_identity_batch_v1(jsonb)`, en mode `SECURITY DEFINER`, détenue par le rôle dédié `mma_agenda_identity_writer`. La fonction et ses ACL sont configurées avant le transfert final de propriété, puis l'état final est contrôlé.
-- Les contrôles portent notamment sur EXECUTE, PUBLIC, les rôles applicatifs, ADMIN OPTION sur `service_role`, les chaînes d'appartenance, `SET ROLE`, le rôle propriétaire dédié et les droits directs/RLS.
+- La migration candidate `20261230180000_restrict_identity_writes_to_rpc.sql` réserve l'écriture privilégiée à `public.record_identity_batch_v1(jsonb)`, en mode `SECURITY DEFINER`, détenue par le rôle dédié `mma_agenda_identity_writer`. La migration configure la fonction et ses ACL avant le transfert final de propriété, puis contrôle l'état final.
+- Les contrôles couvrent notamment EXECUTE, PUBLIC, les rôles applicatifs, ADMIN OPTION sur `service_role`, les chaînes d'appartenance, `SET ROLE`, le rôle propriétaire dédié et les droits directs/RLS.
 - Le test de privilèges effectue de véritables tentatives `GRANT` et `SET ROLE` avec des rôles sondes non-superutilisateurs ; les tentatives sont contenues dans des sous-transactions annulées.
 - Le rejeu PostgreSQL 17 exécute le fichier complet de migration 1800 avec `current_user = postgres` sous un rôle non-superutilisateur disposant de `CREATEROLE`. Le cluster est amorcé par un compte superutilisateur distinct ; le script passe par `SET ROLE postgres` et vérifie que `current_user` n'est pas superutilisateur et diffère de `session_user`.
 - **Limite de preuve à conserver :** la migration complète est exécutée avec les privilèges effectifs du rôle non-superutilisateur, mais la connexion de session reste authentifiée par le superutilisateur d'amorçage. Une connexion directement authentifiée comme `postgres` non-superutilisateur n'a pas été testée. Ce rejeu ne reproduit pas intégralement Supabase hébergé.
 
-### Résultats CI sur la tête actuelle
+### Supabase hébergé — dernier état vérifié en lecture seule
 
-Les deux workflows ont été vérifiés terminés avec `conclusion=success` sur la tête exacte `ca4b945c72461c22a881a7d89ed994456459a54c`, pour l'événement `pull_request` de la PR #214 :
+- L'historique des migrations est dans l'état `correct_only` :
+  - `20261230160000` : enregistrée comme appliquée ;
+  - `20261231025543` : absente ;
+  - `20261230180000` : absente et non appliquée.
+- Le contrôle post-fusion a également confirmé que le rôle dédié `mma_agenda_identity_writer` est absent et que le trigger de garde `registry_write_requests_identity_writer_only` est absent.
+- **Aucune migration de #214 n'a été appliquée sur Supabase hébergé.** La fusion GitHub n'a pas modifié la base ni les données métier. L'application éventuelle de la migration 1800 reste une opération distincte qui exige une autorisation explicite.
+- Aucun élément de cette vérification ne prouve encore une persistance d'identité réelle en production ni une publication métier de bout en bout.
 
-- [Vérifier l'agenda — run #1362 / 53208281898](https://github.com/Snip693Zz/mma-agenda/actions/runs/53208281898) : `success`.
-- [Vérifier les modules Python du collecteur — run #734 / 53208281995](https://github.com/Snip693Zz/mma-agenda/actions/runs/53208281995) : `success`.
+### Point de reprise et prochaines étapes
 
-La suite collecteur comprend notamment le rejeu complet des migrations PostgreSQL 17, les tests de privilèges RPC, de concurrence, PostgREST et du collecteur. Ces résultats ne constituent pas une validation sur Supabase hébergé ni une preuve de publication métier.
+1. Ne pas appliquer la migration `20261230180000` sans autorisation distincte et sans préparation d'un plan d'exécution/retour vérifiable.
+2. Réexaminer la PR #213 à partir de son diff actuel par rapport à `main`, en identifiant précisément les changements déjà apportés par #214. Ne pas fusionner #213 sur la seule base de son ancien statut.
+3. Revenir ensuite à la priorité produit : terminer le moteur commun des sources secondaires de bout en bout, UFCalendar en premier, jusqu'à une publication automatique réellement visible. Ne pas détourner la suite vers un nouveau chantier PFL.
+4. Avant toute opération d'écriture Supabase, commencer par un diagnostic en lecture seule et définir précisément le périmètre, les risques, les vérifications et les critères d'arrêt.
 
-### Supabase hébergé, risques et décision à venir
-
-- **Dernier état distant vérifié en lecture seule :** `correct_only` — `20261230160000` enregistrée comme appliquée, `20261231025543` absente et `20261230180000` absente/non appliquée.
-- Aucune migration de #214 n'a été appliquée sur Supabase hébergé. Les tests CI de cette PR n'ont pas écrit dans la base de production ; aucune donnée métier n'a été modifiée.
-- La revue indépendante du diff final n'a pas identifié de défaut bloquant dans les quatre fichiers. Cette conclusion est limitée au code et aux tests examinés ; elle ne vaut pas validation en production.
-- La description GitHub de la PR #214 a été actualisée avec les résultats CI et la comparaison actuelle, en distinguant le point de contrôle des workflows de l'état courant de la branche.
-- `AI_CONTEXT.md` n'est pas modifié : aucune nouvelle règle durable n'a été introduite par cette mission.
-- **Décision à venir :** la PR reste en brouillon. La resynchronisation de sa branche, sa fusion et l'application ultérieure de la migration sont trois opérations distinctes ; chacune doit respecter son périmètre d'autorisation. Ne pas appliquer la migration dans le cadre de la revue documentaire.
-
----
+Aucune modification Supabase, donnée métier, configuration ou secret n'a été effectuée pendant cette mission documentaire.
 
 ---
 
