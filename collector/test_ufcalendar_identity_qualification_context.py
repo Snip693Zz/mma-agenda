@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 
 from collector.registry_supabase_reader import RegistryReadError
+from sources.ufcalendar.identity_qualification import qualify_identity_candidates
 from collector.ufcalendar_identity_qualification_context import (
     QUALIFICATION_CONTEXT_RPC,
     UFCalendarIdentityQualificationContextReader,
@@ -142,6 +143,39 @@ class QualificationContextReaderTests(unittest.TestCase):
         reader, _ = self.make_reader(context(candidate_identity_links=[]))
         result = reader.read_qualification_context(COLLECTION_ID)
         self.assertEqual(result["candidates"], [])
+
+    def test_reader_output_can_be_passed_directly_to_identity_qualifier(self):
+        reader, _ = self.make_reader()
+        inputs = reader.read_qualification_context(COLLECTION_ID)
+        proof = {
+            "candidate_decision_id": CANDIDATE_ID,
+            "basis": "stable_external_id_mapping",
+            "canonical_entity_id": CANONICAL_ID,
+            "canonical_entity_type": "event",
+            "matched_source_id": "ufc_official",
+            "matched_external_id": "ufc-event-3554",
+            "matched_organization_scope": "ufc",
+            "candidate_external_id": "3554",
+            "candidate_organization_scope": "ufc",
+            "evidence": {
+                "kind": "direct_source_comparison",
+                "reference": "fixture:direct-comparison",
+                "observed_at": "2027-01-02T00:01:00Z",
+            },
+        }
+        result = qualify_identity_candidates(
+            inputs["candidates"],
+            [proof],
+            canonical_entities=inputs["canonical_entities"],
+            verified_official_links=inputs["verified_official_links"],
+            source_lineages=inputs["source_lineages"],
+            official_source_ids=inputs["official_source_ids"],
+            request_id="71000000-0000-0000-0000-000000000099",
+            decided_at="2027-01-02T00:02:00Z",
+        )
+        self.assertEqual(len(result["identity_links"]), 1)
+        self.assertEqual(result["identity_links"][0]["status"], "verified")
+        self.assertEqual(result["identity_links"][0]["supersedes_decision_id"], CANDIDATE_ID)
 
     def test_rejects_missing_or_incomplete_context_contract(self):
         cases = [
