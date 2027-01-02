@@ -122,6 +122,18 @@ class UFCalendarOfflinePreviewApplicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "collecte secondaire UFCalendar"):
             self.run_preview(resolver, qualification)
 
+    def test_ufc_com_cannot_qualify_fight_identity(self):
+        resolver, qualification = fixtures()
+        qualification["candidate_identity_links"][0]["entity_type"] = "fight"
+        with self.assertRaisesRegex(ValueError, "que l'identité d'un événement UFC"):
+            self.run_preview(resolver, qualification)
+
+    def test_candidate_evidence_must_exist_in_resolver_context(self):
+        resolver, qualification = fixtures()
+        resolver["observations"][0]["observation_id"] = "obs-other"
+        with self.assertRaisesRegex(ValueError, "ne correspond pas aux observations"):
+            self.run_preview(resolver, qualification)
+
     def test_report_does_not_expose_raw_event_or_fighter_values(self):
         report = self.run_preview()
         serialized = repr(report)
