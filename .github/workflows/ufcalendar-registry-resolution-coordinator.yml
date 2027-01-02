@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "collector/ufcalendar_registry_resolution_coordinator.py"
+      - "collector/ufcalendar_offline_preview_application.py"
+      - "collector/test_ufcalendar_offline_preview_application.py"
       - "collector/test_ufcalendar_registry_resolution_coordinator.py"
       - "sources/ufcalendar/persistence.py"
       - "sources/ufcalendar/registry_writer.py"
@@ -29,6 +31,9 @@ jobs:
 
       - name: Tester le coordinateur isolé
         run: python -m unittest collector.test_ufcalendar_registry_resolution_coordinator -v
+
+      - name: Tester l’appelant applicatif de prévisualisation UFCalendar hors ligne
+        run: python -m unittest collector.test_ufcalendar_offline_preview_application -v
 
       - name: Rejouer les contrats de persistance UFCalendar hors ligne
         run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
