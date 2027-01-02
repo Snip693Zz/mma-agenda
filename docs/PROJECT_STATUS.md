@@ -23,7 +23,7 @@ Contrôles déclenchés après fusion sur le commit `e64b91493e2df7b438f3b6f885d
 
 - Collecteur/Python : [run 53318531924](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531924), terminé avec succès.
 - Rafraîchissement UFC : [run 53318531733](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531733), terminé avec succès pour le job `tests` ; le job `refresh` a été ignoré (`skipped`). Aucune collecte ni écriture métier n'a donc été exécutée par ce workflow.
-- Découverte MMA sans écriture : [run 53318531773](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531773), encore en cours au dernier relevé ; son résultat final reste à vérifier.
+- Découverte MMA sans écriture : [run 53318531773](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531773), terminée avec succès ; le job `discovery` et toutes ses étapes visibles ont réussi.
 
 ### Limites et absence d'effets de bord
 
