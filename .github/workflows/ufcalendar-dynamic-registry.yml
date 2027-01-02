@@ -28,9 +28,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Checkout du code sélectionné
+      # Le workflow_dispatch peut cibler une branche ou un tag. Refuser toute
+      # autre référence avant checkout et, surtout, avant d'injecter la clé API.
+      - name: Refuser toute collecte hors de main
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::La collecte UFCalendar dynamique est autorisée uniquement depuis refs/heads/main."
+            exit 1
+          fi
+
+      - name: Checkout du code de main
         uses: actions/checkout@v5
         with:
+          ref: main
           persist-credentials: false
 
       - name: Installer Python
@@ -68,9 +79,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Checkout du code sélectionné
+      - name: Checkout du code de main
         uses: actions/checkout@v5
         with:
+          ref: main
           persist-credentials: false
 
       - name: Installer Python
@@ -79,7 +91,7 @@ jobs:
           python-version: "3.12"
 
       - name: Télécharger le rapport issu du job de collecte de ce run
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v7
         with:
           name: ufcalendar-dynamic-report
           path: reports
