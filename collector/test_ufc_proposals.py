@@ -1,6 +1,11 @@
 import copy
+import datetime as dt
 import unittest
-from collector.ufc_proposals import build
+from collector.ufc_proposals import build as build_with_clock
+
+def build(*args, **kwargs):
+ kwargs.setdefault('today', dt.date(2027, 1, 1))
+ return build_with_clock(*args, **kwargs)
 URL='https://www.ufc.com/event/example'
 def observed(pairs,status='parsed'):
  return {'source_url':URL,'status':status,'issues':[],'fights':[{'fighters':p,'source_kind':'official','source_url':URL} for p in pairs]}
