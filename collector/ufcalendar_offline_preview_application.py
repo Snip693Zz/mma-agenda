@@ -145,6 +145,32 @@ def run_ufcalendar_offline_preview(
                 "Une preuve d'identité ne correspond pas aux observations du contexte de résolution."
             )
 
+    # Existing verified links returned by either context must obey the same
+    # narrow UFC.com trust grant as newly supplied corroborations.
+    for link in resolver_context.get("identity_links", []):
+        if (
+            isinstance(link, dict)
+            and str(link.get("source_id", "")).casefold() == "ufc_com"
+            and (
+                link.get("entity_type") != "event"
+                or str(link.get("organization_scope", "")).casefold() != "ufc"
+            )
+        ):
+            raise ValueError(
+                "Le contexte contient un lien ufc_com hors du périmètre identité événement UFC."
+            )
+    for link in qualification["verified_official_links"]:
+        if (
+            str(link.get("source_id", "")).casefold() == "ufc_com"
+            and (
+                link.get("entity_type") != "event"
+                or str(link.get("organization_scope", "")).casefold() != "ufc"
+            )
+        ):
+            raise ValueError(
+                "Le contexte officiel contient un lien ufc_com hors du périmètre identité événement UFC."
+            )
+
     # The current trusted registry exposes ufc_com only for UFC event fields.
     # Fail closed if a supplied identity proof attempts to use it for another
     # entity type or organization; the source is not trusted for fight/fighter
