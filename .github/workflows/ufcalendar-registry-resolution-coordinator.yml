@@ -1,0 +1,34 @@
+name: UFCalendar - contrat coordinateur registre et résolution (hors ligne)
+
+on:
+  pull_request:
+    paths:
+      - "collector/ufcalendar_registry_resolution_coordinator.py"
+      - "collector/test_ufcalendar_registry_resolution_coordinator.py"
+      - "sources/ufcalendar/persistence.py"
+      - "sources/ufcalendar/registry_writer.py"
+      - ".github/workflows/ufcalendar-registry-resolution-coordinator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout du commit testé
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Tester le coordinateur isolé
+        run: python -m unittest collector.test_ufcalendar_registry_resolution_coordinator -v
+
+      - name: Rejouer les contrats de persistance UFCalendar hors ligne
+        run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
