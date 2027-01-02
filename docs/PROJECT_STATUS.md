@@ -1,3 +1,55 @@
+## 101. Audit des préconditions de l’appelant connecté UFCalendar — 2 janvier 2027
+
+### Périmètre et référence
+
+- Audit en lecture seule du dépôt `Snip693Zz/mma-agenda` et du projet Supabase `wxrxjwfktdviiasixupk`.
+- Référence GitHub examinée : `main` au commit `1a858d08839353a24e754da2ab0de9e6d53c99fa` (après fusion de la PR #251).
+- Aucun fichier de code, workflow, secret, configuration ou schéma n’a été modifié dans cet audit.
+
+### État Supabase observé
+
+- Projet : `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- Historique des migrations consulté : dernière version observée `20261230160000`.
+- Versions absentes au contrôle : `20261230180000_restrict_identity_writes_to_rpc` et `20270102065000_create_ufcalendar_identity_qualification_context_rpc`.
+- **Écart documentaire à résoudre :** un ancien passage de ce document rapporte que Supabase aurait enregistré le durcissement sous `20261231025543`, tandis que le contrôle actuel retourne `20261230160000` comme dernière version et ne retrouve pas `20261231025543`. Ne pas appliquer, renommer ou réordonner des migrations avant réconciliation explicite de l’historique réel et des fichiers du dépôt.
+- Comptages lus dans les tables privées :
+  - `source_collections` : 1 ; `source_observations` : 99 ;
+  - `canonical_entities` : 0 ; `identity_link_decisions` : 0 ; `source_lineages` : 0 ;
+  - `resolution_decisions` : 0 ; `resolution_decision_observations` : 0 ;
+  - `registry_write_requests` : 0 ; `resolver_context_snapshots` : 0 ;
+  - `event_projections` : 0 ; `fight_projections` : 0.
+- RPC : `read_resolver_context_v1(jsonb)` est présente. Les RPC de snapshot, d’écriture d’identité et de résolution recensées par le contrôle sont présentes. La RPC `read_identity_qualification_context_v1(jsonb)` est absente.
+- Les RPC présentes contrôlées utilisent `SECURITY INVOKER`, un `search_path` vide et un droit EXECUTE accordé à `service_role`, sans EXECUTE pour `anon` ou `authenticated`.
+- Le rôle `mma_agenda_identity_writer`, le déclencheur de restriction des écritures directes et les politiques associées ne sont pas présents. `service_role` dispose encore des droits INSERT directs observés sur `private.canonical_entities`, `private.identity_link_decisions`, `private.source_lineages` et `private.registry_write_requests`. Il s’agit d’un écart avec le durcissement prévu par le dépôt ; ce constat ne démontre pas une exposition publique.
+
+### Blocage fonctionnel de qualification
+
+- L’appelant #250 est une prévisualisation hors ligne. Il reçoit des contextes déjà matérialisés et n’instancie pas le lecteur Supabase réel.
+- Le lecteur Supabase réel peut créer un snapshot temporaire dans `private.resolver_context_snapshots`. Son premier appel connecté peut donc écrire en base ; il ne doit pas être présenté comme une simple lecture sans effet de bord.
+- Le writer UFCalendar existant prépare et écrit uniquement des liens d’identité au statut candidat ; il transmet `source_lineages: []`.
+- La migration de garde `20261230160000` refuse les lots contenant des lignées et refuse la promotion de liens en statut vérifié dans ce writer pilote.
+- Le qualificateur attend pourtant des identités officielles vérifiées et des preuves de lignée/indépendance pour produire certains liens vérifiés. Aucun mécanisme applicatif distinct d’amorçage de ces preuves n’a été identifié dans le code examiné.
+- En conséquence, déployer seulement la RPC de lecture de qualification ne suffirait pas à rendre le parcours connecté fonctionnel.
+
+### Décision et suite recommandée
+
+**Décision : ne pas raccorder ni exécuter maintenant l’appelant connecté.** Les préconditions de qualification, de disponibilité RPC et de sécurité ne sont pas réunies.
+
+1. Concevoir hors ligne un mécanisme limité d’amorçage des identités officielles et des lignées, en commençant par les identités d’événements UFC.
+2. Conserver le cloisonnement : l’autorité UFC officielle examinée dans le dépôt est limitée aux champs d’événement ; elle ne doit pas être étendue aux identités de combats ou de combattants sans preuves et contrat spécifiques.
+3. Ajouter des tests PostgreSQL 17 et des tests applicatifs pour les droits, les refus, la provenance et la reprise idempotente.
+4. Réconcilier l’historique réel des migrations avec les fichiers locaux avant de proposer un déploiement.
+5. Réexaminer séparément le lecteur connecté et son effet de création de snapshot avant toute exécution.
+
+### Effets de bord et autorisations
+
+- Aucun snapshot n’a été créé ; aucune migration n’a été appliquée ; aucune donnée Supabase n’a été modifiée.
+- Aucun secret n’a été consulté ou modifié.
+- Aucune RPC d’écriture, collecte UFCalendar/UFC en direct, résolution persistée, projection ou publication n’a été exécutée.
+- La présente section consigne uniquement les constats et recommandations. Toute modification de code, migration, lecture connectée créant un snapshot, écriture, collecte ou publication exige une autorisation distincte.
+
+---
+
 ## 100. Appelant applicatif de prévisualisation UFCalendar hors ligne — PR #250 fusionnée — 2 janvier 2027
 
 ### Fusion GitHub
