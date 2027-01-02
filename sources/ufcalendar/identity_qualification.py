@@ -50,6 +50,7 @@ def qualify_identity_candidates(
     candidates,
     corroborations,
     *,
+    canonical_entities=(),
     request_id,
     decided_at,
     rule_version="ufcalendar-verified-identity-qualification-v1",
@@ -68,6 +69,17 @@ def qualify_identity_candidates(
         raise ValueError("candidates doit être une liste")
     if not isinstance(corroborations, (list, tuple)):
         raise ValueError("corroborations doit être une liste")
+    if not isinstance(canonical_entities, (list, tuple)):
+        raise ValueError("canonical_entities doit être une liste")
+    canonical_by_id = {}
+    for index, row in enumerate(canonical_entities):
+        if not isinstance(row, dict):
+            raise ValueError("canonical_entities[%d] doit être un objet" % index)
+        canonical_id = _uuid(row.get("id"), "canonical_entities[%d].id" % index)
+        entity_type = _text(row.get("entity_type"), "canonical_entities[%d].entity_type" % index)
+        if canonical_id in canonical_by_id and canonical_by_id[canonical_id] != entity_type:
+            raise ValueError("canonical entity UUID associé à plusieurs types")
+        canonical_by_id[canonical_id] = entity_type
     request_id = _uuid(request_id, "request_id")
     decided_at, decided_dt = _timestamp(decided_at, "decided_at")
     rule_version = _text(rule_version, "rule_version")
@@ -159,11 +171,12 @@ def qualify_identity_candidates(
                 raise ValueError("VERIFICATION_BASIS_NOT_ALLOWED")
             canonical_entity_id = _uuid(proof.get("canonical_entity_id"), label + ".canonical_entity_id")
             canonical_entity_type = proof.get("canonical_entity_type")
-            if proof.get("canonical_entity_exists") is not True:
-                raise ValueError("CANONICAL_ENTITY_NOT_CONFIRMED_IN_REGISTRY")
+            registered_type = canonical_by_id.get(canonical_entity_id)
+            if registered_type is None:
+                raise ValueError("CANONICAL_ENTITY_NOT_FOUND_IN_REGISTRY")
             if canonical_entity_id == candidate["canonical_entity_id"]:
                 raise ValueError("TARGET_CANONICAL_ENTITY_NOT_DISTINCT_FROM_SOURCE_CANDIDATE")
-            if canonical_entity_type != candidate["entity_type"]:
+            if canonical_entity_type != candidate["entity_type"] or registered_type != candidate["entity_type"]:
                 raise ValueError("CANONICAL_ENTITY_TYPE_MISMATCH")
             matched_source_id = _text(proof.get("matched_source_id"), label + ".matched_source_id").casefold()
             if proof.get("matched_source_kind") != "official":
@@ -196,7 +209,6 @@ def qualify_identity_candidates(
                 "matched_source_id": matched_source_id,
                 "matched_source_kind": "official",
                 "matched_external_id": matched_external_id,
-                "canonical_entity_registry_verified": True,
                 "source_relationship": "independent",
                 "candidate_decision_id": candidate_id,
                 "candidate_reference": candidate["candidate_reference"],
