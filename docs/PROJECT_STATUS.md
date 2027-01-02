@@ -35,7 +35,7 @@ Les quatre workflows déclenchés pour la tête finale `c9f50eca475c7ebf58f8d9e2
 
 ### État Supabase et limites de preuve
 
-- **[Fait vérifié — GitHub]** La migration et son test sont versionnés dans `main), et le rejeu PostgreSQL 17 isolé ainsi que le test SQL ont réussi dans la CI.
+- **[Fait vérifié — GitHub]** La migration et son test sont versionnés dans `main`, et le rejeu PostgreSQL 17 isolé ainsi que le test SQL ont réussi dans la CI.
 - **[Non vérifié sur l'hébergé après #240]** Aucun audit read-only du schéma hébergé n'a été réalisé dans cette mission. Le dernier audit antérieur indiquait que la RPC n'existait pas encore ; la migration #240 n'a pas été appliquée à Supabase hébergé pendant cette mission. Il faut donc vérifier l'état distant avant toute utilisation réelle.
 - L'allowlist officielle est fournie par l'appelant. Le lecteur #238 sait la dériver d'une politique `SourceRegistry` de confiance, mais le raccordement de cette politique à un appelant de production n'est pas démontré. Une liste fournie par un appelant non fiable ne devient pas officielle par le seul fait que la RPC l'accepte.
 - Les tests CI et le rejeu local ne prouvent ni un appel depuis l'application contre Supabase hébergé, ni une qualification réelle, ni une identité vérifiée, ni une décision persistée, ni une projection ou une publication.
