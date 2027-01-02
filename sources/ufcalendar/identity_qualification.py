@@ -131,7 +131,7 @@ def qualify_identity_candidates(
                 "decision_id": row.get("decision_id"),
             }
 
-    independent_pairs = set()
+    independent_lineages = set()
     for index, row in enumerate(source_lineages):
         if not isinstance(row, dict):
             raise ValueError("source_lineages[%d] doit être un objet" % index)
@@ -152,7 +152,10 @@ def qualify_identity_candidates(
             continue
         if not isinstance(evidence.get("reference"), str) or not evidence["reference"].strip():
             continue
-        independent_pairs.add(tuple(sorted((source_a.strip().casefold(), source_b.strip().casefold()))))
+        independent_lineages.add((
+            tuple(sorted((source_a.strip().casefold(), source_b.strip().casefold()))),
+            row["field_path"].strip().casefold(),
+        ))
     request_id = _uuid(request_id, "request_id")
     decided_at, decided_dt = _timestamp(decided_at, "decided_at")
     rule_version = _text(rule_version, "rule_version")
@@ -267,7 +270,12 @@ def qualify_identity_candidates(
                 raise ValueError("OFFICIAL_IDENTITY_NOT_VERIFIED_OR_AMBIGUOUS")
             if official_identity["canonical_entity_id"] != canonical_entity_id:
                 raise ValueError("OFFICIAL_IDENTITY_CANONICAL_TARGET_MISMATCH")
-            if tuple(sorted((SOURCE_ID, matched_source_id))) not in independent_pairs:
+            identity_field_path = "%s.identity" % candidate["entity_type"]
+            lineage_key = (
+                tuple(sorted((SOURCE_ID, matched_source_id))),
+                identity_field_path,
+            )
+            if lineage_key not in independent_lineages:
                 raise ValueError("SOURCE_INDEPENDENCE_NOT_ESTABLISHED")
             evidence = proof.get("evidence")
             if not isinstance(evidence, dict) or evidence.get("kind") != ALLOWED_PROOF_KIND:
@@ -294,6 +302,7 @@ def qualify_identity_candidates(
                 "matched_organization_scope": matched_scope,
                 "matched_identity_decision_id": official_identity.get("decision_id"),
                 "source_relationship": "independent",
+                "source_relationship_field_path": identity_field_path,
                 "candidate_decision_id": candidate_id,
                 "candidate_reference": candidate["candidate_reference"],
                 "candidate_observation_ids": candidate["candidate_observation_ids"],
