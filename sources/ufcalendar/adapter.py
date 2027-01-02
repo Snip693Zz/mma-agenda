@@ -182,7 +182,7 @@ def summarize_changes(entries, event_metadata=None):
         if at:
             rec['first_observed_at'] = min(filter(None, [rec['first_observed_at'], at]))
             rec['last_observed_at'] = max(filter(None, [rec['last_observed_at'], at]))
-        if kind in ('fight-added', 'fight-cancelled', 'fight-reinstated', 'opponent-changed'):
+        if kind in ('fight-added', 'fight-cancelled', 'fight-reinstated', 'opponent-changed', 'opponent-swapped'):
             rec['card_affecting'] = True
         before = entry.get('before') if isinstance(entry.get('before'), dict) else {}
         after = entry.get('after') if isinstance(entry.get('after'), dict) else {}
@@ -652,6 +652,17 @@ def canonicalize_field_observations(collection, observations):
             values_by_path[path] for path in _UFCALENDAR_OPPONENT_PATHS
         ]
         record = copy.deepcopy(rows[0])
+        record["extra"] = copy.deepcopy(record.get("extra") or {})
+        record["extra"]["provider_fighter_external_ids"] = [
+            {
+                "corner": corner,
+                "external_id": (
+                    (group[path][0].get("extra") or {}).get("provider_fighter_external_id")
+                    if isinstance(group[path][0].get("extra") or {}, dict) else None
+                ),
+            }
+            for corner, path in (("a", _UFCALENDAR_OPPONENT_PATHS[0]), ("b", _UFCALENDAR_OPPONENT_PATHS[1]))
+        ]
         record["field_path"] = "fight.opponents"
         record["observation_id"] = (
             str(rows[0].get("observation_id") or "observation")
@@ -800,7 +811,7 @@ def build_field_observations(events, cards, collection_id, observed_at):
 
     def add(entity_type, external_id, event_id, organization, field_path,
             source_field_path, raw, normalized, source_url, locator,
-            evidence_reference=None):
+            evidence_reference=None, extra=None):
         if not ident(external_id) or normalized is None:
             return
         if isinstance(normalized, str) and not normalized.strip():
@@ -830,6 +841,7 @@ def build_field_observations(events, cards, collection_id, observed_at):
             'value': {'raw': raw, 'normalized': normalized, 'state': 'value'},
             'observed_at': observed_at,
             'source_updated_at': None,
+            'extra': copy.deepcopy(extra or {}),
             'evidence': {
                 'url': source_url,
                 'reference': evidence_reference or 'ufcalendar_rest:event:%s' % event_external,
@@ -894,9 +906,11 @@ def build_field_observations(events, cards, collection_id, observed_at):
             source_paths = bout.get('_source_field_paths') or {}
             evidence_map = bout.get('_field_evidence') or {}
             for field_path, raw_key, normalized_key in fight_fields:
+                extra = None
                 if isinstance(raw_key, int):
                     fighter = fighters[raw_key] if len(fighters) > raw_key and isinstance(fighters[raw_key], dict) else {}
                     raw = normalized = fighter.get('name')
+                    extra = {'provider_fighter_external_id': fighter.get('id')}
                 else:
                     raw = bout.get(raw_key)
                     normalized = bout.get(normalized_key)
@@ -910,5 +924,6 @@ def build_field_observations(events, cards, collection_id, observed_at):
                     evidence.get('url') or source_url,
                     evidence.get('locator') or source_path,
                     evidence.get('reference'),
+                    extra=extra,
                 )
     return observations

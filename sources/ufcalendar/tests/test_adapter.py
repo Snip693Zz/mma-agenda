@@ -70,6 +70,14 @@ class ChangeTests(OfflineCase):
         self.assertTrue(events['900']['date_changed'] and not events['900']['card_affecting'])
         self.assertTrue(all('section' not in e for e in rec['entries']))
 
+    def test_opponent_swapped_alone_marks_card_as_affecting(self):
+        events, _, skipped = ad.summarize_changes([
+            ch(1, 'opponent-swapped', 812, at='2026-12-22T10:00:00Z')
+        ])
+        self.assertEqual(skipped['malformed'], 0)
+        self.assertEqual(events['812']['kinds'], ['opponent-swapped'])
+        self.assertTrue(events['812']['card_affecting'])
+
     def test_time_changed_distinguishes_local_day_and_missing_evidence(self):
         before = {'starts_at_utc': '2027-01-17T03:00:00Z'}
         ends = ({'starts_at_utc': '2027-01-17T04:00:00Z'},
