@@ -42,7 +42,6 @@ def corroboration(**changes):
         "candidate_organization_scope": "ufc",
         "canonical_entity_id": OFFICIAL_CANONICAL_ID,
         "canonical_entity_type": "event",
-        "canonical_entity_exists": True,
         "matched_source_id": "ufc_official",
         "matched_source_kind": "official",
         "matched_external_id": "event-2027-01-15",
@@ -62,6 +61,7 @@ def qualify(candidates=None, proofs=None):
     return qualify_identity_candidates(
         [candidate()] if candidates is None else candidates,
         [corroboration()] if proofs is None else proofs,
+        canonical_entities=[{"id": OFFICIAL_CANONICAL_ID, "entity_type": "event"}],
         request_id=REQUEST_ID,
         decided_at=DECIDED_AT,
     )
@@ -81,7 +81,6 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         self.assertEqual(row["external_id"], "3554")
         self.assertEqual(row["evidence"]["kind"], "direct_source_comparison")
         self.assertEqual(row["evidence"]["matched_source_id"], "ufc_official")
-        self.assertTrue(row["evidence"]["canonical_entity_registry_verified"])
         self.assertEqual(row["evidence"]["candidate_observation_ids"], ["obs-date-3554", "obs-title-3554"])
 
     def test_candidate_without_corroboration_is_not_promoted(self):
@@ -114,10 +113,13 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         self.assertEqual(result["identity_links"], [])
         self.assertEqual(result["skipped"][0]["reason"], "CANDIDATE_ORGANIZATION_SCOPE_MISMATCH")
 
-    def test_unconfirmed_canonical_entity_is_not_promoted(self):
-        result = qualify(proofs=[corroboration(canonical_entity_exists=False)])
+    def test_canonical_entity_missing_from_registry_is_not_promoted(self):
+        result = qualify_identity_candidates(
+            [candidate()], [corroboration()], canonical_entities=[],
+            request_id=REQUEST_ID, decided_at=DECIDED_AT,
+        )
         self.assertEqual(result["identity_links"], [])
-        self.assertEqual(result["skipped"][0]["reason"], "CANONICAL_ENTITY_NOT_CONFIRMED_IN_REGISTRY")
+        self.assertEqual(result["skipped"][0]["reason"], "CANONICAL_ENTITY_NOT_FOUND_IN_REGISTRY")
 
     def test_secondary_source_cannot_be_used_as_official_corroboration(self):
         result = qualify(proofs=[corroboration(matched_source_kind="secondary")])
@@ -178,6 +180,8 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
     def test_malformed_inputs_fail_closed(self):
         with self.assertRaises(ValueError):
             qualify_identity_candidates({}, [], request_id=REQUEST_ID, decided_at=DECIDED_AT)
+        with self.assertRaises(ValueError):
+            qualify_identity_candidates([], [], canonical_entities={}, request_id=REQUEST_ID, decided_at=DECIDED_AT)
         with self.assertRaises(ValueError):
             qualify_identity_candidates([], [], request_id="not-a-uuid", decided_at=DECIDED_AT)
         with self.assertRaises(ValueError):
