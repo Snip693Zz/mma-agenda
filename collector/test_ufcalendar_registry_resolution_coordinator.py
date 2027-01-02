@@ -145,6 +145,7 @@ class CoordinatorTests(unittest.TestCase):
         self.assertEqual(len(plan["identity_batch"]["identity_links"]), 1)
         self.assertEqual(plan["identity_batch"]["identity_links"][0]["status"], "candidate")
         self.assertEqual(plan["resolution_records"]["decisions"], [])
+        self.assertIsNone(plan["resolution_batch"])
         self.assertEqual(
             plan["resolution_records"]["skipped"],
             [
