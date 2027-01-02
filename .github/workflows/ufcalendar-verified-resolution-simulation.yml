@@ -1,0 +1,33 @@
+name: UFCalendar - simulation des identités vérifiées et décisions (hors ligne)
+
+on:
+  pull_request:
+    paths:
+      - "collector/test_ufcalendar_verified_resolution_simulation.py"
+      - "sources/ufcalendar/persistence.py"
+      - "collector/multisource_resolver.py"
+      - ".github/workflows/ufcalendar-verified-resolution-simulation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verified-resolution-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout du commit testé
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Tester la qualification des identités synthétiques et la préparation des décisions
+        run: python -m unittest collector.test_ufcalendar_verified_resolution_simulation -v
+
+      - name: Rejouer les contrats de persistance UFCalendar hors ligne
+        run: python -m unittest discover -s sources/ufcalendar/tests -t . -v
