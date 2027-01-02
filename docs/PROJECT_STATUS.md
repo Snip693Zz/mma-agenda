@@ -1,10 +1,11 @@
-## 97. Registre applicatif commun raccordé au rapport UFCalendar — PR #243 ouverte — 2 janvier 2027
+## 97. Registre applicatif commun raccordé au rapport UFCalendar — PR #243 fusionnée — 2 janvier 2027
 
-### Référence GitHub et périmètre
+### Fusion GitHub
 
-- **[Fait vérifié — GitHub]** La PR [#243](https://github.com/Snip693Zz/mma-agenda/pull/243), « feat(ufcalendar): utiliser le registre applicatif pour la résolution canonique », est ouverte, prête pour revue et non fusionnée.
+- **[Fait vérifié — GitHub]** La PR [#243](https://github.com/Snip693Zz/mma-agenda/pull/243), « feat(ufcalendar): utiliser le registre applicatif pour la résolution canonique », est fermée et fusionnée par squash dans `main`.
 - Branche : `feat/ufcalendar-application-source-registry-20270102`.
-- Tête finale contrôlée : `1b944d90432f2d41dceb6a0675827f9725c80bdd`. Base `main` contrôlée à l'ouverture de la PR : `5596b05a7fa62ab8ccf741657d859d542db4d757`, commit de fusion #242.
+- Tête finale corrigée avant fusion : `0ff0a1cdbd7898f15265267f21b29f9706053b7d`.
+- Commit de fusion et tête de `main` vérifiés après fusion : `97a341047df0a299cfd6f840c83dc09566425499` (2 janvier 2027 à 07:09:11 UTC).
 - Cinq fichiers modifiés : `sources/registry.py`, `sources/ufcalendar/persistence.py`, `sources/ufcalendar/report.py`, `sources/ufcalendar/tests/test_persistence_contract.py` et `sources/ufcalendar/tests/test_report_field_resolution.py`.
 
 ### Fonctionnement ajouté
@@ -15,39 +16,47 @@
 - Le rapport UFCalendar valide la projection canonique avec le registre avant de la transmettre au résolveur. La résolution de champs porte sur les observations canoniques non relationnelles ; les observations brutes et les diagnostics de champs non convertibles restent conservés dans le rapport.
 - Les relations d'identité restent séparées de la résolution des champs. Le rapport reste une simulation : aucune écriture Supabase et aucune publication automatique.
 
+### Correction de validation des projections vides
+
+- La revue a identifié que la validation du registre était conditionnée à la présence d'observations canoniques. Une projection vide pouvait donc conserver à tort l'état de validation positif par défaut, même si le périmètre de collecte ne déclarait aucune organisation.
+- La validation s'exécute désormais dès lors que la projection/collection existe, même avec zéro observation canonique. Le rapport conserve le diagnostic d'une collection invalide ; les projections non vides invalides restent rejetées.
+- Le test `test_empty_canonical_projection_still_validates_registry_scope` vérifie le rejet logique du périmètre vide, le code d'issue `COLLECTION_ORGANIZATION_SCOPE_INVALID`, le compteur d'observations à zéro et l'absence d'écriture ou de publication automatique.
+- Le test du rapport nominal vérifie également que la validation du registre est positive pour une projection valide.
+
 ### Contrat des sources officielles
 
 - L'inventaire du code n'a pas établi d'identifiants de sources officielles applicatifs fiables.
 - `ufc_official` et `pfl_official` apparaissent dans des fixtures/tests, mais les tests confirment qu'ils ne sont pas enregistrés dans le registre applicatif.
 - Ne pas promouvoir ces identifiants synthétiques en sources officielles. Le raccordement du lecteur de qualification #238 attendra les véritables contrats des connecteurs officiels.
 
-### Contrôles CI de la tête exacte
+### Contrôles CI de la tête corrigée exacte
 
-Les cinq workflows déclenchés pour le commit `1b944d90432f2d41dceb6a0675827f9725c80bdd` ont terminé `completed / success` :
+Les cinq workflows déclenchés pour le commit `0ff0a1cdbd7898f15265267f21b29f9706053b7d` ont terminé `completed / success` :
 
-- Tests UFCalendar hors ligne : [run 53262137145](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137145).
-- Agenda/navigateur : [run 53262137123](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137123).
-- Contrat coordinateur/registre hors ligne : [run 53262137150](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137150).
-- Simulation identités vérifiées et décisions hors ligne : [run 53262137157](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137157).
-- Modules Python du collecteur : [run 53262137113](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137113).
+- Contrat coordinateur/registre hors ligne : [run 53263794822](https://github.com/Snip693Zz/mma-agenda/actions/runs/53263794822).
+- Simulation identités vérifiées et décisions hors ligne : [run 53263794769](https://github.com/Snip693Zz/mma-agenda/actions/runs/53263794769).
+- Tests hors ligne du pilote UFCalendar : [run 53263794804](https://github.com/Snip693Zz/mma-agenda/actions/runs/53263794804).
+- Agenda/navigateur : [run 53263794756](https://github.com/Snip693Zz/mma-agenda/actions/runs/53263794756).
+- Modules Python du collecteur : [run 53263794860](https://github.com/Snip693Zz/mma-agenda/actions/runs/53263794860).
 
-Ces contrôles valident le code et les scénarios isolés de la PR ; ils ne prouvent pas une qualification réelle, une lecture hébergée, une persistance, une projection ou une publication.
+Le job `archived-report-preview` du workflow UFCalendar a été ignoré (`skipped`) conformément à ses conditions ; cela ne constitue pas un échec. Les cinq workflows principaux sont réussis. Ces contrôles valident le code et les scénarios isolés ; ils ne prouvent pas une qualification réelle, une lecture hébergée, une persistance, une projection ou une publication.
 
 ### Limites et absence d'effets de bord
 
 - **Intégration incomplète :** le registre est raccordé au rapport UFCalendar et au résolveur canonique, mais le lecteur #238 n'est pas encore instancié ni appelé par un appelant de production. Il n'existe donc pas encore de parcours applicatif complet registre → RPC hébergée → lecteur → qualificateur.
 - La migration `20270102065000_create_ufcalendar_identity_qualification_context_rpc.sql` est présente dans GitHub depuis #240, mais son application sur Supabase hébergé n'est pas confirmée. Ne pas supposer que la RPC est disponible à distance.
-- Aucune migration, invocation RPC, écriture Supabase, modification de secret/configuration, collecte API UFCalendar, qualification réelle, décision persistée, projection ou publication n'a été effectuée pendant #243.
-- La PR #243 reste non fusionnée. La présente PR documentaire ne la fusionne pas et ne modifie pas `main`.
+- Aucune migration, invocation RPC, écriture Supabase, modification de secret/configuration, collecte API UFCalendar, qualification réelle, décision persistée, projection ou publication n'a été effectuée pendant la correction et la fusion #243.
+- La PR #243 est fusionnée ; commit de fusion : `97a341047df0a299cfd6f840c83dc09566425499`.
 
 ### Point de reprise
 
-1. Revoir la PR #243 indépendamment et conserver sa séparation entre simulation et effets métier.
-2. Établir les identifiants et contrats réels des connecteurs officiels à partir de leur code applicatif avant de construire une allowlist officielle.
-3. Ensuite seulement, préparer l'intégration contrôlée du lecteur #238 au registre et à un appelant applicatif, en commençant par une conception et des tests hors ligne.
-4. Auditer Supabase hébergé en lecture seule avant de proposer toute application de migration. Les autorisations de fusion, migration, lecture connectée, écriture, collecte et publication restent distinctes.
+1. Établir les identifiants et contrats réels des connecteurs officiels à partir de leur code applicatif avant de construire une allowlist officielle.
+2. Préparer l'intégration contrôlée du lecteur #238 au registre et à un appelant applicatif, en commençant par une conception et des tests hors ligne.
+3. Auditer Supabase hébergé en lecture seule avant de proposer l'application de migration. Toute application de migration nécessite une autorisation distincte.
+4. Garder séparées les autorisations de fusion GitHub, application de migration, lecture/écriture des données, collecte UFCalendar et publication.
+5. Le critère final reste une publication automatique réelle UFCalendar, avec provenance et fiabilité par champ, vérifiée dans les données servies et le rendu public.
 
-Dernière révision : 2 janvier 2027 (PR #243 ouverte ; cinq workflows CI réussis sur sa tête finale ; aucune opération Supabase ni publication).
+Dernière révision : 2 janvier 2027 (PR #243 fusionnée ; cinq workflows CI réussis sur sa tête corrigée ; aucune opération Supabase ni publication).
 
 ---
 
