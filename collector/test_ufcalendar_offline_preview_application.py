@@ -128,6 +128,25 @@ class UFCalendarOfflinePreviewApplicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "que l'identité d'un événement UFC"):
             self.run_preview(resolver, qualification)
 
+    def test_existing_ufc_com_fight_identity_link_is_rejected(self):
+        resolver, qualification = fixtures()
+        resolver["identity_links"] = [{
+            "source_id": "ufc_com",
+            "entity_type": "fight",
+            "external_id": "ufc-fight-1",
+            "organization_scope": "ufc",
+            "canonical_entity_id": "50000000-0000-0000-0000-000000000001",
+            "status": "verified",
+            "basis": "stable_external_id_mapping",
+            "evidence": {
+                "kind": "provider_attribution",
+                "reference": "fixture:ufc:fight-1",
+                "observed_at": DECIDED_AT,
+            },
+        }]
+        with self.assertRaisesRegex(ValueError, "lien ufc_com hors du périmètre"):
+            self.run_preview(resolver, qualification)
+
     def test_candidate_evidence_must_exist_in_resolver_context(self):
         resolver, qualification = fixtures()
         resolver["observations"][0]["observation_id"] = "obs-other"
