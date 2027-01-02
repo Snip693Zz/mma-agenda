@@ -126,10 +126,7 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         self.assertEqual(result["identity_links"], [])
 
     def test_candidate_only_source_observation_is_not_independent_proof(self):
-        proof = corroboration(
-            matched_source_id="ufcalendar_rest",
-            source_relationship="independent",
-        )
+        proof = corroboration(matched_source_id="ufcalendar_rest")
         result = qualify(proofs=[proof])
         self.assertEqual(result["identity_links"], [])
         self.assertEqual(result["skipped"][0]["reason"], "CORROBORATING_SOURCE_MUST_BE_INDEPENDENT")
@@ -137,7 +134,7 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
     def test_same_origin_or_unknown_source_relationship_is_not_accepted(self):
         for relationship in ("same_origin", "unknown", None):
             with self.subTest(relationship=relationship):
-                result = qualify(proofs=[corroboration(source_relationship=relationship)])
+                result = qualify(source_lineages=[independent_lineage(relationship=relationship)])
                 self.assertEqual(result["identity_links"], [])
                 self.assertEqual(result["skipped"][0]["reason"], "SOURCE_INDEPENDENCE_NOT_ESTABLISHED")
 
