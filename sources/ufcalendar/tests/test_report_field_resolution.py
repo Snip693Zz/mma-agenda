@@ -223,6 +223,11 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             collection, original_observations
         )
         registry = get_source_registry()
+        fields = (
+            "event.title", "event.date",
+            "fight.discipline", "fight.opponents", "fight.weight_class",
+            "fight.rounds", "fight.order", "fight.status",
+        )
 
         validation = registry.validate_collection(
             canonical["collection"], canonical["observations"]
@@ -248,6 +253,17 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
                 "fight.rounds", "fight.order", "fight.status",
             },
         )
+
+        pfl_collection = copy.deepcopy(canonical["collection"])
+        pfl_collection["scope"]["organizations"] = ["PFL"]
+        pfl_observations = copy.deepcopy(canonical["observations"])
+        for observation in pfl_observations:
+            observation["organization_scope"] = "pfl"
+            observation["organization_code"] = "PFL"
+        pfl_validation = registry.validate_collection(
+            pfl_collection, pfl_observations
+        )
+        self.assertTrue(pfl_validation["valid"], pfl_validation["issues"])
 
         first_fight = next(
             item for item in canonical["observations"]

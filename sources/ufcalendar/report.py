@@ -185,10 +185,14 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
     registry_validation = {"valid": True, "issues": []}
     if canonical_projection is not None:
         resolver_collections = [canonical_projection["collection"]]
-        resolver_observations = canonical_projection["observations"]
-        if resolver_observations:
+        canonical_observations = canonical_projection["observations"]
+        resolver_observations = [
+            item for item in canonical_observations
+            if item.get("observation_kind") != "entity_relation"
+        ]
+        if canonical_observations:
             registry_validation = source_registry.validate_collection(
-                resolver_collections[0], resolver_observations
+                resolver_collections[0], canonical_observations
             )
             if not registry_validation["valid"]:
                 reasons = sorted({

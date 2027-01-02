@@ -24,6 +24,7 @@ _UFCALENDAR_CANONICAL_FIELDS = (
     "fight.rounds",
     "fight.order",
     "fight.status",
+    "fighter.identity_redirect",
 )
 
 
