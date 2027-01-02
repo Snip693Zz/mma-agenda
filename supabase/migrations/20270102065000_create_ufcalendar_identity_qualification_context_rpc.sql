@@ -14,6 +14,7 @@ DECLARE
   v_scope_json jsonb;
   v_organizations text[];
   v_official_source_ids text[];
+  v_scoped_official_source_ids text[];
   v_observations jsonb;
   v_candidates jsonb;
   v_official_links jsonb;
@@ -157,13 +158,27 @@ BEGIN
        OR pg_catalog.lower(pg_catalog.btrim(i.organization_scope)) = ANY(v_organizations)
      );
 
+  SELECT COALESCE(
+      pg_catalog.array_agg(DISTINCT i.source_id ORDER BY i.source_id),
+      ARRAY[]::text[]
+    )
+    INTO v_scoped_official_source_ids
+    FROM private.current_identity_links i
+   WHERE i.source_id = ANY(v_official_source_ids)
+     AND i.status = 'verified'
+     AND i.entity_type IN ('organization','event','card','fight')
+     AND (
+       i.organization_scope IS NULL
+       OR pg_catalog.lower(pg_catalog.btrim(i.organization_scope)) = ANY(v_organizations)
+     );
+
   SELECT pg_catalog.count(*) INTO v_source_lineage_count
     FROM private.current_source_lineages l
    WHERE l.field_path IS NOT NULL
      AND pg_catalog.btrim(l.field_path) <> ''
      AND (
-       (l.source_a_id = 'ufcalendar_rest' AND l.source_b_id = ANY(v_official_source_ids))
-       OR (l.source_b_id = 'ufcalendar_rest' AND l.source_a_id = ANY(v_official_source_ids))
+       (l.source_a_id = 'ufcalendar_rest' AND l.source_b_id = ANY(v_scoped_official_source_ids))
+       OR (l.source_b_id = 'ufcalendar_rest' AND l.source_a_id = ANY(v_scoped_official_source_ids))
      );
 
   SELECT pg_catalog.count(*) INTO v_canonical_entity_count
@@ -335,8 +350,8 @@ BEGIN
        WHERE l.field_path IS NOT NULL
          AND pg_catalog.btrim(l.field_path) <> ''
          AND (
-           (l.source_a_id = 'ufcalendar_rest' AND l.source_b_id = ANY(v_official_source_ids))
-           OR (l.source_b_id = 'ufcalendar_rest' AND l.source_a_id = ANY(v_official_source_ids))
+           (l.source_a_id = 'ufcalendar_rest' AND l.source_b_id = ANY(v_scoped_official_source_ids))
+           OR (l.source_b_id = 'ufcalendar_rest' AND l.source_a_id = ANY(v_scoped_official_source_ids))
          )
        ORDER BY l.source_a_id, l.source_b_id, l.field_path
        LIMIT 5000
