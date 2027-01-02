@@ -24,7 +24,6 @@
 - Les contrôles CI sur la tête exacte `f5765e0952372a5f4f7039bc32d77b217c34e544` ont réussi : 159 tests UFCalendar hors ligne ; 45 tests du registre commun ; 38 contrôles de migration ; 15 tests du contrat commun ; 8 tests navigateur ; tests PostgreSQL sur bases jetables, rejeu complet PostgreSQL 17, vérifications de concurrence et intégration PostgREST (3 tests). Les trois workflows CI ont conclu `success` : [agenda #1379 / 53235477531](https://github.com/Snip693Zz/mma-agenda/actions/runs/53235477531), [UFCalendar #163 / 53235477556](https://github.com/Snip693Zz/mma-agenda/actions/runs/53235477556) et [collecteur #745 / 53235477543](https://github.com/Snip693Zz/mma-agenda/actions/runs/53235477543). `archived-report-preview` a été ignoré comme prévu.
 - Aucun appel API UFCalendar, aucune écriture Supabase, aucune migration, aucun changement de secret/configuration et aucune publication n'ont été effectués pendant les correctifs ou leur revue. Les tests PostgreSQL ont utilisé des bases jetables CI.
 - **Important :** le run réel #1 précède la PR #228 et a utilisé le code de `main` au commit `553af61c`. Les nouveaux compteurs de la PR #228 ne sont donc pas présents dans son artefact.
-- **Important :** le run réel #1 précède la PR #228 et a utilisé le code de main au commit 553af61c. Les nouveaux compteurs de la PR #228 ne sont donc pas présents dans son artefact.
 
 ### Documentation et contrôles
 
