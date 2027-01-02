@@ -51,6 +51,9 @@ def qualify_identity_candidates(
     corroborations,
     *,
     canonical_entities=(),
+    verified_official_links=(),
+    source_lineages=(),
+    official_source_ids=(),
     request_id,
     decided_at,
     rule_version="ufcalendar-verified-identity-qualification-v1",
@@ -71,6 +74,13 @@ def qualify_identity_candidates(
         raise ValueError("corroborations doit être une liste")
     if not isinstance(canonical_entities, (list, tuple)):
         raise ValueError("canonical_entities doit être une liste")
+    if not isinstance(verified_official_links, (list, tuple)):
+        raise ValueError("verified_official_links doit être une liste")
+    if not isinstance(source_lineages, (list, tuple)):
+        raise ValueError("source_lineages doit être une liste")
+    if not isinstance(official_source_ids, (list, tuple, set, frozenset)):
+        raise ValueError("official_source_ids doit être une liste ou un ensemble")
+    official_ids = {_text(value, "official_source_id").casefold() for value in official_source_ids}
     canonical_by_id = {}
     for index, row in enumerate(canonical_entities):
         if not isinstance(row, dict):
@@ -80,6 +90,69 @@ def qualify_identity_candidates(
         if canonical_id in canonical_by_id and canonical_by_id[canonical_id] != entity_type:
             raise ValueError("canonical entity UUID associé à plusieurs types")
         canonical_by_id[canonical_id] = entity_type
+
+    official_identity_index = {}
+    ambiguous_official_keys = set()
+    for index, row in enumerate(verified_official_links):
+        if not isinstance(row, dict):
+            raise ValueError("verified_official_links[%d] doit être un objet" % index)
+        if row.get("status") != "verified":
+            continue
+        source_id = row.get("source_id")
+        if not isinstance(source_id, str) or source_id.strip().casefold() not in official_ids:
+            continue
+        entity_type = row.get("entity_type")
+        external_id = row.get("external_id")
+        scope = row.get("organization_scope")
+        evidence = row.get("evidence")
+        if entity_type not in ALLOWED_ENTITY_TYPES or not isinstance(external_id, (str, int)) or isinstance(external_id, bool) or not str(external_id).strip():
+            continue
+        if scope is not None and not isinstance(scope, str):
+            continue
+        if row.get("basis") not in {"stable_external_id_mapping", "verified_provider_relation"}:
+            continue
+        if not isinstance(evidence, dict) or evidence.get("kind") not in {"provider_attribution", "direct_source_comparison"}:
+            continue
+        if not isinstance(evidence.get("reference"), str) or not evidence["reference"].strip():
+            continue
+        canonical_id = _uuid(row.get("canonical_entity_id"), "verified_official_links[%d].canonical_entity_id" % index)
+        official_key = (
+            source_id.strip().casefold(), entity_type,
+            scope.strip().casefold() if isinstance(scope, str) and scope.strip() else None,
+            str(external_id).strip(),
+        )
+        previous = official_identity_index.get(official_key)
+        if previous is not None and previous != canonical_id:
+            ambiguous_official_keys.add(official_key)
+            official_identity_index.pop(official_key, None)
+        elif official_key not in ambiguous_official_keys:
+            official_identity_index[official_key] = {
+                "canonical_entity_id": canonical_id,
+                "decision_id": row.get("decision_id"),
+            }
+
+    independent_pairs = set()
+    for index, row in enumerate(source_lineages):
+        if not isinstance(row, dict):
+            raise ValueError("source_lineages[%d] doit être un objet" % index)
+        if row.get("relationship") != "independent":
+            continue
+        source_a = row.get("source_a_id")
+        source_b = row.get("source_b_id")
+        evidence = row.get("evidence")
+        if not all(isinstance(value, str) and value.strip() for value in (source_a, source_b)):
+            continue
+        if source_a.strip().casefold() == source_b.strip().casefold():
+            continue
+        if not isinstance(row.get("field_path"), str) or not row["field_path"].strip():
+            continue
+        if not isinstance(row.get("basis"), str) or not row["basis"].strip():
+            continue
+        if not isinstance(evidence, dict) or evidence.get("kind") not in {"provider_attribution", "direct_source_comparison"}:
+            continue
+        if not isinstance(evidence.get("reference"), str) or not evidence["reference"].strip():
+            continue
+        independent_pairs.add(tuple(sorted((source_a.strip().casefold(), source_b.strip().casefold()))))
     request_id = _uuid(request_id, "request_id")
     decided_at, decided_dt = _timestamp(decided_at, "decided_at")
     rule_version = _text(rule_version, "rule_version")
@@ -179,12 +252,22 @@ def qualify_identity_candidates(
             if canonical_entity_type != candidate["entity_type"] or registered_type != candidate["entity_type"]:
                 raise ValueError("CANONICAL_ENTITY_TYPE_MISMATCH")
             matched_source_id = _text(proof.get("matched_source_id"), label + ".matched_source_id").casefold()
-            if proof.get("matched_source_kind") != "official":
+            if matched_source_id not in official_ids:
                 raise ValueError("CORROBORATING_SOURCE_MUST_BE_OFFICIAL")
             if matched_source_id == SOURCE_ID:
                 raise ValueError("CORROBORATING_SOURCE_MUST_BE_INDEPENDENT")
             matched_external_id = _text(str(proof.get("matched_external_id")) if isinstance(proof.get("matched_external_id"), int) and not isinstance(proof.get("matched_external_id"), bool) else proof.get("matched_external_id"), label + ".matched_external_id")
-            if proof.get("source_relationship") != "independent":
+            matched_scope = proof.get("matched_organization_scope")
+            if matched_scope is not None and not isinstance(matched_scope, str):
+                raise ValueError("MATCHED_ORGANIZATION_SCOPE_INVALID")
+            matched_scope = matched_scope.strip().casefold() if isinstance(matched_scope, str) and matched_scope.strip() else None
+            official_key = (matched_source_id, candidate["entity_type"], matched_scope, matched_external_id)
+            official_identity = official_identity_index.get(official_key)
+            if official_identity is None or official_key in ambiguous_official_keys:
+                raise ValueError("OFFICIAL_IDENTITY_NOT_VERIFIED_OR_AMBIGUOUS")
+            if official_identity["canonical_entity_id"] != canonical_entity_id:
+                raise ValueError("OFFICIAL_IDENTITY_CANONICAL_TARGET_MISMATCH")
+            if tuple(sorted((SOURCE_ID, matched_source_id))) not in independent_pairs:
                 raise ValueError("SOURCE_INDEPENDENCE_NOT_ESTABLISHED")
             evidence = proof.get("evidence")
             if not isinstance(evidence, dict) or evidence.get("kind") != ALLOWED_PROOF_KIND:
@@ -207,8 +290,9 @@ def qualify_identity_candidates(
                 "reference": reference,
                 "observed_at": observed_at,
                 "matched_source_id": matched_source_id,
-                "matched_source_kind": "official",
                 "matched_external_id": matched_external_id,
+                "matched_organization_scope": matched_scope,
+                "matched_identity_decision_id": official_identity.get("decision_id"),
                 "source_relationship": "independent",
                 "candidate_decision_id": candidate_id,
                 "candidate_reference": candidate["candidate_reference"],
