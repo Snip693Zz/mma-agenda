@@ -75,6 +75,7 @@ def qualify_identity_candidates(
 
     candidate_by_id = {}
     candidate_keys = {}
+    rejected_candidates = {}
     skipped = []
     for index, row in enumerate(candidates):
         label = "candidates[%d]" % index
@@ -126,10 +127,19 @@ def qualify_identity_candidates(
             }
             candidate_keys[decision_id] = key
         except ValueError as error:
+            rejected_candidates[decision_id] = str(error)
             skipped.append({"candidate_decision_id": decision_id, "reason": str(error)})
 
+    proof_counts = {}
+    for proof in corroborations:
+        if isinstance(proof, dict):
+            try:
+                proof_id = _uuid(proof.get("candidate_decision_id"), "candidate_decision_id")
+            except ValueError:
+                continue
+            proof_counts[proof_id] = proof_counts.get(proof_id, 0) + 1
+
     verified = []
-    seen_candidates = set()
     seen_keys = {}
     for index, proof in enumerate(corroborations):
         label = "corroborations[%d]" % index
@@ -138,21 +148,26 @@ def qualify_identity_candidates(
         candidate_id = _uuid(proof.get("candidate_decision_id"), label + ".candidate_decision_id")
         candidate = candidate_by_id.get(candidate_id)
         if candidate is None:
-            skipped.append({"candidate_decision_id": candidate_id, "reason": "CANDIDATE_NOT_ELIGIBLE_OR_UNKNOWN"})
+            skipped.append({"candidate_decision_id": candidate_id, "reason": rejected_candidates.get(candidate_id, "CANDIDATE_NOT_ELIGIBLE_OR_UNKNOWN")})
             continue
-        if candidate_id in seen_candidates:
+        if proof_counts.get(candidate_id, 0) != 1:
             skipped.append({"candidate_decision_id": candidate_id, "reason": "MULTIPLE_CORROBORATIONS_FOR_CANDIDATE"})
             continue
-        seen_candidates.add(candidate_id)
         try:
             basis = proof.get("basis")
             if basis not in ALLOWED_BASIS:
                 raise ValueError("VERIFICATION_BASIS_NOT_ALLOWED")
             canonical_entity_id = _uuid(proof.get("canonical_entity_id"), label + ".canonical_entity_id")
             canonical_entity_type = proof.get("canonical_entity_type")
+            if proof.get("canonical_entity_exists") is not True:
+                raise ValueError("CANONICAL_ENTITY_NOT_CONFIRMED_IN_REGISTRY")
+            if canonical_entity_id == candidate["canonical_entity_id"]:
+                raise ValueError("TARGET_CANONICAL_ENTITY_NOT_DISTINCT_FROM_SOURCE_CANDIDATE")
             if canonical_entity_type != candidate["entity_type"]:
                 raise ValueError("CANONICAL_ENTITY_TYPE_MISMATCH")
             matched_source_id = _text(proof.get("matched_source_id"), label + ".matched_source_id").casefold()
+            if proof.get("matched_source_kind") != "official":
+                raise ValueError("CORROBORATING_SOURCE_MUST_BE_OFFICIAL")
             if matched_source_id == SOURCE_ID:
                 raise ValueError("CORROBORATING_SOURCE_MUST_BE_INDEPENDENT")
             matched_external_id = _text(str(proof.get("matched_external_id")) if isinstance(proof.get("matched_external_id"), int) and not isinstance(proof.get("matched_external_id"), bool) else proof.get("matched_external_id"), label + ".matched_external_id")
@@ -179,7 +194,9 @@ def qualify_identity_candidates(
                 "reference": reference,
                 "observed_at": observed_at,
                 "matched_source_id": matched_source_id,
+                "matched_source_kind": "official",
                 "matched_external_id": matched_external_id,
+                "canonical_entity_registry_verified": True,
                 "source_relationship": "independent",
                 "candidate_decision_id": candidate_id,
                 "candidate_reference": candidate["candidate_reference"],
