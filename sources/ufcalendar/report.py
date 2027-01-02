@@ -1,7 +1,8 @@
 '''Construction du rapport : rapprochement par refine() (inchangé), puis sections propres au pilote.'''
 from . import adapter
 from collector.multisource_resolver import resolve_observations
-from .persistence import build_source_batch, normalize_resolver_observations, resolver_context_from_registry, resolver_policy
+from .persistence import build_source_batch, normalize_resolver_observations, resolver_context_from_registry
+from sources.registry import get_source_registry
 
 NOTICE = ('Pilote exploratoire en rapport seul. Données secondaires UFCalendar ; aucune écriture Supabase, aucune publication, '
           'aucune valeur retenue automatiquement. Un new_candidate est uniquement une proposition calculée dans ce rapport, '
@@ -149,6 +150,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
     # Préparation du contrat canonique et du lot RPC : cette étape est pure.
     # Aucun client Supabase n'est construit et aucune RPC n'est appelée ici.
     source_batch_preview = None
+    canonical_projection = None
     canonicalization = {
         'status': 'not_prepared',
         'observation_count': 0,
@@ -159,6 +161,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         canonical = adapter.canonicalize_field_observations(
             field_collections[0], all_observations
         )
+        canonical_projection = canonical
         source_batch_preview = build_source_batch(
             canonical['collection'], canonical['observations']
         )
@@ -172,12 +175,36 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             'warnings': canonical['collection'].get('warnings', []),
         }
 
-    # La qualification de la source est une politique fixe du code, pas une
-    # propriété déduite des champs ou organisations présents dans le rapport.
-    policy = resolver_policy()
+    # Le registre applicatif est l'unique autorité pour les sources et les champs.
+    # Le résolveur travaille sur la projection canonique, jamais sur les libellés bruts.
+    source_registry = get_source_registry()
+    policy = source_registry.resolver_policy()
     resolver_context = resolver_context_from_registry(identity_link_rows, source_lineage_rows)
+    resolver_collections = []
+    resolver_observations = []
+    registry_validation = {"valid": True, "issues": []}
+    if canonical_projection is not None:
+        resolver_collections = [canonical_projection["collection"]]
+        canonical_observations = canonical_projection["observations"]
+        resolver_observations = [
+            item for item in canonical_observations
+            if item.get("observation_kind") != "entity_relation"
+        ]
+        registry_validation = source_registry.validate_collection(
+            resolver_collections[0], canonical_observations
+        )
+        if not registry_validation["valid"] and canonical_observations:
+            reasons = sorted({
+                issue.get("reason", "SOURCE_REGISTRY_VALIDATION_FAILED")
+                for issue in registry_validation["issues"]
+            })
+            raise ValueError(
+                "La projection UFCalendar a été refusée par le registre applicatif : "
+                + ", ".join(reasons)
+            )
+    canonicalization["registry_validation"] = registry_validation
     field_resolution = resolve_observations(
-        field_collections, normalize_resolver_observations(field_observations),
+        resolver_collections, normalize_resolver_observations(resolver_observations),
         source_relationships=resolver_context['source_relationships'],
         identity_registry=resolver_context['identity_registry'],
         eligible_sources=policy['eligible_sources'],
@@ -206,7 +233,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         if event_id:
             relations_by_event.setdefault(str(event_id), []).append(relation)
     field_event_by_observation_id = {}
-    for observation in field_observations:
+    for observation in resolver_observations:
         parent = observation.get('parent_external_ids') or {}
         event_id = parent.get('event')
         if event_id is None and observation.get('entity_type') == 'event':

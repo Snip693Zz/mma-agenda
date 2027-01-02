@@ -2,11 +2,12 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from sources.ufcalendar.report import build_report
 from sources.ufcalendar import adapter
-from sources.common.registry import SourceDeclaration, SourceDefinition, SourceRegistry
+from sources.registry import get_source_registry
 from sources.common.discipline import qualify_discipline
 
 FIXTURE = Path(__file__).with_name("fixtures") / "ufcalendar_real_resolver_sample.json"
@@ -93,6 +94,16 @@ def report_from_real_projection(sample, collection_id="40000000-0000-0000-0000-0
 
 
 class UFCalendarReportFieldResolutionTests(unittest.TestCase):
+    def test_application_registry_contains_only_verified_connector_definitions(self):
+        registry = get_source_registry()
+        ufcalendar = registry.definition("ufcalendar_rest")
+
+        self.assertIsNotNone(ufcalendar)
+        self.assertEqual(ufcalendar.kind, "secondary")
+        self.assertEqual(set(ufcalendar.organizations), {"ufc", "pfl"})
+        self.assertIsNone(registry.definition("ufc_official"))
+        self.assertIsNone(registry.definition("pfl_official"))
+
     def test_real_event_and_all_13_bouts_flow_through_report_resolver(self):
         sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
         report = report_from_real_projection(sample)
@@ -130,8 +141,9 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         self.assertEqual(resolution["mode"], "simulation_only")
         self.assertFalse(resolution["side_effects"])
         self.assertEqual(resolution["input_issues"], [])
-        self.assertEqual(resolution["summary"]["observation_count"], 107)
-        self.assertEqual(len(resolution["fields"]), 107)
+        canonical_count = report["ufcalendar"]["canonicalization"]["observation_count"]
+        self.assertEqual(resolution["summary"]["observation_count"], canonical_count)
+        self.assertEqual(len(resolution["fields"]), canonical_count)
         self.assertTrue(all(item["status"] == "RESOLVED" for item in resolution["fields"]))
         self.assertTrue(all(
             item["reliability"] == "NON-OFFICIAL — TO CONFIRM"
@@ -139,7 +151,10 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         ))
         self.assertTrue(all(item["local_entity_id"] is None for item in resolution["fields"]))
         self.assertEqual(len(report["events"]), 1)
-        self.assertEqual(len(report["events"][0]["ufcalendar_field_resolution"]), 107)
+        self.assertEqual(
+            len(report["events"][0]["ufcalendar_field_resolution"]),
+            canonical_count,
+        )
         self.assertFalse(report["database_writes"])
         self.assertFalse(report["automatic_publication"])
         self.assertEqual(report["ufcalendar"]["canonicalization"]["status"], "prepared")
@@ -208,26 +223,20 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
         canonical = adapter.canonicalize_field_observations(
             collection, original_observations
         )
+        registry = get_source_registry()
         fields = (
             "event.title", "event.date",
             "fight.discipline", "fight.opponents", "fight.weight_class",
             "fight.rounds", "fight.order", "fight.status",
-        )
-        registry = SourceRegistry(
-            [SourceDefinition(
-                "ufcalendar_rest", "secondary",
-                {"UFC": fields},
-            )],
-            declarations=[SourceDeclaration(
-                "ufcalendar_rest", "UFCalendar", "ufcalendar-rest",
-                "rest_api", "https://api.ufcalendar.com",
-            )],
         )
 
         validation = registry.validate_collection(
             canonical["collection"], canonical["observations"]
         )
         self.assertTrue(validation["valid"], validation["issues"])
+        self.assertTrue(
+            report["ufcalendar"]["canonicalization"]["registry_validation"]["valid"]
+        )
         self.assertEqual(len(original_observations), 107)
         self.assertEqual(len(canonical["observations"]), 80)
         self.assertEqual(
@@ -248,6 +257,17 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
                 "fight.rounds", "fight.order", "fight.status",
             },
         )
+
+        pfl_collection = copy.deepcopy(canonical["collection"])
+        pfl_collection["scope"]["organizations"] = ["PFL"]
+        pfl_observations = copy.deepcopy(canonical["observations"])
+        for observation in pfl_observations:
+            observation["organization_scope"] = "pfl"
+            observation["organization_code"] = "PFL"
+        pfl_validation = registry.validate_collection(
+            pfl_collection, pfl_observations
+        )
+        self.assertTrue(pfl_validation["valid"], pfl_validation["issues"])
 
         first_fight = next(
             item for item in canonical["observations"]
@@ -325,6 +345,35 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             {item["field_path"] for item in original_observations},
         )
 
+
+    def test_empty_canonical_projection_still_validates_registry_scope(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        initial_report = report_from_real_projection(sample)
+        collection = initial_report["ufcalendar"]["field_collections"][0]
+        canonical = adapter.canonicalize_field_observations(
+            collection, initial_report["ufcalendar"]["persistence_observations"]
+        )
+        canonical["collection"]["scope"]["organizations"] = []
+        canonical["collection"]["counters"]["field_observations"] = 0
+        canonical["observations"] = []
+
+        with patch(
+            "sources.ufcalendar.report.adapter.canonicalize_field_observations",
+            return_value=canonical,
+        ):
+            report = report_from_real_projection(sample)
+
+        validation = report["ufcalendar"]["canonicalization"]["registry_validation"]
+        self.assertFalse(validation["valid"])
+        self.assertIn(
+            "COLLECTION_ORGANIZATION_SCOPE_INVALID",
+            {issue["reason"] for issue in validation["issues"]},
+        )
+        self.assertEqual(
+            report["ufcalendar"]["canonicalization"]["observation_count"], 0
+        )
+        self.assertFalse(report["database_writes"])
+        self.assertFalse(report["automatic_publication"])
 
     def test_opponent_pair_rejects_mismatched_shared_metadata(self):
         sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
