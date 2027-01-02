@@ -4,7 +4,7 @@ This module never creates a Supabase client or reads environment variables.
 Preparing a plan is read-only from the coordinator's perspective (the injected
 reader may create its documented temporary immutable snapshot). Candidate
 identity writes require a separate explicit method call and an injected writer.
-Resolution decisions are prepared only; no resolution writer is wired here.
+Resolution decision writes require a separate explicit method call and an injected writer.
 """
 from datetime import datetime, timezone
 import hashlib
@@ -19,7 +19,6 @@ from sources.ufcalendar.persistence import (
 )
 from sources.ufcalendar.resolution_writer import build_resolution_rpc_batch
 
-#)
 
 
 class RegistryPipelineError(RuntimeError):
