@@ -1,5 +1,7 @@
 """Read-only offline simulation of the archived UFCalendar registry batch.
 
+The synthetic official/secondary identity pair uses the resolver exact scope key.
+
 No network, database client, RPC, workflow dispatch, or publication is used.
 """
 import argparse
