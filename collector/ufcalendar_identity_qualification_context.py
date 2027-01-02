@@ -2,7 +2,8 @@
 
 The reader calls a dedicated read-only RPC through an injected client. It does
 not create a client, read environment variables, create snapshots, or write data.
-The RPC is a future database contract and is not installed by this change.
+The RPC is defined by a versioned migration; this reader neither applies it nor
+assumes that it is installed on hosted Supabase.
 """
 import uuid
 
