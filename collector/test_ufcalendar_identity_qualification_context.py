@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 
 from collector.registry_supabase_reader import RegistryReadError
+from sources.common.registry import SourceDefinition, SourceRegistry
 from sources.ufcalendar.identity_qualification import qualify_identity_candidates
 from collector.ufcalendar_identity_qualification_context import (
     QUALIFICATION_CONTEXT_RPC,
@@ -14,15 +15,21 @@ CANONICAL_ID = "71000000-0000-0000-0000-000000000010"
 CANDIDATE_CANONICAL_ID = "71000000-0000-0000-0000-000000000011"
 CANDIDATE_ID = "71000000-0000-0000-0000-000000000020"
 
-SOURCE_POLICY = {
-    "source_registry": {
-        "ufcalendar_rest": {"kind": "secondary", "organizations": ["ufc", "pfl"]},
-        "ufc_official": {"kind": "official", "organizations": ["ufc"]},
-        "pfl_official": {"kind": "official", "organizations": ["pfl"]},
-        "ares_official": {"kind": "official", "organizations": ["ares"]},
-    },
-    "eligible_sources": {},
-}
+SOURCE_REGISTRY = SourceRegistry([
+    SourceDefinition("ufcalendar_rest", "secondary", {
+        "UFC": ("event.title", "event.date", "fight.opponents"),
+        "PFL": ("event.title", "event.date", "fight.opponents"),
+    }),
+    SourceDefinition("ufc_official", "official", {
+        "UFC": ("event.title", "event.date", "fight.opponents"),
+    }),
+    SourceDefinition("pfl_official", "official", {
+        "PFL": ("event.title", "event.date", "fight.opponents"),
+    }),
+    SourceDefinition("ares_official", "official", {
+        "ARES": ("event.title", "event.date"),
+    }),
+])
 
 
 def candidate(**overrides):
@@ -116,10 +123,10 @@ class FakeRpcClient:
 
 
 class QualificationContextReaderTests(unittest.TestCase):
-    def make_reader(self, payload=None, error=None, policy=None):
+    def make_reader(self, payload=None, error=None, registry=None):
         client = FakeRpcClient(payload, error)
         reader = UFCalendarIdentityQualificationContextReader(
-            client, source_policy=SOURCE_POLICY if policy is None else policy
+            client, source_registry=SOURCE_REGISTRY if registry is None else registry
         )
         return reader, client
 
@@ -265,18 +272,92 @@ class QualificationContextReaderTests(unittest.TestCase):
         with self.assertRaises(RegistryReadError):
             reader.read_qualification_context(COLLECTION_ID)
 
-    def test_rejects_untrusted_or_missing_source_policy(self):
-        policies = [
+    def test_rejects_untrusted_or_missing_source_registry(self):
+        registries = [
+            None,
             {},
-            {"source_registry": {}},
-            {"source_registry": {"ufcalendar_rest": {"kind": "official", "organizations": ["ufc"]}}},
-            {"source_registry": {"ufc_official": {"kind": "official", "organizations": []}}},
+            SourceRegistry([
+                SourceDefinition("ufc_official", "official", {
+                    "UFC": ("event.title", "event.date"),
+                }),
+            ]),
+            SourceRegistry([
+                SourceDefinition("ufcalendar_rest", "official", {
+                    "UFC": ("event.title", "event.date"),
+                }),
+            ]),
+            SourceRegistry([
+                SourceDefinition(
+                    "ufcalendar_rest",
+                    "secondary",
+                    {"UFC": ("event.title", "event.date")},
+                    field_kinds={"UFC": {"event.title": "official"}},
+                ),
+                SourceDefinition("ufc_official", "official", {
+                    "UFC": ("event.title", "event.date"),
+                }),
+            ]),
+            SourceRegistry([
+                SourceDefinition("ufcalendar_rest", "secondary", {
+                    "ARES": ("event.title", "event.date"),
+                }),
+                SourceDefinition("ares_official", "official", {
+                    "ARES": ("event.title", "event.date"),
+                }),
+            ]),
+            SourceRegistry([
+                SourceDefinition("ufcalendar_rest", "secondary", {
+                    "UFC": ("event.title", "event.date"),
+                }),
+            ]),
         ]
-        for policy in policies:
-            with self.subTest(policy=policy):
+        for registry in registries:
+            with self.subTest(registry=registry):
                 client = FakeRpcClient()
                 with self.assertRaises(ValueError):
-                    UFCalendarIdentityQualificationContextReader(client, source_policy=policy)
+                    UFCalendarIdentityQualificationContextReader(client, source_registry=registry)
+
+    def test_mixed_field_authority_is_not_promoted_to_official_source(self):
+        registry = SourceRegistry([
+            SourceDefinition("ufcalendar_rest", "secondary", {
+                "UFC": ("event.title", "event.date"),
+                "PFL": ("event.title", "event.date"),
+            }),
+            SourceDefinition("ufc_official", "official", {
+                "UFC": ("event.title", "event.date"),
+            }),
+            SourceDefinition(
+                "mixed_provider",
+                "secondary",
+                {"UFC": ("event.title", "event.date")},
+                field_kinds={"UFC": {"event.title": "official"}},
+            ),
+            SourceDefinition("pfl_official", "official", {
+                "PFL": ("event.title", "event.date"),
+            }),
+        ])
+        reader, client = self.make_reader(registry=registry)
+        reader.read_qualification_context(COLLECTION_ID)
+        self.assertEqual(
+            client.calls[0][1]["p_filter"]["official_source_ids"],
+            ["pfl_official", "ufc_official"],
+        )
+
+    def test_rejects_collection_scope_not_declared_for_ufcalendar(self):
+        registry = SourceRegistry([
+            SourceDefinition("ufcalendar_rest", "secondary", {
+                "UFC": ("event.title", "event.date"),
+            }),
+            SourceDefinition("ufc_official", "official", {
+                "UFC": ("event.title", "event.date"),
+            }),
+        ])
+        reader, _ = self.make_reader(
+            context(collection={**context()["collection"], "scope": {"organizations": ["UFC", "PFL"]}}),
+            registry=registry,
+        )
+        with self.assertRaises(RegistryReadError):
+            reader.read_qualification_context(COLLECTION_ID)
 
     def test_masks_rpc_exception_details(self):
         reader, _ = self.make_reader(error=RuntimeError("sensitive request header"))
