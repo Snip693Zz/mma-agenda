@@ -66,9 +66,9 @@ def _text(value: object, label: str) -> str:
     return value.strip()
 
 
-def _observation_id(event_url: str, field_path: str, value: str) -> str:
+def _observation_id(collection_id: str, event_url: str, field_path: str, value: str) -> str:
     payload = json.dumps(
-        [SOURCE_ID, event_url, field_path, value],
+        [SOURCE_ID, collection_id, event_url, field_path, value],
         ensure_ascii=False,
         separators=(",", ":"),
     )
@@ -156,7 +156,7 @@ def build_preview(details_report: dict, *, observed_at: str) -> dict:
     field_coverage = {"event": {}}
     for field_path, locator, value in fields:
         observations.append({
-            "observation_id": _observation_id(event_url, field_path, value),
+            "observation_id": _observation_id(collection_id, event_url, field_path, value),
             "observation_kind": "field_value",
             "source_record_id": event_url,
             "collection_id": collection_id,
