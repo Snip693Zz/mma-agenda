@@ -76,6 +76,8 @@ def build_preview(details_report: dict, *, observed_at: str) -> dict:
     """Convert one parsed official UFC event-details report to common records."""
     if not isinstance(details_report, dict):
         raise ValueError("Rapport UFC attendu")
+    if details_report.get("schema_version") != 1 or details_report.get("mode") != "details_read_only":
+        raise ValueError("Contrat du rapport de détails UFC inattendu")
     if details_report.get("status") != "parsed":
         raise ValueError("Le rapport UFC doit avoir le statut parsed")
     if details_report.get("issues") != []:
@@ -86,6 +88,17 @@ def build_preview(details_report: dict, *, observed_at: str) -> dict:
         raise ValueError("Le rapport doit confirmer l'absence de publication automatique")
 
     event_url = _canonical_event_url(details_report.get("source_url"))
+    cards = details_report.get("cards")
+    if not isinstance(cards, list) or not cards:
+        raise ValueError("Aucune carte officielle validée dans le rapport UFC")
+    for card in cards:
+        if (
+            not isinstance(card, dict)
+            or card.get("level") != "official"
+            or _canonical_event_url(card.get("source")) != event_url
+            or not isinstance(card.get("fights"), list)
+        ):
+            raise ValueError("Carte UFC non officielle ou rattachée à une autre fiche")
     source_sha256 = details_report.get("source_sha256")
     if not isinstance(source_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", source_sha256):
         raise ValueError("Empreinte SHA-256 de la source absente ou invalide")
