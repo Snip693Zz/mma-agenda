@@ -127,6 +127,29 @@ def run_ufcalendar_offline_preview(
     )
     qualification = qualification_reader.read_qualification_context(collection_id)
 
+    # The current trusted registry exposes ufc_com only for UFC event fields.
+    # Fail closed if a supplied identity proof attempts to use it for another
+    # entity type or organization; the source is not trusted for fight/fighter
+    # identity qualification by this application caller.
+    candidates_by_id = {
+        candidate["decision_id"]: candidate
+        for candidate in qualification["candidates"]
+    }
+    for proof in corroborations:
+        matched_source_id = proof.get("matched_source_id")
+        if not isinstance(matched_source_id, str) or matched_source_id.casefold() != "ufc_com":
+            raise ValueError("Source de corroboration d'identité non autorisée pour ce pilote.")
+        candidate = candidates_by_id.get(proof.get("candidate_decision_id"))
+        if (
+            candidate is None
+            or candidate.get("entity_type") != "event"
+            or str(candidate.get("organization_scope", "")).casefold() != "ufc"
+            or str(proof.get("matched_organization_scope", "")).casefold() != "ufc"
+        ):
+            raise ValueError(
+                "ufc_com ne peut corroborer que l'identité d'un événement UFC dans ce pilote."
+            )
+
     # Candidate evidence must refer to observations in the exact resolver
     # context being previewed, not merely to another payload for the same UUID.
     resolver_observations_by_id = {
@@ -183,29 +206,6 @@ def run_ufcalendar_offline_preview(
         ):
             raise ValueError(
                 "Le contexte officiel contient un lien ufc_com hors du périmètre identité événement UFC."
-            )
-
-    # The current trusted registry exposes ufc_com only for UFC event fields.
-    # Fail closed if a supplied identity proof attempts to use it for another
-    # entity type or organization; the source is not trusted for fight/fighter
-    # identity qualification by this application caller.
-    candidates_by_id = {
-        candidate["decision_id"]: candidate
-        for candidate in qualification["candidates"]
-    }
-    for proof in corroborations:
-        matched_source_id = proof.get("matched_source_id")
-        if not isinstance(matched_source_id, str) or matched_source_id.casefold() != "ufc_com":
-            raise ValueError("Source de corroboration d'identité non autorisée pour ce pilote.")
-        candidate = candidates_by_id.get(proof.get("candidate_decision_id"))
-        if (
-            candidate is None
-            or candidate.get("entity_type") != "event"
-            or str(candidate.get("organization_scope", "")).casefold() != "ufc"
-            or str(proof.get("matched_organization_scope", "")).casefold() != "ufc"
-        ):
-            raise ValueError(
-                "ufc_com ne peut corroborer que l'identité d'un événement UFC dans ce pilote."
             )
 
     # First prepare the source-scoped candidate identities. This remains an
