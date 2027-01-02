@@ -72,6 +72,15 @@ def build_source_batch(collection, observations):
     source_id = _required_text(collection.get("source_id"), "collection.source_id")
     source_kind = _required_text(collection.get("source_kind"), "collection.source_kind")
     contract = _required_text(collection.get("contract_version"), "collection.contract_version")
+    for index, item in enumerate(observations):
+        label = "observations[%d]" % index
+        if not isinstance(item, dict):
+            raise ValueError("%s doit être un objet" % label)
+        if any(item.get(key) != expected for key, expected in (
+            ("source_id", source_id), ("source_kind", source_kind),
+            ("contract_version", contract),
+        )):
+            raise ValueError("%s métadonnées source différentes de la collecte" % label)
 
     # Import local : sources.registry importe les constantes UFCalendar de ce
     # module. Le registre reste l'unique autorité de confiance multi-source.
