@@ -252,10 +252,10 @@ def qualify_identity_candidates(
             if canonical_entity_type != candidate["entity_type"] or registered_type != candidate["entity_type"]:
                 raise ValueError("CANONICAL_ENTITY_TYPE_MISMATCH")
             matched_source_id = _text(proof.get("matched_source_id"), label + ".matched_source_id").casefold()
-            if matched_source_id not in official_ids:
-                raise ValueError("CORROBORATING_SOURCE_MUST_BE_OFFICIAL")
             if matched_source_id == SOURCE_ID:
                 raise ValueError("CORROBORATING_SOURCE_MUST_BE_INDEPENDENT")
+            if matched_source_id not in official_ids:
+                raise ValueError("CORROBORATING_SOURCE_MUST_BE_OFFICIAL")
             matched_external_id = _text(str(proof.get("matched_external_id")) if isinstance(proof.get("matched_external_id"), int) and not isinstance(proof.get("matched_external_id"), bool) else proof.get("matched_external_id"), label + ".matched_external_id")
             matched_scope = proof.get("matched_organization_scope")
             if matched_scope is not None and not isinstance(matched_scope, str):
