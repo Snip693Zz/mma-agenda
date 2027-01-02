@@ -43,7 +43,7 @@ class UFCalendarRegistryResolutionCoordinator:
         self._identity_writer = identity_writer
         self._resolution_writer = resolution_writer
         # Bind each prepared plan object to the exact batches it produced.
-        self._prepared_identity_batch_digests = {}
+        self._prepared_batch_digests = {}
         self._prepared_resolution_batch_digests = {}
 
     def prepare(
@@ -118,17 +118,17 @@ class UFCalendarRegistryResolutionCoordinator:
             ],
         }
         if identity_batch is not None:
-            self._prepared_identity_batch_digests[id(plan)] = self._identity_batch_digest(
+            self._prepared_batch_digests[id(plan)] = self._batch_digest(
                 identity_batch
             )
         if resolution_batch is not None:
-            self._prepared_resolution_batch_digests[id(plan)] = self._identity_batch_digest(
+            self._prepared_resolution_batch_digests[id(plan)] = self._batch_digest(
                 resolution_batch
             )
         return plan
 
     @staticmethod
-    def _identity_batch_digest(batch):
+    def _batch_digest(batch):
         """Return a stable digest for the exact prepared RPC payload."""
         try:
             serialized = json.dumps(
@@ -140,7 +140,7 @@ class UFCalendarRegistryResolutionCoordinator:
             )
         except (TypeError, ValueError) as error:
             raise RegistryPipelineError(
-                "Le lot d'identités ne peut pas être vérifié de manière déterministe."
+                "Le lot de registre ne peut pas être vérifié de manière déterministe."
             ) from error
         return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
@@ -151,14 +151,14 @@ class UFCalendarRegistryResolutionCoordinator:
         if not isinstance(plan, dict) or not isinstance(plan.get("identity_batch"), dict):
             raise RegistryPipelineError("Le plan ne contient aucun lot d'identités admissible.")
 
-        expected_digest = self._prepared_identity_batch_digests.get(id(plan))
+        expected_digest = self._prepared_batch_digests.get(id(plan))
         if expected_digest is None:
             raise RegistryPipelineError(
                 "Le plan n'a pas été préparé par cette instance du coordinateur."
             )
 
         batch = plan["identity_batch"]
-        if self._identity_batch_digest(batch) != expected_digest:
+        if self._batch_digest(batch) != expected_digest:
             raise RegistryPipelineError(
                 "Le lot d'identités a été modifié depuis sa préparation ; écriture refusée."
             )
@@ -170,7 +170,7 @@ class UFCalendarRegistryResolutionCoordinator:
             raise RegistryPipelineError("Seuls des liens d'identité candidate valides sont autorisés.")
 
         receipt = self._identity_writer.record_identity_batch(batch)
-        self._prepared_identity_batch_digests.pop(id(plan), None)
+        self._prepared_batch_digests.pop(id(plan), None)
         plan["identity_write_performed"] = True
         plan["write_performed"] = True
         return receipt
@@ -189,7 +189,7 @@ class UFCalendarRegistryResolutionCoordinator:
             )
 
         batch = plan["resolution_batch"]
-        if self._identity_batch_digest(batch) != expected_digest:
+        if self._batch_digest(batch) != expected_digest:
             raise RegistryPipelineError(
                 "Le lot de décisions a été modifié depuis sa préparation ; écriture refusée."
             )
