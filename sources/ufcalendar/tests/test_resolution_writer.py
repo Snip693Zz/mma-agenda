@@ -181,5 +181,13 @@ class ResolutionRegistryWriterTests(unittest.TestCase):
         self.assertNotIn("sensitive request header", str(raised.exception))
 
 
+    def test_writer_rejects_unhashable_relation_before_rpc(self):
+        batch = resolution_batch()
+        batch["decision_observations"][0]["relation"] = ["selected"]
+        rpc = FakeRpcClient({})
+        with self.assertRaisesRegex(ValueError, "relation"):
+            SupabaseResolutionRegistryWriter(FakeSupabaseClient(rpc)).record_resolution_batch(batch)
+        self.assertEqual(rpc.calls, [])
+
 if __name__ == "__main__":
     unittest.main()
