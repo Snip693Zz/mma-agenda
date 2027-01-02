@@ -130,7 +130,7 @@ class QualificationContextReaderTests(unittest.TestCase):
         name, params = client.calls[0]
         self.assertEqual(name, QUALIFICATION_CONTEXT_RPC)
         self.assertEqual(params["p_filter"]["collection_id"], COLLECTION_ID)
-        self.assertEqual(params["p_filter"]["official_source_ids"], ["ares_official", "pfl_official", "ufc_official"])
+        self.assertEqual(params["p_filter"]["official_source_ids"], ["pfl_official", "ufc_official"])
         self.assertEqual(result["official_source_ids"], ["ufc_official"])
         self.assertEqual(result["candidates"], [candidate()])
         self.assertEqual(result["verified_official_links"], [official_link()])
