@@ -1,0 +1,57 @@
+name: UFCalendar - simulation hors ligne du registre (lecture seule)
+
+on:
+  pull_request:
+    paths:
+      - "collector/ufcalendar_offline_simulation.py"
+      - ".github/workflows/ufcalendar-offline-simulation.yml"
+      - "sources/ufcalendar/persist_archived_report.py"
+      - "sources/ufcalendar/persistence.py"
+      - "collector/multisource_resolver.py"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ufcalendar-offline-simulation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  simulate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout du code de la PR
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Télécharger l'archive UFCalendar déjà collectée
+        uses: actions/download-artifact@v6
+        with:
+          name: rapport-ufcalendar
+          run-id: 52402906746
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: reports/archived
+
+      - name: Exécuter la simulation sans accès réseau ni base
+        run: |
+          python -m collector.ufcalendar_offline_simulation \
+            --report reports/archived/ufcalendar-report.json \
+            --output reports/ufcalendar-offline-simulation.json
+
+      - name: Archiver le rapport de simulation
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ufcalendar-offline-simulation
+          path: reports/ufcalendar-offline-simulation.json
+          if-no-files-found: warn
+          retention-days: 14
