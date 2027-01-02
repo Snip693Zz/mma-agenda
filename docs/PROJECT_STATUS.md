@@ -1,3 +1,56 @@
+## 97. Registre applicatif commun raccordé au rapport UFCalendar — PR #243 ouverte — 2 janvier 2027
+
+### Référence GitHub et périmètre
+
+- **[Fait vérifié — GitHub]** La PR [#243](https://github.com/Snip693Zz/mma-agenda/pull/243), « feat(ufcalendar): utiliser le registre applicatif pour la résolution canonique », est ouverte, prête pour revue et non fusionnée.
+- Branche : `feat/ufcalendar-application-source-registry-20270102`.
+- Tête finale contrôlée : `1b944d90432f2d41dceb6a0675827f9725c80bdd`. Base `main) contrôlée à l'ouverture de la PR : `5596b05a7fa62ab8ccf741657d859d542db4d757`, commit de fusion #242.
+- Cinq fichiers modifiés : `sources/registry.py`, `sources/ufcalendar/persistence.py`, `sources/ufcalendar/report.py`, `sources/ufcalendar/tests/test_persistence_contract.py` et `sources/ufcalendar/tests/test_report_field_resolution.py`.
+
+### Fonctionnement ajouté
+
+- `sources/registry.py` expose `get_source_registry()`, qui construit le registre applicatif à partir des définitions et déclarations du connecteur UFCalendar réellement présent dans le code.
+- UFCalendar est déclaré `secondary`, sur les périmètres UFC/PFL, avec les champs canoniques effectivement produits et sa déclaration technique. Aucune source officielle n'est ajoutée sans identifiant et contrat applicatif vérifiables.
+- `sources/ufcalendar/persistence.py::resolver_policy()` dérive maintenant la politique du registre applicatif commun au lieu de maintenir une seconde politique de confiance indépendante.
+- Le rapport UFCalendar valide la projection canonique avec le registre avant de la transmettre au résolveur. La résolution de champs porte sur les observations canoniques non relationnelles ; les observations brutes et les diagnostics de champs non convertibles restent conservés dans le rapport.
+- Les relations d'identité restent séparées de la résolution des champs. Le rapport reste une simulation : aucune écriture Supabase et aucune publication automatique.
+
+### Contrat des sources officielles
+
+- L'inventaire du code n'a pas établi d'identifiants de sources officielles applicatifs fiables.
+- `ufc_official` et `pfl_official` apparaissent dans des fixtures/tests, mais les tests confirment qu'ils ne sont pas enregistrés dans le registre applicatif.
+- Ne pas promouvoir ces identifiants synthétiques en sources officielles. Le raccordement du lecteur de qualification #238 attendra les véritables contrats des connecteurs officiels.
+
+### Contrôles CI de la tête exacte
+
+Les cinq workflows déclenchés pour le commit `1b944d90432f2d41dceb6a0675827f9725c80bdd` ont terminé `completed / success` :
+
+- Tests UFCalendar hors ligne : [run 53262137145](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137145).
+- Agenda/navigateur : [run 53262137123](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137123).
+- Contrat coordinateur/registre hors ligne : [run 53262137150](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137150).
+- Simulation identités vérifiées et décisions hors ligne : [run 53262137157](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137157).
+- Modules Python du collecteur : [run 53262137113](https://github.com/Snip693Zz/mma-agenda/actions/runs/53262137113).
+
+Ces contrôles valident le code et les scénarios isolés de la PR ; ils ne prouvent pas une qualification réelle, une lecture hébergée, une persistance, une projection ou une publication.
+
+### Limites et absence d'effets de bord
+
+- **Intégration incomplète :** le registre est raccordé au rapport UFCalendar et au résolveur canonique, mais le lecteur #238 n'est pas encore instancié ni appelé par un appelant de production. Il n'existe donc pas encore de parcours applicatif complet registre → RPC hébergée → lecteur → qualificateur.
+- La migration `20270102065000_create_ufcalendar_identity_qualification_context_rpc.sql` est présente dans GitHub depuis #240, mais son application sur Supabase hébergé n'est pas confirmée. Ne pas supposer que la RPC est disponible à distance.
+- Aucune migration, invocation RPC, écriture Supabase, modification de secret/configuration, collecte API UFCalendar, qualification réelle, décision persistée, projection ou publication n'a été effectuée pendant #243.
+- La PR #243 reste non fusionnée. La présente PR documentaire ne la fusionne pas et ne modifie pas `main`.
+
+### Point de reprise
+
+1. Revoir la PR #243 indépendamment et conserver sa séparation entre simulation et effets métier.
+2. Établir les identifiants et contrats réels des connecteurs officiels à partir de leur code applicatif avant de construire une allowlist officielle.
+3. Ensuite seulement, préparer l'intégration contrôlée du lecteur #238 au registre et à un appelant applicatif, en commençant par une conception et des tests hors ligne.
+4. Auditer Supabase hébergé en lecture seule avant de proposer toute application de migration. Les autorisations de fusion, migration, lecture connectée, écriture, collecte et publication restent distinctes.
+
+Dernière révision : 2 janvier 2027 (PR #243 ouverte ; cinq workflows CI réussis sur sa tête finale ; aucune opération Supabase ni publication).
+
+---
+
 ## 96. RPC de lecture du contexte de qualification des identités UFCalendar — PR #240 fusionnée — 2 janvier 2027
 
 ### Fusion GitHub
