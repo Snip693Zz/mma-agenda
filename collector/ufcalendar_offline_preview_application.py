@@ -127,6 +127,47 @@ def run_ufcalendar_offline_preview(
     )
     qualification = qualification_reader.read_qualification_context(collection_id)
 
+    # Candidate evidence must refer to observations in the exact resolver
+    # context being previewed, not merely to another payload for the same UUID.
+    resolver_observation_ids = {
+        row.get("observation_id")
+        for row in observations
+        if isinstance(row, dict) and isinstance(row.get("observation_id"), str)
+    }
+    for candidate in qualification["candidates"]:
+        evidence = candidate.get("evidence")
+        evidence_ids = evidence.get("observation_ids") if isinstance(evidence, dict) else None
+        if not isinstance(evidence_ids, list) or any(
+            observation_id not in resolver_observation_ids
+            for observation_id in evidence_ids
+        ):
+            raise ValueError(
+                "Une preuve d'identité ne correspond pas aux observations du contexte de résolution."
+            )
+
+    # The current trusted registry exposes ufc_com only for UFC event fields.
+    # Fail closed if a supplied identity proof attempts to use it for another
+    # entity type or organization; the source is not trusted for fight/fighter
+    # identity qualification by this application caller.
+    candidates_by_id = {
+        candidate["decision_id"]: candidate
+        for candidate in qualification["candidates"]
+    }
+    for proof in corroborations:
+        matched_source_id = proof.get("matched_source_id")
+        if not isinstance(matched_source_id, str) or matched_source_id.casefold() != "ufc_com":
+            raise ValueError("Source de corroboration d'identité non autorisée pour ce pilote.")
+        candidate = candidates_by_id.get(proof.get("candidate_decision_id"))
+        if (
+            candidate is None
+            or candidate.get("entity_type") != "event"
+            or str(candidate.get("organization_scope", "")).casefold() != "ufc"
+            or str(proof.get("matched_organization_scope", "")).casefold() != "ufc"
+        ):
+            raise ValueError(
+                "ufc_com ne peut corroborer que l'identité d'un événement UFC dans ce pilote."
+            )
+
     # No writers are passed to the coordinator. Its explicit persistence methods
     # are never called by this preview entry point.
     coordinator = UFCalendarRegistryResolutionCoordinator(
