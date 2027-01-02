@@ -178,7 +178,7 @@ class SupabaseResolutionRegistryWriter:
                 raise ValueError("%s référence une décision absente du lot." % label)
             observation_id = _text(row.get("observation_id"), label + ".observation_id")
             relation = row.get("relation")
-            if relation not in {"selected", "alternative"}:
+            if not isinstance(relation, str) or relation not in {"selected", "alternative"}:
                 raise ValueError("%s.relation doit être selected ou alternative." % label)
             position = row.get("position")
             if type(position) is not int or position < 1:
@@ -228,7 +228,8 @@ class SupabaseResolutionRegistryWriter:
                 "Accusé de réception des décisions de résolution invalide."
             ) from None
         if (
-            payload.get("status") not in {"recorded", "already_recorded"}
+            not isinstance(payload.get("status"), str)
+            or payload.get("status") not in {"recorded", "already_recorded"}
             or returned_request_id != request_id
             or type(payload.get("decisions")) is not int
             or payload["decisions"] != decision_count
