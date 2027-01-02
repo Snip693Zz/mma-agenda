@@ -76,8 +76,8 @@ def check_official_precedence():
         "basis": "stable_external_id_mapping",
         "evidence": {"kind": "direct_source_comparison", "reference": "synthetic:identity-proof"},
         "external_ids": [
-            {"source_id": "ufc_official", "external_id": "official-325", "organization_scope": "ufc"},
-            {"source_id": "ufcalendar_rest", "external_id": "3554", "organization_scope": "ufc"},
+            {"source_id": "ufc_official", "external_id": "official-325", "organization_scope": "UFC"},
+            {"source_id": "ufcalendar_rest", "external_id": "3554", "organization_scope": "UFC"},
         ],
     }]
     source_registry = {
