@@ -59,55 +59,134 @@ def resolver_policy():
 
     return get_source_registry().resolver_policy()
 
-def build_source_batch(collection,observations):
-    """Convertit une enveloppe et ses observations au format RPC Phase 1."""
-    if not isinstance(collection,dict) or not isinstance(observations,(list,tuple)): raise ValueError("collection et observations doivent être un objet et une liste")
-    collection_id=_uuid_text(collection.get("collection_id"),"collection_id")
-    source_id=_required_text(collection.get("source_id"),"collection.source_id")
-    source_kind=_required_text(collection.get("source_kind"),"collection.source_kind")
-    contract=_required_text(collection.get("contract_version"),"collection.contract_version")
-    if (source_id,source_kind,contract)!=(SOURCE_ID,SOURCE_KIND,CONTRACT_VERSION): raise ValueError("métadonnées de collecte UFCalendar non prises en charge")
-    collection_row={key:collection.get(key) for key in COLLECTION_COLUMNS}
-    collection_row["collection_id"]=collection_id; collection_row["source_id"]=SOURCE_ID; collection_row["metadata"]=dict(collection.get("metadata") or {})
-    for key in ("scope","field_coverage","counters","pagination"):
-        if not isinstance(collection_row.get(key),dict): raise ValueError("collection.%s doit être un objet"%key)
-    for key in ("errors","warnings"):
-        if not isinstance(collection_row.get(key),list): raise ValueError("collection.%s doit être une liste"%key)
-    for key in ("started_at","status","coverage","connector_version"):
-        if collection_row.get(key) is None: raise ValueError("collection.%s est obligatoire"%key)
-    rows=[]; seen=set()
-    for index,item in enumerate(observations):
-        label="observations[%d]"%index
-        if not isinstance(item,dict): raise ValueError("%s doit être un objet"%label)
-        observation_id=_required_text(item.get("observation_id"),label+".observation_id")
-        if observation_id in seen: raise ValueError("observation_id dupliqué dans le lot")
+def build_source_batch(collection, observations):
+    """Convertit une collecte enregistrée au format RPC commun Phase 1.
+
+    L'autorité de la source, son organisation et ses champs sont vérifiés par
+    le registre applicatif. Les contraintes spécifiques UFCalendar restent
+    dans ses adaptateurs d'identité ; cette frontière de persistance est neutre.
+    """
+    if not isinstance(collection, dict) or not isinstance(observations, (list, tuple)):
+        raise ValueError("collection et observations doivent être un objet et une liste")
+    collection_id = _uuid_text(collection.get("collection_id"), "collection_id")
+    source_id = _required_text(collection.get("source_id"), "collection.source_id")
+    source_kind = _required_text(collection.get("source_kind"), "collection.source_kind")
+    contract = _required_text(collection.get("contract_version"), "collection.contract_version")
+    for index, item in enumerate(observations):
+        label = "observations[%d]" % index
+        if not isinstance(item, dict):
+            raise ValueError("%s doit être un objet" % label)
+        if any(item.get(key) != expected for key, expected in (
+            ("source_id", source_id), ("source_kind", source_kind),
+            ("contract_version", contract),
+        )):
+            raise ValueError("%s métadonnées source différentes de la collecte" % label)
+
+    # Import local : sources.registry importe les constantes UFCalendar de ce
+    # module. Le registre reste l'unique autorité de confiance multi-source.
+    from sources.registry import get_source_registry
+
+    validation = get_source_registry().validate_collection(collection, observations)
+    issues = validation["issues"]
+    scope = collection.get("scope")
+    # Les collectes vides sont conservées comme traces de collecte, même si
+    # aucun organisme n'a été retourné. Sans observation, aucun champ n'obtient
+    # de confiance ; toute autre anomalie du registre reste bloquante.
+    if (
+        not observations
+        and isinstance(scope, dict)
+        and scope.get("organizations") == []
+    ):
+        issues = [
+            issue for issue in issues
+            if issue.get("reason") != "COLLECTION_ORGANIZATION_SCOPE_INVALID"
+        ]
+    if issues:
+        raise ValueError("Collecte refusée par le registre applicatif : %s" % issues)
+
+    collection_row = {key: collection.get(key) for key in COLLECTION_COLUMNS}
+    collection_row["collection_id"] = collection_id
+    collection_row["source_id"] = source_id
+    metadata = collection.get("metadata") or {}
+    if not isinstance(metadata, dict):
+        raise ValueError("collection.metadata doit être un objet")
+    collection_row["metadata"] = dict(metadata)
+    for key in ("scope", "field_coverage", "counters", "pagination"):
+        if not isinstance(collection_row.get(key), dict):
+            raise ValueError("collection.%s doit être un objet" % key)
+    for key in ("errors", "warnings"):
+        if not isinstance(collection_row.get(key), list):
+            raise ValueError("collection.%s doit être une liste" % key)
+    for key in ("started_at", "status", "coverage", "connector_version"):
+        if collection_row.get(key) is None:
+            raise ValueError("collection.%s est obligatoire" % key)
+
+    rows = []
+    seen = set()
+    for index, item in enumerate(observations):
+        label = "observations[%d]" % index
+        if not isinstance(item, dict):
+            raise ValueError("%s doit être un objet" % label)
+        observation_id = _required_text(item.get("observation_id"), label + ".observation_id")
+        if observation_id in seen:
+            raise ValueError("observation_id dupliqué dans le lot")
         seen.add(observation_id)
-        if _uuid_text(item.get("collection_id"),label+".collection_id")!=collection_id: raise ValueError("%s.collection_id ne correspond pas à la collecte"%label)
-        if any(item.get(k)!=expected for k,expected in (("source_id",source_id),("source_kind",source_kind),("contract_version",contract))): raise ValueError("%s métadonnées source différentes de la collecte"%label)
-        value=item.get("value")
-        if not isinstance(value,dict) or set(value)-{"raw","normalized","state"}: raise ValueError("%s.value invalide"%label)
-        if value.get("state") not in VALUE_STATES: raise ValueError("%s.value.state invalide"%label)
-        entity_type=_required_text(item.get("entity_type"),label+".entity_type")
-        if entity_type not in {"organization","event","card","fight","fighter"}: raise ValueError("%s.entity_type invalide"%label)
-        parent_ids,evidence,extra=(item.get("parent_external_ids") or {},item.get("evidence") or {},item.get("extra") or {})
-        if not all(isinstance(v,dict) for v in (parent_ids,evidence,extra)): raise ValueError("%s contient un objet JSON invalide"%label)
-        extra=dict(extra)
-        if item.get("organization_code") is not None: extra.setdefault("organization_code",item["organization_code"])
-        organization=item.get("organization_scope")
+        if _uuid_text(item.get("collection_id"), label + ".collection_id") != collection_id:
+            raise ValueError("%s.collection_id ne correspond pas à la collecte" % label)
+        if any(item.get(key) != expected for key, expected in (
+            ("source_id", source_id), ("source_kind", source_kind),
+            ("contract_version", contract),
+        )):
+            raise ValueError("%s métadonnées source différentes de la collecte" % label)
+        value = item.get("value")
+        if not isinstance(value, dict) or set(value) - {"raw", "normalized", "state"}:
+            raise ValueError("%s.value invalide" % label)
+        if value.get("state") not in VALUE_STATES:
+            raise ValueError("%s.value.state invalide" % label)
+        entity_type = _required_text(item.get("entity_type"), label + ".entity_type")
+        if entity_type not in {"organization", "event", "card", "fight", "fighter"}:
+            raise ValueError("%s.entity_type invalide" % label)
+        parent_ids = item.get("parent_external_ids") or {}
+        evidence = item.get("evidence") or {}
+        extra = item.get("extra") or {}
+        if not all(isinstance(value, dict) for value in (parent_ids, evidence, extra)):
+            raise ValueError("%s contient un objet JSON invalide" % label)
+        extra = dict(extra)
+        if item.get("organization_code") is not None:
+            extra.setdefault("organization_code", item["organization_code"])
+        organization = item.get("organization_scope")
         if organization is not None:
-            if not isinstance(organization,str) or organization.strip().casefold() not in {"ufc","pfl"}: raise ValueError("%s organisation hors périmètre UFCalendar"%label)
-            organization=organization.strip().casefold()
-        row={"observation_id":observation_id,"collection_id":collection_id,"observation_kind":item.get("observation_kind") or "field_value","source_record_id":item.get("source_record_id"),
-             "contract_version":contract,"source_id":source_id,"source_kind":source_kind,"entity_type":entity_type,
-             "external_id":None if item.get("external_id") is None else str(item["external_id"]),"organization_scope":organization,
-             "parent_external_ids":dict(parent_ids),"local_entity_id":None if item.get("local_entity_id") is None else str(item["local_entity_id"]),
-             "field_path":_required_text(item.get("field_path"),label+".field_path"),"source_field_path":item.get("source_field_path"),
-             "raw_value":value.get("raw"),"normalized_value":value.get("normalized"),"value_state":value["state"],
-             "observed_at":_required_text(item.get("observed_at"),label+".observed_at"),"source_updated_at":item.get("source_updated_at"),
-             "evidence":dict(evidence),"extra":extra}
-        if row["observation_kind"] not in {"field_value","entity_relation"}: raise ValueError("%s.observation_kind invalide"%label)
-        rows.append({key:row.get(key) for key in OBSERVATION_COLUMNS})
-    return {"collection":collection_row,"observations":rows}
+            if not isinstance(organization, str) or not organization.strip():
+                raise ValueError("%s.organization_scope doit être une chaîne non vide ou NULL" % label)
+            organization = organization.strip().casefold()
+
+        row = {
+            "observation_id": observation_id,
+            "collection_id": collection_id,
+            "observation_kind": item.get("observation_kind") or "field_value",
+            "source_record_id": item.get("source_record_id"),
+            "contract_version": contract,
+            "source_id": source_id,
+            "source_kind": source_kind,
+            "entity_type": entity_type,
+            "external_id": None if item.get("external_id") is None else str(item["external_id"]),
+            "organization_scope": organization,
+            "parent_external_ids": dict(parent_ids),
+            "local_entity_id": None if item.get("local_entity_id") is None else str(item["local_entity_id"]),
+            "field_path": _required_text(item.get("field_path"), label + ".field_path"),
+            "source_field_path": item.get("source_field_path"),
+            "raw_value": value.get("raw"),
+            "normalized_value": value.get("normalized"),
+            "value_state": value["state"],
+            "observed_at": _required_text(item.get("observed_at"), label + ".observed_at"),
+            "source_updated_at": item.get("source_updated_at"),
+            "evidence": dict(evidence),
+            "extra": extra,
+        }
+        if row["observation_kind"] not in {"field_value", "entity_relation"}:
+            raise ValueError("%s.observation_kind invalide" % label)
+        rows.append({key: row.get(key) for key in OBSERVATION_COLUMNS})
+    return {"collection": collection_row, "observations": rows}
 
 def resolver_context_from_registry(identity_link_rows=(),source_lineage_rows=()):
     """Traduit les vues courantes SQL vers les entrées de confiance du résolveur."""

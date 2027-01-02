@@ -50,7 +50,7 @@ class UFCalendarPersistenceContractTests(unittest.TestCase):
     def test_sql_rows_are_rehydrated_to_resolver_value_shape(self):
         result=resolver_inputs_from_registry([collection()],[{**observation(),"raw_value":"2027-01-16T03:00:00Z","normalized_value":"2027-01-15","value_state":"value","extra":{"organization_code":"UFC"}}])
         self.assertEqual(result["observations"][0]["value"],{"raw":"2027-01-16T03:00:00Z","normalized":"2027-01-15","state":"value"})
-        self.assertEqual(result["observations"][0]["organization_code"],"UFC"); self.assertEqual(result["eligible_sources"]["event.date"]["ufc"],["ufcalendar_rest"])
+        self.assertEqual(result["observations"][0]["organization_code"],"UFC"); self.assertEqual(result["eligible_sources"]["event.date"]["ufc"],["ufc_com","ufcalendar_rest"])
         self.assertEqual(result["source_registry"]["ufcalendar_rest"]["kind"],"secondary")
     def test_canonical_registry_rows_flow_through_full_resolver_without_identity_inference(self):
         collection_row = collection()
