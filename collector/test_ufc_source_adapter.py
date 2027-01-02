@@ -85,6 +85,22 @@ class UFCSourceAdapterTests(unittest.TestCase):
             "2027-01-02T07:00:00Z",
         )
 
+    def test_observation_ids_are_unique_across_collections(self):
+        first = build_preview(REPORT, observed_at=OBSERVED_AT)
+        second = build_preview(REPORT, observed_at="2027-01-03T08:00:00+01:00")
+
+        self.assertNotEqual(
+            first["collection"]["collection_id"],
+            second["collection"]["collection_id"],
+        )
+        self.assertTrue(
+            {
+                item["observation_id"] for item in first["observations"]
+            }.isdisjoint(
+                {item["observation_id"] for item in second["observations"]}
+            )
+        )
+
     def test_missing_venue_is_not_invented_or_required(self):
         report = {**REPORT, "event_patch": {**REPORT["event_patch"], "place": None}}
         result = build_preview(report, observed_at=OBSERVED_AT)
