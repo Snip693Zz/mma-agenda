@@ -1,0 +1,169 @@
+"""Offline tests for strict UFCalendar verified-identity qualification."""
+import unittest
+
+from sources.ufcalendar.identity_qualification import qualify_identity_candidates
+
+REQUEST_ID = "62000000-0000-0000-0000-000000000001"
+CANDIDATE_ID = "62000000-0000-0000-0000-000000000002"
+CANDIDATE_CANONICAL_ID = "62000000-0000-0000-0000-000000000003"
+OFFICIAL_CANONICAL_ID = "62000000-0000-0000-0000-000000000004"
+CANDIDATE_AT = "2027-01-02T10:00:00Z"
+PROOF_AT = "2027-01-02T10:05:00Z"
+DECIDED_AT = "2027-01-02T10:10:00Z"
+
+
+def candidate(**changes):
+    row = {
+        "decision_id": CANDIDATE_ID,
+        "source_id": "ufcalendar_rest",
+        "entity_type": "event",
+        "external_id": "3554",
+        "organization_scope": "ufc",
+        "canonical_entity_id": CANDIDATE_CANONICAL_ID,
+        "status": "candidate",
+        "basis": "provider_stable_identifier_candidate",
+        "evidence": {
+            "kind": "source_record_observation",
+            "reference": "https://ufcalendar.example/events/3554",
+            "observation_ids": ["obs-title-3554", "obs-date-3554"],
+        },
+        "rule_version": "candidate-v1",
+        "decided_at": CANDIDATE_AT,
+        "supersedes_decision_id": None,
+    }
+    row.update(changes)
+    return row
+
+
+def corroboration(**changes):
+    row = {
+        "candidate_decision_id": CANDIDATE_ID,
+        "candidate_external_id": "3554",
+        "candidate_organization_scope": "ufc",
+        "canonical_entity_id": OFFICIAL_CANONICAL_ID,
+        "canonical_entity_type": "event",
+        "matched_source_id": "ufc_official",
+        "matched_external_id": "event-2027-01-15",
+        "source_relationship": "independent",
+        "basis": "stable_external_id_mapping",
+        "evidence": {
+            "kind": "direct_source_comparison",
+            "reference": "https://www.ufc.com/events",
+            "observed_at": PROOF_AT,
+        },
+    }
+    row.update(changes)
+    return row
+
+
+def qualify(candidates=None, proofs=None):
+    return qualify_identity_candidates(
+        [candidate()] if candidates is None else candidates,
+        [corroboration()] if proofs is None else proofs,
+        request_id=REQUEST_ID,
+        decided_at=DECIDED_AT,
+    )
+
+
+class VerifiedIdentityQualificationTests(unittest.TestCase):
+    def test_exact_independent_comparison_prepares_verified_supersession(self):
+        result = qualify()
+        self.assertEqual(result["skipped"], [])
+        self.assertEqual(len(result["identity_links"]), 1)
+        row = result["identity_links"][0]
+        self.assertEqual(row["status"], "verified")
+        self.assertEqual(row["basis"], "stable_external_id_mapping")
+        self.assertEqual(row["canonical_entity_id"], OFFICIAL_CANONICAL_ID)
+        self.assertEqual(row["supersedes_decision_id"], CANDIDATE_ID)
+        self.assertEqual(row["source_id"], "ufcalendar_rest")
+        self.assertEqual(row["external_id"], "3554")
+        self.assertEqual(row["evidence"]["kind"], "direct_source_comparison")
+        self.assertEqual(row["evidence"]["matched_source_id"], "ufc_official")
+        self.assertEqual(row["evidence"]["candidate_observation_ids"], ["obs-date-3554", "obs-title-3554"])
+
+    def test_candidate_without_corroboration_is_not_promoted(self):
+        result = qualify(proofs=[])
+        self.assertEqual(result["identity_links"], [])
+
+    def test_candidate_only_source_observation_is_not_independent_proof(self):
+        proof = corroboration(
+            matched_source_id="ufcalendar_rest",
+            source_relationship="independent",
+        )
+        result = qualify(proofs=[proof])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "CORROBORATING_SOURCE_MUST_BE_INDEPENDENT")
+
+    def test_same_origin_or_unknown_source_relationship_is_not_accepted(self):
+        for relationship in ("same_origin", "unknown", None):
+            with self.subTest(relationship=relationship):
+                result = qualify(proofs=[corroboration(source_relationship=relationship)])
+                self.assertEqual(result["identity_links"], [])
+                self.assertEqual(result["skipped"][0]["reason"], "SOURCE_INDEPENDENCE_NOT_ESTABLISHED")
+
+    def test_wrong_external_id_is_not_promoted(self):
+        result = qualify(proofs=[corroboration(candidate_external_id="9999")])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "CANDIDATE_EXTERNAL_ID_MISMATCH")
+
+    def test_wrong_organization_scope_is_not_promoted(self):
+        result = qualify(proofs=[corroboration(candidate_organization_scope="pfl")])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "CANDIDATE_ORGANIZATION_SCOPE_MISMATCH")
+
+    def test_wrong_canonical_entity_type_is_not_promoted(self):
+        result = qualify(proofs=[corroboration(canonical_entity_type="fight")])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "CANONICAL_ENTITY_TYPE_MISMATCH")
+
+    def test_fighter_identity_remains_outside_pilot(self):
+        fighter = candidate(entity_type="fighter")
+        result = qualify(candidates=[fighter])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "ENTITY_TYPE_NOT_ELIGIBLE")
+
+    def test_missing_proof_reference_or_timestamp_is_not_accepted(self):
+        for evidence in (
+            {"kind": "direct_source_comparison", "observed_at": PROOF_AT},
+            {"kind": "direct_source_comparison", "reference": "https://example.test"},
+            {"kind": "provider_attribution", "reference": "https://example.test", "observed_at": PROOF_AT},
+        ):
+            with self.subTest(evidence=evidence):
+                result = qualify(proofs=[corroboration(evidence=evidence)])
+                self.assertEqual(result["identity_links"], [])
+
+    def test_proof_cannot_postdate_the_decision(self):
+        result = qualify(proofs=[corroboration(evidence={
+            "kind": "direct_source_comparison",
+            "reference": "https://www.ufc.com/events",
+            "observed_at": "2027-01-02T10:11:00Z",
+        })])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "PROOF_TIMESTAMP_AFTER_DECISION")
+
+    def test_candidate_must_precede_verification(self):
+        late_candidate = candidate(decided_at=DECIDED_AT)
+        result = qualify(candidates=[late_candidate])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "CANDIDATE_NOT_ELIGIBLE_OR_UNKNOWN")
+
+    def test_multiple_proofs_for_one_candidate_are_not_arbitrarily_selected(self):
+        result = qualify(proofs=[corroboration(), corroboration(matched_external_id="event-duplicate")])
+        self.assertEqual(len(result["identity_links"]), 1)
+        self.assertEqual(result["skipped"][0]["reason"], "MULTIPLE_CORROBORATIONS_FOR_CANDIDATE")
+
+    def test_decision_id_is_deterministic_for_same_request(self):
+        first = qualify()
+        second = qualify()
+        self.assertEqual(first, second)
+
+    def test_malformed_inputs_fail_closed(self):
+        with self.assertRaises(ValueError):
+            qualify_identity_candidates({}, [], request_id=REQUEST_ID, decided_at=DECIDED_AT)
+        with self.assertRaises(ValueError):
+            qualify_identity_candidates([], [], request_id="not-a-uuid", decided_at=DECIDED_AT)
+        with self.assertRaises(ValueError):
+            qualify_identity_candidates([], [], request_id=REQUEST_ID, decided_at="2027-01-02T10:10:00")
+
+if __name__ == "__main__":
+    unittest.main()
