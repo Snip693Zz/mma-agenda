@@ -43,9 +43,8 @@ def corroboration(**changes):
         "canonical_entity_id": OFFICIAL_CANONICAL_ID,
         "canonical_entity_type": "event",
         "matched_source_id": "ufc_official",
-        "matched_source_kind": "official",
         "matched_external_id": "event-2027-01-15",
-        "source_relationship": "independent",
+        "matched_organization_scope": None,
         "basis": "stable_external_id_mapping",
         "evidence": {
             "kind": "direct_source_comparison",
@@ -57,11 +56,49 @@ def corroboration(**changes):
     return row
 
 
-def qualify(candidates=None, proofs=None, canonical_entities=None):
+def official_link(**changes):
+    row = {
+        "decision_id": "62000000-0000-0000-0000-000000000005",
+        "source_id": "ufc_official",
+        "entity_type": "event",
+        "external_id": "event-2027-01-15",
+        "organization_scope": None,
+        "canonical_entity_id": OFFICIAL_CANONICAL_ID,
+        "status": "verified",
+        "basis": "stable_external_id_mapping",
+        "evidence": {
+            "kind": "direct_source_comparison",
+            "reference": "https://www.ufc.com/events",
+        },
+    }
+    row.update(changes)
+    return row
+
+
+def independent_lineage(**changes):
+    row = {
+        "source_a_id": "ufcalendar_rest",
+        "source_b_id": "ufc_official",
+        "relationship": "independent",
+        "field_path": "event.identity",
+        "basis": "direct_source_comparison",
+        "evidence": {
+            "kind": "direct_source_comparison",
+            "reference": "fixture:independent-source-origin",
+        },
+    }
+    row.update(changes)
+    return row
+
+
+def qualify(candidates=None, proofs=None, canonical_entities=None, verified_official_links=None, source_lineages=None, official_source_ids=None):
     return qualify_identity_candidates(
         [candidate()] if candidates is None else candidates,
         [corroboration()] if proofs is None else proofs,
         canonical_entities=[{"id": OFFICIAL_CANONICAL_ID, "entity_type": "event"}] if canonical_entities is None else canonical_entities,
+        verified_official_links=[official_link()] if verified_official_links is None else verified_official_links,
+        source_lineages=[independent_lineage()] if source_lineages is None else source_lineages,
+        official_source_ids=["ufc_official"] if official_source_ids is None else official_source_ids,
         request_id=REQUEST_ID,
         decided_at=DECIDED_AT,
     )
@@ -81,6 +118,7 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         self.assertEqual(row["external_id"], "3554")
         self.assertEqual(row["evidence"]["kind"], "direct_source_comparison")
         self.assertEqual(row["evidence"]["matched_source_id"], "ufc_official")
+        self.assertEqual(row["evidence"]["matched_identity_decision_id"], official_link()["decision_id"])
         self.assertEqual(row["evidence"]["candidate_observation_ids"], ["obs-date-3554", "obs-title-3554"])
 
     def test_candidate_without_corroboration_is_not_promoted(self):
@@ -122,9 +160,27 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         self.assertEqual(result["skipped"][0]["reason"], "CANONICAL_ENTITY_NOT_FOUND_IN_REGISTRY")
 
     def test_secondary_source_cannot_be_used_as_official_corroboration(self):
-        result = qualify(proofs=[corroboration(matched_source_kind="secondary")])
+        result = qualify(official_source_ids=[])
         self.assertEqual(result["identity_links"], [])
         self.assertEqual(result["skipped"][0]["reason"], "CORROBORATING_SOURCE_MUST_BE_OFFICIAL")
+
+    def test_unverified_or_missing_official_identity_link_is_not_accepted(self):
+        result = qualify(verified_official_links=[])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "OFFICIAL_IDENTITY_NOT_VERIFIED_OR_AMBIGUOUS")
+
+    def test_independent_source_lineage_must_be_present_and_current(self):
+        for lineage in ([], [independent_lineage(relationship="same_origin")]):
+            with self.subTest(lineage=lineage):
+                result = qualify(source_lineages=lineage)
+                self.assertEqual(result["identity_links"], [])
+                self.assertEqual(result["skipped"][0]["reason"], "SOURCE_INDEPENDENCE_NOT_ESTABLISHED")
+
+    def test_ambiguous_official_identity_key_is_not_accepted(self):
+        conflicting = official_link(canonical_entity_id="62000000-0000-0000-0000-000000000006")
+        result = qualify(verified_official_links=[official_link(), conflicting])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "OFFICIAL_IDENTITY_NOT_VERIFIED_OR_AMBIGUOUS")
 
     def test_source_candidate_uuid_cannot_be_reused_as_canonical_target(self):
         result = qualify(
