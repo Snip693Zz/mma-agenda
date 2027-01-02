@@ -1,3 +1,44 @@
+## 100. Appelant applicatif de prévisualisation UFCalendar hors ligne — PR #250 fusionnée — 2 janvier 2027
+
+### Fusion GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#250](https://github.com/Snip693Zz/mma-agenda/pull/250), « feat(ufcalendar): ajouter l’appelant applicatif de prévisualisation hors ligne », est fermée et fusionnée par squash.
+- Branche : `feat/ufcalendar-offline-preview-application-20270102`.
+- Tête exacte contrôlée avant fusion : `a333363554fb2bf898b430793c3588681d1b2e68`.
+- Commit de fusion et tête de `main` au contrôle : `416c2a6cf8b76c74e83c1989675c07d5377903df`.
+- Trois fichiers modifiés : `collector/ufcalendar_offline_preview_application.py`, `collector/test_ufcalendar_offline_preview_application.py` et `.github/workflows/ufcalendar-registry-resolution-coordinator.yml`.
+- Aucun document n'était inclus dans la PR ; la présente section complète le suivi documentaire après fusion.
+
+### Fonctionnement et garde-fous
+
+- `run_ufcalendar_offline_preview(...)` reçoit deux contextes déjà matérialisés en mémoire (résolution et qualification), ainsi que des corroborations explicites et des identifiants de requête.
+- L'appelant réutilise `UFCalendarIdentityQualificationContextReader`, `UFCalendarRegistryResolutionCoordinator` et `qualify_identity_candidates`, avec des adaptateurs strictement en mémoire.
+- Les deux contextes doivent viser le même UUID de collecte secondaire `ufcalendar_rest`. Les preuves candidates doivent référencer des observations réellement présentes dans le contexte de résolution et correspondre à leur clé d'identité.
+- `ufc_com` ne peut corroborer que l'identité d'un événement UFC. Les identités de combats et de combattants sont hors de ce périmètre.
+- L'orchestration exécute deux préparations de résolution : une première pour les candidats, puis une seconde après qualification. Seuls les liens qualifiés et vérifiés sont ajoutés au contexte de la seconde passe. Une correspondance vérifiée contradictoire provoque un arrêt fermé ; une correspondance identique n'est pas dupliquée.
+- Le rapport expose des compteurs et des codes de motif, sans valeurs brutes de combattants ou d'événements. Les effets externes annoncés par le contrat sont nuls : zéro appel externe, zéro RPC Supabase, zéro lecture/écriture de base, zéro appel de writer, aucune collecte et aucune publication.
+
+### Vérifications
+
+- **CI de la tête exacte de PR :** les cinq contrôles/workflows associés à `a333363554fb2bf898b430793c3588681d1b2e68` ont réussi. Le workflow dédié a notamment exécuté les tests du nouvel appelant hors ligne, du coordinateur et du contrat de persistance UFCalendar.
+- **Post-fusion :**
+  - collecteur/Python [run 53325543138](https://github.com/Snip693Zz/mma-agenda/actions/runs/53325543138) : `success` ; job `refresh` : `skipped` ;
+  - découverte MMA sans écriture [run 53325543203](https://github.com/Snip693Zz/mma-agenda/actions/runs/53325543203) : `success` ;
+  - tests généraux [run 53325543857](https://github.com/Snip693Zz/mma-agenda/actions/runs/53325543857) : `success` ;
+  - agenda/navigateur [run 53325543140](https://github.com/Snip693Zz/mma-agenda/actions/runs/53325543140) : `failure` à l'étape de syntaxe Actionlint. Les journaux identifient les références `actions/download-artifact@v6` dans `.github/workflows/ufcalendar-archived-registry-persistence.yml:38` et `actions/download-artifact@v4` dans `.github/workflows/ufcalendar-tests.yml:49`, signalées pour leur runtime Node 20 déprécié. Ces deux fichiers ne font pas partie des trois fichiers modifiés par #250 ; l'échec est donc localisé à des workflows préexistants et n'établit pas une régression de #250.
+- **Aucun effet métier post-fusion :** le job `refresh` UFC a été ignoré. La découverte a explicitement réussi en mode sans écriture. Aucun de ces runs ne constitue une preuve de collecte réelle ou de publication.
+
+### Limites et point de reprise
+
+- L'appelant est une composition de prévisualisation hors ligne ; il ne récupère pas lui-même les contextes auprès de Supabase ou d'un fournisseur.
+- La migration/RPC de lecture de qualification hébergée n'a pas été vérifiée sur Supabase pendant cette mission. Sa disponibilité et les droits effectifs restent à établir avant tout appel connecté.
+- Aucune migration, RPC réelle, lecture/écriture Supabase, modification de secret/configuration, collecte fournisseur, résolution persistée, projection ou publication n'a été exécutée pendant la PR ou sa fusion.
+- **Validé :** composition hors ligne qualification → seconde passe de résolution, garde-fous de correspondance et de confiance, tests de PR réussis, fusion confirmée.
+- **Non validé :** appelant connecté, lecture de contexte depuis Supabase, écriture de liens/décisions, collecte UFCalendar réelle et publication automatique.
+- **Prochaine étape proposée :** audit en lecture seule des préconditions de l'appelant connecté (RPC disponible, schémas de contexte, permissions minimales et traçabilité), puis définition d'une mission distincte avec critères d'arrêt. Ne pas appliquer de migration, invoquer une RPC réelle, écrire en base, collecter ou publier sans autorisation explicite.
+
+---
+
 ## 99. Raccordement UFC.com au moteur commun hors ligne — PR #248 fusionnée — 2 janvier 2027
 
 ### Fusion GitHub
