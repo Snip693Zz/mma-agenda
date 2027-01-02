@@ -125,10 +125,30 @@ class CoordinatorTests(unittest.TestCase):
         receipt = self.coordinator.persist_identity_candidates(plan)
         self.assertEqual(receipt["status"], "recorded")
         self.assertEqual(len(self.writer.batches), 1)
+        self.assertTrue(plan["write_performed"])
         self.assertTrue(all(
             row["status"] == "candidate"
             for row in self.writer.batches[0]["identity_links"]
         ))
+        with self.assertRaises(RegistryPipelineError):
+            self.coordinator.persist_identity_candidates(plan)
+        self.assertEqual(len(self.writer.batches), 1)
+
+    def test_modified_identity_batch_is_rejected_before_writer_call(self):
+        plan = self.prepare()
+        plan["identity_batch"]["identity_links"][0]["external_id"] = "attacker-controlled"
+        with self.assertRaisesRegex(RegistryPipelineError, "modifié depuis sa préparation"):
+            self.coordinator.persist_identity_candidates(plan)
+        self.assertEqual(self.writer.batches, [])
+
+    def test_plan_from_another_instance_is_rejected(self):
+        plan = self.prepare()
+        other = UFCalendarRegistryResolutionCoordinator(
+            self.reader, identity_writer=self.writer
+        )
+        with self.assertRaisesRegex(RegistryPipelineError, "pas été préparé par cette instance"):
+            other.persist_identity_candidates(plan)
+        self.assertEqual(self.writer.batches, [])
 
     def test_missing_writer_fails_closed(self):
         coordinator = UFCalendarRegistryResolutionCoordinator(self.reader)
