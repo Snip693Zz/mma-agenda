@@ -42,7 +42,9 @@ def corroboration(**changes):
         "candidate_organization_scope": "ufc",
         "canonical_entity_id": OFFICIAL_CANONICAL_ID,
         "canonical_entity_type": "event",
+        "canonical_entity_exists": True,
         "matched_source_id": "ufc_official",
+        "matched_source_kind": "official",
         "matched_external_id": "event-2027-01-15",
         "source_relationship": "independent",
         "basis": "stable_external_id_mapping",
@@ -79,6 +81,7 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         self.assertEqual(row["external_id"], "3554")
         self.assertEqual(row["evidence"]["kind"], "direct_source_comparison")
         self.assertEqual(row["evidence"]["matched_source_id"], "ufc_official")
+        self.assertTrue(row["evidence"]["canonical_entity_registry_verified"])
         self.assertEqual(row["evidence"]["candidate_observation_ids"], ["obs-date-3554", "obs-title-3554"])
 
     def test_candidate_without_corroboration_is_not_promoted(self):
@@ -110,6 +113,21 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         result = qualify(proofs=[corroboration(candidate_organization_scope="pfl")])
         self.assertEqual(result["identity_links"], [])
         self.assertEqual(result["skipped"][0]["reason"], "CANDIDATE_ORGANIZATION_SCOPE_MISMATCH")
+
+    def test_unconfirmed_canonical_entity_is_not_promoted(self):
+        result = qualify(proofs=[corroboration(canonical_entity_exists=False)])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "CANONICAL_ENTITY_NOT_CONFIRMED_IN_REGISTRY")
+
+    def test_secondary_source_cannot_be_used_as_official_corroboration(self):
+        result = qualify(proofs=[corroboration(matched_source_kind="secondary")])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "CORROBORATING_SOURCE_MUST_BE_OFFICIAL")
+
+    def test_source_candidate_uuid_cannot_be_reused_as_canonical_target(self):
+        result = qualify(proofs=[corroboration(canonical_entity_id=CANDIDATE_CANONICAL_ID)])
+        self.assertEqual(result["identity_links"], [])
+        self.assertEqual(result["skipped"][0]["reason"], "TARGET_CANONICAL_ENTITY_NOT_DISTINCT_FROM_SOURCE_CANDIDATE")
 
     def test_wrong_canonical_entity_type_is_not_promoted(self):
         result = qualify(proofs=[corroboration(canonical_entity_type="fight")])
@@ -145,11 +163,11 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         late_candidate = candidate(decided_at=DECIDED_AT)
         result = qualify(candidates=[late_candidate])
         self.assertEqual(result["identity_links"], [])
-        self.assertEqual(result["skipped"][0]["reason"], "CANDIDATE_NOT_ELIGIBLE_OR_UNKNOWN")
+        self.assertIn("VERIFICATION_NOT_LATER_THAN_CANDIDATE", {item["reason"] for item in result["skipped"]})
 
     def test_multiple_proofs_for_one_candidate_are_not_arbitrarily_selected(self):
         result = qualify(proofs=[corroboration(), corroboration(matched_external_id="event-duplicate")])
-        self.assertEqual(len(result["identity_links"]), 1)
+        self.assertEqual(result["identity_links"], [])
         self.assertEqual(result["skipped"][0]["reason"], "MULTIPLE_CORROBORATIONS_FOR_CANDIDATE")
 
     def test_decision_id_is_deterministic_for_same_request(self):
