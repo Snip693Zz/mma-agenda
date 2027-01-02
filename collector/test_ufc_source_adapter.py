@@ -10,6 +10,7 @@ from sources.ufc.adapter import (
     SOURCE_ID,
     SOURCE_KIND,
     build_preview,
+    get_ufc_source_registry,
 )
 
 URL = "https://www.ufc.com/event/ufc-321-example"
@@ -41,7 +42,9 @@ REPORT = {
 
 class UFCSourceAdapterTests(unittest.TestCase):
     def test_registry_declares_only_supported_official_event_fields(self):
-        registry = get_source_registry()
+        application_registry = get_source_registry()
+        self.assertIsNone(application_registry.definition(SOURCE_ID))
+        registry = get_ufc_source_registry()
         definition = registry.definition(SOURCE_ID)
         declaration = registry.declaration(SOURCE_ID)
 
