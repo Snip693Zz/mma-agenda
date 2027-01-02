@@ -119,6 +119,7 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         self.assertEqual(row["evidence"]["kind"], "direct_source_comparison")
         self.assertEqual(row["evidence"]["matched_source_id"], "ufc_official")
         self.assertEqual(row["evidence"]["matched_identity_decision_id"], official_link()["decision_id"])
+        self.assertEqual(row["evidence"]["source_relationship_field_path"], "event.identity")
         self.assertEqual(row["evidence"]["candidate_observation_ids"], ["obs-date-3554", "obs-title-3554"])
 
     def test_candidate_without_corroboration_is_not_promoted(self):
@@ -135,6 +136,13 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         for relationship in ("same_origin", "unknown", None):
             with self.subTest(relationship=relationship):
                 result = qualify(source_lineages=[independent_lineage(relationship=relationship)])
+                self.assertEqual(result["identity_links"], [])
+                self.assertEqual(result["skipped"][0]["reason"], "SOURCE_INDEPENDENCE_NOT_ESTABLISHED")
+
+    def test_independence_scoped_to_an_unrelated_field_does_not_verify_identity(self):
+        for field_path in ("event.title", "event.date", "fight.identity"):
+            with self.subTest(field_path=field_path):
+                result = qualify(source_lineages=[independent_lineage(field_path=field_path)])
                 self.assertEqual(result["identity_links"], [])
                 self.assertEqual(result["skipped"][0]["reason"], "SOURCE_INDEPENDENCE_NOT_ESTABLISHED")
 
