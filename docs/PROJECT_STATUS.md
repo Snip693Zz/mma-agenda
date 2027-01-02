@@ -39,7 +39,7 @@ Après fusion, trois workflows ont été déclenchés sur le commit `18935878799
 - Découverte MMA sans écriture : [run 53316307050](https://github.com/Snip693Zz/mma-agenda/actions/runs/53316307050).
 - Rafraîchissement des cartes UFC : [run 53316306991](https://github.com/Snip693Zz/mma-agenda/actions/runs/53316306991).
 
-Au moment de la mise à jour documentaire, ces trois workflows étaient encore en cours. Dans le workflow UFC, le job `refresh` était `skipped` et seul le job de tests était en cours. Les conclusions post-fusion doivent être actualisées après la fin des exécutions.
+Le workflow UFC [53316306991](https://github.com/Snip693Zz/mma-agenda/actions/runs/53316306991) est désormais terminé avec `success` : le job `tests` a réussi et le job `refresh` a été `skipped`, donc aucune collecte/écriture métier n'a été exécutée par ce workflow. Les workflows collecteur/Python [53316307062](https://github.com/Snip693Zz/mma-agenda/actions/runs/53316307062) et découverte sans écriture [53316307050](https://github.com/Snip693Zz/mma-agenda/actions/runs/53316307050) étaient encore en cours au dernier relevé ; leurs conclusions restent à vérifier.
 
 ### Limites et absence d'effets de bord
 
