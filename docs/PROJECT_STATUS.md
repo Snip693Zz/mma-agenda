@@ -1,3 +1,36 @@
+## 91. Fusion des PR #227 et #228 et contrôle post-fusion — 2 janvier 2027
+
+### Fusions GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#227](https://github.com/Snip693Zz/mma-agenda/pull/227), « docs: actualiser l'état après fusion de la PR #226 », est fermée et fusionnée par squash. Commit : `2d9f2fe7d122d04b518b7bf28872999a44a06218`. Elle met à jour `docs/AI_CONTEXT.md` et `docs/PROJECT_STATUS.md`.
+- **[Fait vérifié — GitHub]** La PR [#228](https://github.com/Snip693Zz/mma-agenda/pull/228), « fix(ufcalendar): améliorer la priorité des cartes et les compteurs du rapport », est fermée et fusionnée par squash. Commit : `15a9cbf707b8d91c9659c451d05cbe1d3b733308`.
+- Les changements #228 rendent globale la priorité des changements affectant les cartes, reconnaissent `opponent-swapped`, clarifient les compteurs propres au pilote UFCalendar et préservent les identifiants externes des combattants dans les métadonnées source. Ils ne créent aucun rattachement ni lien d'identité local.
+
+### Contrôle post-fusion #746
+
+- **[Fait vérifié — GitHub Actions]** Le run [53236742000](https://github.com/Snip693Zz/mma-agenda/actions/runs/53236742000), déclenché par le push post-fusion, est terminé avec la conclusion `success`.
+- Le job `tests` est terminé avec succès. Toutes les étapes exécutables ont conclu `success`, y compris : tests Python sans secrets de production, compilation et tests du registre commun, tests UFCalendar hors ligne, tests PFL hors ligne, tests PostgreSQL sur bases jetables, rejeu complet des migrations sur PostgreSQL 17 isolé, comparaison de la RPC d'identité, concurrence des trois RPC, intégration PostgREST locale, contention des verrous et tests du publisher PFL contre la migration versionnée.
+- Le nettoyage de la base jetable, l'arrêt du serveur PostgreSQL isolé et les étapes de post-nettoyage sont également réussis.
+- **Limite de preuve :** il s'agit d'une validation CI sur des environnements temporaires. Elle ne démontre pas que la migration `20261230180000` est appliquée au projet Supabase hébergé, ni qu'une persistance UFCalendar, une résolution métier ou une publication publique ont été exécutées.
+
+### État Supabase et UFCalendar
+
+- Aucun changement Supabase, aucune migration, aucun secret/configuration, aucun appel API UFCalendar et aucune publication n'ont été effectués pendant les fusions #227/#228 ou le contrôle #746.
+- Le dernier audit Supabase connu en lecture seule (2 janvier) reste `correct_only` : `20261230160000` enregistrée comme appliquée, `20261231025543` absente et `20261230180000` absente/non appliquée ; rôle `mma_agenda_identity_writer` et trigger de garde absents lors de ce contrôle.
+- Le workflow UFCalendar dynamique reste manuel, sans planification, et la persistance est désactivée par défaut. La collecte réelle #1 est partielle (10 événements recensés, 2 cartes récupérées, 8 non récupérées, 25 combats détaillés) et n'a rien écrit dans Supabase.
+- La PR #213 reste ouverte et en brouillon, mais est dépassée par la version de migration et les tests intégrés via #214 ; ne pas la fusionner indépendamment.
+
+### Point de reprise
+
+1. Reprendre le raccordement du moteur UFCalendar commun au-delà de la collecte et de la persistance des observations : identité, résolution champ par champ, projections, propositions et publication.
+2. Après autorisation distincte, effectuer une nouvelle collecte sans persistance pour mesurer les compteurs ajoutés par #228.
+3. Ne pas activer `persist=true`, planifier le workflow ni appliquer la migration `20261230180000` sans autorisation spécifique.
+4. La publication automatique visible sur le site reste le critère de fin du chantier UFCalendar ; elle n'est pas démontrée à ce stade.
+
+Aucune écriture Supabase, migration, modification de secret/configuration, collecte API ou publication n'a été effectuée pendant cette mission documentaire.
+
+---
+
 ## 90. Première collecte UFCalendar dynamique réelle et correctifs du rapport — 2 janvier 2027
 
 ### Exécution réelle en lecture seule
