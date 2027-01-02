@@ -182,7 +182,7 @@ def summarize_changes(entries, event_metadata=None):
         if at:
             rec['first_observed_at'] = min(filter(None, [rec['first_observed_at'], at]))
             rec['last_observed_at'] = max(filter(None, [rec['last_observed_at'], at]))
-        if kind in ('fight-added', 'fight-cancelled', 'fight-reinstated', 'opponent-changed'):
+        if kind in ('fight-added', 'fight-cancelled', 'fight-reinstated', 'opponent-changed', 'opponent-swapped'):
             rec['card_affecting'] = True
         before = entry.get('before') if isinstance(entry.get('before'), dict) else {}
         after = entry.get('after') if isinstance(entry.get('after'), dict) else {}
