@@ -1,5 +1,14 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
+## État courant — PR #233 et #234 fusionnées — 2 janvier 2027
+
+- **PR #233 fusionnée :** la qualification des identités vérifiées et les décisions de résolution sont couvertes par des tests synthétiques hors ligne. Le résolveur exige une identité au statut `verified`, un UUID canonique et une preuve structurée admissible ; les correspondances utilisent les identifiants externes exacts et leurs périmètres. Ces tests ne démontrent aucune identité réelle vérifiée dans Supabase.
+- **PR #234 fusionnée :** le writer `SupabaseResolutionRegistryWriter` et `build_resolution_rpc_batch` sont disponibles dans `main`. Le writer appelle la RPC existante `record_resolution_batch_v1` uniquement lorsqu'une méthode explicite est appelée avec un client injecté.
+- Le coordinateur UFCalendar peut préparer un lot de décisions pendant `prepare()`, mais ne déclenche aucune écriture à cette étape. `persist_resolution_decisions(plan)` est une action séparée, protégée par le contrôle de provenance du plan, son intégrité et son usage unique.
+- Les checks des PR #233 et #234 ont réussi sur leurs têtes respectives. Il s'agit de validations CI hors ligne/isolées, pas d'une preuve d'écriture sur Supabase hébergé ou de publication.
+- **Aucune écriture Supabase, migration, collecte UFCalendar ou publication n'a été effectuée pour #233/#234.** Le dernier audit distant connu le 2 janvier indique que la migration `20261230180000_restrict_identity_writes_to_rpc.sql` n'est pas appliquée et que le rôle dédié d'identité est absent ; réauditer en lecture seule avant toute opération qui en dépend.
+- Le parcours UFCalendar reste incomplet : aucune voie de production ne relie encore automatiquement collecte, identité vérifiée, décisions persistées, projections et publication visible. La priorité reste de terminer le moteur commun jusqu'à la publication automatique réelle, sans confondre code fusionné, tests hors ligne, données persistées et données publiées.
+
 ## RÈGLE MÉTIER PRIORITAIRE — À LIRE AVANT TOUT LE RESTE
 
 **Décision du propriétaire du 22 décembre 2026. Cette règle prévaut sur toute formulation générale ou antérieure qui serait interprétée comme contraire.**
