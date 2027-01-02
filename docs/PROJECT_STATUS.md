@@ -1,3 +1,52 @@
+## 92. Coordinateur de résolution UFCalendar — PR #231 fusionnée — 2 janvier 2027
+
+### Fusion GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#231](https://github.com/Snip693Zz/mma-agenda/pull/231), « feat(ufcalendar): raccorder le registre au résolveur sans activation production », est fermée et fusionnée par squash.
+- Tête finale de la PR : `a9eeaaef362ad793b895c0fc9bf66a7384613085`.
+- Commit de fusion et tête de `main` vérifiée : `617578873dfa0de24487dbe0f59ad4ff95b6a6d6`, parent : `12d3b6d93255c0c1442e8b0dd76c8c0411b53df4`. GitHub indique que la signature du commit est vérifiée.
+- Trois fichiers ajoutés, 364 lignes : `collector/ufcalendar_registry_resolution_coordinator.py`, `collector/test_ufcalendar_registry_resolution_coordinator.py` et `.github/workflows/ufcalendar-registry-resolution-coordinator.yml`.
+
+### Fonctionnement intégré
+
+- Le coordinateur reçoit un lecteur et, facultativement, un writer d'identités par injection. Il ne crée pas de client Supabase et ne lit pas les variables d'environnement.
+- `prepare()` lit le contexte du registre, prépare les entrées du résolveur, exécute la résolution locale, prépare les identités candidates et construit les décisions de résolution. Cette préparation ne déclenche pas de writer et retourne les indicateurs `write_performed=false` et `publication_performed=false`.
+- Les liens d'identité produits restent au statut `candidate`. Les identités de combattants restent exclues. Les décisions sans `local_entity_id` vérifié sont écartées ; aucune décision de résolution n'est persistée par ce coordinateur.
+- L'appel d'écriture d'identités est séparé et explicite : `persist_identity_candidates(plan)`, avec writer injecté. Le coordinateur vérifie que le plan a été préparé par la même instance, que le lot est inchangé depuis sa préparation, qu'il est non vide et que tous les liens sont `candidate`. Il refuse les lots modifiés et les envois répétés.
+- Le workflow ajouté ne fait que des tests hors ligne sur pull request, avec permissions `contents: read`. Il n'utilise aucun secret, client Supabase, appel API UFCalendar, RPC ou publication.
+- **Limite importante :** le lecteur Supabase réel peut créer un snapshot privé temporaire. Les tests ajoutés utilisent un lecteur simulé ; ils ne démontrent donc pas une lecture connectée au projet hébergé. Le coordinateur n'est branché à aucun workflow de production et aucun writer de résolution n'est raccordé.
+
+### Contrôles CI de la tête finale
+
+Les six contrôles associés au commit de PR `a9eeaaef362ad793b895c0fc9bf66a7384613085` ont tous terminé avec la conclusion `success` :
+
+- Coordinateur UFCalendar hors ligne : [53243159985](https://github.com/Snip693Zz/mma-agenda/actions/runs/53243159985).
+- Vérification des modules Python du collecteur : [53243159993](https://github.com/Snip693Zz/mma-agenda/actions/runs/53243159993).
+- Vérification de l'agenda et navigateur : [53243160043](https://github.com/Snip693Zz/mma-agenda/actions/runs/53243160043).
+- Découverte MMA sans écriture : [53243154890](https://github.com/Snip693Zz/mma-agenda/actions/runs/53243154890).
+- Régressions du sélecteur PFL : [53243159979](https://github.com/Snip693Zz/mma-agenda/actions/runs/53243159979).
+- Tests PFL isolés : [53243160036](https://github.com/Snip693Zz/mma-agenda/actions/runs/53243160036).
+
+Ces succès valident les contrôles CI exécutés sur le commit de la PR. Ils ne prouvent ni l'utilisation du lecteur contre Supabase hébergé, ni une écriture d'identité réelle, ni la persistance des décisions, ni une publication publique. Une étape d'upload d'artifact du job navigateur a été ignorée ; les autres étapes du job ont réussi.
+
+### Effets de bord et état restant
+
+- Aucun changement Supabase, aucune migration, aucun appel RPC, aucune modification de secret/configuration, aucune collecte UFCalendar et aucune publication n'ont été effectués pendant cette mission et la fusion.
+- Le dernier état Supabase connu par audit en lecture seule le 2 janvier indiquait que `20261230180000` était absente/non appliquée et que le rôle `mma_agenda_identity_writer` était absent. Cet état n'a pas été réaudité pendant la mission documentaire ; le revérifier avant toute opération qui en dépend.
+- La PR [#230](https://github.com/Snip693Zz/mma-agenda/pull/230), simulation hors ligne, reste ouverte et en brouillon, non fusionnée (tête `42715f9de5e4aa9b3e9a7e4d398112f4c7d0b9cc`).
+- La PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste ouverte et en brouillon, dépassée par #214 ; ne pas la fusionner indépendamment.
+
+### Point de reprise
+
+1. Reprendre par une revue indépendante du chemin de persistance des décisions de résolution et de la construction des projections, sans les raccorder à une écriture de production.
+2. Vérifier les préconditions Supabase en lecture seule avant de proposer une opération qui invoquerait le writer d'identités ; la migration `20261230180000` n'est pas considérée comme déployée.
+3. Maintenir séparées les autorisations de fusion GitHub, de migration Supabase, d'écriture des données, de collecte UFCalendar et de publication.
+4. Le critère de fin du chantier reste la publication automatique réelle, visible sur le site, avec provenance et fiabilité par champ. Le coordinateur #231 ne réalise pas cette publication.
+
+Aucune écriture Supabase, migration, collecte API ou publication n'a été effectuée pendant cette mission documentaire.
+
+---
+
 ## 91. Fusion des PR #227 et #228 et contrôle post-fusion — 2 janvier 2027
 
 ### Fusions GitHub
