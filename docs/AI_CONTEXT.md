@@ -1,5 +1,19 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
+## État courant — PR #248 fusionnée — 2 janvier 2027
+
+- **[Fait vérifié — GitHub] PR #248 fusionnée :** [raccorder UFC.com au moteur commun hors ligne](https://github.com/Snip693Zz/mma-agenda/pull/248) est fermée et fusionnée par squash dans `main`.
+- **Branche et commits :** branche `feat/ufc-common-source-pipeline-20270102` ; tête exacte contrôlée avant fusion `c4c54ae2f52b93e8217258818f513209e5bdff34` ; commit de fusion `e64b91493e2df7b438f3b6f885df3acefe86deae`.
+- **Raccordement réalisé :** `sources/registry.py` enregistre `ufc_com` comme source officielle UFC, uniquement pour `event.title`, `event.date` et `event.venue`. `sources/ufcalendar/persistence.py::build_source_batch()` devient un sérialiseur commun indépendant de la source, validé par le registre applicatif et les contrats de collection/observations.
+- **Tests de contrat :** la suite couvre l'autorisation officielle limitée à UFC et aux trois champs, l'éligibilité des sources pour la résolution, la sérialisation d'une prévisualisation UFC en lot commun, un faux writer RPC sans appel de service réel, ainsi que le rejet d'une source non enregistrée ou d'un champ non autorisé.
+- **Corrections issues de la CI :** les collections UFCalendar vides (sans observations et sans périmètre d'organisation) conservent le comportement historique attendu au lieu d'être rejetées par la validation commune ; l'attente de test de l'éligibilité de la date accepte désormais à la fois la source officielle `ufc_com` et la source secondaire `ufcalendar_rest`.
+- **CI de la tête exacte de PR :** les sept workflows ont terminé avec succès (7/7) : modules Python du collecteur, agenda/navigateur, contrat coordinateur/registre UFCalendar, simulation d'identités vérifiées, tests isolés PFL et régressions du sélecteur PFL, tests UFCalendar hors ligne.
+- **Contrôles post-fusion sur `e64b91493e2df7b438f3b6f885df3acefe86deae` :** collecteur/Python [53318531924](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531924) terminé avec succès ; rafraîchissement UFC [53318531733](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531733) terminé avec succès pour son job `tests`, tandis que le job `refresh` a été `skipped`. La découverte MMA sans écriture [53318531773](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531773) a terminé avec succès ; le job `discovery` et toutes ses étapes visibles ont réussi.
+- **Limites impératives :** cette intégration est hors ligne. Aucun client Supabase réel, secret, RPC hébergée, migration, lecture/écriture de base, collecte fournisseur, activation de workflow de production, résolution réelle, projection ou publication n'a été exécuté. Le faux writer RPC ne prouve qu'un contrat de test.
+- **Prochaine étape :** vérifier la fin du contrôle post-fusion de découverte sans écriture, puis concevoir séparément l'appelant contrôlé du moteur commun. Ne pas déclencher de persistance Supabase, collecte réelle ou publication sans autorisation distincte.
+
+Dernière révision : 2 janvier 2027 (PR #248 fusionnée ; 7/7 contrôles PR réussis ; trois contrôles post-fusion terminés avec succès ; aucune opération Supabase ni publication).
+
 ## Repère précédent — PR #243 fusionnée — 2 janvier 2027
 
 - **[Fait vérifié — GitHub] PR #243 fusionnée :** [utiliser le registre applicatif pour la résolution canonique](https://github.com/Snip693Zz/mma-agenda/pull/243) est fermée et fusionnée par squash dans `main`.
@@ -13,7 +27,7 @@
 - **Point de reprise historique après #243 :** l'étape d'identification du connecteur UFC a été traitée de manière limitée par #246. Le raccordement de l'adaptateur au moteur commun et l'intégration contrôlée du lecteur de qualification à un appelant applicatif restent à concevoir. Toute application de migration, lecture connectée, écriture, collecte ou publication conserve son autorisation spécifique.
 - **PR #245 :** PR de correction devenue redondante après intégration du correctif dans #243 ; fermée sans fusion.
 
-## État courant — PR #246 fusionnée — 2 janvier 2027
+## Repère historique — PR #246 fusionnée — 2 janvier 2027
 
 - **[Fait vérifié — GitHub] PR #246 fusionnée :** [ajouter un adaptateur officiel UFC hors ligne](https://github.com/Snip693Zz/mma-agenda/pull/246) est fermée et fusionnée par squash dans `main`.
 - **Commit de fusion et tête de `main` vérifiés :** `18935878799eb4169986943b45af83f62925dc49` (2 janvier 2027 à 15:17:25 UTC). Tête de PR avant fusion : `28141228a0ff316024881cb96c6cfc114be5418f`.

@@ -1,3 +1,47 @@
+## 99. Raccordement UFC.com au moteur commun hors ligne — PR #248 fusionnée — 2 janvier 2027
+
+### Fusion GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#248](https://github.com/Snip693Zz/mma-agenda/pull/248), « feat(sources): raccorder UFC.com au moteur commun hors ligne », est fermée et fusionnée par squash.
+- Branche : `feat/ufc-common-source-pipeline-20270102`.
+- Tête exacte contrôlée avant fusion : `c4c54ae2f52b93e8217258818f513209e5bdff34`.
+- Commit de fusion : `e64b91493e2df7b438f3b6f885df3acefe86deae`.
+- La PR a été fusionnée après autorisation explicite du propriétaire.
+
+### Fonctionnement ajouté
+
+- `sources/registry.py` enregistre `ufc_com` comme source `official` pour l'organisation UFC, avec une autorisation limitée aux champs `event.title`, `event.date` et `event.venue`.
+- `sources/ufcalendar/persistence.py::build_source_batch()` est généralisé en sérialiseur commun : il valide la source par le registre applicatif et contrôle les métadonnées de collection, les observations, les identifiants dupliqués, les entités et les valeurs.
+- Le test UFC vérifie l'autorisation officielle limitée aux champs d'événement, l'éligibilité de la source pour les champs concernés, la conversion de la prévisualisation de l'adaptateur en lot commun, le contrat d'un faux writer RPC et le rejet d'une source ou d'un champ non autorisé.
+- Les tests UFCalendar conservent les comportements historiques des collections vides sans observations ; l'éligibilité de la date inclut maintenant la source officielle UFC et la source secondaire UFCalendar.
+
+### Contrôles
+
+Les sept workflows de la tête exacte de PR ont terminé avec succès (7/7) : modules Python du collecteur, agenda/navigateur, contrat coordinateur/registre UFCalendar, simulation d'identités vérifiées, tests isolés PFL, régressions du sélecteur PFL et tests UFCalendar hors ligne.
+
+Contrôles déclenchés après fusion sur le commit `e64b91493e2df7b438f3b6f885df3acefe86deae` :
+
+- Collecteur/Python : [run 53318531924](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531924), terminé avec succès.
+- Rafraîchissement UFC : [run 53318531733](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531733), terminé avec succès pour le job `tests` ; le job `refresh` a été ignoré (`skipped`). Aucune collecte ni écriture métier n'a donc été exécutée par ce workflow.
+- Découverte MMA sans écriture : [run 53318531773](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531773), terminée avec succès ; le job `discovery` et toutes ses étapes visibles ont réussi.
+
+### Limites et absence d'effets de bord
+
+- L'intégration validée par #248 reste hors ligne : elle ne lance pas de collecte réseau et n'instancie aucun client Supabase réel.
+- Aucun secret n'a été lu ou modifié ; aucune migration, RPC hébergée, lecture/écriture de données Supabase, activation de workflow de production ou publication n'a été exécutée.
+- Le test du writer utilise un faux client et vérifie uniquement le contrat d'appel ; il ne constitue pas une preuve d'écriture sur Supabase.
+- Cette PR ne raccorde pas encore l'ensemble du parcours à un appelant de production et ne valide ni collecte UFC réelle, ni persistance, ni résolution effective, ni projection, ni publication automatique.
+
+### Conclusion et point de reprise
+
+**Validé :** enregistrement de la source UFC dans le registre commun avec autorisation strictement limitée aux champs d'événement ; sérialisation source-neutre vers le lot commun ; contrats hors ligne et CI PR réussis ; fusion confirmée.
+
+**Non validé :** exécution réelle du pipeline, collecte fournisseur, persistance Supabase, qualification d'identité, résolution persistée, projection et publication.
+
+**Prochaine étape proposée :** terminer la vérification du contrôle de découverte sans écriture, puis auditer les contrats du véritable appelant de production et les préconditions Supabase en lecture seule. Toute migration, RPC, écriture, collecte réelle, activation de workflow ou publication exige une autorisation distincte.
+
+---
+
 ## 98. Adaptateur officiel UFC hors ligne — PR #246 fusionnée — 2 janvier 2027
 
 ### Fusion GitHub
