@@ -1,3 +1,44 @@
+## 89. Raccordement du flux dynamique UFCalendar au registre commun — PR #226 fusionnée — 2 janvier 2027
+
+### Fusion et référence GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#226](https://github.com/Snip693Zz/mma-agenda/pull/226), « feat(ufcalendar): raccorder la collecte dynamique au registre commun », est fermée et fusionnée par squash.
+- Commit de fusion et nouvelle tête de `main` vérifiée : `553af61c776970c20d2b7d7d8a9eeb6928514b5f` (parent : `f72c49d0513566619f6e5bbae55ba36e8a786319`).
+- Tête finale de la PR avant fusion : `4415a1b7056039f69916916578d2cb21600d922e`. Le diff comprend six fichiers : le nouveau workflow dynamique, son adaptateur de persistance et ses tests, ainsi que le correctif et les tests de stabilité temporelle des propositions UFC.
+- La description GitHub de la PR a été actualisée avant la fusion pour décrire le dernier commit, l'épinglage commun sur `github.sha`, les contrôles CI et les limites de validation.
+
+### Fonctionnement désormais intégré
+
+- Le workflow `.github/workflows/ufcalendar-dynamic-registry.yml` est déclenché **manuellement uniquement** (`workflow_dispatch`) ; aucun déclencheur planifié n'a été ajouté.
+- Les jobs de collecte et de persistance utilisent le même commit déclencheur (`github.sha`). La persistance est désactivée par défaut (`persist=false`) et n'est proposée que pour une exécution lancée depuis `main` avec sélection explicite de l'option.
+- La collecte est bornée à quatre appels API et conserve une réserve de quota de 20. Le rapport du job de collecte est transmis au job de persistance dans le même run ; aucun identifiant d'exécution historique figé n'est utilisé.
+- L'adaptateur valide le rapport courant, le lot canonique, les métadonnées et identifiants source, le périmètre UFC/PFL, l'absence de rattachement local et le nombre d'observations (1 à 500). Une collecte partielle reste marquée partielle ; les rapports en échec, vides ou incohérents sont refusés.
+- Si la persistance est explicitement activée, ce chemin écrit les observations et la collecte dans le registre privé via `record_source_batch_v1`, puis contrôle leur relecture. Il ne déclenche pas `record_identity_batch_v1`, la résolution d'identités, les projections, les propositions ni la publication.
+
+### Contrôles et limites de preuve
+
+- Sur le commit final de PR `4415a1b7056039f69916916578d2cb21600d922e`, les cinq contrôles `pull_request` ont réussi : tests UFCalendar hors ligne, tests PFL isolés, vérification générale de l'agenda, régressions collecteur/PFL et tests collecteur. Le job `archived-report-preview` a été ignoré (`skipped`) comme prévu.
+- Le workflow de découverte MMA sans écriture déclenché par le push de la branche a également réussi. Il ne valide pas la persistance UFCalendar.
+- Un contrôle distinct déclenché par le push de la branche a échoué à l'étape ShellCheck/Reviewdog : avertissements préexistants dans `collector-tests.yml` et `ufc-details-probe.yml`, puis limite d'annotations Reviewdog. Le contrôle correspondant de l'événement `pull_request` a réussi. Cette anomalie ne démontre pas un défaut de syntaxe du workflow UFCalendar ; elle reste distincte des cinq contrôles PR réussis.
+- **Ces résultats sont des preuves CI hors ligne.** Ils ne démontrent ni une collecte UFCalendar réelle, ni une écriture Supabase, ni une résolution d'identité, ni une publication visible sur le site.
+
+### État d'exécution et Supabase
+
+- **[Fait vérifié — périmètre de cette mission]** Le workflow UFCalendar dynamique n'a pas été lancé ; aucun appel à l'API UFCalendar ni aucune consommation de quota n'ont été effectués pendant la préparation, la revue ou la fusion.
+- Aucune écriture Supabase, migration, modification de secret ou de configuration n'a été effectuée. La fusion GitHub n'a pas activé la persistance.
+- **[Dernier audit Supabase connu — lecture seule, 2 janvier]** L'état de l'historique reste `correct_only` : `20261230160000` est enregistrée comme appliquée, `20261231025543` est absente et `20261230180000` reste absente/non appliquée. Le rôle `mma_agenda_identity_writer` et le trigger de garde correspondant étaient absents lors de ce contrôle. Cet état n'a pas été modifié par la PR #226.
+- La PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste ouverte et en brouillon. Son contenu est dépassé par la migration et les tests plus complets intégrés via #214 ; ne pas la fusionner indépendamment. Aucun nettoyage de PR ou de branche n'a été effectué.
+
+### Point de reprise et prochaines étapes
+
+1. Effectuer, après autorisation distincte, une première exécution manuelle du workflow avec `persist=false` afin de vérifier une collecte réelle sans écriture Supabase et d'examiner le rapport, la couverture et le quota consommé.
+2. Ne demander une exécution avec `persist=true` qu'après revue du rapport réel, vérification des préconditions Supabase et autorisation explicite distincte. Cette persistance ne couvrirait que les observations et collectes ; elle ne prouverait pas la résolution ni la publication.
+3. Poursuivre ensuite le raccordement du lecteur, de la résolution d'identités et des champs, des propositions et de la publication, en respectant les étapes de `ROADMAP_SECONDARY_SOURCES_UFCALENDAR.md`.
+4. Ne pas ajouter de cron, ne pas appliquer la migration `20261230180000` et ne pas activer de nouvelle voie d'écriture sans décision et autorisation séparées.
+
+Aucune donnée métier Supabase n'a été modifiée pendant cette mission documentaire.
+
+---
 ## 88. Fusion de la PR #214 et état de reprise — 1er janvier 2027
 
 ### État GitHub vérifié après fusion
