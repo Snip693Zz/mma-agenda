@@ -25,6 +25,7 @@ DECLARE
     'public.record_identity_batch_v1(jsonb)'::regprocedure,
     'public.record_resolution_batch_v1(jsonb)'::regprocedure,
     'public.read_resolver_context_v1(jsonb)'::regprocedure,
+    'public.read_identity_qualification_context_v1(jsonb)'::regprocedure,
     'public.create_resolver_context_snapshot_v1(jsonb)'::regprocedure,
     'public.read_resolver_context_snapshot_v1(jsonb)'::regprocedure
   ];

@@ -123,8 +123,8 @@ BACKFILL_CHECK
   count=$((count + 1))
 done
 
-if [ "$count" -ne 45 ]; then
-  echo "Nombre inattendu de migrations rejouées : $count (attendu : 45)." >&2
+if [ "$count" -ne 46 ]; then
+  echo "Nombre inattendu de migrations rejouées : $count (attendu : 46)." >&2
   exit 1
 fi
 
@@ -241,6 +241,7 @@ psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d 
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/registry_migration_contracts.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/identity_rpc_privilege_hardening.sql
 psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/fight_projection_contracts.sql
+psql -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}" -U "${PGUSER:-postgres}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f tests/postgres/identity_qualification_context_rpc.sql
 
 # The function tested in the first harness database must be the exact function produced by the real
 # migrations. Compare md5 fingerprints of pg_get_functiondef; the harness database exists in CI only.
