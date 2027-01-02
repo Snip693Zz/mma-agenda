@@ -101,6 +101,25 @@ BEGIN
     RAISE EXCEPTION 'collection organization scope must not contain duplicates';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+      FROM private.source_observations o
+     WHERE o.collection_id = v_collection_id
+       AND (
+         o.source_id <> 'ufcalendar_rest'
+         OR o.source_kind <> 'secondary'
+         OR (
+           o.organization_scope IS NOT NULL
+           AND (
+             NULLIF(pg_catalog.btrim(o.organization_scope), '') IS NULL
+             OR pg_catalog.lower(pg_catalog.btrim(o.organization_scope)) <> ALL(v_organizations)
+           )
+         )
+       )
+  ) THEN
+    RAISE EXCEPTION 'collection contains observations outside the UFCalendar organization scope';
+  END IF;
+
   SELECT pg_catalog.count(*) INTO v_observation_count
     FROM private.source_observations o
    WHERE o.collection_id = v_collection_id;
