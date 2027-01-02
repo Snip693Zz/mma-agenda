@@ -190,19 +190,18 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             item for item in canonical_observations
             if item.get("observation_kind") != "entity_relation"
         ]
-        if canonical_observations:
-            registry_validation = source_registry.validate_collection(
-                resolver_collections[0], canonical_observations
+        registry_validation = source_registry.validate_collection(
+            resolver_collections[0], canonical_observations
+        )
+        if not registry_validation["valid"] and canonical_observations:
+            reasons = sorted({
+                issue.get("reason", "SOURCE_REGISTRY_VALIDATION_FAILED")
+                for issue in registry_validation["issues"]
+            })
+            raise ValueError(
+                "La projection UFCalendar a été refusée par le registre applicatif : "
+                + ", ".join(reasons)
             )
-            if not registry_validation["valid"]:
-                reasons = sorted({
-                    issue.get("reason", "SOURCE_REGISTRY_VALIDATION_FAILED")
-                    for issue in registry_validation["issues"]
-                })
-                raise ValueError(
-                    "La projection UFCalendar a été refusée par le registre applicatif : "
-                    + ", ".join(reasons)
-                )
     canonicalization["registry_validation"] = registry_validation
     field_resolution = resolve_observations(
         resolver_collections, normalize_resolver_observations(resolver_observations),
