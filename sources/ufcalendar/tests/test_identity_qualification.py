@@ -57,11 +57,11 @@ def corroboration(**changes):
     return row
 
 
-def qualify(candidates=None, proofs=None):
+def qualify(candidates=None, proofs=None, canonical_entities=None):
     return qualify_identity_candidates(
         [candidate()] if candidates is None else candidates,
         [corroboration()] if proofs is None else proofs,
-        canonical_entities=[{"id": OFFICIAL_CANONICAL_ID, "entity_type": "event"}],
+        canonical_entities=[{"id": OFFICIAL_CANONICAL_ID, "entity_type": "event"}] if canonical_entities is None else canonical_entities,
         request_id=REQUEST_ID,
         decided_at=DECIDED_AT,
     )
@@ -127,7 +127,10 @@ class VerifiedIdentityQualificationTests(unittest.TestCase):
         self.assertEqual(result["skipped"][0]["reason"], "CORROBORATING_SOURCE_MUST_BE_OFFICIAL")
 
     def test_source_candidate_uuid_cannot_be_reused_as_canonical_target(self):
-        result = qualify(proofs=[corroboration(canonical_entity_id=CANDIDATE_CANONICAL_ID)])
+        result = qualify(
+            proofs=[corroboration(canonical_entity_id=CANDIDATE_CANONICAL_ID)],
+            canonical_entities=[{"id": CANDIDATE_CANONICAL_ID, "entity_type": "event"}],
+        )
         self.assertEqual(result["identity_links"], [])
         self.assertEqual(result["skipped"][0]["reason"], "TARGET_CANONICAL_ENTITY_NOT_DISTINCT_FROM_SOURCE_CANDIDATE")
 
