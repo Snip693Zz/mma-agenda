@@ -54,9 +54,10 @@ def normalize_resolver_observations(observations):
     return normalized
 
 def resolver_policy():
-    """Politique fixe de confiance : jamais inférée des observations reçues."""
-    return {"source_registry":{SOURCE_ID:{"kind":SOURCE_KIND,"organizations":list(ORGANIZATIONS),"fields":list(FIELD_PATHS)}},
-            "eligible_sources":{path:{org.casefold():[SOURCE_ID] for org in ORGANIZATIONS} for path in FIELD_PATHS}}
+    """Return the resolver policy from the trusted application SourceRegistry."""
+    from sources.registry import get_source_registry
+
+    return get_source_registry().resolver_policy()
 
 def build_source_batch(collection,observations):
     """Convertit une enveloppe et ses observations au format RPC Phase 1."""
