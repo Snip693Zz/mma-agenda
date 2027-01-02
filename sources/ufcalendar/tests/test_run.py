@@ -71,9 +71,9 @@ class FlowTests(RunCase):
         self.assertEqual(report['ufcalendar']['organizations_seen']['bkfc'], 1)
         counters = report['ufcalendar']['summary']
         self.assertEqual(counters['fight_records'], 2)
-        self.assertGreater(counters['fight_field_observations'], 0)
+        self.assertEqual(counters['fight_field_observations'], 14)
         self.assertEqual(counters['legacy_v2_bout_observations'], 0)
-        self.assertEqual(counters['canonical_fight_observations'], 14)
+        self.assertEqual(counters['canonical_fight_observations'], 12)
 
     def test_card_selection_puts_events_with_only_non_card_changes_last(self):
         observations = [
