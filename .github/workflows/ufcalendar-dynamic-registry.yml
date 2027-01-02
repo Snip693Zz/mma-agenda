@@ -30,6 +30,8 @@ jobs:
     steps:
       # Le workflow_dispatch peut cibler une branche ou un tag. Refuser toute
       # autre référence avant checkout et, surtout, avant d'injecter la clé API.
+      # Les deux jobs utilisent github.sha pour rester sur le même commit,
+      # même si main avance pendant l'exécution.
       - name: Refuser toute collecte hors de main
         shell: bash
         run: |
@@ -38,10 +40,10 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout du code de main
+      - name: Checkout du commit déclencheur
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Installer Python
@@ -79,10 +81,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Checkout du code de main
+      - name: Checkout du commit déclencheur
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Installer Python
