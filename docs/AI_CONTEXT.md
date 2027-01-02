@@ -1,18 +1,30 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
-## État courant — PR #248 fusionnée — 2 janvier 2027
+## État courant — PR #250 fusionnée — 2 janvier 2027
 
-- **[Fait vérifié — GitHub] PR #248 fusionnée :** [raccorder UFC.com au moteur commun hors ligne](https://github.com/Snip693Zz/mma-agenda/pull/248) est fermée et fusionnée par squash dans `main`.
-- **Branche et commits :** branche `feat/ufc-common-source-pipeline-20270102` ; tête exacte contrôlée avant fusion `c4c54ae2f52b93e8217258818f513209e5bdff34` ; commit de fusion `e64b91493e2df7b438f3b6f885df3acefe86deae`.
-- **Raccordement réalisé :** `sources/registry.py` enregistre `ufc_com` comme source officielle UFC, uniquement pour `event.title`, `event.date` et `event.venue`. `sources/ufcalendar/persistence.py::build_source_batch()` devient un sérialiseur commun indépendant de la source, validé par le registre applicatif et les contrats de collection/observations.
-- **Tests de contrat :** la suite couvre l'autorisation officielle limitée à UFC et aux trois champs, l'éligibilité des sources pour la résolution, la sérialisation d'une prévisualisation UFC en lot commun, un faux writer RPC sans appel de service réel, ainsi que le rejet d'une source non enregistrée ou d'un champ non autorisé.
-- **Corrections issues de la CI :** les collections UFCalendar vides (sans observations et sans périmètre d'organisation) conservent le comportement historique attendu au lieu d'être rejetées par la validation commune ; l'attente de test de l'éligibilité de la date accepte désormais à la fois la source officielle `ufc_com` et la source secondaire `ufcalendar_rest`.
-- **CI de la tête exacte de PR :** les sept workflows ont terminé avec succès (7/7) : modules Python du collecteur, agenda/navigateur, contrat coordinateur/registre UFCalendar, simulation d'identités vérifiées, tests isolés PFL et régressions du sélecteur PFL, tests UFCalendar hors ligne.
-- **Contrôles post-fusion sur `e64b91493e2df7b438f3b6f885df3acefe86deae` :** collecteur/Python [53318531924](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531924) terminé avec succès ; rafraîchissement UFC [53318531733](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531733) terminé avec succès pour son job `tests`, tandis que le job `refresh` a été `skipped`. La découverte MMA sans écriture [53318531773](https://github.com/Snip693Zz/mma-agenda/actions/runs/53318531773) a terminé avec succès ; le job `discovery` et toutes ses étapes visibles ont réussi.
-- **Limites impératives :** cette intégration est hors ligne. Aucun client Supabase réel, secret, RPC hébergée, migration, lecture/écriture de base, collecte fournisseur, activation de workflow de production, résolution réelle, projection ou publication n'a été exécuté. Le faux writer RPC ne prouve qu'un contrat de test.
-- **Prochaine étape :** vérifier la fin du contrôle post-fusion de découverte sans écriture, puis concevoir séparément l'appelant contrôlé du moteur commun. Ne pas déclencher de persistance Supabase, collecte réelle ou publication sans autorisation distincte.
+- **[Fait vérifié — GitHub] PR #250 fusionnée :** [ajouter l’appelant applicatif de prévisualisation UFCalendar hors ligne](https://github.com/Snip693Zz/mma-agenda/pull/250) est fermée et fusionnée par squash dans `main`.
+- **Branche et commits :** branche `feat/ufcalendar-offline-preview-application-20270102` ; tête finale contrôlée avant fusion `a333363554fb2bf898b430793c3588681d1b2e68` ; commit de fusion `416c2a6cf8b76c74e83c1989675c07d5377903df`. Ce commit était la tête de `main` au contrôle documentaire.
+- **Fichiers intégrés :** `collector/ufcalendar_offline_preview_application.py`, `collector/test_ufcalendar_offline_preview_application.py` et `.github/workflows/ufcalendar-registry-resolution-coordinator.yml`. La PR n'a modifié aucun document.
+- **Fonctionnement ajouté :** `run_ufcalendar_offline_preview(...)` compose les contextes de résolution et de qualification fournis en mémoire, réutilise le lecteur de qualification et le coordinateur existants, puis produit un rapport agrégé. Aucun client Supabase, accès réseau, lecture de variable d'environnement, collecte fournisseur, writer ou publication n'est utilisé.
+- **Correction d'orchestration intégrée :** la prévisualisation prépare d'abord les candidats, qualifie les identités avec les corroborations explicites, puis injecte uniquement les liens vérifiés obtenus dans un second passage de résolution en mémoire. Un conflit avec un lien vérifié existant provoque un arrêt fermé ; un lien identique n'est pas dupliqué. Les preuves doivent correspondre aux observations et à leur clé d'identité dans le contexte exact.
+- **Cloisonnement UFC.com :** dans cet appelant, `ufc_com` ne peut corroborer que des identités d'événements UFC. La source ne reçoit aucune autorité sur les identités de combats ou de combattants.
+- **Contrôles de la tête exacte de PR :** les cinq contrôles/workflows associés à `a333363554fb2bf898b430793c3588681d1b2e68` ont réussi. Le workflow dédié a notamment exécuté les tests du nouvel appelant, du coordinateur et du contrat de persistance UFCalendar hors ligne.
+- **Contrôles post-fusion sur `416c2a6cf8b76c74e83c1989675c07d5377903df` :**
+  - collecteur/Python [run 53325543138](https://github.com/Snip693Zz/mma-agenda/actions/runs/53325543138) : succès ; job `refresh` ignoré (`skipped`) ;
+  - découverte MMA sans écriture [run 53325543203](https://github.com/Snip693Zz/mma-agenda/actions/runs/53325543203) : succès ;
+  - tests généraux [run 53325543857](https://github.com/Snip693Zz/mma-agenda/actions/runs/53325543857) : succès ;
+  - vérification de l'agenda [run 53325543140](https://github.com/Snip693Zz/mma-agenda/actions/runs/53325543140) : échec à l'étape de syntaxe Actionlint. Le rapport identifie des avertissements de dépréciation préexistants dans `.github/workflows/ufcalendar-archived-registry-persistence.yml:38` (`actions/download-artifact@v6`) et `.github/workflows/ufcalendar-tests.yml:49` (`actions/download-artifact@v4`). Ces fichiers n'ont pas été modifiés par la PR #250 ; cet échec ne démontre donc pas une régression introduite par cette PR.
+- **Limites impératives :** la prévisualisation exige des contextes déjà matérialisés par son appelant. La fusion ne constitue pas un appel réel à la RPC hébergée ni une validation de la disponibilité de la migration Supabase. Aucune migration, RPC réelle, lecture/écriture Supabase, collecte UFC/UFCalendar en direct, résolution persistée, projection ou publication n'a été exécutée.
+- **Prochaine étape :** auditer en lecture seule les préconditions nécessaires à un appelant connecté du moteur commun (disponibilité effective des contrats/RPC, provenance des contextes et permissions minimales), puis proposer séparément le périmètre d'une première exécution contrôlée. Ne pas déclencher de lecture connectée, écriture, collecte réelle ou publication sans l'autorisation correspondante.
 
-Dernière révision : 2 janvier 2027 (PR #248 fusionnée ; 7/7 contrôles PR réussis ; trois contrôles post-fusion terminés avec succès ; aucune opération Supabase ni publication).
+Dernière révision : 2 janvier 2027 (PR #250 fusionnée ; cinq contrôles PR réussis ; trois workflows post-fusion réussis et un échec Actionlint préexistant ; aucune opération Supabase ni publication).
+
+## Repère précédent — PR #248 fusionnée — 2 janvier 2027
+
+- **[Fait vérifié — GitHub]** La PR [#248](https://github.com/Snip693Zz/mma-agenda/pull/248) a raccordé l'adaptateur UFC au sérialiseur commun hors ligne.
+- La source `ufc_com` est autorisée comme source officielle UFC uniquement pour `event.title`, `event.date` et `event.venue`. Cette autorité limitée ne vaut pas autorité générale sur les identités de combats ou de combattants.
+- Les sept contrôles de la tête de PR ont réussi. Après fusion, le job UFC `refresh` avait été ignoré ; aucune collecte ni écriture métier n'avait été exécutée.
+- Cette étape ne validait pas de collecte réelle, persistance Supabase, résolution effective ou publication.
 
 ## Repère précédent — PR #243 fusionnée — 2 janvier 2027
 
