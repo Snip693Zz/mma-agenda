@@ -1,0 +1,218 @@
+"""Strict, offline qualification of UFCalendar identity candidates.
+
+Qualification requires an explicit, independently sourced comparison attestation.
+This module does not read a database, create canonical entities, call an RPC, or
+persist decisions. It only prepares immutable verified decision rows.
+"""
+import json
+import re
+import uuid
+from datetime import datetime
+
+SOURCE_ID = "ufcalendar_rest"
+ALLOWED_SCOPES = frozenset({"ufc", "pfl"})
+ALLOWED_ENTITY_TYPES = frozenset({"organization", "event", "card", "fight"})
+ALLOWED_BASIS = frozenset({"stable_external_id_mapping"})
+ALLOWED_PROOF_KIND = "direct_source_comparison"
+NAMESPACE = uuid.UUID("c6e4a4b9-7d7a-5e1b-a2f4-4c8d31f7a901")
+_TIMESTAMP = re.compile(
+    r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})"
+)
+
+
+def _text(value, label):
+    if not isinstance(value, str) or not value.strip() or value != value.strip():
+        raise ValueError("%s doit être une chaîne non vide sans espaces superflus" % label)
+    return value
+
+
+def _uuid(value, label):
+    try:
+        return str(uuid.UUID(str(value)))
+    except (TypeError, ValueError, AttributeError):
+        raise ValueError("%s doit être un UUID valide" % label) from None
+
+
+def _timestamp(value, label):
+    value = _text(value, label)
+    if not _TIMESTAMP.fullmatch(value):
+        raise ValueError("%s doit être un horodatage RFC 3339 avec fuseau" % label)
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("%s doit être un horodatage RFC 3339 valide" % label) from None
+    if parsed.utcoffset() is None:
+        raise ValueError("%s doit inclure un fuseau horaire" % label)
+    return value, parsed
+
+
+def qualify_identity_candidates(
+    candidates,
+    corroborations,
+    *,
+    request_id,
+    decided_at,
+    rule_version="ufcalendar-verified-identity-qualification-v1",
+):
+    """Prepare verified supersession rows only for explicitly corroborated candidates.
+
+    A corroboration must document an independent source comparison, the external
+    identifier on that source, the already-existing canonical UUID and the
+    candidate decision being superseded. No name, bout order, event title, or
+    provider-local UUID is accepted as identity proof.
+
+    The canonical entity must already exist in the canonical registry. This
+    function deliberately emits no canonical_entities rows and performs no I/O.
+    """
+    if not isinstance(candidates, (list, tuple)):
+        raise ValueError("candidates doit être une liste")
+    if not isinstance(corroborations, (list, tuple)):
+        raise ValueError("corroborations doit être une liste")
+    request_id = _uuid(request_id, "request_id")
+    decided_at, decided_dt = _timestamp(decided_at, "decided_at")
+    rule_version = _text(rule_version, "rule_version")
+    namespace = uuid.UUID(request_id)
+
+    candidate_by_id = {}
+    candidate_keys = {}
+    skipped = []
+    for index, row in enumerate(candidates):
+        label = "candidates[%d]" % index
+        if not isinstance(row, dict):
+            raise ValueError("%s doit être un objet" % label)
+        decision_id = _uuid(row.get("decision_id"), label + ".decision_id")
+        if decision_id in candidate_by_id:
+            raise ValueError("decision_id candidat dupliqué")
+        source_id = row.get("source_id")
+        entity_type = row.get("entity_type")
+        external_id = row.get("external_id")
+        scope = row.get("organization_scope")
+        canonical_candidate = _uuid(row.get("canonical_entity_id"), label + ".canonical_entity_id")
+        evidence = row.get("evidence")
+        try:
+            if source_id != SOURCE_ID:
+                raise ValueError("SOURCE_NOT_UFCALENDAR")
+            if row.get("status") != "candidate":
+                raise ValueError("IDENTITY_NOT_CANDIDATE")
+            if entity_type not in ALLOWED_ENTITY_TYPES:
+                raise ValueError("ENTITY_TYPE_NOT_ELIGIBLE")
+            if not isinstance(scope, str) or scope.strip().casefold() not in ALLOWED_SCOPES:
+                raise ValueError("ORGANIZATION_SCOPE_NOT_ELIGIBLE")
+            external_id = _text(str(external_id) if isinstance(external_id, int) and not isinstance(external_id, bool) else external_id, "external_id")
+            if row.get("basis") != "provider_stable_identifier_candidate":
+                raise ValueError("CANDIDATE_BASIS_INVALID")
+            if not isinstance(evidence, dict) or evidence.get("kind") != "source_record_observation":
+                raise ValueError("CANDIDATE_EVIDENCE_INVALID")
+            candidate_reference = _text(evidence.get("reference"), "candidate.evidence.reference")
+            observation_ids = evidence.get("observation_ids")
+            if not isinstance(observation_ids, list) or not observation_ids or any(
+                not isinstance(item, str) or not item.strip() for item in observation_ids
+            ):
+                raise ValueError("CANDIDATE_OBSERVATION_EVIDENCE_MISSING")
+            candidate_decided_at, candidate_dt = _timestamp(row.get("decided_at"), label + ".decided_at")
+            if candidate_dt >= decided_dt:
+                raise ValueError("VERIFICATION_NOT_LATER_THAN_CANDIDATE")
+            key = (entity_type, source_id, scope.strip().casefold(), external_id)
+            candidate_by_id[decision_id] = {
+                "decision_id": decision_id,
+                "source_id": source_id,
+                "entity_type": entity_type,
+                "external_id": external_id,
+                "organization_scope": scope.strip().casefold(),
+                "canonical_entity_id": canonical_candidate,
+                "candidate_reference": candidate_reference,
+                "candidate_observation_ids": sorted(set(observation_ids)),
+                "candidate_decided_at": candidate_decided_at,
+            }
+            candidate_keys[decision_id] = key
+        except ValueError as error:
+            skipped.append({"candidate_decision_id": decision_id, "reason": str(error)})
+
+    verified = []
+    seen_candidates = set()
+    seen_keys = {}
+    for index, proof in enumerate(corroborations):
+        label = "corroborations[%d]" % index
+        if not isinstance(proof, dict):
+            raise ValueError("%s doit être un objet" % label)
+        candidate_id = _uuid(proof.get("candidate_decision_id"), label + ".candidate_decision_id")
+        candidate = candidate_by_id.get(candidate_id)
+        if candidate is None:
+            skipped.append({"candidate_decision_id": candidate_id, "reason": "CANDIDATE_NOT_ELIGIBLE_OR_UNKNOWN"})
+            continue
+        if candidate_id in seen_candidates:
+            skipped.append({"candidate_decision_id": candidate_id, "reason": "MULTIPLE_CORROBORATIONS_FOR_CANDIDATE"})
+            continue
+        seen_candidates.add(candidate_id)
+        try:
+            basis = proof.get("basis")
+            if basis not in ALLOWED_BASIS:
+                raise ValueError("VERIFICATION_BASIS_NOT_ALLOWED")
+            canonical_entity_id = _uuid(proof.get("canonical_entity_id"), label + ".canonical_entity_id")
+            canonical_entity_type = proof.get("canonical_entity_type")
+            if canonical_entity_type != candidate["entity_type"]:
+                raise ValueError("CANONICAL_ENTITY_TYPE_MISMATCH")
+            matched_source_id = _text(proof.get("matched_source_id"), label + ".matched_source_id").casefold()
+            if matched_source_id == SOURCE_ID:
+                raise ValueError("CORROBORATING_SOURCE_MUST_BE_INDEPENDENT")
+            matched_external_id = _text(str(proof.get("matched_external_id")) if isinstance(proof.get("matched_external_id"), int) and not isinstance(proof.get("matched_external_id"), bool) else proof.get("matched_external_id"), label + ".matched_external_id")
+            if proof.get("source_relationship") != "independent":
+                raise ValueError("SOURCE_INDEPENDENCE_NOT_ESTABLISHED")
+            evidence = proof.get("evidence")
+            if not isinstance(evidence, dict) or evidence.get("kind") != ALLOWED_PROOF_KIND:
+                raise ValueError("INDEPENDENT_COMPARISON_PROOF_REQUIRED")
+            reference = _text(evidence.get("reference"), label + ".evidence.reference")
+            observed_at, observed_dt = _timestamp(evidence.get("observed_at"), label + ".evidence.observed_at")
+            if observed_dt > decided_dt:
+                raise ValueError("PROOF_TIMESTAMP_AFTER_DECISION")
+            if proof.get("candidate_external_id") != candidate["external_id"]:
+                raise ValueError("CANDIDATE_EXTERNAL_ID_MISMATCH")
+            if proof.get("candidate_organization_scope") != candidate["organization_scope"]:
+                raise ValueError("CANDIDATE_ORGANIZATION_SCOPE_MISMATCH")
+            key = candidate_keys[candidate_id]
+            previous = seen_keys.get(key)
+            if previous is not None and previous != canonical_entity_id:
+                raise ValueError("CONFLICTING_CANONICAL_TARGETS")
+            seen_keys[key] = canonical_entity_id
+            verified_evidence = {
+                "kind": ALLOWED_PROOF_KIND,
+                "reference": reference,
+                "observed_at": observed_at,
+                "matched_source_id": matched_source_id,
+                "matched_external_id": matched_external_id,
+                "source_relationship": "independent",
+                "candidate_decision_id": candidate_id,
+                "candidate_reference": candidate["candidate_reference"],
+                "candidate_observation_ids": candidate["candidate_observation_ids"],
+            }
+            decision_id = str(uuid.uuid5(
+                namespace,
+                "verified|%s|%s" % (candidate_id, canonical_entity_id),
+            ))
+            verified.append({
+                "decision_id": decision_id,
+                "source_id": candidate["source_id"],
+                "entity_type": candidate["entity_type"],
+                "external_id": candidate["external_id"],
+                "organization_scope": candidate["organization_scope"],
+                "canonical_entity_id": canonical_entity_id,
+                "status": "verified",
+                "basis": basis,
+                "evidence": verified_evidence,
+                "rule_version": rule_version,
+                "redirect_target_source_id": None,
+                "redirect_target_external_id": None,
+                "redirect_target_organization_scope": None,
+                "decided_at": decided_at,
+                "supersedes_decision_id": candidate_id,
+            })
+        except ValueError as error:
+            skipped.append({"candidate_decision_id": candidate_id, "reason": str(error)})
+
+    return {
+        "identity_links": sorted(verified, key=lambda row: (
+            row["source_id"], row["entity_type"], row["organization_scope"],
+            row["external_id"], row["decision_id"],
+        )),
+        "skipped": sorted(skipped, key=lambda row: json.dumps(row, sort_keys=True, ensure_ascii=False)),
+    }
