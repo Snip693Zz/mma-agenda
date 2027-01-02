@@ -1,3 +1,38 @@
+## 94. Qualification stricte des identités vérifiées UFCalendar — PR #236 fusionnée — 2 janvier 2027
+
+### Fusion GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#236](https://github.com/Snip693Zz/mma-agenda/pull/236), « feat(ufcalendar): préparer la qualification stricte des identités vérifiées », est fermée et fusionnée par squash.
+- Tête corrigée contrôlée avant fusion : `577d96d977a110309dc927de9383c80fcf932845`.
+- Commit de fusion et tête de `main` vérifiée après fusion : `77cb0465bbeeaff7a7bbb2154dc122332403cbc4`.
+- Deux fichiers intégrés : `sources/ufcalendar/identity_qualification.py` et `sources/ufcalendar/tests/test_identity_qualification.py`.
+
+### Règles de qualification intégrées
+
+- Le module prépare uniquement des décisions hors ligne pour des candidates UFCalendar existantes, dans les périmètres autorisés UFC/PFL et pour les types organisation, événement, carte et combat ; les combattants restent exclus.
+- La corroboration doit documenter une comparaison directe de sources, être structurée et horodatée, et référencer une entité canonique déjà présente dans le registre.
+- La source officielle doit déjà disposer d'un lien d'identité au statut `verified`, correspondant exactement à la source, au type d'entité, au périmètre et à l'identifiant externe attendus.
+- La lignée entre UFCalendar et la source officielle doit être indépendante et porter précisément sur le champ d'identité de l'entité : `event.identity` pour un événement ou `fight.identity` pour un combat. Une lignée indépendante portant sur `event.title`, `event.date` ou un autre champ ne peut pas justifier une qualification d'identité.
+- La qualification prépare un remplacement explicite de la candidate ; elle ne rapproche pas les entités sur les noms, l'ordre des combats ou les titres. La preuve conserve le champ de relation indépendant utilisé.
+
+### Contrôles et limites
+
+- Sur la tête corrigée exacte, les workflows UFCalendar hors ligne [run 53252819600](https://github.com/Snip693Zz/mma-agenda/actions/runs/53252819600), agenda/navigateur [run 53252819589](https://github.com/Snip693Zz/mma-agenda/actions/runs/53252819589) et collecteur [run 53252819588](https://github.com/Snip693Zz/mma-agenda/actions/runs/53252819588) ont conclu `success`.
+- Le contrôle `archived-report-preview` a été `skipped`, comme prévu ; il ne s'agit pas d'un échec.
+- **Limite de preuve :** ces contrôles CI valident le code et les tests associés, pas une qualification réelle dans Supabase. Le module ne lit pas la base, ne crée pas d'entité canonique, ne vérifie pas lui-même la véracité d'une attestation, ne construit pas de client, n'appelle aucune RPC et n'effectue aucune écriture.
+- Aucune migration, écriture Supabase, collecte/API UFCalendar, modification de secret/configuration, projection, proposition ou publication n'a été effectuée pendant cette PR ou sa fusion.
+
+### Point de reprise
+
+1. Reprendre par une revue en lecture seule du contrat de lecture des identités vérifiées, des entités canoniques et des lignées réellement disponibles dans le registre.
+2. Déterminer comment fournir ces éléments de registre au qualificateur sans lui faire confiance sur des attestations non vérifiées et sans créer d'écriture implicite.
+3. Raccorder ensuite, dans des étapes distinctes et contrôlées, qualification, décisions de résolution, projections, propositions et publication ; ne pas activer d'écriture Supabase ni de workflow métier sans autorisation spécifique.
+4. Le critère de fin reste une publication automatique réelle UFCalendar, avec provenance et fiabilité par champ, vérifiée dans les données servies et le rendu public.
+
+Aucune opération Supabase, collecte API ou publication n'a été effectuée pendant cette mise à jour documentaire.
+
+---
+
 ## 93. Qualification des identités vérifiées et writer explicite des décisions UFCalendar — PR #233 et #234 fusionnées — 2 janvier 2027
 
 ### PR #233 — qualification des identités vérifiées
