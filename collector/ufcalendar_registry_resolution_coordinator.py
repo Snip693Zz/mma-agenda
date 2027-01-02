@@ -104,8 +104,10 @@ class UFCalendarRegistryResolutionCoordinator:
         if not isinstance(plan, dict) or not isinstance(plan.get("identity_batch"), dict):
             raise RegistryPipelineError("Le plan ne contient aucun lot d'identités admissible.")
         batch = plan["identity_batch"]
-        if not batch.get("identity_links") or any(
-            row.get("status") != "candidate" for row in batch["identity_links"]
+        links = batch.get("identity_links")
+        if not isinstance(links, list) or not links or any(
+            not isinstance(row, dict) or row.get("status") != "candidate"
+            for row in links
         ):
-            raise RegistryPipelineError("Seuls des liens d'identité candidate sont autorisés.")
+            raise RegistryPipelineError("Seuls des liens d'identité candidate valides sont autorisés.")
         return self._identity_writer.record_identity_batch(batch)
