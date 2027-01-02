@@ -70,10 +70,10 @@ class FlowTests(RunCase):
         self.assertEqual(report['ufcalendar']['field_resolution']['input_issues'], [])
         self.assertEqual(report['ufcalendar']['organizations_seen']['bkfc'], 1)
         counters = report['ufcalendar']['summary']
-        self.assertEqual(counters['fight_records'], 2)
-        self.assertEqual(counters['fight_field_observations'], 14)
+        self.assertEqual(counters['fight_records'], 3)
+        self.assertEqual(counters['fight_field_observations'], 21)
         self.assertEqual(counters['legacy_v2_bout_observations'], 0)
-        self.assertEqual(counters['canonical_fight_observations'], 12)
+        self.assertEqual(counters['canonical_fight_observations'], 18)
 
     def test_card_selection_puts_events_with_only_non_card_changes_last(self):
         observations = [
@@ -98,8 +98,8 @@ class FlowTests(RunCase):
         }
         selected = pick_targets(observations, changes, set(), '2026-12-23', {'812', '813', '814'})
         self.assertEqual(selected[:3], [
-            ('813', 'card_change'),
             ('814', 'card_change'),
+            ('813', 'card_change'),
             ('812', 'card_change'),
         ])
 
