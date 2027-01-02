@@ -129,21 +129,35 @@ def run_ufcalendar_offline_preview(
 
     # Candidate evidence must refer to observations in the exact resolver
     # context being previewed, not merely to another payload for the same UUID.
-    resolver_observation_ids = {
-        row.get("observation_id")
+    resolver_observations_by_id = {
+        row.get("observation_id"): row
         for row in observations
         if isinstance(row, dict) and isinstance(row.get("observation_id"), str)
     }
     for candidate in qualification["candidates"]:
         evidence = candidate.get("evidence")
         evidence_ids = evidence.get("observation_ids") if isinstance(evidence, dict) else None
-        if not isinstance(evidence_ids, list) or any(
-            observation_id not in resolver_observation_ids
-            for observation_id in evidence_ids
-        ):
+        if not isinstance(evidence_ids, list) or not evidence_ids:
             raise ValueError(
                 "Une preuve d'identité ne correspond pas aux observations du contexte de résolution."
             )
+        for observation_id in evidence_ids:
+            observation = resolver_observations_by_id.get(observation_id)
+            if observation is None:
+                raise ValueError(
+                    "Une preuve d'identité ne correspond pas aux observations du contexte de résolution."
+                )
+            candidate_scope = str(candidate.get("organization_scope") or "").strip().casefold()
+            observation_scope = str(observation.get("organization_scope") or "").strip().casefold()
+            if (
+                candidate.get("source_id") != observation.get("source_id")
+                or candidate.get("entity_type") != observation.get("entity_type")
+                or str(candidate.get("external_id")) != str(observation.get("external_id"))
+                or candidate_scope != observation_scope
+            ):
+                raise ValueError(
+                    "La clé d'identité candidate ne correspond pas aux observations du contexte de résolution."
+                )
 
     # Existing verified links returned by either context must obey the same
     # narrow UFC.com trust grant as newly supplied corroborations.
@@ -194,12 +208,12 @@ def run_ufcalendar_offline_preview(
                 "ufc_com ne peut corroborer que l'identité d'un événement UFC dans ce pilote."
             )
 
-    # No writers are passed to the coordinator. Its explicit persistence methods
-    # are never called by this preview entry point.
-    coordinator = UFCalendarRegistryResolutionCoordinator(
+    # First prepare the source-scoped candidate identities. This remains an
+    # in-memory plan; no persistence method is called.
+    candidate_coordinator = UFCalendarRegistryResolutionCoordinator(
         _OfflineResolverContextReader(resolver_context)
     )
-    plan = coordinator.prepare(
+    candidate_plan = candidate_coordinator.prepare(
         collection_id,
         identity_request_id=identity_request_id,
         resolution_request_id=resolution_request_id,
@@ -217,12 +231,62 @@ def run_ufcalendar_offline_preview(
         decided_at=decided_at,
     )
 
-    identity_batch = plan.get("identity_batch")
-    identity_links = (
-        identity_batch.get("identity_links", [])
-        if isinstance(identity_batch, dict) else []
+    # Feed only independently qualified, verified UFCalendar identity links
+    # into a second in-memory resolution pass. Existing conflicting verified
+    # mappings fail closed; an identical mapping is not duplicated.
+    resolution_context = deepcopy(resolver_context)
+    resolution_identity_links = resolution_context.setdefault("identity_links", [])
+    if not isinstance(resolution_identity_links, list):
+        raise ValueError("Les liens d'identité du contexte de résolution sont invalides.")
+    for verified_link in qualified.get("identity_links", []):
+        if not isinstance(verified_link, dict) or verified_link.get("status") != "verified":
+            raise ValueError("La qualification a produit un lien d'identité invalide.")
+        identity_key = (
+            verified_link.get("source_id"),
+            verified_link.get("entity_type"),
+            str(verified_link.get("organization_scope") or "").strip().casefold(),
+            str(verified_link.get("external_id")),
+        )
+        matching_links = [
+            row for row in resolution_identity_links
+            if isinstance(row, dict)
+            and (
+                row.get("source_id"),
+                row.get("entity_type"),
+                str(row.get("organization_scope") or "").strip().casefold(),
+                str(row.get("external_id")),
+            ) == identity_key
+            and row.get("status") == "verified"
+        ]
+        if any(
+            row.get("canonical_entity_id") != verified_link.get("canonical_entity_id")
+            for row in matching_links
+        ):
+            raise ValueError(
+                "Une identité UFCalendar déjà vérifiée pointe vers une autre entité canonique."
+            )
+        if not matching_links:
+            resolution_identity_links.append(deepcopy(verified_link))
+
+    # The second prepare pass now resolves observations using the verified
+    # identity links produced above. Its candidate diagnostics are not used as
+    # a substitute for the first candidate pass.
+    resolution_coordinator = UFCalendarRegistryResolutionCoordinator(
+        _OfflineResolverContextReader(resolution_context)
     )
-    resolution_records = plan["resolution_records"]
+    resolution_plan = resolution_coordinator.prepare(
+        collection_id,
+        identity_request_id=identity_request_id,
+        resolution_request_id=resolution_request_id,
+        decided_at=decided_at,
+    )
+
+    candidate_identity_batch = candidate_plan.get("identity_batch")
+    identity_links = (
+        candidate_identity_batch.get("identity_links", [])
+        if isinstance(candidate_identity_batch, dict) else []
+    )
+    resolution_records = resolution_plan["resolution_records"]
     resolution_decisions = resolution_records.get("decisions", [])
     resolution_skipped = resolution_records.get("skipped", [])
     qualification_skipped = qualified.get("skipped", [])
@@ -245,6 +309,7 @@ def run_ufcalendar_offline_preview(
             "resolution_decisions_prepared": len(resolution_decisions),
             "resolution_decisions_skipped": len(resolution_skipped),
             "verified_identity_links_prepared": len(qualified.get("identity_links", [])),
+            "verified_identity_links_applied_to_resolution": len(qualified.get("identity_links", [])),
             "identity_qualification_skipped": len(qualification_skipped),
         },
         "diagnostics": {
