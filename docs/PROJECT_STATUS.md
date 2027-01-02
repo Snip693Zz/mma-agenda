@@ -16,25 +16,28 @@
 
 ### Correctifs du rapport — PR #228
 
-- **[Fait vérifié — GitHub]** La PR [#228](https://github.com/Snip693Zz/mma-agenda/pull/228), « fix(ufcalendar): améliorer la priorité des cartes et les compteurs du rapport », est ouverte et en brouillon. Tête vérifiée : 4fb55884d85c11d8e0a0ae4c97678d4d899cb73a. Elle modifie quatre fichiers.
-- Elle donne la priorité aux ajouts de combats et changements d'adversaire, puis aux combats rétablis, puis aux annulations ; à priorité égale, le changement le plus récent est sélectionné.
-- Elle ajoute des compteurs UFCalendar explicites pour distinguer événements, cartes récupérées/non récupérées, combats détaillés, observations brutes/canoniques/non converties et identifiants externes de combattants conservés. Le compteur historique V2 summary.bout_observations conserve son sens propre.
-- Elle conserve les identifiants externes des deux combattants dans les métadonnées source de l'observation fight.opponents, sans créer de local_entity_id, de lien d'identité ni de fusion locale. event.sport et fight.section restent non convertis tant que leur qualification/mapping n'est pas suffisamment établi.
-- Les contrôles CI sur la tête exacte de la PR ont réussi : 158 tests UFCalendar hors ligne, 45 tests du contrat commun, vérification navigateur et contrôles PostgreSQL/RPC/PostgREST. archived-report-preview a été ignoré comme prévu. Aucun appel API UFCalendar ni aucune écriture Supabase n'a été réalisé pendant la préparation de cette PR.
+- **[Fait vérifié — GitHub]** La PR [#228](https://github.com/Snip693Zz/mma-agenda/pull/228), « fix(ufcalendar): améliorer la priorité des cartes et les compteurs du rapport », est toujours ouverte et en brouillon. Tête vérifiée après correctifs : `f5765e0952372a5f4f7039bc32d77b217c34e544`. Elle modifie cinq fichiers.
+- La sélection des cartes traite désormais globalement les changements qui affectent une carte, sans privilégier artificiellement les événements déjà rapprochés ou les nouveaux candidats. Ordre : ajout de combat/changement d'adversaire en premier, combat rétabli ensuite, annulation ensuite ; à priorité égale, le changement le plus récent passe en premier. L'échantillonnage équilibré d'un événement existant puis d'un nouveau candidat est conservé après ces changements prioritaires.
+- Les deux variantes `opponent-changed` et `opponent-swapped` sont reconnues comme des changements qui affectent la carte. Un test dédié vérifie que `opponent-swapped` est reconnu même lorsqu'il apparaît seul.
+- La PR ajoute des compteurs UFCalendar explicites pour distinguer événements, cartes récupérées/non récupérées, combats détaillés, observations brutes/canoniques/non converties et identifiants externes de combattants conservés. Le compteur historique V2 `summary.bout_observations` conserve son sens propre.
+- Elle conserve les identifiants externes des deux combattants dans les métadonnées source de l'observation `fight.opponents`, sans créer de `local_entity_id`, de lien d'identité ni de fusion locale. `event.sport` et `fight.section` restent non convertis tant que leur qualification/mapping n'est pas suffisamment établi.
+- Les contrôles CI sur la tête exacte `f5765e0952372a5f4f7039bc32d77b217c34e544` ont réussi : 159 tests UFCalendar hors ligne ; 45 tests du registre commun ; 38 contrôles de migration ; 15 tests du contrat commun ; 8 tests navigateur ; tests PostgreSQL sur bases jetables, rejeu complet PostgreSQL 17, vérifications de concurrence et intégration PostgREST (3 tests). Les trois workflows CI ont conclu `success` : [agenda #1379 / 53235477531](https://github.com/Snip693Zz/mma-agenda/actions/runs/53235477531), [UFCalendar #163 / 53235477556](https://github.com/Snip693Zz/mma-agenda/actions/runs/53235477556) et [collecteur #745 / 53235477543](https://github.com/Snip693Zz/mma-agenda/actions/runs/53235477543). `archived-report-preview` a été ignoré comme prévu.
+- Aucun appel API UFCalendar, aucune écriture Supabase, aucune migration, aucun changement de secret/configuration et aucune publication n'ont été effectués pendant les correctifs ou leur revue. Les tests PostgreSQL ont utilisé des bases jetables CI.
+- **Important :** le run réel #1 précède la PR #228 et a utilisé le code de `main` au commit `553af61c`. Les nouveaux compteurs de la PR #228 ne sont donc pas présents dans son artefact.
 - **Important :** le run réel #1 précède la PR #228 et a utilisé le code de main au commit 553af61c. Les nouveaux compteurs de la PR #228 ne sont donc pas présents dans son artefact.
 
 ### Documentation et contrôles
 
 - La mise à jour est réalisée dans la branche docs/update-status-after-pr226-20270102, à l'intérieur de la PR [#227](https://github.com/Snip693Zz/mma-agenda/pull/227), et non directement sur main.
 - Avant cette mise à jour, la PR #227 était toujours ouverte et en brouillon. Son run de vérification [53229492172](https://github.com/Snip693Zz/mma-agenda/actions/runs/53229492172) avait terminé avec succès, y compris les tests navigateur. Les contrôles devront être revérifiés sur le nouveau commit documentaire.
-- La PR #227 reste non fusionnée. La PR #228 reste également ouverte et en brouillon ; cette mission ne la rend pas prête à fusionner.
+- La PR #227 reste non fusionnée. La PR #228 reste ouverte et en brouillon ; les corrections et contrôles sont terminés, mais aucune décision de fusion n'a été prise.
 - **[Dernier audit Supabase connu — lecture seule, 2 janvier]** L'état reste correct_only : 20261230160000 enregistrée comme appliquée, 20261231025543 absente et 20261230180000 absente/non appliquée ; rôle mma_agenda_identity_writer et trigger de garde absents lors du dernier contrôle. La collecte #1 n'a pas modifié cet état.
 - La PR #213 reste ouverte et en brouillon, mais son contenu est dépassé par #214 ; ne pas la fusionner indépendamment.
 
 ### Point de reprise
 
 1. Contrôler les nouveaux checks de la PR #227 après la mise à jour documentaire.
-2. Examiner séparément la PR #228 avant toute décision de la rendre prête ou de la fusionner.
+2. La revue indépendante de la PR #228 a identifié puis corrigé `opponent-swapped` et la priorité globale entre événements existants et nouveaux. Les contrôles CI sont maintenant tous réussis ; la PR reste ouverte et en brouillon, en attente d'une décision distincte de fusion.
 3. Après intégration des correctifs du rapport et nouvelle autorisation, répéter une collecte sans persistance pour disposer de compteurs explicites et comparer la couverture. Ne pas augmenter le budget d'appels ni activer persist=true sans décision distincte.
 4. Le parcours UFCalendar reste incomplet : collecte partielle, persistance réelle non démontrée, rôle/migration de writer d'identité non déployé, résolution/projections/publication non raccordées en production. La cible prioritaire reste le parcours automatique complet jusqu'à la publication visible sur le site.
 
