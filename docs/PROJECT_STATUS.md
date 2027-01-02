@@ -1,3 +1,64 @@
+## 98. Adaptateur officiel UFC hors ligne — PR #246 fusionnée — 2 janvier 2027
+
+### Fusion GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#246](https://github.com/Snip693Zz/mma-agenda/pull/246), « feat(ufc): ajouter un adaptateur officiel hors ligne », est fermée et fusionnée par squash.
+- Tête finale contrôlée avant fusion : `28141228a0ff316024881cb96c6cfc114be5418f`.
+- Commit de fusion et tête de `main` vérifiés après fusion : `18935878799eb4169986943b45af83f62925dc49` (2 janvier 2027 à 15:17:25 UTC).
+- Trois fichiers ajoutés : `sources/ufc/adapter.py`, `sources/ufc/__init__.py` et `collector/test_ufc_source_adapter.py`.
+- La PR a été passée de brouillon à prête pour revue puis fusionnée par squash après revue finale et autorisation explicite du propriétaire.
+
+### Fonctionnement ajouté
+
+- Identifiant technique `ufc_com`, nature `official`, organisation UFC uniquement.
+- Le registre étroit propre à l'adaptateur n'autorise que `event.title`, `event.date` et `event.venue`.
+- `build_preview()` transforme un rapport `details_read_only` au statut `parsed`, sans anomalie, en collection et observations canoniques d'événement. Il contrôle notamment le contrat du rapport, l'URL de fiche UFC, les cartes officielles rattachées à cette fiche, l'empreinte SHA-256 au format attendu, le titre, la date et l'horodatage.
+- Le lieu est facultatif. Aucune valeur n'est inventée en son absence.
+- Les observations sont de type événement ; les lignes de combats contenues dans le rapport ne sont pas converties en observations de combat ou en identités.
+- Les identifiants de collection sont déterministes pour le contenu/horodatage donné ; les identifiants d'observation sont liés à la collection, ce qui évite les collisions entre collectes distinctes.
+
+### Cloisonnement de confiance
+
+- Le registre UFC de l'adaptateur est construit séparément par `get_ufc_source_registry()`.
+- `ufc_com` n'est volontairement pas ajouté à `sources/registry.py`, registre global utilisé par le lecteur de qualification des identités.
+- Cette séparation évite qu'une autorité officielle limitée aux champs d'événement soit interprétée comme une autorité générale sur les identités de combats ou de combattants.
+- Ce choix est intentionnel et doit être conservé jusqu'à ce que le contrat de confiance du lecteur global distingue correctement les entités et les champs.
+
+### Vérifications
+
+Les quatre workflows de la tête exacte de PR ont terminé `completed / success` :
+
+- Modules Python du collecteur : [run 53265727796](https://github.com/Snip693Zz/mma-agenda/actions/runs/53265727796). Le job `tests` et les étapes de la suite Python, du registre commun et des tests hors ligne sont réussis.
+- Tests PFL isolés sans secrets : [run 53265727778](https://github.com/Snip693Zz/mma-agenda/actions/runs/53265727778).
+- Régressions du sélecteur PFL : [run 53265727787](https://github.com/Snip693Zz/mma-agenda/actions/runs/53265727787).
+- Vérification de l'agenda : [run 53265727786](https://github.com/Snip693Zz/mma-agenda/actions/runs/53265727786).
+
+Après fusion, trois workflows ont été déclenchés sur le commit `18935878799eb4169986943b45af83f62925dc49` :
+
+- Collecteur/Python : [run 53316307062](https://github.com/Snip693Zz/mma-agenda/actions/runs/53316307062).
+- Découverte MMA sans écriture : [run 53316307050](https://github.com/Snip693Zz/mma-agenda/actions/runs/53316307050).
+- Rafraîchissement des cartes UFC : [run 53316306991](https://github.com/Snip693Zz/mma-agenda/actions/runs/53316306991).
+
+Au moment de la mise à jour documentaire, ces trois workflows étaient encore en cours. Dans le workflow UFC, le job `refresh` était `skipped` et seul le job de tests était en cours. Les conclusions post-fusion doivent être actualisées après la fin des exécutions.
+
+### Limites et absence d'effets de bord
+
+- L'adaptateur est hors ligne : aucun appel réseau, aucune collecte UFC en direct, aucune lecture/écriture Supabase, aucune migration, RPC ou publication.
+- La sortie indique explicitement `offline_preview`, `database_writes=false` et `automatic_publication=false`.
+- L'adaptateur n'est pas encore raccordé à la persistance commune ni à un workflow de production. La fusion ne constitue donc pas une collecte UFC automatisée ni une publication réelle.
+- Le contrôle du SHA-256 porte sur le format de la valeur fournie et sa conservation dans la preuve ; l'adaptateur ne re-télécharge pas le contenu source pour recalculer l'empreinte.
+- Aucune migration Supabase, invocation RPC, écriture de données, modification de secret/configuration, collecte fournisseur ou publication métier n'a été effectuée dans le cadre de la PR #246 ou de sa fusion.
+
+### Conclusion et point de reprise
+
+**Validé :** adaptateur officiel UFC isolé, limité aux champs d'événement, validé par son registre étroit et ses tests ; séparation du registre global d'identité préservée ; quatre contrôles CI de PR réussis ; fusion par squash confirmée.
+
+**Non validé :** raccordement au moteur commun, collecte UFC réelle par cet adaptateur, persistance Supabase, résolution, projection, enrichissement des événements déjà publiés et publication automatique.
+
+**Prochaine étape proposée :** attendre et vérifier les contrôles post-fusion, puis préparer hors ligne le raccordement de l'adaptateur UFC au moteur commun de collecte et de persistance. Conserver les champs autorisés et le cloisonnement du registre. Toute collecte réelle, écriture Supabase, migration, RPC ou publication doit rester soumise à une autorisation distincte.
+
+---
+
 ## 97. Registre applicatif commun raccordé au rapport UFCalendar — PR #243 fusionnée — 2 janvier 2027
 
 ### Fusion GitHub
