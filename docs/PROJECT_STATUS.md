@@ -1,3 +1,53 @@
+## 95. Lecteur du contexte de qualification des identités UFCalendar — PR #238 fusionnée — 2 janvier 2027
+
+### Fusion GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#238](https://github.com/Snip693Zz/mma-agenda/pull/238), « feat(ufcalendar): préparer le lecteur du contexte de qualification des identités », est fermée et fusionnée par squash.
+- Tête de PR contrôlée avant fusion : `de3d852bea002d5ecab8455b6af8e494f1a025ff`.
+- Commit de fusion et tête de `main` vérifiée après fusion : `1794344e6d658e8ba2e0f067834c4bd387fc046e`.
+- Deux fichiers ajoutés : `collector/ufcalendar_identity_qualification_context.py` et `collector/test_ufcalendar_identity_qualification_context.py`.
+- La PR était initialement en brouillon. Après vérification de tous les contrôles, elle a été passée en « prête pour revue », puis fusionnée par squash avec l'autorisation explicite du propriétaire.
+
+### Fonctionnement ajouté
+
+- `UFCalendarIdentityQualificationContextReader` reçoit son client RPC par injection ; il ne crée pas de client Supabase, ne lit pas les variables d'environnement ou les secrets, ne crée pas de snapshot et n'effectue aucune écriture.
+- Il dérive les sources officielles admissibles d'une politique `SourceRegistry` de confiance, en tenant compte des périmètres UFC/PFL et en ignorant les sources hors périmètre.
+- Il prépare un appel au contrat RPC `read_identity_qualification_context_v1`, avec `collection_id` et liste autorisée de sources officielles.
+- Il contrôle notamment la version et la complétude du contrat, l'absence de troncature, l'identité de la collecte UFCalendar, les observations liées à la collecte, les candidates, les liens officiels `verified`, les UUID canoniques, les types/périmètres et les lignées de sources.
+- Le contexte retourné est structuré pour être transmis au qualificateur existant `qualify_identity_candidates()`. Les tests incluent un parcours synthétique de bout en bout lecteur simulé → qualification.
+- Les tests utilisent un faux client RPC ; ils ne constituent pas une connexion au projet Supabase hébergé.
+
+### Contrôles CI
+
+Sur le head exact `de3d852bea002d5ecab8455b6af8e494f1a025ff`, les quatre workflows ont terminé avec succès :
+
+- Collecteur : [run 53254987752](https://github.com/Snip693Zz/mma-agenda/actions/runs/53254987752).
+- Tests PFL isolés : [run 53254987789](https://github.com/Snip693Zz/mma-agenda/actions/runs/53254987789).
+- Régressions du sélecteur PFL : [run 53254987724](https://github.com/Snip693Zz/mma-agenda/actions/runs/53254987724).
+- Agenda/navigateur : [run 53254987764](https://github.com/Snip693Zz/mma-agenda/actions/runs/53254987764).
+
+Le collecteur a notamment réussi les tests Python, les tests du registre commun, les tests UFCalendar hors ligne, le rejeu des migrations sur PostgreSQL 17 isolé, les tests de concurrence RPC et l'intégration PostgREST locale.
+
+### Limites et état Supabase
+
+- **Limite majeure :** la RPC `public.read_identity_qualification_context_v1` était absente lors de la vérification read-only effectuée pendant la préparation de la PR #238 ; aucune migration de `main` ne la définissait alors. Ce point n'a pas été réaudité après la fusion documentaire/technique.
+- En conséquence, le lecteur est intégré dans `main`, mais il ne peut pas encore charger le contexte depuis Supabase hébergé. La PR #238 ne crée ni la RPC, ni sa migration.
+- Le dernier audit Supabase connu indiquait également que la migration `20261230180000_restrict_identity_writes_to_rpc.sql` n'était pas appliquée ; réauditer les préconditions avant toute opération qui en dépend.
+- Aucun changement Supabase, aucune migration, aucune écriture, aucun secret/configuration, aucune collecte UFCalendar ni publication n'ont été effectués pendant la PR #238 ou sa fusion.
+- Les succès CI valident les contrôles isolés sur le commit de la PR ; ils ne prouvent ni lecture réelle hébergée, ni qualification d'identité réelle, ni persistance, ni projection, ni publication.
+
+### Point de reprise
+
+1. Reprendre par un audit read-only du schéma et des contrats Supabase nécessaires à `read_identity_qualification_context_v1`, en vérifiant les objets réellement présents et les autorisations effectives.
+2. Concevoir la RPC et sa migration comme une mission distincte, avec revue de sécurité, tests PostgreSQL isolés et critères de vérification ; aucune création ou application de migration n'est autorisée par la fusion de #238.
+3. Après autorisation spécifique, tester le lecteur contre le projet hébergé en lecture seule et vérifier la qualité des données renvoyées avant de raccorder la qualification.
+4. Garder distinctes les autorisations de fusion GitHub, migration Supabase, lecture/écriture des données, collecte UFCalendar et publication.
+5. Le critère de fin reste une publication automatique réelle UFCalendar, avec provenance et fiabilité par champ, vérifiée dans les données servies et le rendu public.
+
+Aucune opération Supabase, collecte API ou publication n'a été effectuée pendant cette mise à jour documentaire.
+
+---
+
 ## 94. Qualification stricte des identités vérifiées UFCalendar — PR #236 fusionnée — 2 janvier 2027
 
 ### Fusion GitHub
