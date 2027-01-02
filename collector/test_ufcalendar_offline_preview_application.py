@@ -90,6 +90,9 @@ class UFCalendarOfflinePreviewApplicationTests(unittest.TestCase):
         self.assertEqual(report["counts"]["observations"], 2)
         self.assertEqual(report["counts"]["candidate_identity_links_in_context"], 1)
         self.assertEqual(report["counts"]["verified_identity_links_prepared"], 1)
+        self.assertEqual(report["counts"]["verified_identity_links_applied_to_resolution"], 1)
+        self.assertEqual(report["counts"]["resolution_decisions_prepared"], 2)
+        self.assertEqual(report["counts"]["resolution_decisions_skipped"], 0)
         self.assertEqual(
             report["effects"],
             {
@@ -145,6 +148,31 @@ class UFCalendarOfflinePreviewApplicationTests(unittest.TestCase):
             },
         }]
         with self.assertRaisesRegex(ValueError, "lien ufc_com hors du périmètre"):
+            self.run_preview(resolver, qualification)
+
+    def test_candidate_identity_key_must_match_referenced_observation(self):
+        resolver, qualification = fixtures()
+        qualification["candidate_identity_links"][0]["external_id"] = "another-event"
+        with self.assertRaisesRegex(ValueError, "clé d'identité candidate"):
+            self.run_preview(resolver, qualification)
+
+    def test_conflicting_verified_identity_mapping_fails_closed(self):
+        resolver, qualification = fixtures()
+        resolver["identity_links"] = [{
+            "source_id": "ufcalendar_rest",
+            "entity_type": "event",
+            "external_id": "3554",
+            "organization_scope": "ufc",
+            "canonical_entity_id": "50000000-0000-0000-0000-000000000099",
+            "status": "verified",
+            "basis": "stable_external_id_mapping",
+            "evidence": {
+                "kind": "provider_attribution",
+                "reference": "fixture:existing-conflict",
+                "observed_at": DECIDED_AT,
+            },
+        }]
+        with self.assertRaisesRegex(ValueError, "pointe vers une autre entité canonique"):
             self.run_preview(resolver, qualification)
 
     def test_candidate_evidence_must_exist_in_resolver_context(self):
