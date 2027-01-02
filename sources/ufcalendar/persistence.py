@@ -87,8 +87,22 @@ def build_source_batch(collection, observations):
     from sources.registry import get_source_registry
 
     validation = get_source_registry().validate_collection(collection, observations)
-    if not validation["valid"]:
-        raise ValueError("Collecte refusée par le registre applicatif : %s" % validation["issues"])
+    issues = validation["issues"]
+    scope = collection.get("scope")
+    # Les collectes vides sont conservées comme traces de collecte, même si
+    # aucun organisme n'a été retourné. Sans observation, aucun champ n'obtient
+    # de confiance ; toute autre anomalie du registre reste bloquante.
+    if (
+        not observations
+        and isinstance(scope, dict)
+        and scope.get("organizations") == []
+    ):
+        issues = [
+            issue for issue in issues
+            if issue.get("reason") != "COLLECTION_ORGANIZATION_SCOPE_INVALID"
+        ]
+    if issues:
+        raise ValueError("Collecte refusée par le registre applicatif : %s" % issues)
 
     collection_row = {key: collection.get(key) for key in COLLECTION_COLUMNS}
     collection_row["collection_id"] = collection_id
