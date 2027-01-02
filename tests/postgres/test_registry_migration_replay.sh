@@ -123,8 +123,8 @@ BACKFILL_CHECK
   count=$((count + 1))
 done
 
-if [ "$count" -ne 45 ]; then
-  echo "Nombre inattendu de migrations rejouées : $count (attendu : 45)." >&2
+if [ "$count" -ne 46 ]; then
+  echo "Nombre inattendu de migrations rejouées : $count (attendu : 46)." >&2
   exit 1
 fi
 
