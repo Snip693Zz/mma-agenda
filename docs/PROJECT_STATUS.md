@@ -1,3 +1,47 @@
+## 90. Première collecte UFCalendar dynamique réelle et correctifs du rapport — 2 janvier 2027
+
+### Exécution réelle en lecture seule
+
+- **[Fait vérifié — GitHub Actions]** Le workflow « UFCalendar - collecte dynamique et registre commun (manuel, persistance optionnelle) » a été lancé manuellement sur main, commit 553af61c776970c20d2b7d7d8a9eeb6928514b5f.
+- Run [#1 / 53230964476](https://github.com/Snip693Zz/mma-agenda/actions/runs/53230964476), terminé avec la conclusion success. Le job collect a réussi ; le job persist est skipped.
+- L’artefact [ufcalendar-dynamic-report](https://github.com/Snip693Zz/mma-agenda/actions/runs/53230964476/artifacts/18438136699) a été récupéré et son JSON inspecté. Il est daté du 2 janvier 2027 à 01:42 UTC. Le run a utilisé since=2026-12-26, un plafond de quatre appels et une réserve de quota de 20.
+- Quatre appels API ont été effectués et ont répondu HTTP 200 : /v1/changes, /v1/events, puis les fiches événements 3554 et 3541. Le rapport indique 96 appels restants sur 100 après la collecte, avec une réserve configurée de 20.
+- Les deux flux de liste (changes et events) sont complets sur une page chacun. La collecte globale reste **partial** : 10 événements ont été recensés, mais seules 2 fiches de carte sur 10 ont été récupérées ; 8 fiches sont restées not_requested en raison du budget d'appels.
+- Les deux cartes récupérées contiennent 13 et 12 combats, soit **25 combats détaillés**. Le rapport contient 230 observations de champs (30 événement et 200 combat) et un lot de prévisualisation prêt, mais cela ne signifie pas que ces observations ont été écrites dans Supabase.
+- Le résumé historique du rapport indique 3 new_candidates, 7 existing_groups, zéro conflit et zéro élément de revue. Ces candidats restent des propositions de rapport : aucune modification automatique n'a été appliquée.
+- Les étapes de résolution présentes dans le rapport sont en mode simulation, sans effet de bord. Le résumé du résolveur de champs présente 230 champs traités/résolus, zéro conflit, zéro identité ambiguë, zéro candidat d'identité et 10 événements satisfaisant le contrôle titre + date dans cette prévisualisation. Aucun de ces résultats ne constitue une résolution persistée.
+- La canonicalisation du rapport est prepared, avec 170 observations canoniques et 37 observations non converties : 11 event.sport (origine de la qualification non établie) et 26 fight.section (pas de correspondance canonique définie). Ces compteurs décrivent des étapes distinctes du rapport et ne doivent pas être additionnés comme s'ils formaient un total unique.
+- Le compteur historique summary.bout_observations=0 ne signifie pas que la collecte n'a trouvé aucun combat : les 25 combats détaillés sont bien présents dans les deux cartes. Cette différence de sémantique est précisément l'un des points clarifiés par la PR #228.
+- Le rapport porte mode=dry_run, database_writes=false et automatic_publication=false. Le job persist ayant été ignoré, **aucune écriture Supabase et aucune publication n'ont eu lieu**.
+
+### Correctifs du rapport — PR #228
+
+- **[Fait vérifié — GitHub]** La PR [#228](https://github.com/Snip693Zz/mma-agenda/pull/228), « fix(ufcalendar): améliorer la priorité des cartes et les compteurs du rapport », est ouverte et en brouillon. Tête vérifiée : 4fb55884d85c11d8e0a0ae4c97678d4d899cb73a. Elle modifie quatre fichiers.
+- Elle donne la priorité aux ajouts de combats et changements d'adversaire, puis aux combats rétablis, puis aux annulations ; à priorité égale, le changement le plus récent est sélectionné.
+- Elle ajoute des compteurs UFCalendar explicites pour distinguer événements, cartes récupérées/non récupérées, combats détaillés, observations brutes/canoniques/non converties et identifiants externes de combattants conservés. Le compteur historique V2 summary.bout_observations conserve son sens propre.
+- Elle conserve les identifiants externes des deux combattants dans les métadonnées source de l'observation fight.opponents, sans créer de local_entity_id, de lien d'identité ni de fusion locale. event.sport et fight.section restent non convertis tant que leur qualification/mapping n'est pas suffisamment établi.
+- Les contrôles CI sur la tête exacte de la PR ont réussi : 158 tests UFCalendar hors ligne, 45 tests du contrat commun, vérification navigateur et contrôles PostgreSQL/RPC/PostgREST. archived-report-preview a été ignoré comme prévu. Aucun appel API UFCalendar ni aucune écriture Supabase n'a été réalisé pendant la préparation de cette PR.
+- **Important :** le run réel #1 précède la PR #228 et a utilisé le code de main au commit 553af61c. Les nouveaux compteurs de la PR #228 ne sont donc pas présents dans son artefact.
+
+### Documentation et contrôles
+
+- La mise à jour est réalisée dans la branche docs/update-status-after-pr226-20270102, à l'intérieur de la PR [#227](https://github.com/Snip693Zz/mma-agenda/pull/227), et non directement sur main.
+- Avant cette mise à jour, la PR #227 était toujours ouverte et en brouillon. Son run de vérification [53229492172](https://github.com/Snip693Zz/mma-agenda/actions/runs/53229492172) avait terminé avec succès, y compris les tests navigateur. Les contrôles devront être revérifiés sur le nouveau commit documentaire.
+- La PR #227 reste non fusionnée. La PR #228 reste également ouverte et en brouillon ; cette mission ne la rend pas prête à fusionner.
+- **[Dernier audit Supabase connu — lecture seule, 2 janvier]** L'état reste correct_only : 20261230160000 enregistrée comme appliquée, 20261231025543 absente et 20261230180000 absente/non appliquée ; rôle mma_agenda_identity_writer et trigger de garde absents lors du dernier contrôle. La collecte #1 n'a pas modifié cet état.
+- La PR #213 reste ouverte et en brouillon, mais son contenu est dépassé par #214 ; ne pas la fusionner indépendamment.
+
+### Point de reprise
+
+1. Contrôler les nouveaux checks de la PR #227 après la mise à jour documentaire.
+2. Examiner séparément la PR #228 avant toute décision de la rendre prête ou de la fusionner.
+3. Après intégration des correctifs du rapport et nouvelle autorisation, répéter une collecte sans persistance pour disposer de compteurs explicites et comparer la couverture. Ne pas augmenter le budget d'appels ni activer persist=true sans décision distincte.
+4. Le parcours UFCalendar reste incomplet : collecte partielle, persistance réelle non démontrée, rôle/migration de writer d'identité non déployé, résolution/projections/publication non raccordées en production. La cible prioritaire reste le parcours automatique complet jusqu'à la publication visible sur le site.
+
+Aucune écriture Supabase, migration, modification de secret/configuration ou publication n'a été effectuée pendant cette mission documentaire.
+
+---
+
 ## 89. Raccordement du flux dynamique UFCalendar au registre commun — PR #226 fusionnée — 2 janvier 2027
 
 ### Fusion et référence GitHub
