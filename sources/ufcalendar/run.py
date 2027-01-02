@@ -67,7 +67,7 @@ def pick_targets(observations, changes, new_ids, today, existing_ids=()):
     ok = lambda i: i in by_id and by_id[i]['date'] >= today and by_id[i].get('provider_status') not in adapter.CLOSED
     def change_priority(event_id):
         kinds = set(changes[event_id].get('kinds') or ())
-        if kinds.intersection({'fight-added', 'opponent-changed'}):
+        if kinds.intersection({'fight-added', 'opponent-changed', 'opponent-swapped'}):
             return 0
         if 'fight-reinstated' in kinds:
             return 1
@@ -80,30 +80,31 @@ def pick_targets(observations, changes, new_ids, today, existing_ids=()):
         # Priorité métier d'abord ; à priorité égale, le changement le plus récent.
         return (change_priority(event_id), -observed_at.timestamp() if observed_at else float('inf'), event_id)
 
-    changed_existing = sorted((i for i, r in changes.items() if r['card_affecting'] and i in existing_ids and ok(i)),
-                              key=change_sort_key)
-    changed_new = sorted((i for i, r in changes.items() if r['card_affecting'] and i in new_ids and ok(i)),
-                         key=change_sort_key)
-    # Les événements ayant déjà un changement non lié à la carte (horaire, lieu, etc.)
-    # ne servent pas d'échantillon de secours : on réserve les appels aux cartes sans changement.
+    # Tous les changements qui touchent une carte sont classés ensemble, sans
+    # privilégier artificiellement les événements déjà rapprochés ou les nouveaux.
+    card_changes = sorted(
+        (i for i, record in changes.items()
+         if record['card_affecting'] and i in existing_ids | new_ids and ok(i)),
+        key=change_sort_key,
+    )
+    # Les changements non liés à la carte (horaire, lieu, etc.) ne sont pas
+    # utilisés comme échantillons de secours.
     existing = sorted((i for i in existing_ids if i not in changes and ok(i)), key=lambda i: by_id[i]['date'])
     fresh = sorted((i for i in new_ids if i not in changes and ok(i)), key=lambda i: by_id[i]['date'])
 
-    # Réserver en priorité un appel à un événement déjà rapproché, puis un à un nouveau candidat.
-    # Les changements de carte restent prioritaires à l'intérieur de chaque catégorie.
-    selected = []
-    first_existing = (changed_existing[0], 'card_change') if changed_existing else ((existing[0], 'existing_sample') if existing else None)
-    first_new = (changed_new[0], 'card_change') if changed_new else ((fresh[0], 'new_event') if fresh else None)
+    # Après tous les changements de carte, conserver l'échantillonnage équilibré :
+    # un événement existant puis un nouveau candidat, si disponibles.
+    selected_samples = []
+    first_existing = (existing[0], 'existing_sample') if existing else None
+    first_new = (fresh[0], 'new_event') if fresh else None
     for target in (first_existing, first_new):
-        if target and target[0] not in {i for i, _ in selected}:
-            selected.append(target)
+        if target and target[0] not in {i for i, _ in selected_samples}:
+            selected_samples.append(target)
 
-    remaining = sorted(
-        ((i, 'card_change') for i in changes if changes[i].get('card_affecting') and i in existing_ids | new_ids and ok(i) and i not in {x for x, _ in selected}),
-        key=lambda item: change_sort_key(item[0]))
-    remaining += [(i, 'existing_sample') for i in existing if i not in {x for x, _ in selected}]
-    remaining += [(i, 'new_event') for i in fresh if i not in {x for x, _ in selected}]
-    targets = selected + remaining
+    selected_ids = {i for i, _ in selected_samples}
+    remaining_samples = [(i, 'existing_sample') for i in existing if i not in selected_ids]
+    remaining_samples += [(i, 'new_event') for i in fresh if i not in selected_ids]
+    targets = [(i, 'card_change') for i in card_changes] + selected_samples + remaining_samples
     # En dernier : toutes les autres cartes à venir, pour que rien ne soit omis sans le signaler.
     chosen = {i for i, _ in targets}
     targets += [(i, 'upcoming_sample') for i in sorted(by_id, key=lambda i: by_id[i]['date']) if i not in chosen and ok(i)]
