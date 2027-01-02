@@ -53,7 +53,8 @@ def title_action(current, observed):
  if current.casefold() in observed.casefold(): return 'refine'
  return 'review'
 
-def build(cards,baseline,catalog):
+def build(cards,baseline,catalog,*,today=None):
+ today=today or dt.datetime.now(dt.timezone.utc).date()
  result={'mode':'proposals_only','database_writes':False,'database_read':False,'fallback_writes':False,'automatic_publication':False,'baseline_source':'mma-data.json, pas la base Supabase en direct','baseline_sha256':digest(baseline),'cards_generated_at':cards.get('generated_at'),'generated_at':dt.datetime.now(dt.timezone.utc).isoformat(),'entries':[],'errors':copy.deepcopy(cards.get('errors',[]))}
  known={};metadata={};details=cards.get('details') or {}
  for event in baseline['events']:
@@ -73,7 +74,7 @@ def build(cards,baseline,catalog):
    entry['reason']='URL invalide ou rapprochement ambigu';continue
   previous=known.get(address,[None])[0]
   if previous: entry['existing_id']=previous['id'];entry['existing_sha256']=digest(previous)
-  if previous and (previous.get('date') or '9999-12-31')<dt.datetime.now(dt.timezone.utc).date().isoformat():
+  if previous and (previous.get('date') or '9999-12-31')<today.isoformat():
    entry['type']='unchanged';entry['reason']='Soirée passée : aucune modification proposée';continue
   pending=observed.get('status')=='pending_card'
   if pending:
@@ -150,7 +151,7 @@ def build(cards,baseline,catalog):
    if not isinstance(date,str) or dt.date.fromisoformat(date).isoformat()!=date: raise ValueError()
   except ValueError:
    entry['reason']='Date officielle non établie';continue
-  if pending and (date < dt.datetime.now(dt.timezone.utc).date().isoformat() or not isinstance(meta.get('title'),str) or not re.search(r'\bUFC\b',meta['title'],re.I)):
+  if pending and (date < today.isoformat() or not isinstance(meta.get('title'),str) or not re.search(r'\bUFC\b',meta['title'],re.I)):
    entry['reason']='Annonce sans combats : date passée ou titre officiel absent';continue
   proposed_id='ufc-auto-'+hashlib.sha256(address.encode()).hexdigest()[:12]
   if any(e['id']==proposed_id for e in baseline['events']):

@@ -1,6 +1,11 @@
 import copy
+import datetime as dt
 import unittest
-from collector.ufc_proposals import build, title_action
+from collector.ufc_proposals import build as build_with_clock, title_action
+
+def build(*args, **kwargs):
+ kwargs.setdefault('today', dt.date(2027, 1, 1))
+ return build_with_clock(*args, **kwargs)
 URL='https://www.ufc.com/event/example'
 def case(old,new,added=False,date='2027-01-01',missing=False,place=None):
  b={'events':[{'id':'e','org':'UFC','url':URL,'title':old,'date':'2027-01-01','place':'Paris','cards':[{'fights':[['A','B']]+([['C','D']] if missing else [])}]}]}
