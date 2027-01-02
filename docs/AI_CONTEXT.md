@@ -1,6 +1,22 @@
 # Contexte permanent pour l’IA — MMA Agenda
 
-## État courant — PR #250 fusionnée — 2 janvier 2027
+## État courant — audit des préconditions de l’appelant connecté — 2 janvier 2027
+
+- **[Fait vérifié — GitHub] Référence du code :** audit documentaire fondé sur `main` au commit `1a858d08839353a24e754da2ab0de9e6d53c99fa`, après fusion de la PR #251. La présente mise à jour est documentaire et ne modifie aucun code.
+- **[Fait vérifié — Supabase, lecture seule]** Le projet `wxrxjwfktdviiasixupk` est actif (`ACTIVE_HEALTHY`), sur PostgreSQL 17.11.
+- **Historique des migrations observé :** la dernière version retournée par l’historique Supabase consulté est `20261230160000`. Les versions `20261230180000` (restriction des écritures d’identité au rôle dédié) et `20270102065000` (RPC de lecture du contexte de qualification) n’y figurent pas. Un ancien passage documentaire mentionne `20261231025543` comme version distante du durcissement du pilote ; cette version n’a pas été retrouvée lors du présent contrôle. Cet écart historique doit être réconcilié avant toute opération de migration ; ne pas déduire qu’un fichier local est appliqué à partir de son seul nom.
+- **État des tables interrogées :** 1 collection source, 99 observations ; 0 entité canonique, 0 décision de lien d’identité, 0 lignée, 0 décision de résolution, 0 lien décision-observation, 0 requête d’écriture, 0 snapshot de contexte, 0 projection d’événement et 0 projection de combat.
+- **RPC :** `read_resolver_context_v1(jsonb)` et les RPC de snapshot/résolution et d’écriture recensées dans le contrôle existent ; `read_identity_qualification_context_v1(jsonb)` est absente. La lecture de qualification ne peut donc pas être raccordée à la base hébergée en l’état.
+- **Permissions observées :** les RPC présentes contrôlées utilisent `SECURITY INVOKER`, un `search_path` vide et un droit EXECUTE réservé à `service_role` ; `anon` et `authenticated` n’ont pas EXECUTE sur ces RPC. Le rôle dédié `mma_agenda_identity_writer`, le déclencheur de restriction et les politiques associées ne sont pas présents. Le rôle `service_role` conserve les droits INSERT directs observés sur les tables canoniques, de liens, de lignées et de requêtes d’écriture. Cela établit un écart avec le durcissement prévu par le dépôt, pas une preuve d’exposition publique.
+- **Limite fonctionnelle du pilote d’identité :** le writer UFCalendar existant n’enregistre que des liens candidats et transmet une liste de lignées vide. La migration de garde du pilote refuse les lignées non vides et les liens vérifiés dans ce lot. Le qualificateur exige pourtant des identités officielles vérifiées et des preuves de lignée/indépendance pour qualifier certains liens secondaires. Aucun writer/RPC applicatif distinct permettant d’amorcer ces preuves n’a été identifié dans le code examiné.
+- **Limite d’exécution :** l’appelant #250 reste une prévisualisation hors ligne à contextes déjà matérialisés. Le lecteur Supabase réel peut créer un snapshot privé temporaire ; un premier appel connecté n’est donc pas nécessairement strictement sans écriture.
+- **Conclusion :** ne pas raccorder ni exécuter maintenant l’appelant connecté. Les préconditions de qualification et de sécurité ne sont pas satisfaites ; la disponibilité de la RPC de qualification est absente sur l’environnement hébergé.
+- **Prochaine étape recommandée :** concevoir et tester hors ligne un mécanisme limité d’amorçage des identités officielles et des lignées, en commençant par les identités d’événements UFC et sans étendre l’autorité officielle aux combats ou aux combattants. Ensuite seulement, réexaminer les migrations, les droits et le chemin connecté. Toute migration, RPC réelle, snapshot, écriture, collecte fournisseur ou publication exige une autorisation distincte.
+- **Effets de la mission :** audit effectué en lecture seule. Aucun snapshot créé, aucune migration appliquée, aucune donnée modifiée, aucun secret consulté, aucune collecte lancée et aucune publication déclenchée.
+
+Dernière révision : 2 janvier 2027 (audit des préconditions de l’appelant connecté ; aucun effet de bord).
+
+## Repère précédent — PR #250 fusionnée — 2 janvier 2027
 
 - **[Fait vérifié — GitHub] PR #250 fusionnée :** [ajouter l’appelant applicatif de prévisualisation UFCalendar hors ligne](https://github.com/Snip693Zz/mma-agenda/pull/250) est fermée et fusionnée par squash dans `main`.
 - **Branche et commits :** branche `feat/ufcalendar-offline-preview-application-20270102` ; tête finale contrôlée avant fusion `a333363554fb2bf898b430793c3588681d1b2e68` ; commit de fusion `416c2a6cf8b76c74e83c1989675c07d5377903df`. Ce commit était la tête de `main` au contrôle documentaire.
