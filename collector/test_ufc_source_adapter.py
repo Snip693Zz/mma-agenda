@@ -1,0 +1,144 @@
+import unittest
+
+from sources.registry import get_source_registry
+from sources.ufc.adapter import (
+    CONNECTOR_VERSION,
+    SOURCE_ID,
+    SOURCE_KIND,
+    build_preview,
+)
+
+URL = "https://www.ufc.com/event/ufc-321-example"
+OBSERVED_AT = "2027-01-02T08:00:00+01:00"
+REPORT = {
+    "schema_version": 1,
+    "mode": "details_read_only",
+    "database_writes": False,
+    "automatic_publication": False,
+    "source_url": URL,
+    "source_sha256": "a" * 64,
+    "status": "parsed",
+    "event_patch": {
+        "title": "UFC 321 — Example vs Sample",
+        "date": "2027-03-14",
+        "place": "Example Arena",
+    },
+    "cards": [
+        {
+            "name": "Carte principale",
+            "source": URL,
+            "level": "official",
+            "fights": [["Fighter A", "Fighter B"]],
+        }
+    ],
+    "issues": [],
+}
+
+
+class UFCSourceAdapterTests(unittest.TestCase):
+    def test_registry_declares_only_supported_official_event_fields(self):
+        registry = get_source_registry()
+        definition = registry.definition(SOURCE_ID)
+        declaration = registry.declaration(SOURCE_ID)
+
+        self.assertIsNotNone(definition)
+        self.assertEqual(definition.kind, "official")
+        self.assertEqual(definition.organizations, ("ufc",))
+        self.assertEqual(
+            set(definition.organization_fields["ufc"]),
+            {"event.title", "event.date", "event.venue"},
+        )
+        self.assertEqual(declaration.connector_version, CONNECTOR_VERSION)
+
+    def test_parsed_report_builds_valid_offline_preview(self):
+        result = build_preview(REPORT, observed_at=OBSERVED_AT)
+
+        self.assertEqual(result["mode"], "offline_preview")
+        self.assertFalse(result["database_writes"])
+        self.assertFalse(result["automatic_publication"])
+        self.assertEqual(result["source_id"], "ufc_com")
+        self.assertEqual(result["source_kind"], "official")
+        self.assertTrue(result["registry_validation"]["valid"])
+        self.assertEqual(
+            [item["field_path"] for item in result["observations"]],
+            ["event.title", "event.date", "event.venue"],
+        )
+        self.assertEqual(
+            {item["source_kind"] for item in result["observations"]},
+            {"official"},
+        )
+        self.assertEqual(
+            {item["external_id"] for item in result["observations"]},
+            {"ufc-321-example"},
+        )
+        self.assertEqual(result["summary"]["fight_observations"], 0)
+        self.assertEqual(result["summary"]["identity_candidates"], 0)
+        self.assertEqual(
+            result["observations"][0]["observed_at"],
+            "2027-01-02T07:00:00Z",
+        )
+
+    def test_missing_venue_is_not_invented_or_required(self):
+        report = {**REPORT, "event_patch": {**REPORT["event_patch"], "place": None}}
+        result = build_preview(report, observed_at=OBSERVED_AT)
+
+        self.assertTrue(result["registry_validation"]["valid"])
+        self.assertEqual(
+            [item["field_path"] for item in result["observations"]],
+            ["event.title", "event.date"],
+        )
+
+    def test_rejects_non_parsed_report(self):
+        report = {**REPORT, "status": "needs_review"}
+        with self.assertRaisesRegex(ValueError, "statut parsed"):
+            build_preview(report, observed_at=OBSERVED_AT)
+
+    def test_rejects_report_with_issues(self):
+        report = {**REPORT, "issues": ["ambiguous title"]}
+        with self.assertRaisesRegex(ValueError, "anomalies"):
+            build_preview(report, observed_at=OBSERVED_AT)
+
+    def test_rejects_non_ufc_url(self):
+        report = {**REPORT, "source_url": "https://example.com/event/ufc-321"}
+        with self.assertRaisesRegex(ValueError, "URL officielle UFC"):
+            build_preview(report, observed_at=OBSERVED_AT)
+
+    def test_rejects_query_or_fragment_on_source_url(self):
+        report = {**REPORT, "source_url": URL + "?source=external"}
+        with self.assertRaisesRegex(ValueError, "URL officielle UFC"):
+            build_preview(report, observed_at=OBSERVED_AT)
+
+    def test_rejects_missing_or_invalid_date(self):
+        for value in (None, "", "2027-02-30", "2027-3-14", "14/03/2027"):
+            with self.subTest(value=value):
+                report = {**REPORT, "event_patch": {**REPORT["event_patch"], "date": value}}
+                with self.assertRaisesRegex(ValueError, "Date UFC"):
+                    build_preview(report, observed_at=OBSERVED_AT)
+
+    def test_rejects_missing_timestamp_timezone(self):
+        with self.assertRaisesRegex(ValueError, "sans fuseau"):
+            build_preview(REPORT, observed_at="2027-01-02T08:00:00")
+
+    def test_rejects_missing_source_hash(self):
+        report = {**REPORT, "source_sha256": "not-a-sha"}
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            build_preview(report, observed_at=OBSERVED_AT)
+
+    def test_fight_rows_are_not_promoted_to_identity_or_fight_observations(self):
+        result = build_preview(REPORT, observed_at=OBSERVED_AT)
+
+        self.assertTrue(all(item["entity_type"] == "event" for item in result["observations"]))
+        self.assertFalse(any(item["field_path"].startswith("fight.") for item in result["observations"]))
+        self.assertEqual(result["summary"]["identity_candidates"], 0)
+
+    def test_source_kind_cannot_be_overridden_by_report_metadata(self):
+        report = {**REPORT, "source_kind": "secondary", "source_id": "ufcalendar_rest"}
+        result = build_preview(report, observed_at=OBSERVED_AT)
+
+        self.assertEqual(result["source_id"], SOURCE_ID)
+        self.assertEqual(result["source_kind"], SOURCE_KIND)
+        self.assertTrue(result["registry_validation"]["valid"])
+
+
+if __name__ == "__main__":
+    unittest.main()
