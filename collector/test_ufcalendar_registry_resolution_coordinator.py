@@ -87,6 +87,39 @@ class FakeIdentityWriter:
         return {"status": "recorded", "identity_links": len(batch["identity_links"])}
 
 
+class FakeResolutionWriter:
+    def __init__(self):
+        self.batches = []
+
+    def record_resolution_batch(self, batch):
+        self.batches.append(batch)
+        return {
+            "status": "recorded",
+            "request_id": batch["request_id"],
+            "decisions": len(batch["decisions"]),
+            "decision_observations": len(batch["decision_observations"]),
+        }
+
+
+def verified_context():
+    payload = context()
+    payload["identity_links"] = [{
+        "source_id": "ufcalendar_rest",
+        "entity_type": "event",
+        "external_id": "3554",
+        "organization_scope": "ufc",
+        "canonical_entity_id": "50000000-0000-0000-0000-000000000001",
+        "status": "verified",
+        "basis": "stable_external_id_mapping",
+        "evidence": {
+            "kind": "provider_attribution",
+            "reference": "https://ufcalendar.com/events/3554",
+            "observed_at": OBSERVED_AT,
+        },
+    }]
+    return payload
+
+
 class CoordinatorTests(unittest.TestCase):
     def setUp(self):
         self.reader = FakeReader(context())
@@ -171,6 +204,98 @@ class CoordinatorTests(unittest.TestCase):
                 decided_at=OBSERVED_AT,
             )
 
+
+    def test_verified_resolution_batch_is_prepared_but_not_written_automatically(self):
+        reader = FakeReader(verified_context())
+        writer = FakeResolutionWriter()
+        coordinator = UFCalendarRegistryResolutionCoordinator(
+            reader, resolution_writer=writer
+        )
+        plan = coordinator.prepare(
+            COLLECTION_ID,
+            identity_request_id=IDENTITY_REQUEST_ID,
+            resolution_request_id=RESOLUTION_REQUEST_ID,
+            decided_at=OBSERVED_AT,
+        )
+
+        self.assertEqual(len(plan["resolution_batch"]["decisions"]), 2)
+        self.assertEqual(len(plan["resolution_batch"]["decision_observations"]), 2)
+        self.assertEqual(writer.batches, [])
+        self.assertFalse(plan["write_performed"])
+        self.assertFalse(plan["resolution_write_performed"])
+
+    def test_resolution_write_requires_explicit_method_and_is_single_use(self):
+        reader = FakeReader(verified_context())
+        writer = FakeResolutionWriter()
+        coordinator = UFCalendarRegistryResolutionCoordinator(
+            reader, resolution_writer=writer
+        )
+        plan = coordinator.prepare(
+            COLLECTION_ID,
+            identity_request_id=IDENTITY_REQUEST_ID,
+            resolution_request_id=RESOLUTION_REQUEST_ID,
+            decided_at=OBSERVED_AT,
+        )
+
+        receipt = coordinator.persist_resolution_decisions(plan)
+
+        self.assertEqual(receipt["status"], "recorded")
+        self.assertEqual(len(writer.batches), 1)
+        self.assertTrue(plan["write_performed"])
+        self.assertTrue(plan["resolution_write_performed"])
+        with self.assertRaises(RegistryPipelineError):
+            coordinator.persist_resolution_decisions(plan)
+        self.assertEqual(len(writer.batches), 1)
+
+    def test_modified_resolution_batch_is_rejected_before_writer_call(self):
+        reader = FakeReader(verified_context())
+        writer = FakeResolutionWriter()
+        coordinator = UFCalendarRegistryResolutionCoordinator(
+            reader, resolution_writer=writer
+        )
+        plan = coordinator.prepare(
+            COLLECTION_ID,
+            identity_request_id=IDENTITY_REQUEST_ID,
+            resolution_request_id=RESOLUTION_REQUEST_ID,
+            decided_at=OBSERVED_AT,
+        )
+        plan["resolution_batch"]["decisions"][0]["resolved_value"] = "tampered"
+
+        with self.assertRaisesRegex(RegistryPipelineError, "modifié depuis sa préparation"):
+            coordinator.persist_resolution_decisions(plan)
+        self.assertEqual(writer.batches, [])
+
+    def test_resolution_plan_from_another_instance_is_rejected(self):
+        reader = FakeReader(verified_context())
+        writer = FakeResolutionWriter()
+        coordinator = UFCalendarRegistryResolutionCoordinator(
+            reader, resolution_writer=writer
+        )
+        plan = coordinator.prepare(
+            COLLECTION_ID,
+            identity_request_id=IDENTITY_REQUEST_ID,
+            resolution_request_id=RESOLUTION_REQUEST_ID,
+            decided_at=OBSERVED_AT,
+        )
+        other = UFCalendarRegistryResolutionCoordinator(
+            reader, resolution_writer=writer
+        )
+
+        with self.assertRaisesRegex(RegistryPipelineError, "pas été préparé par cette instance"):
+            other.persist_resolution_decisions(plan)
+        self.assertEqual(writer.batches, [])
+
+    def test_resolution_write_without_injected_writer_fails_closed(self):
+        reader = FakeReader(verified_context())
+        coordinator = UFCalendarRegistryResolutionCoordinator(reader)
+        plan = coordinator.prepare(
+            COLLECTION_ID,
+            identity_request_id=IDENTITY_REQUEST_ID,
+            resolution_request_id=RESOLUTION_REQUEST_ID,
+            decided_at=OBSERVED_AT,
+        )
+        with self.assertRaisesRegex(RegistryPipelineError, "Aucun writer de décisions"):
+            coordinator.persist_resolution_decisions(plan)
 
 if __name__ == "__main__":
     unittest.main()
