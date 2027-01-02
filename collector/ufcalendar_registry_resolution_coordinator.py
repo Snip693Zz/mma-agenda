@@ -7,6 +7,8 @@ identity writes require a separate explicit method call and an injected writer.
 Resolution decisions are prepared only; no resolution writer is wired here.
 """
 from datetime import datetime, timezone
+import hashlib
+import json
 
 from collector.multisource_resolver import resolve_observations
 from sources.ufcalendar.persistence import (
@@ -33,6 +35,8 @@ class UFCalendarRegistryResolutionCoordinator:
             raise ValueError("Le writer d'identités est invalide.")
         self._reader = reader
         self._identity_writer = identity_writer
+        # Bind each prepared plan object to the exact candidate batch it produced.
+        self._prepared_identity_batch_digests = {}
 
     def prepare(
         self,
@@ -80,7 +84,7 @@ class UFCalendarRegistryResolutionCoordinator:
                 "Le contexte du registre ne respecte pas le contrat de résolution."
             ) from error
 
-        return {
+        plan = {
             "collection_id": collection.get("collection_id"),
             "resolution": resolution,
             "identity_candidates": identity_candidates,
@@ -96,18 +100,55 @@ class UFCalendarRegistryResolutionCoordinator:
                 "Le lecteur Supabase peut créer un snapshot privé temporaire.",
             ],
         }
+        if identity_batch is not None:
+            self._prepared_identity_batch_digests[id(plan)] = self._identity_batch_digest(
+                identity_batch
+            )
+        return plan
+
+    @staticmethod
+    def _identity_batch_digest(batch):
+        """Return a stable digest for the exact prepared RPC payload."""
+        try:
+            serialized = json.dumps(
+                batch,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+        except (TypeError, ValueError) as error:
+            raise RegistryPipelineError(
+                "Le lot d'identités ne peut pas être vérifié de manière déterministe."
+            ) from error
+        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
     def persist_identity_candidates(self, plan):
-        """Persist candidates only after an explicit caller invokes this method."""
+        """Persist only the unchanged candidate batch produced by this instance."""
         if self._identity_writer is None:
             raise RegistryPipelineError("Aucun writer d'identités n'a été injecté.")
         if not isinstance(plan, dict) or not isinstance(plan.get("identity_batch"), dict):
             raise RegistryPipelineError("Le plan ne contient aucun lot d'identités admissible.")
+
+        expected_digest = self._prepared_identity_batch_digests.get(id(plan))
+        if expected_digest is None:
+            raise RegistryPipelineError(
+                "Le plan n'a pas été préparé par cette instance du coordinateur."
+            )
+
         batch = plan["identity_batch"]
+        if self._identity_batch_digest(batch) != expected_digest:
+            raise RegistryPipelineError(
+                "Le lot d'identités a été modifié depuis sa préparation ; écriture refusée."
+            )
         links = batch.get("identity_links")
         if not isinstance(links, list) or not links or any(
             not isinstance(row, dict) or row.get("status") != "candidate"
             for row in links
         ):
             raise RegistryPipelineError("Seuls des liens d'identité candidate valides sont autorisés.")
-        return self._identity_writer.record_identity_batch(batch)
+
+        receipt = self._identity_writer.record_identity_batch(batch)
+        self._prepared_identity_batch_digests.pop(id(plan), None)
+        plan["write_performed"] = True
+        return receipt
