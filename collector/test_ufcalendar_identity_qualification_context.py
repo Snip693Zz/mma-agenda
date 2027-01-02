@@ -287,6 +287,17 @@ class QualificationContextReaderTests(unittest.TestCase):
                 }),
             ]),
             SourceRegistry([
+                SourceDefinition(
+                    "ufcalendar_rest",
+                    "secondary",
+                    {"UFC": ("event.title", "event.date")},
+                    field_kinds={"UFC": {"event.title": "official"}},
+                ),
+                SourceDefinition("ufc_official", "official", {
+                    "UFC": ("event.title", "event.date"),
+                }),
+            ]),
+            SourceRegistry([
                 SourceDefinition("ufcalendar_rest", "secondary", {
                     "ARES": ("event.title", "event.date"),
                 }),
