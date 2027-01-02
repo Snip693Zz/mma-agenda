@@ -7,6 +7,7 @@ The RPC is a future database contract and is not installed by this change.
 import uuid
 
 from collector.registry_supabase_reader import RegistryReadError
+from sources.common.registry import SourceRegistry
 
 
 QUALIFICATION_CONTEXT_RPC = "read_identity_qualification_context_v1"
@@ -47,49 +48,68 @@ def _rows(payload, key):
     return value
 
 
-def _official_sources_from_policy(source_policy):
-    if not isinstance(source_policy, dict):
-        raise ValueError("source_policy doit être un objet issu du registre de confiance")
-    definitions = source_policy.get("source_registry")
+def _official_sources_from_registry(source_registry):
+    if not isinstance(source_registry, SourceRegistry):
+        raise ValueError("source_registry doit être une instance de SourceRegistry de confiance")
+    definitions = source_registry.field_policy().get("source_registry")
     if not isinstance(definitions, dict) or not definitions:
-        raise ValueError("source_policy doit contenir source_registry")
+        raise ValueError("SourceRegistry ne fournit aucune définition de source")
+
+    ufcalendar = definitions.get(UFCALENDAR_SOURCE_ID)
+    ufcalendar_fields = ufcalendar.get("organization_fields") if isinstance(ufcalendar, dict) else None
+    if not isinstance(ufcalendar_fields, dict):
+        raise ValueError("UFCalendar doit être déclaré dans le SourceRegistry")
+    ufcalendar_organizations = set()
+    for organization, fields in ufcalendar_fields.items():
+        normalized = _text(organization, "UFCalendar.organization").casefold()
+        if normalized not in ALLOWED_ORGANIZATIONS:
+            continue
+        if not isinstance(fields, dict) or not fields or set(fields.values()) != {"secondary"}:
+            raise ValueError("UFCalendar doit être secondaire pour chaque champ du périmètre pilote")
+        ufcalendar_organizations.add(normalized)
+    if not ufcalendar_organizations:
+        raise ValueError("UFCalendar doit être déclaré pour UFC et/ou PFL dans le SourceRegistry")
+
     official = {}
     for source_id, definition in definitions.items():
-        source_id = _text(source_id, "source_id")
-        if source_id != source_id.casefold() or not isinstance(definition, dict):
-            raise ValueError("définition de source invalide")
-        if definition.get("kind") != "official":
+        if source_id == UFCALENDAR_SOURCE_ID:
             continue
-        organizations = definition.get("organizations")
-        if not isinstance(organizations, (list, tuple)) or not organizations:
-            raise ValueError("une source officielle doit déclarer ses organisations")
-        normalized = set()
-        for organization in organizations:
-            value = _text(organization, "organization").casefold()
-            if value not in ALLOWED_ORGANIZATIONS:
+        organization_fields = definition.get("organization_fields") if isinstance(definition, dict) else None
+        if not isinstance(organization_fields, dict):
+            raise ValueError("Définition SourceRegistry invalide")
+        supported = set()
+        for organization, fields in organization_fields.items():
+            normalized = _text(organization, "source.organization").casefold()
+            if normalized not in ALLOWED_ORGANIZATIONS:
                 continue
-            normalized.add(value)
-        if normalized:
-            if source_id == UFCALENDAR_SOURCE_ID:
-                raise ValueError("UFCalendar ne peut pas être classé comme source officielle")
-            official[source_id] = frozenset(normalized)
-    if not official:
-        raise ValueError("aucune source officielle admissible dans source_policy")
-    return official
+            if not isinstance(fields, dict) or not fields:
+                raise ValueError("Définition de champs SourceRegistry invalide")
+            kinds = set(fields.values())
+            if not kinds.issubset({"official", "secondary"}):
+                raise ValueError("Nature de champ SourceRegistry invalide")
+            # A source is globally authoritative for an organization only when
+            # every field it declares there is official. Mixed grants fail closed.
+            if kinds == {"official"}:
+                supported.add(normalized)
+        if supported:
+            official[source_id] = frozenset(supported)
 
+    if not official:
+        raise ValueError("aucune source uniformément officielle dans le périmètre UFC/PFL")
+    return official, frozenset(ufcalendar_organizations)
 
 class UFCalendarIdentityQualificationContextReader:
     """Fetch one complete qualification context using an injected RPC client.
 
-    source_policy must come from the trusted application SourceRegistry;
+    source_registry must be the trusted application SourceRegistry instance;
     source authority is never inferred from rows returned by Supabase.
     """
 
-    def __init__(self, rpc_client, *, source_policy):
+    def __init__(self, rpc_client, *, source_registry):
         if rpc_client is None or not callable(getattr(rpc_client, "rpc", None)):
             raise ValueError("Un client RPC injecté est obligatoire.")
         self._rpc_client = rpc_client
-        self._official_sources = _official_sources_from_policy(source_policy)
+        self._official_sources, self._ufcalendar_organizations = _official_sources_from_registry(source_registry)
 
     def read_qualification_context(self, collection_id):
         collection_id = _uuid(collection_id, "collection_id")
@@ -132,6 +152,8 @@ class UFCalendarIdentityQualificationContextReader:
             if normalized not in ALLOWED_ORGANIZATIONS:
                 raise RegistryReadError("Portée organisationnelle hors pilote UFCalendar.")
             normalized_organizations.add(normalized)
+        if not normalized_organizations.issubset(self._ufcalendar_organizations):
+            raise RegistryReadError("Le SourceRegistry ne déclare pas UFCalendar pour toute la portée demandée.")
         official_source_ids = sorted(
             source_id for source_id, supported in self._official_sources.items()
             if supported.intersection(normalized_organizations)
