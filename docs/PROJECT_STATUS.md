@@ -1,3 +1,43 @@
+## 93. Qualification des identités vérifiées et writer explicite des décisions UFCalendar — PR #233 et #234 fusionnées — 2 janvier 2027
+
+### PR #233 — qualification des identités vérifiées
+
+- **[Fait vérifié — GitHub]** La PR [#233](https://github.com/Snip693Zz/mma-agenda/pull/233) a été fusionnée par squash dans `main`. Elle ajoute une simulation et des tests hors ligne pour qualifier les identités vérifiées et les décisions de résolution.
+- Le contexte du résolveur n'accepte que des liens d'identité au statut `verified`, avec UUID canonique, source, type d'entité, identifiant externe, base de décision et preuve structurée admissible.
+- La résolution s'appuie sur les identifiants externes exacts, leurs périmètres et les types d'entités. Les candidats, mauvais identifiants, mauvais périmètres, preuves non admissibles et UUID locaux injectés sont refusés.
+- Les décisions de résolution exigent un UUID canonique vérifié. Les observations et leur fiabilité restent conservées.
+- Les six checks CI associés à la tête finale de la PR ont conclu `success`. La couverture est synthétique et hors ligne : elle ne prouve aucune identité réelle vérifiée dans Supabase ni aucune décision métier persistée.
+- Aucun changement Supabase, appel API UFCalendar, collecte, écriture ou publication n'a été effectué pendant cette PR ou sa fusion.
+
+### PR #234 — writer explicite des décisions de résolution
+
+- **[Fait vérifié — GitHub]** La PR [#234](https://github.com/Snip693Zz/mma-agenda/pull/234) est fermée et fusionnée par squash. Tête de PR : `91e43cc5b9cfa137dc06487dcdb5df7c273f094f`. Commit de fusion et tête de `main` vérifiée : `80084c51f31ea3375227655cb1893572c25ee6c0`, parent : `7a17ad57749bc80f188975a76ba937d8e2ecb3bf`.
+- Quatre fichiers modifiés : `sources/ufcalendar/resolution_writer.py`, ses tests, le coordinateur `collector/ufcalendar_registry_resolution_coordinator.py` et ses tests.
+- `build_resolution_rpc_batch(records, request_id)` construit l'enveloppe attendue par la RPC existante `record_resolution_batch_v1` et refuse notamment les lots vides.
+- `SupabaseResolutionRegistryWriter` utilise un client Supabase/PostgREST injecté. Il ne crée pas de client automatiquement et ne lit aucune variable d'environnement ni aucun secret.
+- Le coordinateur peut recevoir un writer facultatif. `prepare()` prépare éventuellement le lot de décisions mais ne l'écrit jamais. La méthode distincte `persist_resolution_decisions(plan)` exige un plan préparé par la même instance, un lot intact et non vide ; chaque plan ne peut être écrit qu'une seule fois.
+- Les validations locales couvrent notamment UUID, clés, statuts, fiabilités, valeurs, horodatages RFC 3339, codes de raison, liens d'observations et cohérence de l'accusé de réception. Les contraintes métier en base restent imposées par PostgreSQL.
+- Les six checks exécutés sur le head exact ont conclu `success`. Le check `archived-report-preview` a été `skipped` comme prévu ; il ne s'agit pas d'un échec.
+- **Limite de preuve :** ces tests hors ligne et la fusion du code ne démontrent ni un appel réel à la RPC hébergée, ni une décision réellement persistée, ni une projection, ni une publication.
+
+### État opérationnel et limites
+
+- La tête de `main` a été vérifiée sur le commit de fusion #234. Les PR #233 et #234 sont fusionnées.
+- La PR [#230](https://github.com/Snip693Zz/mma-agenda/pull/230) de simulation offline reste ouverte et en brouillon selon le dernier état connu ; la PR [#213](https://github.com/Snip693Zz/mma-agenda/pull/213) reste obsolète et ne doit pas être fusionnée indépendamment.
+- Le dernier audit Supabase connu en lecture seule le 2 janvier indiquait que la migration `20261230180000_restrict_identity_writes_to_rpc.sql` n'était pas appliquée et que le rôle dédié d'écriture d'identité était absent. Cet état n'a pas été réaudité pendant cette mission documentaire.
+- Le writer de décisions #234 cible la RPC existante `record_resolution_batch_v1`, mais aucun workflow de production ne l'appelle. Aucune écriture Supabase, migration, collecte UFCalendar, modification de secret/configuration ou publication n'a été effectuée pendant les PR #233/#234 ou cette mise à jour documentaire.
+
+### Point de reprise
+
+1. Revoir indépendamment le contrat de persistance des décisions et ses préconditions Supabase en lecture seule avant toute utilisation réelle du writer.
+2. Construire et tester le chemin contrôlé entre contexte du registre, identités vérifiées, décisions de résolution et projections, sans activer d'écriture de production par défaut.
+3. Garder distinctes les autorisations de fusion GitHub, migration Supabase, écriture des données, collecte UFCalendar et publication.
+4. Le critère de fin reste une publication automatique réelle, avec provenance et fiabilité par champ, vérifiée dans les données servies et le rendu public.
+
+Aucune écriture Supabase, migration, collecte API ou publication n'a été effectuée pendant cette mise à jour documentaire.
+
+---
+
 ## 92. Coordinateur de résolution UFCalendar — PR #231 fusionnée — 2 janvier 2027
 
 ### Fusion GitHub
