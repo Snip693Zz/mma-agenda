@@ -69,7 +69,7 @@ INSERT INTO private.source_lineages (
 ) VALUES
 (
   '72000000-0000-0000-0000-000000000030',
-  'ufc_official', 'ufcalendar_rest', 'independent', 'event.identity',
+  'ufcalendar_rest', 'ufc_official', 'independent', 'event.identity',
   'direct_source_comparison',
   '{"kind":"direct_source_comparison","reference":"fixture:ufc:event-identity"}'::jsonb,
   '2027-01-02T00:00:03Z'
