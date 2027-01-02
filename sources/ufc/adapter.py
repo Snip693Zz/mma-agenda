@@ -11,7 +11,10 @@ import hashlib
 import json
 import re
 import uuid
+from functools import lru_cache
 from urllib.parse import urlsplit, urlunsplit
+
+from sources.common.registry import SourceDeclaration, SourceDefinition, SourceRegistry
 
 SOURCE_ID = "ufc_com"
 SOURCE_KIND = "official"
@@ -70,6 +73,19 @@ def _observation_id(event_url: str, field_path: str, value: str) -> str:
         separators=(",", ":"),
     )
     return SOURCE_ID + ":" + hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+@lru_cache(maxsize=1)
+def get_ufc_source_registry() -> SourceRegistry:
+    """Return the narrow adapter registry, not the global identity trust registry."""
+    return SourceRegistry(
+        [SourceDefinition(SOURCE_ID, SOURCE_KIND, {ORGANIZATION: CANONICAL_FIELDS})],
+        declarations=[
+            SourceDeclaration(
+                SOURCE_ID, "UFC.com", CONNECTOR_VERSION, "html_parse", REFERENCE_URL
+            )
+        ],
+    )
 
 
 def build_preview(details_report: dict, *, observed_at: str) -> dict:
@@ -188,9 +204,7 @@ def build_preview(details_report: dict, *, observed_at: str) -> dict:
         "warnings": ["Les combats et identités de combattants ne sont pas projetés par cet adaptateur."],
     }
 
-    from sources.registry import get_source_registry
-
-    validation = get_source_registry().validate_collection(collection, observations)
+    validation = get_ufc_source_registry().validate_collection(collection, observations)
     if not validation["valid"]:
         raise ValueError("Projection UFC refusée par le registre : %s" % validation["issues"])
 
