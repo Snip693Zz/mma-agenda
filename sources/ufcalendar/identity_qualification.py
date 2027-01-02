@@ -16,7 +16,7 @@ ALLOWED_BASIS = frozenset({"stable_external_id_mapping"})
 ALLOWED_PROOF_KIND = "direct_source_comparison"
 NAMESPACE = uuid.UUID("c6e4a4b9-7d7a-5e1b-a2f4-4c8d31f7a901")
 _TIMESTAMP = re.compile(
-    r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})"
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})"
 )
 
 
