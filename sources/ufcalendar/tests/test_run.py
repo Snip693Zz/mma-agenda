@@ -85,7 +85,7 @@ class FlowTests(RunCase):
         selected = pick_targets(observations, changes, {'814'}, '2026-12-23', {'812', '813'})
         self.assertEqual(selected, [('813', 'existing_sample'), ('814', 'new_event'), ('812', 'upcoming_sample')])
 
-    def test_card_selection_prioritizes_added_or_changed_opponents_over_cancellations(self):
+    def test_card_selection_prioritizes_card_changes_globally_across_existing_and_new_events(self):
         observations = [
             {'provider_event_id': '812', 'date': '2027-01-16', 'provider_status': 'scheduled'},
             {'provider_event_id': '813', 'date': '2027-01-23', 'provider_status': 'scheduled'},
@@ -93,13 +93,13 @@ class FlowTests(RunCase):
         ]
         changes = {
             '812': {'card_affecting': True, 'kinds': ['fight-cancelled'], 'last_observed_at': '2026-12-30T12:00:00Z'},
-            '813': {'card_affecting': True, 'kinds': ['fight-added'], 'last_observed_at': '2026-12-28T12:00:00Z'},
-            '814': {'card_affecting': True, 'kinds': ['opponent-changed'], 'last_observed_at': '2026-12-29T12:00:00Z'},
+            '813': {'card_affecting': True, 'kinds': ['opponent-swapped'], 'last_observed_at': '2026-12-29T12:00:00Z'},
+            '814': {'card_affecting': True, 'kinds': ['fight-added'], 'last_observed_at': '2026-12-28T12:00:00Z'},
         }
-        selected = pick_targets(observations, changes, set(), '2026-12-23', {'812', '813', '814'})
+        selected = pick_targets(observations, changes, {'813'}, '2026-12-23', {'812', '814'})
         self.assertEqual(selected[:3], [
-            ('814', 'card_change'),
             ('813', 'card_change'),
+            ('814', 'card_change'),
             ('812', 'card_change'),
         ])
 
