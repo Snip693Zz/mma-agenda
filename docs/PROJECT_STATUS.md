@@ -1,3 +1,57 @@
+## 96. RPC de lecture du contexte de qualification des identités UFCalendar — PR #240 fusionnée — 2 janvier 2027
+
+### Fusion GitHub
+
+- **[Fait vérifié — GitHub]** La PR [#240](https://github.com/Snip693Zz/mma-agenda/pull/240), « feat(supabase): add read-only UFCalendar identity qualification context RPC », est fermée et fusionnée par squash.
+- Tête finale contrôlée avant fusion : `c9f50eca475c7ebf58f8d9e29642155e562d6f31`.
+- Commit de fusion et tête de `main` vérifiée après fusion : `6a7dd65838e10f7bf4b1a5143170798c4d6aeade`.
+- La migration ajoutée est `supabase/migrations/20270102065000_create_ufcalendar_identity_qualification_context_rpc.sql`. La PR ajoute également le test PostgreSQL `tests/postgres/identity_qualification_context_rpc.sql` et adapte le contrôle du nombre de migrations.
+- La fusion a été explicitement autorisée par le propriétaire. Elle n'autorise pas l'application de la migration sur Supabase hébergé.
+
+### Contrat de la RPC
+
+- La migration définit `public.read_identity_qualification_context_v1(jsonb)`, fonction de lecture `SECURITY INVOKER`, avec `search_path` vide et droit EXECUTE réservé à `service_role`.
+- Le filtre accepte uniquement `collection_id` et une allowlist `official_source_ids` normalisée, non vide, sans doublons et excluant explicitement `ufcalendar_rest`.
+- La fonction vérifie que la collecte ciblée provient de `ufcalendar_rest`, est de nature `secondary` et porte un périmètre UFC et/ou PFL. Elle renvoie les observations de cette collecte, les candidates d'identité UFCalendar liées à ces observations, les liens officiels vérifiés dans le périmètre, les entités canoniques pertinentes et les lignées de sources correspondantes.
+- Les sections sont plafonnées à 5 000 lignes chacune. Le résultat signale toute troncature/incomplétude ; le lecteur Python rejette un contexte incomplet.
+- La fonction ne crée pas de snapshot et ne réalise aucune écriture métier. Les tests PostgreSQL vérifient notamment le périmètre UFC d'une collecte, l'exclusion des liens/lignées PFL hors périmètre, les filtres invalides et l'absence de création de snapshot.
+
+### Contrôles CI de la tête exacte de PR
+
+Les quatre workflows déclenchés pour la tête finale `c9f50eca475c7ebf58f8d9e29642155e562d6f31` ont conclu `success` :
+
+- Tests PFL isolés sans secrets : [run 53257414708](https://github.com/Snip693Zz/mma-agenda/actions/runs/53257414708).
+- Régressions du sélecteur PFL : [run 53257414711](https://github.com/Snip693Zz/mma-agenda/actions/runs/53257414711).
+- Agenda/navigateur : [run 53257414698](https://github.com/Snip693Zz/mma-agenda/actions/runs/53257414698).
+- Modules Python du collecteur, incluant le rejeu PostgreSQL 17 et les tests SQL de la RPC : [run 53257414755](https://github.com/Snip693Zz/mma-agenda/actions/runs/53257414755).
+
+### Contrôles post-fusion
+
+- **[Fait vérifié — GitHub Actions]** Après la fusion, le contrôle du collecteur [run 53258016635](https://github.com/Snip693Zz/mma-agenda/actions/runs/53258016635) et la découverte MMA sans écriture [run 53258016584](https://github.com/Snip693Zz/mma-agenda/actions/runs/53258016584) ont conclu `success`.
+- Le workflow de rafraîchissement UFC [run 53258016671](https://github.com/Snip693Zz/mma-agenda/actions/runs/53258016671) a conclu `success` pour ses tests ; son job `refresh` a été `skipped`.
+- Le déploiement GitHub Pages [run 53258015590](https://github.com/Snip693Zz/mma-agenda/actions/runs/53258015590) a conclu `success`.
+- La synchronisation du fichier de secours [run 53258104313](https://github.com/Snip693Zz/mma-agenda/actions/runs/53258104313) a conclu `success`. Son export a lu 19 événements, 89 combattants, 33 cartes actives et 173 combats actifs ; `changed=false`, donc aucun commit n'a été poussé sur `main`.
+- **[Échec distinct à traiter]** Le workflow général agenda/navigateur post-fusion [run 53258016612](https://github.com/Snip693Zz/mma-agenda/actions/runs/53258016612) a échoué à l'étape actionlint. Le journal signale des actions `actions/download-artifact@v6` et `@v4` utilisant encore le runtime Node.js 20, ainsi que des avertissements ShellCheck. Cet échec de maintenance des workflows ne démontre pas un défaut de la RPC ; il reste à corriger séparément.
+
+### État Supabase et limites de preuve
+
+- **[Fait vérifié — GitHub]** La migration et son test sont versionnés dans `main`, et le rejeu PostgreSQL 17 isolé ainsi que le test SQL ont réussi dans la CI.
+- **[Non vérifié sur l'hébergé après #240]** Aucun audit read-only du schéma hébergé n'a été réalisé dans cette mission. Le dernier audit antérieur indiquait que la RPC n'existait pas encore ; la migration #240 n'a pas été appliquée à Supabase hébergé pendant cette mission. Il faut donc vérifier l'état distant avant toute utilisation réelle.
+- L'allowlist officielle est fournie par l'appelant. Le lecteur #238 sait la dériver d'une politique `SourceRegistry` de confiance, mais le raccordement de cette politique à un appelant de production n'est pas démontré. Une liste fournie par un appelant non fiable ne devient pas officielle par le seul fait que la RPC l'accepte.
+- Les tests CI et le rejeu local ne prouvent ni un appel depuis l'application contre Supabase hébergé, ni une qualification réelle, ni une identité vérifiée, ni une décision persistée, ni une projection ou une publication.
+
+### Point de reprise
+
+1. Raccorder le véritable `SourceRegistry` de confiance au lecteur #238 et à un appelant contrôlé, sans allowlist officielle construite à partir de données non fiables.
+2. Ajouter des tests ciblés sur la construction et la transmission de cette politique, notamment UFC/PFL, sources hors périmètre et source UFCalendar exclue de l'allowlist officielle.
+3. Auditer Supabase hébergé en lecture seule avant de proposer l'application de `20270102065000`. Toute application de migration nécessite une autorisation distincte.
+4. Garder séparées les autorisations de fusion GitHub, application de migration, lecture/écriture des données, collecte UFCalendar et publication.
+5. Le critère final reste une publication automatique réelle UFCalendar, avec provenance et fiabilité par champ, vérifiée dans les données servies et le rendu public.
+
+Aucune migration Supabase, écriture de données, modification de secret/configuration, collecte API UFCalendar, qualification réelle ou publication n'a été effectuée pendant la PR #240 ou cette mise à jour documentaire.
+
+---
+
 ## 95. Lecteur du contexte de qualification des identités UFCalendar — PR #238 fusionnée — 2 janvier 2027
 
 ### Fusion GitHub
