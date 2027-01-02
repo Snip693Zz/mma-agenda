@@ -4,7 +4,7 @@
 
 - **[Fait vérifié — GitHub]** La PR [#243](https://github.com/Snip693Zz/mma-agenda/pull/243), « feat(ufcalendar): utiliser le registre applicatif pour la résolution canonique », est ouverte, prête pour revue et non fusionnée.
 - Branche : `feat/ufcalendar-application-source-registry-20270102`.
-- Tête finale contrôlée : `1b944d90432f2d41dceb6a0675827f9725c80bdd`. Base `main) contrôlée à l'ouverture de la PR : `5596b05a7fa62ab8ccf741657d859d542db4d757`, commit de fusion #242.
+- Tête finale contrôlée : `1b944d90432f2d41dceb6a0675827f9725c80bdd`. Base `main` contrôlée à l'ouverture de la PR : `5596b05a7fa62ab8ccf741657d859d542db4d757`, commit de fusion #242.
 - Cinq fichiers modifiés : `sources/registry.py`, `sources/ufcalendar/persistence.py`, `sources/ufcalendar/report.py`, `sources/ufcalendar/tests/test_persistence_contract.py` et `sources/ufcalendar/tests/test_report_field_resolution.py`.
 
 ### Fonctionnement ajouté
