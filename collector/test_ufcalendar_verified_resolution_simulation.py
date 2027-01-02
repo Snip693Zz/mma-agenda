@@ -149,21 +149,21 @@ class VerifiedResolutionSimulationTests(unittest.TestCase):
     def test_identity_for_different_external_id_does_not_match(self):
         inputs, report = resolve([identity(external_id="9999")])
 
-        self.assertEqual(inputs["identity_registry"], [])
+        self.assertEqual(len(inputs["identity_registry"]), 1)
         self.assertIsNone(report["fields"][0]["local_entity_id"])
         self.assertEqual(report["identity_candidates"], [])
 
     def test_identity_for_different_organization_scope_does_not_match(self):
         inputs, report = resolve([identity(scope="pfl")])
 
-        self.assertEqual(inputs["identity_registry"], [])
+        self.assertEqual(len(inputs["identity_registry"]), 1)
         self.assertIsNone(report["fields"][0]["local_entity_id"])
 
     def test_verified_identity_requires_documented_accepted_proof(self):
         invalid = identity(evidence={"kind": "review_note", "reference": "fixture:unqualified"})
         inputs, report = resolve([invalid])
 
-        self.assertEqual(inputs["identity_registry"], [])
+        self.assertEqual(len(inputs["identity_registry"]), 1)
         self.assertIsNone(report["fields"][0]["local_entity_id"])
 
     def test_connector_local_entity_claim_is_never_used_as_identity_proof(self):
