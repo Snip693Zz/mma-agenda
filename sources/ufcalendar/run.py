@@ -65,10 +65,25 @@ def pick_targets(observations, changes, new_ids, today, existing_ids=()):
     by_id = {str(o['provider_event_id']): o for o in observations}
     existing_ids, new_ids = set(map(str, existing_ids)), set(map(str, new_ids))
     ok = lambda i: i in by_id and by_id[i]['date'] >= today and by_id[i].get('provider_status') not in adapter.CLOSED
+    def change_priority(event_id):
+        kinds = set(changes[event_id].get('kinds') or ())
+        if kinds.intersection({'fight-added', 'opponent-changed'}):
+            return 0
+        if 'fight-reinstated' in kinds:
+            return 1
+        if 'fight-cancelled' in kinds:
+            return 2
+        return 3
+
+    def change_sort_key(event_id):
+        observed_at = adapter.parse_instant(changes[event_id].get('last_observed_at'))
+        # Priorité métier d'abord ; à priorité égale, le changement le plus récent.
+        return (change_priority(event_id), -observed_at.timestamp() if observed_at else float('inf'), event_id)
+
     changed_existing = sorted((i for i, r in changes.items() if r['card_affecting'] and i in existing_ids and ok(i)),
-                              key=lambda i: changes[i]['last_observed_at'] or '', reverse=True)
+                              key=change_sort_key)
     changed_new = sorted((i for i, r in changes.items() if r['card_affecting'] and i in new_ids and ok(i)),
-                         key=lambda i: changes[i]['last_observed_at'] or '', reverse=True)
+                         key=change_sort_key)
     # Les événements ayant déjà un changement non lié à la carte (horaire, lieu, etc.)
     # ne servent pas d'échantillon de secours : on réserve les appels aux cartes sans changement.
     existing = sorted((i for i in existing_ids if i not in changes and ok(i)), key=lambda i: by_id[i]['date'])
@@ -85,7 +100,7 @@ def pick_targets(observations, changes, new_ids, today, existing_ids=()):
 
     remaining = sorted(
         ((i, 'card_change') for i in changes if changes[i].get('card_affecting') and i in existing_ids | new_ids and ok(i) and i not in {x for x, _ in selected}),
-        key=lambda item: changes[item[0]]['last_observed_at'] or '', reverse=True)
+        key=lambda item: change_sort_key(item[0]))
     remaining += [(i, 'existing_sample') for i in existing if i not in {x for x, _ in selected}]
     remaining += [(i, 'new_event') for i in fresh if i not in {x for x, _ in selected}]
     targets = selected + remaining
@@ -237,7 +252,16 @@ def main(argv=None, env=None, opener=None, sleep=None, out=print):
         raise RuntimeError('Fuite de clé détectée : rapport non écrit')
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(text, encoding='utf-8')
-    out(json.dumps({'report': str(destination), 'calls_made': len(client.calls), 'event_groups': len(report['events']), 'errors': len(result['state']['errors']), 'collection_status': result['state']['status']}, ensure_ascii=False))
+    out(json.dumps({
+        'report': str(destination),
+        'calls_made': len(client.calls),
+        'event_groups': len(report['events']),
+        'fight_records': report['ufcalendar']['summary']['fight_records'],
+        'canonical_observations': report['ufcalendar']['summary']['canonical_observations'],
+        'unmapped_observations': report['ufcalendar']['summary']['unmapped_observations'],
+        'errors': len(result['state']['errors']),
+        'collection_status': result['state']['status'],
+    }, ensure_ascii=False))
     status = result['state']['status']
     if status in ('partial', 'failed'):
         out('::%s::Collecte UFCalendar %s : voir feeds, truncated et card_states dans le rapport.'

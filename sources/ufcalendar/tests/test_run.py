@@ -69,6 +69,11 @@ class FlowTests(RunCase):
         self.assertFalse(report['ufcalendar']['field_resolution']['side_effects'])
         self.assertEqual(report['ufcalendar']['field_resolution']['input_issues'], [])
         self.assertEqual(report['ufcalendar']['organizations_seen']['bkfc'], 1)
+        counters = report['ufcalendar']['summary']
+        self.assertEqual(counters['fight_records'], 2)
+        self.assertGreater(counters['fight_field_observations'], 0)
+        self.assertEqual(counters['legacy_v2_bout_observations'], 0)
+        self.assertEqual(counters['canonical_fight_observations'], 14)
 
     def test_card_selection_puts_events_with_only_non_card_changes_last(self):
         observations = [
@@ -79,6 +84,24 @@ class FlowTests(RunCase):
         changes = {'812': {'card_affecting': False, 'last_observed_at': '2026-12-22T10:00:00Z'}}
         selected = pick_targets(observations, changes, {'814'}, '2026-12-23', {'812', '813'})
         self.assertEqual(selected, [('813', 'existing_sample'), ('814', 'new_event'), ('812', 'upcoming_sample')])
+
+    def test_card_selection_prioritizes_added_or_changed_opponents_over_cancellations(self):
+        observations = [
+            {'provider_event_id': '812', 'date': '2027-01-16', 'provider_status': 'scheduled'},
+            {'provider_event_id': '813', 'date': '2027-01-23', 'provider_status': 'scheduled'},
+            {'provider_event_id': '814', 'date': '2027-01-30', 'provider_status': 'scheduled'},
+        ]
+        changes = {
+            '812': {'card_affecting': True, 'kinds': ['fight-cancelled'], 'last_observed_at': '2026-12-30T12:00:00Z'},
+            '813': {'card_affecting': True, 'kinds': ['fight-added'], 'last_observed_at': '2026-12-28T12:00:00Z'},
+            '814': {'card_affecting': True, 'kinds': ['opponent-changed'], 'last_observed_at': '2026-12-29T12:00:00Z'},
+        }
+        selected = pick_targets(observations, changes, set(), '2026-12-23', {'812', '813', '814'})
+        self.assertEqual(selected[:3], [
+            ('813', 'card_change'),
+            ('814', 'card_change'),
+            ('812', 'card_change'),
+        ])
 
     def test_card_selection_samples_existing_and_new_without_changes(self):
         events = page([E812, P813])
@@ -214,6 +237,19 @@ class FlowTests(RunCase):
         parsed = report['ufcalendar']['cards']['812']
         self.assertEqual((len(parsed['bouts']), parsed['duplicates_after_merge']), (2, []))
         self.assertEqual(report['ufcalendar']['fighter_merges'], {'77': '78'})
+        opponent_rows = [
+            row for row in report['ufcalendar']['source_batch_preview']['observations']
+            if row.get('field_path') == 'fight.opponents'
+        ]
+        self.assertEqual(len(opponent_rows), 2)
+        self.assertEqual(
+            opponent_rows[0]['extra']['provider_fighter_external_ids'],
+            [{'corner': 'a', 'external_id': '77'}, {'corner': 'b', 'external_id': '2'}],
+        )
+        self.assertEqual(opponent_rows[1]['extra']['provider_fighter_external_ids'],
+                         [{'corner': 'a', 'external_id': '78'}, {'corner': 'b', 'external_id': '2'}])
+        self.assertTrue(all(row['local_entity_id'] is None for row in opponent_rows))
+        self.assertEqual(report['ufcalendar']['summary']['provider_fighter_external_ids_preserved'], 4)
 
     def test_malformed_responses_do_not_crash(self):
         code, report, _, _, _ = self.run_main([Resp({'data': 'oops'}), Resp(page([None, 5, {'id': 1}, ev(7, tz=None)]))])

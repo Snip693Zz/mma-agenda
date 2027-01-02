@@ -246,6 +246,48 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
             if i in cards:
                 old = by_id.get(group['existing_ids'][0]) if len(group['existing_ids']) == 1 else None
                 comparisons[i] = adapter.compare_card(cards[i]['bouts'], old, folded)
+    canonical_observations = (
+        source_batch_preview.get('observations', [])
+        if isinstance(source_batch_preview, dict) else []
+    )
+    fight_records = sum(
+        len(card.get('bouts', [])) for card in cards.values()
+        if isinstance(card, dict)
+    )
+    fight_field_observations = sum(
+        item.get('entity_type') == 'fight'
+        for item in field_observations if isinstance(item, dict)
+    )
+    canonical_fight_observations = sum(
+        item.get('entity_type') == 'fight'
+        for item in canonical_observations if isinstance(item, dict)
+    )
+    unmapped_observations = sum(
+        isinstance(item, dict) and isinstance(item.get('observation_id'), str)
+        for item in canonicalization.get('unmapped', [])
+    )
+    preserved_fighter_ids = sum(
+        sum(
+            isinstance(fighter, dict) and isinstance(fighter.get('external_id'), str)
+            and bool(fighter['external_id'].strip())
+            for fighter in extra.get('provider_fighter_external_ids', [])
+        )
+        for extra in (item.get('extra') or {} for item in canonical_observations if isinstance(item, dict))
+        if isinstance(extra, dict)
+    )
+    ufcalendar_summary = {
+        'event_records': len(observations),
+        'cards_fetched': len(cards),
+        'cards_not_fetched': len(state.get('not_fetched') or []),
+        'fight_records': fight_records,
+        'field_observations': len(field_observations),
+        'fight_field_observations': fight_field_observations,
+        'canonical_observations': len(canonical_observations),
+        'canonical_fight_observations': canonical_fight_observations,
+        'unmapped_observations': unmapped_observations,
+        'provider_fighter_external_ids_preserved': preserved_fighter_ids,
+        'legacy_v2_bout_observations': len(report.get('bout_observations') or []),
+    }
     report.update({'pilot': 'ufcalendar_rest', 'notice': NOTICE, 'source_kind': 'secondary', 'database_writes': False, 'automatic_publication': False})
     report['ufcalendar'] = {
         'since': since, 'calls_made': len(calls), 'call_cap': call_cap, 'calls': calls,
@@ -259,6 +301,7 @@ def build_report(*, observations, rejected, orgs, duplicates, changes, merges, s
         'field_observations': field_observations,
         'persistence_observations': all_observations,
         'field_collections': field_collections,
+        'summary': ufcalendar_summary,
         'field_resolution': field_resolution,
         'field_collections_count': len(field_collections),
         'canonicalization': canonicalization,
