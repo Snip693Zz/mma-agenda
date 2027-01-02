@@ -2,6 +2,7 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from sources.ufcalendar.report import build_report
@@ -233,6 +234,9 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             canonical["collection"], canonical["observations"]
         )
         self.assertTrue(validation["valid"], validation["issues"])
+        self.assertTrue(
+            report["ufcalendar"]["canonicalization"]["registry_validation"]["valid"]
+        )
         self.assertEqual(len(original_observations), 107)
         self.assertEqual(len(canonical["observations"]), 80)
         self.assertEqual(
@@ -341,6 +345,35 @@ class UFCalendarReportFieldResolutionTests(unittest.TestCase):
             {item["field_path"] for item in original_observations},
         )
 
+
+    def test_empty_canonical_projection_still_validates_registry_scope(self):
+        sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        initial_report = report_from_real_projection(sample)
+        collection = initial_report["ufcalendar"]["field_collections"][0]
+        canonical = adapter.canonicalize_field_observations(
+            collection, initial_report["ufcalendar"]["persistence_observations"]
+        )
+        canonical["collection"]["scope"]["organizations"] = []
+        canonical["collection"]["counters"]["field_observations"] = 0
+        canonical["observations"] = []
+
+        with patch(
+            "sources.ufcalendar.report.adapter.canonicalize_field_observations",
+            return_value=canonical,
+        ):
+            report = report_from_real_projection(sample)
+
+        validation = report["ufcalendar"]["canonicalization"]["registry_validation"]
+        self.assertFalse(validation["valid"])
+        self.assertIn(
+            "COLLECTION_ORGANIZATION_SCOPE_INVALID",
+            {issue["reason"] for issue in validation["issues"]},
+        )
+        self.assertEqual(
+            report["ufcalendar"]["canonicalization"]["observation_count"], 0
+        )
+        self.assertFalse(report["database_writes"])
+        self.assertFalse(report["automatic_publication"])
 
     def test_opponent_pair_rejects_mismatched_shared_metadata(self):
         sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
