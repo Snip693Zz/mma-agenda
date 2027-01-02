@@ -92,6 +92,24 @@ class UFCSourceAdapterTests(unittest.TestCase):
             ["event.title", "event.date"],
         )
 
+    def test_rejects_wrong_report_contract(self):
+        report = {**REPORT, "mode": "live_collection"}
+        with self.assertRaisesRegex(ValueError, "Contrat du rapport"):
+            build_preview(report, observed_at=OBSERVED_AT)
+
+    def test_rejects_missing_validated_cards(self):
+        report = {**REPORT, "cards": []}
+        with self.assertRaisesRegex(ValueError, "Aucune carte officielle"):
+            build_preview(report, observed_at=OBSERVED_AT)
+
+    def test_rejects_card_from_another_event(self):
+        report = {
+            **REPORT,
+            "cards": [{**REPORT["cards"][0], "source": "https://www.ufc.com/event/other"}],
+        }
+        with self.assertRaisesRegex(ValueError, "autre fiche"):
+            build_preview(report, observed_at=OBSERVED_AT)
+
     def test_rejects_non_parsed_report(self):
         report = {**REPORT, "status": "needs_review"}
         with self.assertRaisesRegex(ValueError, "statut parsed"):
